@@ -189,6 +189,14 @@ export function targetsShown(
   return modified || (intervalS != null && intervalS > SLOW_P1_S);
 }
 
+/** The sets' minimum power (core/settings.py min_power): below it a start still waits for it. */
+export const MIN_POWER_W = 100;
+
+/** Start threshold set but below the minimum power (0 = off, no hint). */
+export function solarStartBelowMin(w: number): boolean {
+  return Number.isFinite(w) && w > 0 && w < MIN_POWER_W;
+}
+
 /** Charge target above the deliver target: works, but the battery may swap more often. */
 export function targetsCrossed(charge: unknown, deliver: unknown): boolean {
   const c = Number(charge);
@@ -234,10 +242,22 @@ export function curtailWay(
 
 /** The subtabs of a group, in the order of their first field; empty when the group has none. */
 export function groupSections(fields: SettingField[]): string[] {
+  // Loose fields next to one section (Batterij → Laden uit zon): no subtabs, the section is a box.
+  if (boxedSection(fields)) return [];
+  return allSections(fields);
+}
+
+function allSections(fields: SettingField[]): string[] {
   const out: string[] = [];
   for (const f of fields)
     if (f.section && !out.includes(f.section)) out.push(f.section);
   return out;
+}
+
+/** The one section shown as a box among loose fields, or null. */
+export function boxedSection(fields: SettingField[]): string | null {
+  const all = allSections(fields);
+  return all.length === 1 && fields.some((f) => !f.section) ? all[0] : null;
 }
 
 /** The changes to save: hidden fields are left out (they are not used, so they never block saving). */
@@ -1354,11 +1374,26 @@ export class ZephyrSettings extends LitElement {
     const grid = this.fieldByKey("grid_phases");
     const threePhases = grid ? this.shown(grid) === "3" : true;
     const phases = fields.filter((f) => isPhase(f) && this.visible(f));
+    // A group with one section next to loose fields (Batterij → Laden uit zon): that section in a box.
+    const boxSection = boxedSection(fields);
+    const inBox = (f: SettingField) =>
+      boxSection !== null && f.section === boxSection;
+    let sectionBoxed = false;
     const out: TemplateResult[] = [];
     let boxed = false;
     let phaseBoxed = false;
     for (const f of fields) {
-      if (isTarget(f)) {
+      if (inBox(f)) {
+        if (!sectionBoxed) {
+          sectionBoxed = true;
+          out.push(
+            this.renderSectionBox(
+              boxSection!,
+              fields.filter((x) => inBox(x)),
+            ),
+          );
+        }
+      } else if (isTarget(f)) {
         if (!targetBoxed && targets.length) {
           targetBoxed = true;
           out.push(this.renderTargetBox(targets));
@@ -1417,6 +1452,33 @@ export class ZephyrSettings extends LitElement {
         )}
       </div>
     </li>`;
+  }
+
+  /** A section of its own in a group without subtabs: title, explanation, its fields, a hint. */
+  private renderSectionBox(
+    section: string,
+    fields: SettingField[],
+  ): TemplateResult {
+    const hint = this.sectionHint(section);
+    return html`<li class="cbox sbox">
+      <div class="cbh">
+        <b>${this.tr(`settings.sections.${section}`)}</b>
+      </div>
+      <p class="cbd">${this.tr(`settings.section_sub.${section}`)}</p>
+      <ul>
+        ${fields.map((f) => this.renderField(f))}
+      </ul>
+      ${hint ? html`<p class="warnline" role="note">${hint}</p>` : nothing}
+    </li>`;
+  }
+
+  private sectionHint(section: string): string | null {
+    if (section !== "solar_charge") return null;
+    const f = this.fieldByKey("solar_start_power");
+    const v = f ? Number(this.shown(f)) : NaN;
+    return solarStartBelowMin(v)
+      ? this.tr("settings.solar_below_min", { w: MIN_POWER_W })
+      : null;
   }
 
   /** Grid targets in one box, with the direction next to each number and a warning when crossed. */
@@ -2684,6 +2746,9 @@ export class ZephyrSettings extends LitElement {
       flex-direction: column;
       gap: 2px;
       padding: 14px 0 0;
+    }
+    li.sbox > .warnline {
+      margin: 0 0 10px;
     }
     li.tbox .cbh {
       justify-content: flex-start;

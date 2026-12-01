@@ -570,6 +570,26 @@
         "label": "Doel net bij laden",
         "help": "Waar de accu op mikt terwijl hij laadt uit zon. Negatief = een klein beetje teruglevering, zodat er geen netstroom de accu in gaat.",
         "more": "Standaard −30 W. Boven 0 laadt de accu voor dat aantal watt uit het net."
+      },
+      "solar_start_power": {
+        "label": "Startdrempel",
+        "help": "Gemiddeld overschot voordat het laden begint.",
+        "more": "Gemiddeld overschot over het startvenster voordat het laden begint. Standaard 250 W. 0 = starten zodra het overschot boven het minimumvermogen ligt."
+      },
+      "solar_start_window": {
+        "label": "Startvenster",
+        "help": "Over hoeveel seconden het overschot wordt gemiddeld.",
+        "more": "Over hoeveel seconden het overschot wordt gemiddeld. Standaard 30 s. Langer = rustiger, maar later starten bij een korte zonnige periode."
+      },
+      "solar_stop_delay": {
+        "label": "Stopvertraging",
+        "help": "Hoe lang je meer dan 50 W afneemt voordat het laden stopt.",
+        "more": "Hoe lang je meer dan 50 W afneemt voordat het laden stopt. Een korte dip zet het laden op het minimum in plaats van uit. Standaard 30 s. 0 = meteen stoppen."
+      },
+      "solar_min_on": {
+        "label": "Minimale aan-tijd",
+        "help": "Na een start blijft de accu minstens zo lang laden.",
+        "more": "Na een start blijft de accu minstens zo lang laden (op het minimum). Vol of een wissel in het plan stopt het laden wel. Standaard 5 min. 0 = uit."
       }
     },
     "restarting": "ZEPHYR start opnieuw met de nieuwe instellingen…",
@@ -663,10 +683,11 @@
       "solar": "Zon",
       "counters": "Tellers",
       "plan": "Plan",
-      "curtail": "Afknijpen"
+      "curtail": "Afknijpen",
+      "solar_charge": "Laden uit zon"
     },
     "group_sub": {
-      "battery": "sets, min, max, kalibratie",
+      "battery": "sets, min, max, laden uit zon, kalibratie",
       "tariffs": "leverancier, opslagen, vaste kosten",
       "corrections": "warmtepomp, airco's, boiler",
       "vacation": "niemand thuis",
@@ -718,7 +739,11 @@
       "t5": "Bij een negatieve terugleverprijs levert ZEPHYR nooit terug, ook niet als het doel bij leveren negatief is."
     },
     "target_slow": "Je meter meldt elke {s} s (DSMR 4 of ouder): sommige van die meters wisselen slecht tussen afname en teruglevering.",
-    "target_fast": "Je meter is snel genoeg; je kunt dit terugzetten naar de standaard."
+    "target_fast": "Je meter is snel genoeg; je kunt dit terugzetten naar de standaard.",
+    "section_sub": {
+      "solar_charge": "ZEPHYR laadt pas uit de zon als het overschot een tijdje groot genoeg is, en stopt pas als je een tijdje stroom afneemt. Zo schakelt de accu minder vaak aan en uit: dat spaart het relais en levert bij een klein overschot weinig op."
+    },
+    "solar_below_min": "Onder het minimumvermogen ({w} W) start de accu toch pas bij het minimum."
   },
   "airco": {
     "blocked": "Airco {kw} · niet uit de accu",

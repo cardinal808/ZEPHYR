@@ -570,6 +570,26 @@
         "label": "Grid target while charging",
         "help": "What the battery aims for while it charges from solar. Negative = a little export, so no grid power goes into the battery.",
         "more": "Default −30 W. Above 0 the battery charges that many watts from the grid."
+      },
+      "solar_start_power": {
+        "label": "Start threshold",
+        "help": "Average surplus before charging begins.",
+        "more": "Average surplus over the start window before charging begins. Default 250 W. 0 = start as soon as the surplus is above the minimum power."
+      },
+      "solar_start_window": {
+        "label": "Start window",
+        "help": "Over how many seconds the surplus is averaged.",
+        "more": "Over how many seconds the surplus is averaged. Default 30 s. Longer = calmer, but a later start in a short sunny spell."
+      },
+      "solar_stop_delay": {
+        "label": "Stop delay",
+        "help": "How long you import more than 50 W before charging stops.",
+        "more": "How long you import more than 50 W before charging stops. A short dip puts charging at the minimum instead of off. Default 30 s. 0 = stop at once."
+      },
+      "solar_min_on": {
+        "label": "Minimum on-time",
+        "help": "After a start the battery keeps charging at least this long.",
+        "more": "After a start the battery keeps charging at least this long (at the minimum). Full or a change in the plan does stop it. Default 5 min. 0 = off."
       }
     },
     "restarting": "ZEPHYR is restarting with the new settings…",
@@ -663,10 +683,11 @@
       "solar": "Solar",
       "counters": "Counters",
       "plan": "Plan",
-      "curtail": "Curtail"
+      "curtail": "Curtail",
+      "solar_charge": "Charging from solar"
     },
     "group_sub": {
-      "battery": "sets, min, max, calibration",
+      "battery": "sets, min, max, solar charging, calibration",
       "tariffs": "supplier, margins, fixed costs",
       "corrections": "heat pump, air conditioners, boiler",
       "vacation": "nobody home",
@@ -718,7 +739,11 @@
       "t5": "With a negative feed-in price ZEPHYR never exports, not even when the deliver target is negative."
     },
     "target_slow": "Your meter reports every {s} s (DSMR 4 or older): some of those meters handle switching between import and export badly.",
-    "target_fast": "Your meter is fast enough; you can set this back to the default."
+    "target_fast": "Your meter is fast enough; you can set this back to the default.",
+    "section_sub": {
+      "solar_charge": "ZEPHYR only charges from solar once the surplus has been large enough for a while, and only stops once you have been importing for a while. So the battery switches on and off less often: that spares the relay, and a small surplus earns little anyway."
+    },
+    "solar_below_min": "Below the minimum power ({w} W) the battery still starts only at the minimum."
   },
   "airco": {
     "blocked": "Air conditioner {kw} · not from the battery",
