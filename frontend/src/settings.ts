@@ -236,6 +236,9 @@ export function curtailWay(
 }
 
 /** The subtabs of a group, in the order of their first field; empty when the group has none. */
+/** Max charge/deliver power for all sets together (OPDRACHT-ui-setgrenzen). */
+export const MAX_POWER_KEYS = ["max_charge_power", "max_deliver_power"] as const;
+
 export function groupSections(fields: SettingField[]): string[] {
   const out: string[] = [];
   for (const f of fields)
@@ -1318,6 +1321,13 @@ export class ZephyrSettings extends LitElement {
       this.view?.aircos &&
       (f.key === "excluded_energy_entity" ||
         f.key === "excluded_climate_entity")
+    )
+      return false;
+    // Max power (total): for now only with more than one set (Bjorn 1-12), or once it is set.
+    if (
+      (MAX_POWER_KEYS as readonly string[]).includes(f.key) &&
+      (this.sets?.sets.length ?? 0) < 2 &&
+      !this.isModified(f)
     )
       return false;
     return fieldVisible(f, (key) => {

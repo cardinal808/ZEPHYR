@@ -504,7 +504,8 @@ export class ZephyrSets extends LitElement {
   /** "Laden max 800 W · Leveren max 800 W", the model when lower, a block at 0 W, a recent change. */
   private renderLimits(s: SetInfo): TemplateResult | typeof nothing {
     const pl = s.power_limits;
-    if (!pl) return nothing;
+    // For now only with more than one set (Bjorn 1-12); a blocked set (0 W) is always shown.
+    if (!pl || (this.view?.sets.length ?? 0) < 2) return this.renderBlocked(s);
     const open = this.limitTip === s.id;
     const prev = s.limit_previous;
     const recent = limitRecent(s.limit_changed_at, Date.now()) && prev;
