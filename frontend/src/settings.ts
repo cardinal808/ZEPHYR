@@ -105,6 +105,9 @@ export interface SettingField {
   show_if?: { key: string; values: string[] } | null;
   /** Subtab within a long group (0.8.85). */
   section?: string | null;
+  /** Empty = automatic: the value ZEPHYR then uses, and how it is built (max power, OPDRACHT-ui-setgrenzen). */
+  auto_value?: number | null;
+  auto_parts?: number[] | null;
 }
 
 export interface SettingsGroup {
@@ -1573,7 +1576,7 @@ export class ZephyrSettings extends LitElement {
               </div>`
             : nothing
         }
-        ${this.meta(f)} ${this.tariffSource(f)}
+        ${this.meta(f)} ${this.tariffSource(f)} ${this.autoLine(f)}
         ${this.errors[f.key] ? html`<span class="error" role="alert">${this.errorText(f, this.errors[f.key])}</span>` : nothing}
         ${this.curtailWarning(f) ? html`<span class="warnline" role="note">${this.tr("settings.curtail_rated_missing")}</span>` : nothing}
       </div>
@@ -1581,6 +1584,36 @@ export class ZephyrSettings extends LitElement {
         ${this.control(f, id)}${this.targetDirection(f)}
       </div>
     </li>`;
+  }
+
+  /** "Automatisch: 2 400 W (3 × 800 W, zoals de sets melden)", or a hint when the own value is higher. */
+  private autoLine(f: SettingField): TemplateResult | typeof nothing {
+    if (f.auto_value == null) return nothing;
+    const w = (v: number) => `${formatNumber(v, 1, this.locale)} W`;
+    const v = this.shown(f);
+    const own = v !== null && v !== undefined && v !== "";
+    if (own && Number(v) > f.auto_value)
+      return html`<span class="warnline" role="note"
+        >${this.tr("settings.auto_above", { w: w(f.auto_value) })}</span
+      >`;
+    const parts = f.auto_parts ?? [];
+    const same = parts.length > 1 && parts.every((p) => p === parts[0]);
+    const build =
+      parts.length > 1
+        ? same
+          ? `${parts.length} × ${w(parts[0])}`
+          : parts.map(w).join(" + ")
+        : null;
+    return html`<span class="src"
+      >${this.tr(
+        own
+          ? "settings.auto_own"
+          : build
+            ? "settings.auto_sets"
+            : "settings.auto_set",
+        { w: w(f.auto_value), build: build ?? "" },
+      )}</span
+    >`;
   }
 
   /** Under a tariff field: where the amount comes from (OPDRACHT-ui-tarieven-tabel). */
@@ -1644,7 +1677,11 @@ export class ZephyrSettings extends LitElement {
   }
 
   private defaultText(f: SettingField): string {
-    return this.tr("settings.default", { value: this.display(f, f.default) });
+    const value =
+      f.default == null && f.auto_value != null
+        ? this.tr("settings.auto")
+        : this.display(f, f.default);
+    return this.tr("settings.default", { value });
   }
 
   private display(f: SettingField, value: unknown): string {
@@ -1763,6 +1800,7 @@ export class ZephyrSettings extends LitElement {
             id=${id}
             type="text"
             inputmode="decimal"
+            placeholder=${f.auto_value != null ? this.tr("settings.auto") : ""}
             .value=${value === null || value === undefined ? "" : formatNumber(Number(value), f.step, this.locale)}
             ?disabled=${disabled}
             aria-invalid=${this.errors[f.key] ? "true" : "false"}

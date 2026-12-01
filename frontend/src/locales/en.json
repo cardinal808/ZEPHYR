@@ -276,7 +276,17 @@
     "recognise_help": "The serial number is on the inverter's rating plate and in the Zendure app. To recognise a set: switch something on and see which set's power changes. The phase is needed to protect the main fuse when charging from the grid.",
     "cancel": "Cancel",
     "save": "Save",
-    "packs_1": "1 battery"
+    "packs_1": "1 battery",
+    "max_charge": "Charge max {w}",
+    "max_deliver": "Deliver max {w}",
+    "model_max": "(model: {w})",
+    "limits_more": "More about the maximum power",
+    "limits_lower": "The set itself reports {w}. That was probably set in the Zendure app or by another system. ZEPHYR keeps to what the set reports.",
+    "blocked_charge": "Charging blocked (0 W): the set reports max charge 0 W.",
+    "blocked_deliver": "Delivering blocked (0 W): the set reports max deliver 0 W.",
+    "limit_changed_charge": "charge changed at {time} (was {w})",
+    "limit_changed_deliver": "deliver changed at {time} (was {w})",
+    "together": "Together"
   },
   "settings": {
     "title": "Settings",
@@ -570,6 +580,16 @@
         "label": "Grid target while charging",
         "help": "What the battery aims for while it charges from solar. Negative = a little export, so no grid power goes into the battery.",
         "more": "Default −30 W. Above 0 the battery charges that many watts from the grid."
+      },
+      "max_charge_power": {
+        "label": "Max charge power (total)",
+        "help": "Empty = automatic.",
+        "more": "Useful to stay below the circuit or main fuse. ZEPHYR shares this total over the sets. Empty = what the sets report."
+      },
+      "max_deliver_power": {
+        "label": "Max deliver power (total)",
+        "help": "Empty = automatic.",
+        "more": "Useful to stay below the circuit or main fuse. ZEPHYR shares this total over the sets. Empty = what the sets report."
       }
     },
     "restarting": "ZEPHYR is restarting with the new settings…",
@@ -666,7 +686,7 @@
       "curtail": "Curtail"
     },
     "group_sub": {
-      "battery": "sets, min, max, calibration",
+      "battery": "sets, min, max, power, calibration",
       "tariffs": "supplier, margins, fixed costs",
       "corrections": "heat pump, air conditioners, boiler",
       "vacation": "nobody home",
@@ -718,7 +738,12 @@
       "t5": "With a negative feed-in price ZEPHYR never exports, not even when the deliver target is negative."
     },
     "target_slow": "Your meter reports every {s} s (DSMR 4 or older): some of those meters handle switching between import and export badly.",
-    "target_fast": "Your meter is fast enough; you can set this back to the default."
+    "target_fast": "Your meter is fast enough; you can set this back to the default.",
+    "auto": "automatic",
+    "auto_sets": "Automatic: {w} ({build}, as the sets report).",
+    "auto_set": "Automatic: {w}, as the set reports.",
+    "auto_own": "Own maximum; automatic would be {w}.",
+    "auto_above": "Higher than the sets allow; ZEPHYR uses {w}."
   },
   "airco": {
     "blocked": "Air conditioner {kw} · not from the battery",

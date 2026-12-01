@@ -276,7 +276,17 @@
     "recognise_help": "Het serienummer staat op het typeplaatje van de omvormer en in de Zendure-app. Herkennen: zet een apparaat aan en kijk welke set het vermogen ziet veranderen. De fase is nodig om bij netladen de hoofdzekering te bewaken.",
     "cancel": "Annuleren",
     "save": "Opslaan",
-    "packs_1": "1 accu"
+    "packs_1": "1 accu",
+    "max_charge": "Laden max {w}",
+    "max_deliver": "Leveren max {w}",
+    "model_max": "(model: {w})",
+    "limits_more": "Meer over het maximale vermogen",
+    "limits_lower": "De set meldt zelf {w}. Dat is waarschijnlijk ingesteld in de Zendure-app of door een ander systeem. ZEPHYR houdt zich aan wat de set meldt.",
+    "blocked_charge": "Laden geblokkeerd (0 W): de set meldt max laden 0 W.",
+    "blocked_deliver": "Leveren geblokkeerd (0 W): de set meldt max leveren 0 W.",
+    "limit_changed_charge": "laden gewijzigd om {time} (was {w})",
+    "limit_changed_deliver": "leveren gewijzigd om {time} (was {w})",
+    "together": "Samen"
   },
   "settings": {
     "title": "Instellingen",
@@ -570,6 +580,16 @@
         "label": "Doel net bij laden",
         "help": "Waar de accu op mikt terwijl hij laadt uit zon. Negatief = een klein beetje teruglevering, zodat er geen netstroom de accu in gaat.",
         "more": "Standaard −30 W. Boven 0 laadt de accu voor dat aantal watt uit het net."
+      },
+      "max_charge_power": {
+        "label": "Max laadvermogen (totaal)",
+        "help": "Leeg = automatisch.",
+        "more": "Handig om onder de groep- of hoofdzekering te blijven. ZEPHYR verdeelt dit totaal over de sets. Leeg = wat de sets zelf melden."
+      },
+      "max_deliver_power": {
+        "label": "Max leververmogen (totaal)",
+        "help": "Leeg = automatisch.",
+        "more": "Handig om onder de groep- of hoofdzekering te blijven. ZEPHYR verdeelt dit totaal over de sets. Leeg = wat de sets zelf melden."
       }
     },
     "restarting": "ZEPHYR start opnieuw met de nieuwe instellingen…",
@@ -666,7 +686,7 @@
       "curtail": "Afknijpen"
     },
     "group_sub": {
-      "battery": "sets, min, max, kalibratie",
+      "battery": "sets, min, max, vermogen, kalibratie",
       "tariffs": "leverancier, opslagen, vaste kosten",
       "corrections": "warmtepomp, airco's, boiler",
       "vacation": "niemand thuis",
@@ -718,7 +738,12 @@
       "t5": "Bij een negatieve terugleverprijs levert ZEPHYR nooit terug, ook niet als het doel bij leveren negatief is."
     },
     "target_slow": "Je meter meldt elke {s} s (DSMR 4 of ouder): sommige van die meters wisselen slecht tussen afname en teruglevering.",
-    "target_fast": "Je meter is snel genoeg; je kunt dit terugzetten naar de standaard."
+    "target_fast": "Je meter is snel genoeg; je kunt dit terugzetten naar de standaard.",
+    "auto": "automatisch",
+    "auto_sets": "Automatisch: {w} ({build}, zoals de sets melden).",
+    "auto_set": "Automatisch: {w}, zoals de set meldt.",
+    "auto_own": "Eigen maximum; automatisch zou {w} zijn.",
+    "auto_above": "Hoger dan de sets toestaan; ZEPHYR gebruikt {w}."
   },
   "airco": {
     "blocked": "Airco {kw} · niet uit de accu",
