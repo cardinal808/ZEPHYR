@@ -687,7 +687,7 @@
       "solar_charge": "Laden uit zon"
     },
     "group_sub": {
-      "battery": "sets, min, max, laden uit zon, kalibratie",
+      "battery": "sets, min, max, kalibratie",
       "tariffs": "leverancier, opslagen, vaste kosten",
       "corrections": "warmtepomp, airco's, boiler",
       "vacation": "niemand thuis",

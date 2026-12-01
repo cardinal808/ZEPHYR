@@ -687,7 +687,7 @@
       "solar_charge": "Charging from solar"
     },
     "group_sub": {
-      "battery": "sets, min, max, solar charging, calibration",
+      "battery": "sets, min, max, calibration",
       "tariffs": "supplier, margins, fixed costs",
       "corrections": "heat pump, air conditioners, boiler",
       "vacation": "nobody home",

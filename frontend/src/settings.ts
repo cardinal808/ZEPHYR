@@ -242,23 +242,19 @@ export function curtailWay(
 
 /** The subtabs of a group, in the order of their first field; empty when the group has none. */
 export function groupSections(fields: SettingField[]): string[] {
-  // Loose fields next to one section (Batterij → Laden uit zon): no subtabs, the section is a box.
-  if (boxedSection(fields)) return [];
-  return allSections(fields);
-}
-
-function allSections(fields: SettingField[]): string[] {
   const out: string[] = [];
   for (const f of fields)
     if (f.section && !out.includes(f.section)) out.push(f.section);
   return out;
 }
 
-/** The one section shown as a box among loose fields, or null. */
-export function boxedSection(fields: SettingField[]): string | null {
-  const all = allSections(fields);
-  return all.length === 1 && fields.some((f) => !f.section) ? all[0] : null;
-}
+/** Charging from solar (Bronnen → Zon, Bjorn 1-12): these fields together in a box. */
+export const SOLAR_CHARGE_KEYS = [
+  "solar_start_power",
+  "solar_start_window",
+  "solar_stop_delay",
+  "solar_min_on",
+] as const;
 
 /** The changes to save: hidden fields are left out (they are not used, so they never block saving). */
 export function draftToSave(
@@ -1375,9 +1371,9 @@ export class ZephyrSettings extends LitElement {
     const threePhases = grid ? this.shown(grid) === "3" : true;
     const phases = fields.filter((f) => isPhase(f) && this.visible(f));
     // A group with one section next to loose fields (Batterij → Laden uit zon): that section in a box.
-    const boxSection = boxedSection(fields);
     const inBox = (f: SettingField) =>
-      boxSection !== null && f.section === boxSection;
+      (SOLAR_CHARGE_KEYS as readonly string[]).includes(f.key);
+    const boxSection = "solar_charge";
     let sectionBoxed = false;
     const out: TemplateResult[] = [];
     let boxed = false;
@@ -1388,7 +1384,7 @@ export class ZephyrSettings extends LitElement {
           sectionBoxed = true;
           out.push(
             this.renderSectionBox(
-              boxSection!,
+              boxSection,
               fields.filter((x) => inBox(x)),
             ),
           );
