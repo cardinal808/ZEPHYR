@@ -748,7 +748,8 @@
       "t5": "Bij een negatieve terugleverprijs levert ZEPHYR nooit terug, ook niet als het doel bij leveren negatief is."
     },
     "target_slow": "Je meter meldt elke {s} s (DSMR 4 of ouder): sommige van die meters wisselen slecht tussen afname en teruglevering.",
-    "target_fast": "Je meter is snel genoeg; je kunt dit terugzetten naar de standaard."
+    "target_fast": "Je meter is snel genoeg; je kunt dit terugzetten naar de standaard.",
+    "appl_base_load": "Dit apparaat draait altijd; het zit al in het basisverbruik."
   },
   "airco": {
     "blocked": "Airco {kw} · niet uit de accu",
@@ -900,7 +901,36 @@
     "sec_measure": "Meting en set",
     "sec_log": "Logboek",
     "energy_gaps_all": "Toon alle {n} gaten",
-    "energy_gaps_less": "Toon minder"
+    "energy_gaps_less": "Toon minder",
+    "relay_days": "Relais per dag · {set}",
+    "day": "Dag",
+    "relay_total": "Totaal (set)",
+    "cause_start": "Start",
+    "cause_stop": "Stop",
+    "cause_direction": "Richting",
+    "cause_standby": "Standby",
+    "cause_set": "Set zelf",
+    "cause_start_tip": "stil → laden of leveren",
+    "cause_stop_tip": "naar 0 W",
+    "cause_direction_tip": "laden ↔ leveren",
+    "cause_standby_tip": "naar standby",
+    "cause_set_tip": "wat de set zelf deed, bijv. vol",
+    "relay_mismatch": "Op deze dag telde de set meer dan 2 schakelingen anders dan ZEPHYR verwachtte.",
+    "appl_base_load": "Dit apparaat draait altijd; het zit al in het basisverbruik.",
+    "run_start": "Begin",
+    "run_minutes": "Duur",
+    "run_peak": "Piek",
+    "run_counts": "Telt",
+    "run_counted": "telt mee",
+    "run_not_counted": "telt niet",
+    "run_reason_too_small": "te weinig energie voor een run van dit soort apparaat",
+    "run_reason_no_heating": "geen verwarmingselement gezien (≥ 1 000 W)",
+    "run_reason_other": "geen run van dit soort apparaat",
+    "runs_all": "alle {n} runs",
+    "runs_less": "minder runs",
+    "appl_base_w": "Basis van de stekker: {w}",
+    "appl_kind_more": "Meer over wat als run telt",
+    "appl_kind_tip": "Vaatwasser, wasmachine en condensdroger: een run telt alleen met een verwarmingselement en genoeg energie. Een warmtepompdroger heeft geen element nodig."
   },
   "savings": {
     "title": "Besparing door de accu",
