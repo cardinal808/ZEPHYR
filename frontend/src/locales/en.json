@@ -734,7 +734,8 @@
     "on_pending": "on · estimate follows",
     "on": "on",
     "pending": "estimate follows",
-    "pending_more": "The power follows at the first step of the energy counter (usually within 15 minutes after a restart)."
+    "pending_more": "The power follows at the first step of the energy counter (usually within 15 minutes after a restart).",
+    "shared_meter": "shared meter"
   },
   "control": {
     "mode": "Mode",
@@ -1224,7 +1225,18 @@
       "not_climate": "Choose a climate entity.",
       "entity_missing": "Entity not found.",
       "entity_domain": "Wrong kind of entity."
-    }
+    },
+    "shared_with": "Shares the meter with {names}. ZEPHYR counts it once.",
+    "and": "and",
+    "warn_power_differs": "Air conditioners with the same counter should have the same power meter. ZEPHYR uses the one of {first}.",
+    "warn_power_shared": "This power meter belongs to another counter. Give air conditioners on the same outdoor unit the same counter, otherwise the meter counts twice.",
+    "shared_info": "Does one Shelly measure the outdoor unit of a multi-split? Choose + indoor unit: the meters are then at the top once and apply to all indoor units. ZEPHYR counts them once.",
+    "unit": "Outdoor unit",
+    "unit_n": "Outdoor unit {n}",
+    "multi": "multi-split · {n} indoor units",
+    "indoor": "Indoor units",
+    "add_indoor": "indoor unit",
+    "remove_unit": "remove outdoor unit"
   },
   "bill": {
     "title": "Energy bill · {period}",

@@ -28,7 +28,12 @@ import {
   type SetsView,
 } from "./sets";
 import {
+  aircoGroups,
   aircoName,
+  METER_FIELDS,
+  meterWarning,
+  nameList,
+  sharedWith,
   draftErrors,
   draftMeterKind,
   draftsChanged,
@@ -815,11 +820,22 @@ export class ZephyrSettings extends LitElement {
   }
 
   private setAirco(i: number, patch: Partial<AircoDraft>): void {
-    const list = this.aircoList().map((d, j) =>
-      j === i ? { ...d, ...patch } : d,
+    const before = this.aircoList();
+    // A meter belongs to the outdoor unit: every indoor unit on it gets the same one.
+    const meter = Object.keys(patch).some((k) =>
+      (METER_FIELDS as readonly string[]).includes(k),
+    );
+    const group = before[i]?.group;
+    const touched = before.flatMap((d, j) =>
+      j === i || (meter && d.group === group) ? [j] : [],
+    );
+    const list = before.map((d, j) =>
+      touched.includes(j) ? { ...d, ...patch } : d,
     );
     this.aircoDraft = list;
-    const keys = Object.keys(patch).map((k) => `${i}.${k}`);
+    const keys = touched.flatMap((j) =>
+      Object.keys(patch).map((k) => `${j}.${k}`),
+    );
     this.aircoErrors = Object.fromEntries(
       Object.entries(this.aircoErrors).filter(([k]) => !keys.includes(k)),
     );
@@ -870,7 +886,28 @@ export class ZephyrSettings extends LitElement {
         })
       : null;
     const err = this.aircoErrors[`${i}.${key}`] ?? this.errors[f.key];
-    return html`<label for=${id}>${this.tr(`aircos.${key}`)}</label>
+    const tipKey = `airco-meter-${i}`;
+    const open = this.tip === tipKey;
+    return html`<label for=${id}
+        >${this.tr(`aircos.${key}`)}${
+          key === "energy_entity"
+            ? html` <button
+                type="button"
+                class=${open ? "info on" : "info"}
+                aria-expanded=${open ? "true" : "false"}
+                aria-label=${this.tr("settings.more", {
+                  label: this.tr(`aircos.${key}`),
+                })}
+                @click=${(e: Event) => {
+                  e.preventDefault();
+                  this.tip = open ? null : tipKey;
+                }}
+              >
+                i
+              </button>`
+            : nothing
+        }</label
+      >
       <div class="afield">
         <span class="entityrow">
           ${this.picker(
@@ -901,8 +938,54 @@ export class ZephyrSettings extends LitElement {
           }
         </span>
         ${err ? html`<span class="error" role="alert">${this.tr(`aircos.errors.${err}`)}</span>` : nothing}
+        ${key === "energy_entity" ? this.aircoShared(i) : nothing}
+        ${
+          key === "energy_entity" && open
+            ? html`<div class="more" role="note">
+                ${this.tr("aircos.shared_info")}
+              </div>`
+            : nothing
+        }
         ${key === "power_entity" ? this.aircoMeterHint(i) : nothing}
+        ${key === "power_entity" ? this.aircoMeterWarning(i) : nothing}
       </div>`;
+  }
+
+  /** Under the counter: which air conditioners share it (multi-split). */
+  private aircoShared(i: number): TemplateResult | typeof nothing {
+    const list = this.aircoList();
+    // Within one outdoor unit the card says so already; only a counter shared with another card.
+    const others = sharedWith(list, i).filter(
+      (j) => list[j].group !== list[i].group,
+    );
+    if (!others.length) return nothing;
+    return html`<span class="hint shared"
+      >${this.tr("aircos.shared_with", {
+        names: nameList(
+          others.map((j) => this.aircoLabel(j)),
+          this.tr("aircos.and"),
+        ),
+      })}</span
+    >`;
+  }
+
+  /** Under the power meter: it does not match the group, or another counter uses it too. */
+  private aircoMeterWarning(i: number): TemplateResult | typeof nothing {
+    const warn = meterWarning(this.aircoList(), i);
+    if (!warn) return nothing;
+    return html`<span class="warnline"
+      >${this.tr(`aircos.warn_${warn.code}`, {
+        first: this.aircoLabel(warn.first),
+      })}</span
+    >`;
+  }
+
+  private aircoLabel(j: number): string {
+    const list = this.aircoList();
+    return (
+      list[j].name ||
+      aircoName(null, j, list.length, this.tr("stroom.kind_airco"))
+    );
   }
 
   /** What the chosen meter is: power, or current × voltage × power factor (OPDRACHT §1b). */
@@ -946,11 +1029,6 @@ export class ZephyrSettings extends LitElement {
   private renderAircos(canEdit: boolean): TemplateResult {
     const list = this.aircoList();
     const many = list.length > 1;
-    const pic = this.view?.house_picture;
-    const twoStoreys = !pic?.custom && pic?.style === "alt";
-    const floors = twoStoreys
-      ? ["first", "ground", "shed", "outside"]
-      : ["attic", "first", "ground", "shed", "outside"];
     const changed =
       this.aircoDraft !== null &&
       draftsChanged(this.aircoDraft, toDrafts(this.view?.aircos ?? []));
@@ -994,69 +1072,15 @@ export class ZephyrSettings extends LitElement {
       aria-label=${this.tr(many ? "aircos.title_many" : "aircos.title")}
     >
       <p class="muted">${this.tr("aircos.sub")}</p>
-      ${list.map((d, i) => {
-        const kind = draftMeterKind(d, this.states);
-        const fallback = aircoName(
-          null,
-          i,
-          list.length,
-          this.tr("stroom.kind_airco"),
+      ${(() => {
+        let unit = 0;
+        const multis = aircoGroups(list).filter((g) => g.length > 1).length;
+        return aircoGroups(list).map((g) =>
+          g.length > 1
+            ? this.renderSplit(g, canEdit, multis > 1 ? ++unit : 0)
+            : this.renderAirco(g[0], canEdit),
         );
-        return html`<div class="ac">
-          <div class="achead">
-            <input
-              class="aname"
-              type="text"
-              aria-label=${this.tr("aircos.name")}
-              placeholder=${fallback}
-              .value=${d.name}
-              ?disabled=${!canEdit || this.aircoBusy}
-              @input=${(e: Event) => this.setAirco(i, { name: (e.target as HTMLInputElement).value })}
-            />
-            ${
-              canEdit
-                ? html`<button
-                    type="button"
-                    class="link"
-                    ?disabled=${this.aircoBusy}
-                    @click=${() => {
-                      this.aircoDraft = list.filter((_, j) => j !== i);
-                      this.aircoErrors = {};
-                    }}
-                  >
-                    ${this.tr("aircos.remove")}
-                  </button>`
-                : nothing
-            }
-          </div>
-          <div class="agrid">
-            ${this.aircoEntity(i, "energy_entity", canEdit)}
-            ${this.aircoEntity(i, "power_entity", canEdit)}
-            ${kind === "current" ? this.aircoEntity(i, "voltage_entity", canEdit) : nothing}
-            ${this.aircoEntity(i, "climate_entity", canEdit)}
-            <span class="alabel">${this.tr("settings.house_floor")}</span>
-            <div
-              class="chips"
-              role="group"
-              aria-label=${this.tr("settings.house_floor")}
-            >
-              ${floors.map((f) => {
-                const on =
-                  (twoStoreys && d.floor === "attic" ? "first" : d.floor) === f;
-                return html`<button
-                  type="button"
-                  class=${on ? "chip on" : "chip"}
-                  aria-pressed=${on ? "true" : "false"}
-                  ?disabled=${!canEdit || this.aircoBusy}
-                  @click=${() => this.setAirco(i, { floor: on ? "" : f })}
-                >
-                  ${this.tr(`settings.floors.${f}`)}
-                </button>`;
-              })}
-            </div>
-          </div>
-        </div>`;
-      })}
+      })()}
       ${
         canEdit
           ? html`<button
@@ -1103,6 +1127,158 @@ export class ZephyrSettings extends LitElement {
           : nothing
       }
     </section>`;
+  }
+
+  /** One air conditioner with its own meter (as before), with + binnenunit to make it a multi-split. */
+  private renderAirco(i: number, canEdit: boolean): TemplateResult {
+    const list = this.aircoList();
+    const d = list[i];
+    const kind = draftMeterKind(d, this.states);
+    const fallback = aircoName(
+      null,
+      i,
+      list.length,
+      this.tr("stroom.kind_airco"),
+    );
+    return html`<div class="ac">
+      <div class="achead">
+        ${this.aircoNameInput(i, fallback, canEdit)}
+        ${canEdit ? this.aircoRemove([i], "aircos.remove") : nothing}
+      </div>
+      <div class="agrid">
+        ${this.aircoEntity(i, "energy_entity", canEdit)}
+        ${this.aircoEntity(i, "power_entity", canEdit)}
+        ${kind === "current" ? this.aircoEntity(i, "voltage_entity", canEdit) : nothing}
+        ${this.aircoEntity(i, "climate_entity", canEdit)}
+        ${this.aircoFloor(i, canEdit)}
+      </div>
+      ${canEdit ? this.addIndoor(i) : nothing}
+    </div>`;
+  }
+
+  /** A multi-split: the meters once for the outdoor unit, then its indoor units (Bjorn 1-12). */
+  private renderSplit(
+    g: number[],
+    canEdit: boolean,
+    n: number,
+  ): TemplateResult {
+    const list = this.aircoList();
+    const first = g[0];
+    const kind = draftMeterKind(list[first], this.states);
+    return html`<div class="ac split">
+      <div class="achead">
+        <b class="aunit"
+          >${this.tr(n ? "aircos.unit_n" : "aircos.unit", { n })}
+          <span class="muted"
+            >${this.tr("aircos.multi", { n: g.length })}</span
+          ></b
+        >
+        ${canEdit ? this.aircoRemove(g, "aircos.remove_unit") : nothing}
+      </div>
+      <div class="agrid">
+        ${this.aircoEntity(first, "energy_entity", canEdit)}
+        ${this.aircoEntity(first, "power_entity", canEdit)}
+        ${kind === "current" ? this.aircoEntity(first, "voltage_entity", canEdit) : nothing}
+      </div>
+      <h4 class="indoor">${this.tr("aircos.indoor")}</h4>
+      ${g.map((i) => {
+        const fallback = aircoName(
+          null,
+          i,
+          list.length,
+          this.tr("stroom.kind_airco"),
+        );
+        return html`<div class="inunit">
+          <div class="achead">
+            ${this.aircoNameInput(i, fallback, canEdit)}
+            ${canEdit ? this.aircoRemove([i], "aircos.remove") : nothing}
+          </div>
+          <div class="agrid">
+            ${this.aircoEntity(i, "climate_entity", canEdit)}
+            ${this.aircoFloor(i, canEdit)}
+          </div>
+        </div>`;
+      })}
+      ${canEdit ? this.addIndoor(g[g.length - 1]) : nothing}
+    </div>`;
+  }
+
+  private aircoNameInput(
+    i: number,
+    fallback: string,
+    canEdit: boolean,
+  ): TemplateResult {
+    return html`<input
+      class="aname"
+      type="text"
+      aria-label=${this.tr("aircos.name")}
+      placeholder=${fallback}
+      .value=${this.aircoList()[i].name}
+      ?disabled=${!canEdit || this.aircoBusy}
+      @input=${(e: Event) => this.setAirco(i, { name: (e.target as HTMLInputElement).value })}
+    />`;
+  }
+
+  private aircoRemove(idx: number[], key: string): TemplateResult {
+    return html`<button
+      type="button"
+      class="link"
+      ?disabled=${this.aircoBusy}
+      @click=${() => {
+        this.aircoDraft = this.aircoList().filter((_, j) => !idx.includes(j));
+        this.aircoErrors = {};
+      }}
+    >
+      ${this.tr(key)}
+    </button>`;
+  }
+
+  /** + binnenunit: a new indoor unit with the meters of this outdoor unit, after `after`. */
+  private addIndoor(after: number): TemplateResult {
+    return html`<button
+      type="button"
+      class="link addin"
+      ?disabled=${this.aircoBusy}
+      @click=${() => {
+        const list = this.aircoList();
+        this.aircoDraft = [
+          ...list.slice(0, after + 1),
+          newDraft(list[after]),
+          ...list.slice(after + 1),
+        ];
+      }}
+    >
+      + ${this.tr("aircos.add_indoor")}
+    </button>`;
+  }
+
+  private aircoFloor(i: number, canEdit: boolean): TemplateResult {
+    const d = this.aircoList()[i];
+    const pic = this.view?.house_picture;
+    const twoStoreys = !pic?.custom && pic?.style === "alt";
+    const floors = twoStoreys
+      ? ["first", "ground", "shed", "outside"]
+      : ["attic", "first", "ground", "shed", "outside"];
+    return html`<span class="alabel">${this.tr("settings.house_floor")}</span>
+      <div
+        class="chips"
+        role="group"
+        aria-label=${this.tr("settings.house_floor")}
+      >
+        ${floors.map((f) => {
+          const on =
+            (twoStoreys && d.floor === "attic" ? "first" : d.floor) === f;
+          return html`<button
+            type="button"
+            class=${on ? "chip on" : "chip"}
+            aria-pressed=${on ? "true" : "false"}
+            ?disabled=${!canEdit || this.aircoBusy}
+            @click=${() => this.setAirco(i, { floor: on ? "" : f })}
+          >
+            ${this.tr(`settings.floors.${f}`)}
+          </button>`;
+        })}
+      </div>`;
   }
 
   /** Block *Sets* at the top of Accu en grenzen: one line per set, the pencil opens the shared dialog. */
@@ -2692,6 +2868,32 @@ export class ZephyrSettings extends LitElement {
     li.tbox > .warnline {
       margin: 0 0 10px;
     }
+    .ac.split .aunit {
+      font-size: 15px;
+    }
+    .ac.split .aunit .muted {
+      font-weight: 400;
+      font-size: 12.5px;
+      margin-left: 6px;
+    }
+    h4.indoor {
+      margin: 14px 0 4px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--z-muted);
+    }
+    .inunit {
+      margin: 6px 0;
+      padding: 8px 12px 4px;
+      border: 1px solid var(--z-border);
+      border-radius: 10px;
+    }
+    .link.addin {
+      margin-top: 6px;
+    }
+    .afield .more,
     li.tbox .more {
       white-space: normal;
     }

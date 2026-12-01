@@ -734,7 +734,8 @@
     "on_pending": "aan · schatting volgt",
     "on": "aan",
     "pending": "schatting volgt",
-    "pending_more": "Vermogen volgt bij de eerste stap van de energieteller (meestal binnen 15 minuten na een herstart)."
+    "pending_more": "Vermogen volgt bij de eerste stap van de energieteller (meestal binnen 15 minuten na een herstart).",
+    "shared_meter": "gedeelde meter"
   },
   "control": {
     "mode": "Modus",
@@ -1224,7 +1225,18 @@
       "not_climate": "Kies een climate-entiteit.",
       "entity_missing": "Entiteit niet gevonden.",
       "entity_domain": "Verkeerd soort entiteit."
-    }
+    },
+    "shared_with": "Deelt de meter met {names}. ZEPHYR telt hem één keer.",
+    "and": "en",
+    "warn_power_differs": "Airco's met dezelfde teller horen dezelfde vermogensmeter te hebben. ZEPHYR gebruikt die van {first}.",
+    "warn_power_shared": "Deze vermogensmeter hoort bij een andere teller. Vul bij airco's op dezelfde buitenunit dezelfde teller in, anders telt de meter dubbel.",
+    "shared_info": "Meet één Shelly de buitenunit van een multi-split? Kies + binnenunit: de meters staan dan één keer bovenaan en gelden voor alle binnenunits. ZEPHYR telt ze één keer.",
+    "unit": "Buitenunit",
+    "unit_n": "Buitenunit {n}",
+    "multi": "multi-split · {n} binnenunits",
+    "indoor": "Binnenunits",
+    "add_indoor": "binnenunit",
+    "remove_unit": "buitenunit verwijderen"
   },
   "bill": {
     "title": "Energierekening · {period}",

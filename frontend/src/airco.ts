@@ -27,6 +27,24 @@ export interface ExcludedItem {
   quality?: string;
   /** ``power`` (W meter), ``current`` (A meter) or ``counter`` (estimate). */
   power_source?: string;
+  /** Other air conditioners on the same meter; power_w is then the whole meter's. */
+  shared_with?: string[];
+}
+
+/** Items per meter: a shared meter once, its names joined with " + " (power of the meter, once). */
+export function meterGroups<T extends { id: string; shared_with?: string[] }>(
+  items: T[],
+): T[][] {
+  const seen = new Set<string>();
+  const out: T[][] = [];
+  for (const a of items) {
+    if (seen.has(a.id)) continue;
+    const ids = new Set([a.id, ...(a.shared_with ?? [])]);
+    const group = items.filter((b) => ids.has(b.id));
+    for (const b of group) seen.add(b.id);
+    out.push(group);
+  }
+  return out;
 }
 
 /** Below this the air conditioner has no power yet (W). */
@@ -89,10 +107,7 @@ export function aircoLine(
         ? t(lang, many ? "airco.blocked_many" : "airco.blocked", {
             kw: kw(ex.power_w, locale),
           })
-        : t(
-            lang,
-            many ? "airco.blocked_many_unknown" : "airco.blocked_on",
-          );
+        : t(lang, many ? "airco.blocked_many_unknown" : "airco.blocked_on");
     if (ex.excluded_w > 0 && ex.excluded_w < ex.power_w - 50)
       text += ` ${t(lang, "airco.kept_off", { kw: kw(ex.excluded_w, locale) })}`;
     const estimate =
@@ -103,16 +118,17 @@ export function aircoLine(
             }).format(ex.last_step_kwh || 0.25),
           })
         : null;
+    const label = (a: ExcludedItem) =>
+      a.name || t(lang, "airco.nth", { n: items.indexOf(a) + 1 });
     const detail = many
-      ? items
-          .map((a, i) => ({ a, i }))
-          .filter(({ a }) => a.active)
+      ? meterGroups(items)
+          .filter((g) => g.some((a) => a.active))
           .map(
-            ({ a, i }) =>
-              `${a.name || t(lang, "airco.nth", { n: i + 1 })} ${
-                aircoPending(ex, a.id)
+            (g) =>
+              `${g.map(label).join(" + ")} ${
+                g.every((a) => aircoPending(ex, a.id))
                   ? t(lang, "airco.on_pending")
-                  : kw(a.power_w, locale)
+                  : kw(g[0].power_w, locale)
               }`,
           )
           .join(" · ")
@@ -144,4 +160,29 @@ export function aircoLine(
     };
   }
   return null;
+}
+
+/**
+ * For the house picture, where each consumer has its own place: a shared meter's power stays with
+ * the first air conditioner of the group; the others get 0 W and `shared_note` (so sums count the
+ * meter once and the picture says "gedeelde meter" there).
+ */
+export function countOnce<
+  T extends {
+    id: string;
+    power_w: number | null;
+    today_kwh: number | null;
+    shared_with?: string[];
+  },
+>(devices: T[]): (T & { shared_note?: boolean })[] {
+  const done = new Set<string>();
+  return devices.map((d) => {
+    if (!d.shared_with?.length) return d;
+    if (d.shared_with.some((id) => done.has(id))) {
+      done.add(d.id);
+      return { ...d, power_w: 0, today_kwh: 0, shared_note: true };
+    }
+    done.add(d.id);
+    return d;
+  });
 }

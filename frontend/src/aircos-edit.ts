@@ -28,7 +28,16 @@ export interface AircoDraft {
   voltage_entity: string;
   climate_entity: string;
   floor: string;
+  /** UI only: the outdoor unit (card) it belongs to; the same counter = the same unit. */
+  group: string;
 }
+
+/** The meter fields: one per outdoor unit, the same for every indoor unit on it. */
+export const METER_FIELDS = [
+  "energy_entity",
+  "power_entity",
+  "voltage_entity",
+] as const;
 
 export const AIRCO_FIELDS = [
   "energy_entity",
@@ -47,19 +56,35 @@ export function toDrafts(list: AircoSetting[]): AircoDraft[] {
     voltage_entity: a.voltage_entity ?? "",
     climate_entity: a.climate_entity ?? "",
     floor: a.floor ?? "",
+    group: a.energy_entity ? `e:${a.energy_entity}` : `a:${a.id}`,
   }));
 }
 
-export function newDraft(): AircoDraft {
+let nextGroup = 0;
+
+/** A new air conditioner; with `on`, an extra indoor unit on that one's outdoor unit (its meters). */
+export function newDraft(on?: AircoDraft): AircoDraft {
   return {
     id: "",
     name: "",
-    energy_entity: "",
-    power_entity: "",
-    voltage_entity: "",
+    energy_entity: on?.energy_entity ?? "",
+    power_entity: on?.power_entity ?? "",
+    voltage_entity: on?.voltage_entity ?? "",
     climate_entity: "",
     floor: "",
+    group: on ? on.group : `n:${++nextGroup}`,
   };
+}
+
+/** Indices per outdoor unit, in the order of their first indoor unit. */
+export function aircoGroups(list: AircoDraft[]): number[][] {
+  const by = new Map<string, number[]>();
+  list.forEach((d, i) => {
+    const g = by.get(d.group);
+    if (g) g.push(i);
+    else by.set(d.group, [i]);
+  });
+  return [...by.values()];
 }
 
 const POWER_UNITS = new Set(["W", "kW"]);
@@ -153,4 +178,49 @@ export function aircoName(
 ): string {
   if (name && name.trim()) return name.trim();
   return count > 1 ? `${base} ${index + 1}` : base;
+}
+
+/** Air conditioners on one meter (multi-split, OPDRACHT-ui-airco-gedeelde-meter): the others with the same counter. */
+export function sharedWith(list: AircoDraft[], i: number): number[] {
+  const e = list[i]?.energy_entity;
+  if (!e) return [];
+  return list.flatMap((d, j) => (j !== i && d.energy_entity === e ? [j] : []));
+}
+
+/**
+ * As the backend's `meter_warning`, but on the draft (so it shows while editing):
+ * - `power_differs`: same counter, another power meter than the first of the group (that one is used);
+ * - `power_shared`: same power meter as an air conditioner with another counter (it would count twice).
+ */
+export function meterWarning(
+  list: AircoDraft[],
+  i: number,
+): { code: "power_differs" | "power_shared"; first: number } | null {
+  const d = list[i];
+  if (!d) return null;
+  const group = [i, ...sharedWith(list, i)].sort((a, b) => a - b);
+  const first = group[0];
+  if (
+    first !== i &&
+    d.power_entity &&
+    list[first].power_entity &&
+    d.power_entity !== list[first].power_entity
+  )
+    return { code: "power_differs", first };
+  if (d.power_entity) {
+    const j = list.findIndex(
+      (o, k) =>
+        k !== i &&
+        o.power_entity === d.power_entity &&
+        o.energy_entity !== d.energy_entity,
+    );
+    if (j >= 0) return { code: "power_shared", first: j };
+  }
+  return null;
+}
+
+/** "Slaapkamer", "Slaapkamer en Werkkamer", "A, B en C". */
+export function nameList(names: string[], and: string): string {
+  if (names.length < 2) return names.join("");
+  return `${names.slice(0, -1).join(", ")} ${and} ${names[names.length - 1]}`;
 }

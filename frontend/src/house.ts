@@ -6,7 +6,7 @@ import { LitElement, css, html, nothing, svg, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
 import { unsafeSVG } from "lit/directives/unsafe-svg.js";
 
-import { aircoPending } from "./airco";
+import { aircoPending, countOnce } from "./airco";
 import { flows } from "./flow";
 import { percent, watts } from "./format";
 import { t, type Lang } from "./i18n";
@@ -432,7 +432,9 @@ export class ZephyrHouse extends LitElement {
   }
 
   /** Power of a consumer; an air conditioner that runs without power yet says so (Bjorn 30-11). */
-  private devW(d: HouseDevice): TemplateResult {
+  private devW(d: HouseDevice & { shared_note?: boolean }): TemplateResult {
+    if (d.shared_note)
+      return html`<i class="soon">${this.tr("airco.shared_meter")}</i>`;
     if (d.kind === "airco" && aircoPending(this.now?.excluded, d.id))
       return html`<i class="soon" title=${this.tr("airco.pending_more")}
         >${this.tr("airco.on_pending")}</i
@@ -443,7 +445,7 @@ export class ZephyrHouse extends LitElement {
   protected override render(): TemplateResult {
     const now = this.now;
     if (!now) return html`<section class="card skeleton"></section>`;
-    const devices = this.view?.devices ?? [];
+    const devices = countOnce(this.view?.devices ?? []);
     const airco = now.excluded?.active ? (now.excluded.power_w ?? 0) : 0;
     const f = flows(now.solar_w, now.grid_w, now.battery_w, airco);
     const ev = devices.find((d) => d.kind === "ev") ?? null;
@@ -714,7 +716,7 @@ export class ZephyrHouse extends LitElement {
     const f = flows(now.solar_w, now.grid_w, now.battery_w, airco);
     const c = this.mainColor(f);
     const bat = f.battery;
-    const devices = (this.view?.devices ?? []).filter(
+    const devices = countOnce(this.view?.devices ?? []).filter(
       (d) => d.kind !== "ev" && d.shown,
     );
     const onFloor = (k: FloorKey) =>

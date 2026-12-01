@@ -97,6 +97,33 @@ export interface HouseDevice {
   shown: boolean;
   power_w: number | null;
   today_kwh: number | null;
+  /** Air conditioners on the same meter: power and kWh are the whole meter's, never add them up. */
+  shared_with?: string[];
+}
+
+/** One row per meter: air conditioners that share one become "Woonkamer + Slaapkamer", counted once. */
+export function mergeShared(
+  devices: HouseDevice[],
+  tr: (key: string) => string,
+): HouseDevice[] {
+  const seen = new Set<string>();
+  const out: HouseDevice[] = [];
+  for (const d of devices) {
+    if (seen.has(d.id)) continue;
+    if (!d.shared_with?.length) {
+      out.push(d);
+      continue;
+    }
+    const ids = new Set([d.id, ...d.shared_with]);
+    const group = devices.filter((x) => ids.has(x.id));
+    for (const x of group) seen.add(x.id);
+    out.push({
+      ...d,
+      name: group.map((x) => deviceName(x, tr)).join(" + "),
+      shown: group.some((x) => x.shown),
+    });
+  }
+  return out;
 }
 
 /** Name of a consumer: its own name, or the kind's text. */
@@ -558,7 +585,10 @@ export class ZephyrStroom extends LitElement {
 
   private renderDevices(v: StroomView): TemplateResult {
     const tr = (k: string): string => this.tr(k);
-    const all = deviceRows(v.devices ?? [], v.rest_today_kwh ?? null);
+    const all = deviceRows(
+      mergeShared(v.devices ?? [], tr),
+      v.rest_today_kwh ?? null,
+    );
     // Many consumers: the 6 largest and the rest of the house, the others behind a button.
     const long = all.length > DEVICE_ROWS + 2;
     const rows =
