@@ -43,8 +43,11 @@ async def test_one_series_one_flash_write_and_the_mode_back(
     client = await hass_ws_client(hass)
     await client.send_json_auto_id({"type": "zephyr/measure_small_power/start"})
     msg = await client.receive_json()
-    assert msg["success"] and msg["result"]["ok"] is True and msg["result"]["refused"] == []
+    assert msg["success"] and msg["result"]["refused"] is None
     assert control.engine.mode is Mode.STANDBY  # during the run
+    running = msg["result"]["running"]
+    assert running["step"] == 1 and running["of"] == 7 and running["asked_w"] == -150 and running["pause"] is False
+    assert {"got_w", "remaining_s", "step_remaining_s", "step_s", "started"} <= set(running)
     await hass.async_block_till_done(wait_background_tasks=True)
     writes = [p for _, p in fake_sets.writes]
     flash = [w for w in writes if w.get("smartMode") == 0]
@@ -56,7 +59,9 @@ async def test_one_series_one_flash_write_and_the_mode_back(
     assert control.engine.mode is mode_before
     run = control.small_power.runs[-1]
     assert run["status"] == "done" and len(run["steps"]) == 7
-    assert [s["power"] for s in run["steps"]] == [p for p, _ in FAST]
+    assert [s["asked_w"] for s in run["steps"]] == [p for p, _ in FAST]
+    assert {"ac_w", "deviation_w", "stdev_w", "within_10w_s", "dc_w", "efficiency"} <= set(run["steps"][0])
+    assert {"start", "end", "status", "reason", "soc_start", "proposal"} <= set(run)
     assert set(run["proposal"]) == {"deliver", "charge"}
     counters = control.engine.counters(time.monotonic())
     assert next(iter(counters.values()))["flash_by_cause"]["test"] == 1
@@ -65,16 +70,24 @@ async def test_one_series_one_flash_write_and_the_mode_back(
     assert "small_power_passive" in diag["sets"][0]
     await client.send_json_auto_id({"type": "zephyr/small_power"})
     view = (await client.receive_json())["result"]
-    assert view["runs"][-1]["status"] == "done" and view["passive"][0]["set"] == 1 and view["running"] is None
+    assert view["runs"][0]["status"] == "done" and view["running"] is None and view["refused"] is None
 
 
-async def test_refused_with_reasons(hass: HomeAssistant, fake_sets: FakeSets) -> None:
+async def test_refused_with_reasons(hass: HomeAssistant, fake_sets: FakeSets, hass_ws_client: WebSocketGenerator) -> None:
     entry = await _install(hass, fake_sets)
     control = entry.runtime_data.control
     control.shadow = False
     with pytest.raises(HomeAssistantError) as err:
         await hass.services.async_call(DOMAIN, "measure_small_power", {}, blocking=True)
     assert err.value.translation_key == "small_power_live"
+    fake_sets.writes.clear()
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "zephyr/small_power"})
+    empty = (await client.receive_json())["result"]
+    assert empty["runs"] == [] and empty["passive"] is None and empty["running"] is None
+    await client.send_json_auto_id({"type": "zephyr/measure_small_power/start"})
+    assert (await client.receive_json())["result"]["refused"] == [{"code": "live"}]
+    assert fake_sets.writes == []
     control.shadow = True
     key = next(iter(entry.runtime_data.coordinators))
     control.foreign_in_shadow[key] = time.monotonic() - 60
@@ -99,7 +112,7 @@ async def test_another_controller_aborts_and_keeps_the_steps(hass: HomeAssistant
     await hass.async_block_till_done(wait_background_tasks=True)
     run = sp.runs[-1]
     assert run["status"] == "aborted" and run["reason"] == "foreign"
-    assert [s["power"] for s in run["steps"]] == [-150, -100, -75]  # 1–2 done, 3 broken off
+    assert [s["asked_w"] for s in run["steps"]] == [-150, -100, -75]  # 1–2 done, 3 broken off
     writes = [p for _, p in fake_sets.writes]
     assert writes[-1] == {"inputLimit": 0, "outputLimit": 0, "smartMode": 0}
     assert control.engine.mode is mode_before
@@ -145,3 +158,7 @@ async def test_the_passive_count_is_kept(hass: HomeAssistant, fake_sets: FakeSet
     await hass.async_block_till_done()
     again = entry.runtime_data.control.small_power
     assert again.passive_view(key)["charge 30-60"]["count"] == 1
+    assert again.view()["passive"] == {
+        "deliver": [],
+        "charge": [{"band": "30-60", "samples": 1, "within": 0.0, "median_ratio": 0.0, "last": "2026-12-04"}],
+    }

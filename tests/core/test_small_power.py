@@ -15,17 +15,17 @@ def _codes(**kw) -> list[str]:  # type: ignore[no-untyped-def]
 def test_preflight_each_condition() -> None:
     assert _codes() == []
     assert _codes(shadow=False) == ["live"]
-    assert _codes(sets=[SetCheck(True, True, 55.0, 0.0, 1, None)]) == ["fault"]
+    assert _codes(sets=[SetCheck(True, True, 55.0, 0.0, 1, None)]) == ["set_error"]
     refused = preflight(shadow=True, sets=[SetCheck(True, False, 85.0, 0.0, 1, None)], house_w=400.0, p1_ok=True, busy=False)
-    assert refused == [{"code": "soc", "soc": 85}]
+    assert refused == [{"code": "soc", "value": 85}]
     assert _codes(sets=[SetCheck(True, False, 55.0, 40.0, 1, None)]) == ["solar"]
-    assert _codes(house_w=120.0) == ["low_load"]
+    assert _codes(house_w=120.0) == ["low_use"]
     assert _codes(p1_ok=False) == ["p1"]
     assert _codes(sets=[SetCheck(True, False, 55.0, 0.0, 1, 120.0)]) == ["foreign"]
     assert _codes(sets=[SetCheck(True, False, 55.0, 0.0, 1, 400.0)]) == []  # longer than 5 min ago
     assert _codes(busy=True) == ["busy"]
     assert _codes(sets=[SetCheck(True, False, 55.0, 0.0, 8, None)]) == ["flash"]
-    assert _codes(sets=[SetCheck(False, False, None, 0.0, 0, None)]) == ["no_sets"]
+    assert _codes(sets=[SetCheck(False, False, None, 0.0, 0, None)]) == ["set_error"]
 
 
 def test_abort_reasons() -> None:
@@ -34,8 +34,8 @@ def test_abort_reasons() -> None:
     assert abort_reason(**ok | {"foreign": True}) == "foreign"
     assert abort_reason(**ok | {"p1_ok": False}) == "p1"
     assert abort_reason(**ok | {"soc": [24.0]}) == "soc"
-    assert abort_reason(**ok | {"house_w": [400.0, 700.0]}) == "load_jump"  # a jump of 300 W
-    assert abort_reason(**ok | {"fault": True}) == "fault"
+    assert abort_reason(**ok | {"house_w": [400.0, 700.0]}) == "jump"  # a jump of 300 W
+    assert abort_reason(**ok | {"fault": True}) == "set_error"
 
 
 def _step(power: int, reached: float, stdev: float = 2.0, eff: float | None = 0.9) -> dict:  # type: ignore[type-arg]

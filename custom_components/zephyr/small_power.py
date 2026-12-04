@@ -74,8 +74,7 @@ class SmallPower:
         """A run was going when Home Assistant stopped: mode back, sets to 0 W, run aborted."""
         broken["status"] = "aborted"
         broken["reason"] = "restart"
-        broken["finished"] = dt_util.utcnow().isoformat(timespec="seconds")
-        broken.pop("previous_mode", None)
+        broken["end"] = dt_util.utcnow().isoformat(timespec="seconds")
         self.runs.append(self._finished(broken))
         previous = broken.get("mode_before")
         if isinstance(previous, str) and previous in Mode._value2member_map_:
@@ -182,11 +181,12 @@ class SmallPower:
         if refused:
             return refused
         control = self.control
+        socs = [c.data.report.soc for c in control.runtime.coordinators.values() if c.data and c.data.report]
         self.running = {
-            "started": dt_util.utcnow().isoformat(timespec="seconds"),
+            "start": dt_util.utcnow().isoformat(timespec="seconds"),
             "mode_before": control.engine.mode.value,
             "models": sorted({c.model_name for c in control.runtime.coordinators.values() if c.model_name}),
-            "soc_start": [c.data.report.soc for c in control.runtime.coordinators.values() if c.data and c.data.report],
+            "soc_start": round(sum(socs) / len(socs), 1) if socs else None,
             "steps": [],
             "step": 0,
             "of": len(self.steps),
@@ -201,7 +201,7 @@ class SmallPower:
 
     async def async_stop(self) -> None:
         if self._task is not None and not self._task.done():
-            self._stop_reason = "user"
+            self._stop_reason = "stop"
             self._task.cancel()
             await asyncio.wait([self._task])
 
@@ -287,10 +287,7 @@ class SmallPower:
         direction: int | None = None
         try:
             for index, (power, seconds) in enumerate(self.steps):
-                run["step"] = index + 1
-                run["asked_w"] = power
-                run["step_started"] = time.monotonic()
-                run["step_s"] = seconds
+                run.update(step=index + 1, asked_w=power, pause=False, phase_started=time.monotonic(), phase_s=seconds)
                 test: dict[str, Any] = {"power": power, "duration": seconds, "p1_before": self._house_p1(), "reports": []}
                 sign = 1 if power > 0 else -1
                 await self._send(power, ac_mode=direction != sign)
@@ -298,20 +295,20 @@ class SmallPower:
                 self.control._log_event("small_power_step", step=index + 1, power=power)
                 house: list[float] = []
                 reason = await self._wait(seconds, started_mono, house, test, time.monotonic())
-                run["steps"].append(summarize(test))
+                run["steps"].append({"asked_w": power, **summarize(test)})
                 if reason is not None:
                     break
                 if index + 1 < len(self.steps):
                     await self._send(0, ac_mode=False)  # 0 W in RAM, no standby (OPDRACHT A.3)
-                    run["asked_w"] = 0
+                    run.update(asked_w=0, pause=True, phase_started=time.monotonic(), phase_s=self.pause_s)
                     reason = await self._wait(self.pause_s, started_mono, [], None, time.monotonic())
                     if reason is not None:
                         break
         except asyncio.CancelledError:
-            reason = self._stop_reason or "user"
+            reason = self._stop_reason or "stop"
         except Exception:
             LOGGER.exception("Small-power measurement failed")
-            reason = "error"
+            reason = "set_error"
         finally:
             try:
                 await self._send(0, ac_mode=False)
@@ -321,7 +318,7 @@ class SmallPower:
             run["status"] = "done" if reason is None else "aborted"
             if reason is not None:
                 run["reason"] = reason
-            run["finished"] = dt_util.utcnow().isoformat(timespec="seconds")
+            run["end"] = dt_util.utcnow().isoformat(timespec="seconds")
             previous = run.get("mode_before")
             self.runs.append(self._finished(run))
             self.running = None
@@ -336,47 +333,76 @@ class SmallPower:
 
     @staticmethod
     def _finished(run: dict[str, Any]) -> dict[str, Any]:
-        keep = ("started", "finished", "models", "soc_start", "status", "reason", "steps", "mode_before")
+        keep = ("start", "end", "models", "soc_start", "status", "reason", "steps", "mode_before")
         out = {k: run[k] for k in keep if k in run}
-        out["proposal"] = proposal(out.get("steps") or [])
+        out.setdefault("reason", None)
+        found = proposal(out.get("steps") or [])
+        # Broken off without a usable step: no proposal at all (the panel shows none).
+        out["proposal"] = None if out.get("status") != "done" and found == {"deliver": None, "charge": None} else found
         return out
 
     # --- views --------------------------------------------------------------------------
 
     def view(self) -> dict[str, Any]:
+        """What ``zephyr/small_power`` shows (OPDRACHT-klein-vermogen-paneel-data §1)."""
         running = self.running
         progress = None
-        if running is not None:
-            step_left = max(
-                0.0, float(running.get("step_s") or 0) - (time.monotonic() - float(running.get("step_started") or time.monotonic()))
-            )
-            later = sum(s for _, s in self.steps[int(running.get("step") or 1) :]) + self.pause_s * max(
-                0, len(self.steps) - int(running.get("step") or 1)
-            )
-            reached = 0.0
+        if running is not None and running.get("phase_started") is not None:
+            now = time.monotonic()
+            step = int(running.get("step") or 1)
+            phase_left = max(0.0, float(running.get("phase_s") or 0) - (now - float(running["phase_started"])))
+            later_steps = sum(sec for _, sec in self.steps[step:])
+            # Pauses still to come: one after each remaining step but the last.
+            later_pauses = self.pause_s * max(0, len(self.steps) - step - (1 if running.get("pause") else 0))
+            asked = int(running.get("asked_w") or 0)
+            got = 0.0
             for coordinator in self.control.runtime.coordinators.values():
                 r = coordinator.data.report if coordinator.data else None
                 if r is not None:
-                    reached += r.grid_input_power if (running.get("asked_w") or 0) > 0 else r.output_home_power
+                    got += r.grid_input_power if asked > 0 else r.output_home_power
             progress = {
-                "step": running.get("step"),
+                "started": running.get("start"),
+                "step": step,
                 "of": running.get("of"),
-                "asked_w": running.get("asked_w"),
-                "reached_w": round(reached),
-                "left_s": round(step_left + later),
-                "steps": running.get("steps"),
+                "asked_w": asked,
+                "got_w": round(got),
+                "remaining_s": round(phase_left + later_steps + later_pauses),
+                "step_remaining_s": round(phase_left),
+                "step_s": running.get("phase_s"),
+                "pause": bool(running.get("pause")),
             }
+        elif running is not None:
+            progress = {"started": running.get("start"), "step": 0, "of": running.get("of"), "pause": False}
         return {
             "shadow": self.control.shadow,
-            "blocked": self.blocked() if running is None else [],
             "running": progress,
-            "runs": list(self.runs),
-            "series": [{"power": p, "seconds": s} for p, s in self.steps],
+            "runs": list(reversed(self.runs)),  # newest first
+            "passive": self.passive_total(),
+            "refused": None,
         }
+
+    def passive_total(self) -> dict[str, list[dict[str, Any]]] | None:
+        """The passive count over all sets, per direction and band; None while nothing is counted."""
+        merged = PassiveBands()
+        for bands in self.passive.values():
+            for key, items in bands.samples.items():
+                merged.samples.setdefault(key, []).extend(items)
+        view = merged.view()
+        if not view:
+            return None
+        out: dict[str, list[dict[str, Any]]] = {"deliver": [], "charge": []}
+        for key, v in view.items():
+            direction, band = key.split(" ", 1)
+            out[direction].append(
+                {"band": band, "samples": v["count"], "within": v["within_share"], "median_ratio": v["median_ratio"], "last": v["last"]}
+            )
+        for listed in out.values():
+            listed.sort(key=lambda b: int(str(b["band"]).split("-")[0]))
+        return out
 
     def passive_view(self, key: str) -> dict[str, Any]:
         bands = self.passive.get(key)
         return {} if bands is None else bands.view()
 
     def diagnostics(self) -> dict[str, Any]:
-        return {"runs": list(self.runs), "running": self.view()["running"]}
+        return {"runs": list(self.runs), "running": self.view()["running"], "blocked": self.blocked() if self.running is None else []}

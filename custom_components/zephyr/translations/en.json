@@ -741,17 +741,11 @@
     "small_power_live": {
       "message": "Only in shadow mode."
     },
-    "small_power_fault": {
-      "message": "The set reports a fault."
-    },
     "small_power_soc": {
-      "message": "The battery must be between 30 and 80 % (now {soc} %)."
+      "message": "The battery must be between 30 and 80 % (now {value} %)."
     },
     "small_power_solar": {
-      "message": "Solar is coming in on the set ({solar_w} W); measure after sunset."
-    },
-    "small_power_low_load": {
-      "message": "The consumption is too low ({house_w} W); the test would feed into the grid."
+      "message": "Solar is coming in on the set; measure after sunset."
     },
     "small_power_p1": {
       "message": "The P1 meter does not report."
@@ -765,8 +759,11 @@
     "small_power_flash": {
       "message": "Too many flash writes in the last hour; try again later."
     },
-    "small_power_no_sets": {
-      "message": "No set is online."
+    "small_power_set_error": {
+      "message": "A set reports a fault or is offline."
+    },
+    "small_power_low_use": {
+      "message": "The consumption is too low ({value} W); the test would feed into the grid."
     }
   },
   "services": {

@@ -40,8 +40,9 @@ WITHIN_SHARE: Final = 0.10
 STDEV_MAX_W: Final = 10.0
 EFFICIENCY_MIN: Final = 0.80
 
-REFUSALS: Final = ("live", "fault", "soc", "solar", "low_load", "p1", "foreign", "busy", "flash", "no_sets")
-ABORTS: Final = ("foreign", "p1", "load_jump", "soc", "fault", "restart", "user", "offline")
+REFUSALS: Final = ("live", "set_error", "soc", "solar", "low_use", "p1", "foreign", "busy", "flash")
+ABORTS: Final = ("foreign", "p1", "jump", "soc", "set_error", "restart", "stop")
+"""Codes for the panel (OPDRACHT-klein-vermogen-paneel-data); the texts are in the panel."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,25 +59,23 @@ class SetCheck:
 
 
 def preflight(*, shadow: bool, sets: Sequence[SetCheck], house_w: float | None, p1_ok: bool, busy: bool) -> list[dict[str, Any]]:
-    """Why the measurement cannot start: a list of ``{"code", ...values}`` (empty = it can)."""
+    """Why the measurement cannot start: a list of ``{"code"}`` or ``{"code", "value"}`` (empty = it can)."""
     out: list[dict[str, Any]] = []
     if not shadow:
         out.append({"code": "live"})
     online = [s for s in sets if s.online]
-    if not online:
-        out.append({"code": "no_sets"})
-    if any(s.fault for s in online):
-        out.append({"code": "fault"})
+    if not online or any(s.fault for s in online):
+        out.append({"code": "set_error"})  # no set online counts as an error of the set
     socs = [s.soc for s in online if s.soc is not None]
     if online and (len(socs) < len(online) or any(not SOC_START[0] <= v <= SOC_START[1] for v in socs)):
-        out.append({"code": "soc", "soc": None if not socs else round(min(socs) if min(socs) < SOC_START[0] else max(socs))})
+        out.append({"code": "soc", "value": None if not socs else round(min(socs) if min(socs) < SOC_START[0] else max(socs))})
     solar = sum(s.solar_w for s in online)
     if solar >= SOLAR_MAX_W:
-        out.append({"code": "solar", "solar_w": round(solar)})
+        out.append({"code": "solar"})
     if not p1_ok:
         out.append({"code": "p1"})
     elif house_w is None or house_w < HOUSE_MIN_W:
-        out.append({"code": "low_load", "house_w": None if house_w is None else round(house_w)})
+        out.append({"code": "low_use", "value": None if house_w is None else round(house_w)})
     if any(s.foreign_age_s is not None and s.foreign_age_s <= FOREIGN_S for s in online):
         out.append({"code": "foreign"})
     if busy:
@@ -92,16 +91,14 @@ def abort_reason(
     """Why a running measurement stops now (None = it goes on). ``house_w``: the house load seen in this step."""
     if foreign:
         return "foreign"
-    if not online:
-        return "offline"
-    if fault:
-        return "fault"
+    if not online or fault:
+        return "set_error"
     if not p1_ok:
         return "p1"
     if any(v is None or not SOC_ABORT[0] <= v <= SOC_ABORT[1] for v in soc):
         return "soc"
     if len(house_w) >= 2 and max(house_w) - min(house_w) > LOAD_JUMP_W:
-        return "load_jump"
+        return "jump"
     return None
 
 

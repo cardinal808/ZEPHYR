@@ -741,17 +741,11 @@
     "small_power_live": {
       "message": "Alleen in de schaduwmodus."
     },
-    "small_power_fault": {
-      "message": "De set meldt een fout."
-    },
     "small_power_soc": {
-      "message": "De accu moet tussen 30 en 80 % staan (nu {soc} %)."
+      "message": "De accu moet tussen 30 en 80 % staan (nu {value} %)."
     },
     "small_power_solar": {
-      "message": "Er komt zon binnen op de set ({solar_w} W); meet na zonsondergang."
-    },
-    "small_power_low_load": {
-      "message": "Het verbruik is te laag ({house_w} W); er zou teruggeleverd worden."
+      "message": "Er komt zon binnen op de set; meet na zonsondergang."
     },
     "small_power_p1": {
       "message": "De P1-meter meldt niet."
@@ -765,8 +759,11 @@
     "small_power_flash": {
       "message": "Te veel flash-schrijfacties het afgelopen uur; probeer later."
     },
-    "small_power_no_sets": {
-      "message": "Geen set online."
+    "small_power_set_error": {
+      "message": "Een set meldt een fout of is offline."
+    },
+    "small_power_low_use": {
+      "message": "Het verbruik is te laag ({value} W); er zou teruggeleverd worden."
     }
   },
   "services": {
