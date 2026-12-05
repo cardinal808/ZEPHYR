@@ -2803,6 +2803,11 @@ export class ZephyrSettings extends LitElement {
       return html`<span class="muted small"
         >${this.tr("settings.grid_area_region_first")}</span
       >`;
+    // The tariff table has no grid areas for this region yet (5-12: only NL in the table).
+    if (!areas.length)
+      return html`<span class="muted small"
+        >${this.tr("settings.grid_area_none")}</span
+      >`;
     return html`<div class="areapick">
       <select
         id=${id}

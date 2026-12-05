@@ -1049,7 +1049,8 @@
       "fixed": "fixed",
       "variable": "variable"
     },
-    "capacity_tariff": "Capacity tariff: € {eur} per kW per year, at least {min} kW."
+    "capacity_tariff": "Capacity tariff: € {eur} per kW per year, at least {min} kW.",
+    "grid_area_none": "No grid areas for this region in the tariff table yet."
   },
   "airco": {
     "blocked": "Air conditioner {kw} · not from the battery",
