@@ -545,6 +545,10 @@
       "title": "Set {number} valt steeds terug uit de sturing van ZEPHYR",
       "description": "Set {number} viel het afgelopen uur {count} keer terug op eigen sturing (smartMode 0). Elke keer moet ZEPHYR zijn opdracht opnieuw schrijven. Gebruikelijke oorzaken: de set herstart (stroom, wifi, firmware-update), de Zendure-app, of een ander systeem (Gielz, een proxy, een automation) schrijft naar de set. Is het een ander systeem: zet dat uit. Deze melding verdwijnt na een uur zonder terugval."
     },
+    "set_elsewhere_read_only": {
+      "title": "Live naast de Zendure-integratie die alleen meeleest",
+      "description": "Set {sets} zit ook in de Zendure-integratie (zendure_ha). Daar staat *Operation* op *Uit*, dus die leest alleen mee: de sensoren blijven werken en ZEPHYR stuurt de set. Pas geen instellingen van de set aan via die integratie (limieten, min/max SOC, standen): dat schrijft naar de set. Gaat *Operation* van *Uit* af, dan gaat ZEPHYR meteen terug naar de schaduwmodus."
+    },
     "set_elsewhere": {
       "title": "Een set van ZEPHYR zit ook in een andere integratie",
       "description": "Set {sets} staat ook als apparaat in: {integrations}, terwijl ZEPHYR live staat. Twee integraties die naar dezelfde set schrijven, vechten erom. Haal de set uit de andere integratie of zet die integratie uit. Alleen lezen (sensoren) is geen probleem als die integratie nooit schrijft. Deze melding verdwijnt vanzelf."

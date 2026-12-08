@@ -54,6 +54,8 @@ Requirements: HEMS turned off in the Zendure app; Home Assistant 2026.1 or newer
 
 Moving from the Gielz packages or the Forecasting fork: [old entities and what replaces them](docs/migration-en.md).
 
+Also using the official Zendure integration (`zendure_ha`), for example for its energy sensors? Set its *Operation* to **Off**: it then only reads, its sensors keep working and ZEPHYR can control live. Do not change set settings through that integration then; that writes to the set. Any other integration with the same set blocks live.
+
 ## Supported sets and batteries
 ZEPHYR recognises a set by the `product` field of its local zenSDK report and a battery by the start of its serial number.
 

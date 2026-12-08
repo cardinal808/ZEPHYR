@@ -545,6 +545,10 @@
       "title": "Set {number} keeps falling back from ZEPHYR's control",
       "description": "Set {number} fell back to its own control (smartMode 0) {count} times in the last hour. Each time ZEPHYR has to write its command again. Usual causes: the set restarts (power, wifi, firmware update), the Zendure app, or another system (Gielz, a proxy, an automation) writing to the set. If it is another system: switch it off. This message goes away after an hour without a fall-back."
     },
+    "set_elsewhere_read_only": {
+      "title": "Live next to the Zendure integration that only reads",
+      "description": "Set {sets} is also in the Zendure integration (zendure_ha). Its *Operation* is set to *Off*, so it only reads: its sensors keep working and ZEPHYR controls the set. Do not change settings of the set through that integration (limits, min/max SOC, modes): that writes to the set. If *Operation* leaves *Off*, ZEPHYR goes back to shadow mode at once."
+    },
     "set_elsewhere": {
       "title": "A set of ZEPHYR is also in another integration",
       "description": "Set {sets} also shows up as a device of: {integrations}, while ZEPHYR is live. Two integrations that write to the same set fight over it. Remove the set from the other integration or disable that integration. Only reading (sensors) is no problem if that integration never writes. This message goes away by itself."

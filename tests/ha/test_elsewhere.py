@@ -10,12 +10,13 @@ from homeassistant.config_entries import ConfigEntryDisabler
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.zephyr.const import DOMAIN
 from custom_components.zephyr.diagnostics import async_get_config_entry_diagnostics
-from custom_components.zephyr.elsewhere import ISSUE_ID
+from custom_components.zephyr.elsewhere import ISSUE_ID, ISSUE_READ_ONLY
 
 from .conftest import FakeSets
 from .test_live import _p1, _switch
@@ -44,7 +45,7 @@ async def test_in_shadow_mode_only_diagnostics_and_live_is_refused(
     await _ten_minutes(hass, freezer)
     assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_ID) is None
     diag = await async_get_config_entry_diagnostics(hass, entry)
-    assert diag["sets_elsewhere"] == [{"set": 1, "integration": "zendure_ha"}]
+    assert diag["sets_elsewhere"] == [{"set": 1, "integration": "zendure_ha", "read_only": False}]
     assert serial not in str(diag["sets_elsewhere"])
     for _ in range(3):
         await _p1(hass, freezer, 300)
@@ -84,7 +85,7 @@ async def test_disabled_integration_and_own_devices_do_not_count(hass: HomeAssis
     other, _ = _other_device(hass, identifiers={("zendure_ha", serial)})
     _other_device(hass, identifiers={("zendure_ha", "other-set")}, name="Hyper 2000")
     elsewhere.check()
-    assert elsewhere.found == [{"set": 1, "integration": "zendure_ha"}]
+    assert elsewhere.found == [{"set": 1, "integration": "zendure_ha", "read_only": False}]
     await hass.config_entries.async_set_disabled_by(other.entry_id, ConfigEntryDisabler.USER)
     elsewhere.check()
     assert elsewhere.found == []
@@ -109,3 +110,95 @@ def test_identifiers_with_three_parts_and_one_config_entry() -> None:
     assert _entry_ids(device) == ["entry1"]  # type: ignore[arg-type]
     old = SimpleNamespace(config_entries={"a"})
     assert _entry_ids(old) == ["a"]  # type: ignore[arg-type]
+
+
+# Issue #457: the Zendure integration that only reads (Operation off).
+
+
+def _operation(hass: HomeAssistant, other: MockConfigEntry, state: str) -> str:
+    entity = er.async_get(hass).async_get_or_create(
+        "select",
+        "zendure_ha",
+        "manager-operation",
+        config_entry=other,
+        translation_key="operation",
+        suggested_object_id="zendure_manager_operation",
+    )
+    hass.states.async_set(entity.entity_id, state)
+    return entity.entity_id
+
+
+async def test_zendure_ha_with_operation_off_allows_live_with_a_warning(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    entry = await _install_with_p1(hass, fake_sets)
+    serial = next(iter(entry.runtime_data.coordinators.values())).serial
+    other, _ = _other_device(hass, identifiers={("zendure_ha", serial.lower())})
+    select = _operation(hass, other, "off")
+    await _ten_minutes(hass, freezer)
+    for _ in range(3):
+        await _p1(hass, freezer, 300)
+    control = entry.runtime_data.control
+    assert not [b for b in control.live_blockers(fresh=True) if "zendure_ha" in b]
+    await _switch(hass, True)
+    assert not control.shadow
+    issues = ir.async_get(hass)
+    assert issues.async_get_issue(DOMAIN, ISSUE_READ_ONLY) is not None
+    assert issues.async_get_issue(DOMAIN, ISSUE_ID) is None
+    # Operation leaves off while live: a repair and back to shadow mode at once.
+    hass.states.async_set(select, "smart_matching")
+    await hass.async_block_till_done()
+    assert control.shadow
+    assert issues.async_get_issue(DOMAIN, ISSUE_ID) is not None
+    assert issues.async_get_issue(DOMAIN, ISSUE_READ_ONLY) is None
+
+
+async def test_zendure_ha_controlling_still_blocks_live(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
+    entry = await _install_with_p1(hass, fake_sets)
+    serial = next(iter(entry.runtime_data.coordinators.values())).serial
+    other, _ = _other_device(hass, identifiers={("zendure_ha", serial.lower())})
+    _operation(hass, other, "smart_matching")
+    await _ten_minutes(hass, freezer)
+    assert "set 1 is also in zendure_ha" in entry.runtime_data.control.live_blockers(fresh=True)
+
+
+async def test_zendure_ha_without_an_operation_select_blocks_live(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    entry = await _install_with_p1(hass, fake_sets)
+    serial = next(iter(entry.runtime_data.coordinators.values())).serial
+    _other_device(hass, identifiers={("zendure_ha", serial.lower())})
+    await _ten_minutes(hass, freezer)
+    assert "set 1 is also in zendure_ha" in entry.runtime_data.control.live_blockers(fresh=True)
+
+
+async def test_the_readers_power_off_at_the_start_is_rewritten_not_a_second_controller(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    entry = await _install_with_p1(hass, fake_sets)
+    serial = next(iter(entry.runtime_data.coordinators.values())).serial
+    other, _ = _other_device(hass, identifiers={("zendure_ha", serial.lower())})
+    _operation(hass, other, "off")
+    control = entry.runtime_data.control
+    control.runtime.elsewhere.check()
+    await _p1(hass, freezer, 300)
+    await _switch(hass, True)
+    for _ in range(3):
+        await _p1(hass, freezer, 300)
+    answer = fake_sets.answers["10.0.0.10"]
+    assert answer["properties"]["outputLimit"] > 0
+    # The Zendure integration starts and sets 0/0 once.
+    for i in range(6):
+        if i == 0:
+            answer["properties"].update({"outputLimit": 0, "inputLimit": 0})
+        answer["timestamp"] = 1795800000 + i
+        freezer.tick(timedelta(seconds=5))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+        await _p1(hass, freezer, 300)
+        if any(e.get("event") == "restart_rewrite" for e in control.log):
+            written = fake_sets.writes[-1][1]
+            answer["properties"].update({k: written[k] for k in ("inputLimit", "outputLimit") if k in written})
+    rewrites = [e for e in control.log if e.get("event") == "restart_rewrite"]
+    assert rewrites and rewrites[0]["why"] == "reader_power_off"
+    assert not control.shadow

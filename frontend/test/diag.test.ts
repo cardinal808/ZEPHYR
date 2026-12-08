@@ -96,7 +96,7 @@ describe("diagnose", () => {
       "Set 2 wordt nog door een ander systeem gestuurd. Zet dat eerst uit; live kan 5 minuten nadat het stopte.",
     );
     expect(blockerText("set 1 is also in zendure_ha", "nl")).toBe(
-      "Set 1 zit ook in zendure_ha. Haal de set daar weg of zet die integratie uit; daarna kan live.",
+      "Set 1 zit ook in zendure_ha. Haal de set daar weg of zet die integratie uit; daarna kan live. Bij de Zendure-integratie (zendure_ha) is ook genoeg: zet daar Operation op Uit, dan leest die alleen mee.",
     );
     expect(blockerText("something new", "nl")).toBe("something new");
   });

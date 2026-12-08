@@ -52,6 +52,8 @@ Vereisten: HEMS uit in de Zendure-app; Home Assistant 2026.1 of nieuwer.
 
 Overstappen van de pakketten van Gielz of de Forecasting-fork: [oude entiteiten en hun vervanger](docs/migratie-nl.md).
 
+Gebruik je ook de officiële Zendure-integratie (`zendure_ha`), bijvoorbeeld voor de energie-sensoren? Zet daar *Operation* op **Uit**: dan leest die alleen mee, blijven de sensoren werken en kan ZEPHYR live sturen. Pas dan geen instellingen van de set aan via die integratie; dat schrijft naar de set. Elke andere integratie met dezelfde set blokkeert live.
+
 ## Ondersteunde sets en accu's
 ZEPHYR herkent een set aan het veld `product` in de lokale zenSDK-melding en een accu aan het begin van het serienummer.
 

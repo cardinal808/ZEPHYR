@@ -1137,7 +1137,7 @@ var rt = {
 				fault: "{set} meldt een fout.",
 				test: "Er loopt een schrijftest.",
 				foreign: "{set} wordt nog door een ander systeem gestuurd. Zet dat eerst uit; live kan 5 minuten nadat het stopte.",
-				elsewhere: "{set} zit ook in {integration}. Haal de set daar weg of zet die integratie uit; daarna kan live."
+				elsewhere: "{set} zit ook in {integration}. Haal de set daar weg of zet die integratie uit; daarna kan live. Bij de Zendure-integratie (zendure_ha) is ook genoeg: zet daar Operation op Uit, dan leest die alleen mee."
 			}
 		},
 		diag: {
@@ -2461,7 +2461,7 @@ var rt = {
 				fault: "{set} reports an error.",
 				test: "A write test is running.",
 				foreign: "{set} is still controlled by another system. Switch that off first; live is possible 5 minutes after it stopped.",
-				elsewhere: "{set} is also in {integration}. Remove the set there or disable that integration; then live is possible."
+				elsewhere: "{set} is also in {integration}. Remove the set there or disable that integration; then live is possible. For the Zendure integration (zendure_ha) this is enough too: set its Operation to Off, then it only reads."
 			}
 		},
 		diag: {

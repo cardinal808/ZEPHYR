@@ -10,6 +10,12 @@ is refused while it lasts (``live_blockers``). Only when it turns up while ZEPHY
 user gets a repair (checked every 10 minutes). A second HA cannot be seen this way; while live,
 the second-controller check catches it, and in shadow mode the blocker of #5.
 
+Issue #457: the official Zendure integration (``zendure_ha``) with its *Operation* select on
+**off** only reads (its energy sensors keep working); it writes only when the user changes one of
+its controls. That is no blocker but a warning. When *Operation* leaves off while ZEPHYR is live,
+ZEPHYR goes back to shadow mode at once (two captains are worse). No such select found: a blocker
+as before. Other integrations stay blockers: no read-only state of theirs is known.
+
 B18: the serial number never goes into the message or the diagnostics, only the set number and
 the integration's domain.
 """
@@ -22,8 +28,9 @@ from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
 
 from .const import DOMAIN, LOGGER
 
@@ -32,7 +39,36 @@ if TYPE_CHECKING:
     from .coordinator import SetCoordinator
 
 ISSUE_ID: Final = "set_elsewhere"
+ISSUE_READ_ONLY: Final = "set_elsewhere_read_only"
+"""Live next to the Zendure integration that only reads: a warning not to change set settings there."""
 CHECK_EVERY: Final = timedelta(minutes=10)
+ZENDURE_HA: Final = "zendure_ha"
+OPERATION: Final = "operation"
+READ_ONLY_STATE: Final = "off"
+
+
+def operation_selects(hass: HomeAssistant) -> list[str]:
+    """The *Operation* select(s) of the Zendure integration (by translation key, name or entity id)."""
+    out = []
+    for entry in list(er.async_get(hass).entities.values()):
+        if entry.platform != ZENDURE_HA or entry.domain != "select" or entry.disabled_by is not None:
+            continue
+        names = (entry.translation_key, entry.original_name, entry.entity_id.split(".", 1)[1])
+        if any((name or "").lower() == OPERATION or (name or "").lower().endswith(f"_{OPERATION}") for name in names):
+            out.append(entry.entity_id)
+    return sorted(out)
+
+
+def zendure_ha_reads_only(hass: HomeAssistant) -> bool:
+    """The Zendure integration has an *Operation* select and every one of them stands on off."""
+    selects = operation_selects(hass)
+    if not selects:
+        return False
+    for entity_id in selects:
+        state = hass.states.get(entity_id)
+        if state is None or state.state.lower() != READ_ONLY_STATE:
+            return False
+    return True
 
 
 def _domains(device: dr.DeviceEntry) -> set[str]:
@@ -96,14 +132,25 @@ def sets_elsewhere(hass: HomeAssistant, coordinators: Mapping[str, SetCoordinato
     """Every set of ZEPHYR that also shows up as a device of another integration."""
     devices = [d for d in _all_devices(hass) if DOMAIN not in _domains(d) and _active(hass, d)]
     found: list[dict[str, Any]] = []
+    reads_only: bool | None = None
     for coordinator in coordinators.values():
         serial = coordinator.serial.strip().lower()
         if len(serial) < 6:
             continue  # too short to match safely
         for device in devices:
             if _matches(device, serial):
-                found.append({"set": coordinator.number, "integration": _integration(hass, device)})
+                item: dict[str, Any] = {"set": coordinator.number, "integration": _integration(hass, device)}
+                if item["integration"] == ZENDURE_HA:
+                    if reads_only is None:
+                        reads_only = zendure_ha_reads_only(hass)
+                    item["read_only"] = reads_only
+                found.append(item)
     return sorted(found, key=lambda f: (f["set"], f["integration"]))
+
+
+def blocking(found: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The finds that block live (all but the Zendure integration that only reads)."""
+    return [f for f in found if not f.get("read_only")]
 
 
 class Elsewhere:
@@ -113,17 +160,50 @@ class Elsewhere:
         self.hass = hass
         self.runtime = runtime
         self.found: list[dict[str, Any]] = []
+        self._watched: list[str] = []
+        self._stop_watch: Callable[[], None] | None = None
+
+    @property
+    def blockers(self) -> list[dict[str, Any]]:
+        return blocking(self.found)
+
+    def readers(self, number: int | None = None) -> list[dict[str, Any]]:
+        """The Zendure integration that only reads (for one set number, or any)."""
+        return [f for f in self.found if f.get("read_only") and (number is None or f["set"] == number)]
 
     @callback
     def check(self, *_: Any) -> None:
+        before = {(f["set"], f["integration"]) for f in self.readers()}
         try:
             self.found = sets_elsewhere(self.hass, self.runtime.coordinators)
         except Exception:
             LOGGER.exception("Looking for ZEPHYR's sets in other integrations failed")
             self.found = []
+        self._watch_operation()
         control = self.runtime.control
         live = control is not None and not control.shadow
-        if not self.found or not live:
+        blockers = self.blockers
+        if (
+            live
+            and control is not None
+            and any(f["integration"] == ZENDURE_HA and (f["set"], f["integration"]) in before for f in blockers)
+        ):
+            # Issue #457: the Zendure integration started to control while ZEPHYR is live.
+            self.hass.async_create_task(control.async_stop_for_elsewhere(ZENDURE_HA), "zephyr: back to shadow")
+        readers = self.readers()
+        if readers and live:
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                ISSUE_READ_ONLY,
+                is_fixable=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key=ISSUE_READ_ONLY,
+                translation_placeholders={"sets": ", ".join(str(n) for n in sorted({f["set"] for f in readers}))},
+            )
+        else:
+            ir.async_delete_issue(self.hass, DOMAIN, ISSUE_READ_ONLY)
+        if not blockers or not live:
             ir.async_delete_issue(self.hass, DOMAIN, ISSUE_ID)
             return
         ir.async_create_issue(
@@ -134,10 +214,23 @@ class Elsewhere:
             severity=ir.IssueSeverity.WARNING,
             translation_key=ISSUE_ID,
             translation_placeholders={
-                "sets": ", ".join(str(n) for n in sorted({f["set"] for f in self.found})),
-                "integrations": ", ".join(sorted({f["integration"] for f in self.found})),
+                "sets": ", ".join(str(n) for n in sorted({f["set"] for f in blockers})),
+                "integrations": ", ".join(sorted({f["integration"] for f in blockers})),
             },
         )
+
+    @callback
+    def _watch_operation(self) -> None:
+        """Follow the *Operation* select(s) while the Zendure integration has a set of ZEPHYR."""
+        wanted = operation_selects(self.hass) if any(f["integration"] == ZENDURE_HA for f in self.found) else []
+        if wanted == self._watched:
+            return
+        if self._stop_watch is not None:
+            self._stop_watch()
+            self._stop_watch = None
+        self._watched = wanted
+        if wanted:
+            self._stop_watch = async_track_state_change_event(self.hass, wanted, self.check)
 
     @callback
     def async_start(self) -> Callable[[], None]:
@@ -149,6 +242,10 @@ class Elsewhere:
         def unload() -> None:
             stop()
             stop_registry()
+            if self._stop_watch is not None:
+                self._stop_watch()
+                self._stop_watch = None
             ir.async_delete_issue(self.hass, DOMAIN, ISSUE_ID)
+            ir.async_delete_issue(self.hass, DOMAIN, ISSUE_READ_ONLY)
 
         return unload
