@@ -60,16 +60,17 @@ ZEPHYR herkent een set aan het veld `product` in de lokale zenSDK-melding en een
 | SolarFlow 2400 Pro | **Getest**, live |
 | SolarFlow 2400 AC+ | **Getest**, live (ook op firmware 2.1.0) |
 | SolarFlow 2400 AC | **Getest**, live (één gebruiker, vier AB3000X) |
-| SolarFlow 800 Plus | **Getest**, live (drie sets met elk een AB2000L) |
-| SolarFlow 1600 AC+ | **In gebruik** in schaduwmodus (één gebruiker, twee AB2000L, naast een 800 Plus) |
-| SolarFlow 800, 800 Pro, 4000 (Mix) AC+ | In de tabellen, nog niet getest |
-| SolarFlow 800 AC+, 800 Pro 2, 3000 Mix AC+, 4000 Mix Pro | Lokale API verwacht, nog niet in de tabellen: uitlezen werkt, de capaciteit vul je zelf in |
+| SolarFlow 800 Plus | **Getest** |
+| SolarFlow 1600 AC+ | **Getest** |
+| SolarFlow 3000 Mix AC+ | **Ondersteund**: in de tabellen (3 kW beide kanten op, 8 kWh ingebouwd), nog niet live getest |
+| SolarFlow 800, 800 Pro, 4000 AC+, 4000 Mix AC+, 4000 Mix Pro | In de tabellen, nog niet getest |
+| SolarFlow 800 AC+, 800 Pro 2 | Lokale API verwacht, nog niet in de tabellen: uitlezen werkt, de capaciteit vul je zelf in |
 | SolarFlow Hub 1200/2000, Hyper 2000, Ace 1500, AIO 2400, SuperBase | **Niet ondersteund** (geen lokale zenSDK-API) |
 
 | Accu | Status |
 |---|---|
 | AB2000L, AB3000L, AB3000X, ingebouwde accu's van de 2400 Pro, 2400 AC+ en 800 Plus | **Getest** |
-| AB1000, AB1000S, AB2000, AB2000S, AB2000X; ingebouwde accu's van de 800 Pro, 1600 AC+ en 4000 AC+; de accu van de AIO 2400 als pack aan een SolarFlow | In de tabellen, nog niet getest |
+| AB1000, AB1000S, AB2000, AB2000S, AB2000X; ingebouwde accu's van de 800 Pro, 1600 AC+, 4000 AC+ en de Mix-serie (8 kWh); de accu van de AIO 2400 als pack aan een SolarFlow | In de tabellen, nog niet getest |
 | AB3000S, Satellite Battery B6400 | Nog niet in de tabellen |
 
 - **Meer dan één set:** tot zes sets in één installatie, in schaduwmodus en live. ZEPHYR verdeelt het vermogen over de sets (eerst een voorkeursset, als je die kiest), binnen de groepszekering per fase.
