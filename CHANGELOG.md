@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.409 — Geen melding *set lijkt vast* bij een bijna lege accu in een toren; HA-meldingen uit te zetten
+- Levert een toren minder doordat één accu bijna leeg (of bij laden bijna vol) is, of doordat de accu's ver uiteenlopen, dan is de oorzaak nu *één accu bijna leeg/vol* of *accu's balanceren*, met de stand van de laagste en hoogste accu. Herstarten helpt dan niet, dus ZEPHYR zet geen melding meer in HA. In het paneel staat de periode wel, met de oorzaak.
+- Nieuwe schakelaar *Meldingen in Home Assistant* (Instellingen → Algemeen, standaard aan). Uit: ZEPHYR zet geen meldingen meer in de meldingenlijst van HA; ze blijven in het paneel. Reparaties blijven altijd.
+
 ### 0.8.408 — Laadpaal als eigen regel in het huis en in *Verbruikers vandaag*
 - In het schema en in het huisplaatje staat de laadpaal als eigen regel in de lijst van het huis. *Overig* is nu het huis min alle bekende verbruikers, de laadpaal inbegrepen; eerst zat de laadpaal er nog in. De laadpaalkaart blijft.
 - *Verbruikers vandaag* toont de laadpaal altijd als rij, ook als hij in het plaatje verborgen is. *Rest van het huis* telt hem niet meer mee.
