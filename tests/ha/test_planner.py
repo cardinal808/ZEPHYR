@@ -1249,3 +1249,37 @@ async def test_forecast_source_choice_and_candidates(hass: HomeAssistant, aiocli
 
     off = PriceForecastSource(hass, "test", {"price_forecast_source": "off", "price_forecast_entity": JEROEN})
     assert off.uses is None and not off.active
+
+
+async def test_force_charging_fills_up_on_the_cheapest_quarters(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """OPDRACHT-laden-forceren: with flat prices the plan charges nothing; *Force charging* on, it
+    charges to 100 % from the grid, the upper limit goes to 100 %, and it goes off once full."""
+    _set_prices(hass)
+    entry = await _setup(hass, fake_sets, freezer, (1, 0), price_entity=PRICE)
+    await _tick(hass, freezer, 70)
+    planner = entry.runtime_data.planner
+    control = entry.runtime_data.control
+    switch = hass.states.get("switch.zephyr_force_charge")
+    assert switch is not None and switch.state == "off"
+    await hass.services.async_call("switch", "turn_on", {"entity_id": "switch.zephyr_force_charge"}, blocking=True)
+    await _tick(hass, freezer, 70)
+    assert hass.states.get("switch.zephyr_force_charge").state == "on"
+    assert control.force_charge and control.engine.settings.max_soc == 100.0
+    outcome = planner.outcome
+    assert outcome is not None and sum(outcome.grid_kwh) > 0
+    battery = outcome.battery
+    assert battery is not None and battery.max_soc == 100.0
+    full = max(step.energy_after for step in outcome.plan.steps)
+    assert full >= max(outcome.energy) and full > outcome.energy[0] + 5  # filled up, not a little
+    # Full: off by itself, the user's upper limit back.
+    from unittest.mock import patch
+
+    full_totals = type("T", (), {"soc": 100.0, "sets_online": 1})()
+    with patch.object(type(planner.runtime), "totals", lambda _self: full_totals):
+        planner._calibration_tick(dt_util.utcnow())
+    await hass.async_block_till_done()
+    assert hass.states.get("switch.zephyr_force_charge").state == "off"
+    assert not control.force_charge
+    assert [e for e in control.log if e.get("event") == "force_charge_off" and e.get("reason") == "full"]

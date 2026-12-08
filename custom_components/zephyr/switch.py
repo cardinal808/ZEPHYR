@@ -41,6 +41,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrConfigEntry, async
         entities.append(ZephyrVacationSwitch(entry.runtime_data.vacation, entry))
     from .peak_entities import ZephyrPeakSwitch, peak_possible
 
+    if entry.runtime_data.planner is not None:
+        entities.append(ZephyrForceChargeSwitch(entry.runtime_data, entry))
     if peak_possible(entry.runtime_data):  # OPDRACHT-capaciteitstarief: only in Flanders
         entities.append(ZephyrPeakSwitch(entry.runtime_data, entry))
     async_add_entities(entities)
@@ -183,3 +185,45 @@ class ZephyrVacationSwitch(ZephyrVacationEntity, SwitchEntity):
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         self._vacation.set_manual(False)
+
+
+class ZephyrForceChargeSwitch(SwitchEntity):
+    """``switch.zephyr_force_charge`` (OPDRACHT-laden-forceren): fill the battery to 100 % on the
+    cheapest quarters of the horizon, whatever the gain; goes off by itself once full."""
+
+    _attr_has_entity_name = True
+    _attr_should_poll = False
+    _attr_translation_key = "force_charge"
+    _attr_icon = "mdi:battery-charging-high"
+
+    def __init__(self, runtime: ZephyrRuntime, entry: ZephyrConfigEntry) -> None:
+        from .entity import installation_device
+
+        self._runtime = runtime
+        self._attr_unique_id = f"{entry.entry_id}_force_charge"
+        self.entity_id = "switch.zephyr_force_charge"
+        self._attr_device_info = installation_device(entry)
+
+    async def async_added_to_hass(self) -> None:
+        planner = self._runtime.planner
+        if planner is not None:
+            self.async_on_remove(planner.async_add_listener(self.async_write_ha_state))
+
+    @property
+    def is_on(self) -> bool:
+        planner = self._runtime.planner
+        return planner is not None and planner.force_charge
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        planner = self._runtime.planner
+        since = None if planner is None else planner.force_charge_since
+        return {"since": None if since is None else since.isoformat()}
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        if self._runtime.planner is not None:
+            self._runtime.planner.set_force_charge(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        if self._runtime.planner is not None:
+            self._runtime.planner.set_force_charge(False)
