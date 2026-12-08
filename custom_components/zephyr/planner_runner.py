@@ -21,7 +21,7 @@ from collections import deque
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import UTC, date, datetime, timedelta
 from functools import partial
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, State, callback
@@ -158,6 +158,14 @@ def house_kwh(record: Mapping[str, Any], solar_known: bool) -> float | None:
         return None
 
 
+FORCE_CHARGE_PENALTY: Final = 50.0
+"""€ when the horizon never reaches a full battery while *Force charging* is on: more than any gain."""
+FORCE_CHARGE_FULL: Final = 99.5
+"""% of the sets together at which *Force charging* is done."""
+FORCE_CHARGE_FOR: Final = timedelta(hours=48)
+"""Off after this at the latest (a set that never reports 100 %)."""
+
+
 class PlanRunner:
     def __init__(self, hass: HomeAssistant, entry_id: str, options: Mapping[str, Any], runtime: ZephyrRuntime) -> None:
         self._markets_by_start: dict[datetime, float] = {}
@@ -176,6 +184,9 @@ class PlanRunner:
         self._buffer_short_since: datetime | None = None
         self.calibration_days = float(options.get(CONF_CALIBRATION_DAYS, DEFAULT_INTERVAL_DAYS))
         self.calibration = Calibration(interval_days=self.calibration_days)
+        self.force_charge_since: datetime | None = None
+        """*Force charging* on since (OPDRACHT-laden-forceren): the plan fills the battery to 100 % on
+        the cheapest quarters of the horizon, then this goes off by itself."""
         from .price_forecast_source import PriceForecastSource
 
         self.price_forecast = PriceForecastSource(hass, entry_id, options)
@@ -262,6 +273,8 @@ class PlanRunner:
         self.excluded_profile = LoadProfile.from_dict(stored.get("excluded_profile"))
         self.vacation_profile = LoadProfile.from_dict(stored.get("vacation_profile"))
         self.calibration = Calibration.from_dict(stored.get("calibration"), self.calibration_days)
+        forced = stored.get("force_charge_since")
+        self.force_charge_since = dt_util.parse_datetime(forced) if isinstance(forced, str) else None
         new_count = self.calibration.last_full is None
         self._calibration_tick(dt_util.utcnow())
         if new_count or self._save_after_load:
@@ -531,7 +544,7 @@ class PlanRunner:
             capacity_kwh=totals.capacity_kwh,
             soc=totals.soc,
             min_soc=settings.min_soc,
-            max_soc=100.0 if self.calibration.active(dt_util.utcnow()) else settings.max_soc,
+            max_soc=100.0 if self.calibration.active(dt_util.utcnow()) or self.force_charge else settings.max_soc,
             charge_kw=charge_kw,
             deliver_kw=deliver_kw,
             buffer=self.buffer,
@@ -682,6 +695,8 @@ class PlanRunner:
             chart["mode"] = self.price_forecast.mode
             chart["compare"] = self.price_forecast.compare
         view["price_forecast"] = chart
+        # OPDRACHT-laden-forceren: on since (None: off).
+        view["force_charge"] = None if self.force_charge_since is None else self.force_charge_since.isoformat()
         use = self.runtime.temperature_use
         # OPDRACHT-verbruikers-temperatuur: a heat pump the battery may feed, as an ordinary consumer in Plan Nu.
         view["consumers"] = use.plan_consumers() if use is not None and use.enabled else []
@@ -737,7 +752,8 @@ class PlanRunner:
         prev_action = previous.action if previous is not None and previous.slots else Action.DELIVER
         settings = dataclasses.replace(
             self.settings,
-            calibration_penalty=self.calibration.penalty(dt_util.utcnow()),
+            # Force charging: "full somewhere in the horizon" outweighs any price (the layer of §3.5).
+            calibration_penalty=FORCE_CHARGE_PENALTY if self.force_charge else self.calibration.penalty(dt_util.utcnow()),
             no_deliver_slots=self._rest_slots(slots),
         )
         began = time.perf_counter()
@@ -1184,6 +1200,26 @@ class PlanRunner:
         until = since + REST_MAX
         return sum(1 for slot in slots if slot.start < until)
 
+    @property
+    def force_charge(self) -> bool:
+        return self.force_charge_since is not None
+
+    def set_force_charge(self, on: bool, reason: str = "user") -> None:
+        """OPDRACHT-laden-forceren: fill the battery to 100 % on the cheapest quarters of the horizon.
+        Goes off by itself once full (or after ``FORCE_CHARGE_FOR``)."""
+        if on == self.force_charge:
+            return
+        self.force_charge_since = dt_util.utcnow() if on else None
+        LOGGER.info("Force charging %s (%s)", "on" if on else "off", reason)
+        control = self.runtime.control
+        if control is not None:
+            control.set_force_charge(on)
+            control._log_event("force_charge_on" if on else "force_charge_off", reason=reason)
+        self._save(1)
+        self.async_request("force_charge")
+        for listener in list(self._listeners):
+            listener()
+
     def _calibration_tick(self, now: datetime) -> None:
         """SPEC-planner §3.5: track the last full battery, raise the limit when due, rest at 100 %."""
         totals = self.runtime.totals()
@@ -1192,9 +1228,16 @@ class PlanRunner:
         was = (self.calibration.active(now), self.calibration.resting)
         event = self.calibration.update(now, totals.soc if totals.sets_online else None, calibrating)
         state = (self.calibration.active(now), self.calibration.resting)
+        if self.force_charge_since is not None:
+            soc = totals.soc if totals.sets_online else None
+            if soc is not None and soc >= FORCE_CHARGE_FULL:
+                self.set_force_charge(False, reason="full")
+            elif now - self.force_charge_since > FORCE_CHARGE_FOR:
+                self.set_force_charge(False, reason="timeout")
         control = self.runtime.control
         if control is not None:
             control.set_calibration(*state)
+            control.set_force_charge(self.force_charge)
         if state[1] != was[1]:
             self.async_request()  # the rest began or ended: plan with or without it (scan #9)
         if event is not None:
@@ -1227,6 +1270,7 @@ class PlanRunner:
     def _data(self) -> dict[str, Any]:
         return {
             "calibration": self.calibration.as_dict(),
+            "force_charge_since": None if self.force_charge_since is None else self.force_charge_since.isoformat(),
             "profile": self.profile.as_dict(),
             "hour": self.hour,
             "profile_source": self.profile_source,
@@ -1275,6 +1319,7 @@ class PlanRunner:
             "excluded_profile": None if not self.excluded_entity else self.excluded_profile.as_dict(),
             "appliance_plugs": self._plugs(),
             "calibration": self.calibration.view(dt_util.utcnow()),
+            "force_charge_since": None if self.force_charge_since is None else self.force_charge_since.isoformat(),
             "vacation_profile": self.vacation_profile.as_dict() if self.vacation_profile.mean_count else None,
             "vacation": None if self.runtime.vacation is None else self.runtime.vacation.diagnostics(),
             "planned_quarters": self.by_quarter,

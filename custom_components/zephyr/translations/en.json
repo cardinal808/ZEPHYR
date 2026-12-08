@@ -432,6 +432,9 @@
       },
       "peak_shaving": {
         "name": "Shave the quarter peak"
+      },
+      "force_charge": {
+        "name": "Force charging"
       }
     },
     "datetime": {
