@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.8.413 — Alle bronnen van de prijsvoorspelling in de lijst
+- EpexPredictor wordt nu altijd elke 6 uur opgehaald, zodat de lijst laat zien hoe ver hij vooruit kijkt. Alleen met *EpexPredictor meten* aan (of als gekozen bron) bewaart ZEPHYR zijn runs voor de vergelijking.
+- Tot de eerste ophaalbeurt na een start staat een bron als *wordt opgehaald*. Een antwoord zonder voorspelde kwartieren geeft een eigen fout in plaats van *nog niet opgehaald*.
+- De diagnose toont per bron de eerste en laatste voorspelde kwartier en of hij al gevraagd is; op debug-niveau logt ZEPHYR de vorm van het antwoord (zonder prijzen).
+
 ### 0.8.412 — Laden forceren
 - Nieuwe schakelaar *Laden forceren* (`switch.zephyr_force_charge`): de planner laadt de accu tot 100 % op de goedkoopste kwartieren van de bekende prijzen (en de voorspelling als die meerekent), ook als dat volgens de berekening niet loont. De bovengrens gaat zolang naar 100 %.
 - Na het vol laden mag de accu weer gewoon leveren zoals het plan het wil.
