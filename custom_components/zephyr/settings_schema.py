@@ -32,6 +32,7 @@ from .const import (
     CONF_FUSE_MARGIN,
     CONF_GRID_PHASES,
     CONF_GROUP_FUSE,
+    CONF_HA_NOTIFICATIONS,
     CONF_LIVE_OFF_AFTER_RESTART,
     CONF_MAIN_FUSE,
     CONF_MAX_CHARGE_POWER,
@@ -122,7 +123,7 @@ from .const import (
 )
 from .core.settings import Settings
 
-GROUPS: Final = ("battery", "sources", "tariffs", "planner", "corrections", "vacation", "house", "testing")
+GROUPS: Final = ("general", "battery", "sources", "tariffs", "planner", "corrections", "vacation", "house", "testing")
 
 
 @dataclass(frozen=True, slots=True)
@@ -341,6 +342,8 @@ FIELDS: Final[tuple[Field, ...]] = (
     Field(CONF_CURTAIL_SWITCH_OFF, "planner", "bool", False, reload=True, show_if=_ZEPHYR_CURTAILS, section="curtail"),
     Field(CONF_CURTAIL_IN_SHADOW, "planner", "bool", False, reload=True, show_if=_ZEPHYR_CURTAILS, section="curtail"),
     Field(CONF_VACATION_AWAY, "vacation", "bool", False, reload=True),
+    # OPDRACHT-vast-melding-lage-pack: ZEPHYR's notifications in HA (not the repairs). Live.
+    Field(CONF_HA_NOTIFICATIONS, "general", "bool", True),
     Field(CONF_LIVE_OFF_AFTER_RESTART, "testing", "bool", False),
 )
 

@@ -392,7 +392,11 @@
       "short_unknown": "reason unknown",
       "holds_heat": "ZEPHYR asks no more than the set reaches and goes back up as it cools down.",
       "cause_stuck": "The set seems stuck: its power does not follow the command. Restart the set: off with the button (6 s), wait 3 minutes, on again.",
-      "short_stuck": "seems stuck"
+      "short_stuck": "seems stuck",
+      "cause_pack_low": "Limited: one battery is nearly empty or full ({min}–{max} %); the set follows that battery. A restart does not help.",
+      "cause_pack_imbalance": "Limited: the batteries are apart ({min}–{max} %); the set balances them. A restart does not help.",
+      "short_pack_low": "one battery nearly empty/full",
+      "short_pack_imbalance": "balancing batteries"
     },
     "cycles_before": "Cycles before ZEPHYR",
     "cycles_before_help": "ZEPHYR counts from its installation. Fill in what the set already had (e.g. from the Zendure app) if you want to see the total. Another integration may count cycles differently; small differences are normal. Empty = 0.",
@@ -429,6 +433,7 @@
   "settings": {
     "title": "Settings",
     "groups": {
+      "general": "General",
       "battery": "Battery and limits",
       "sources": "Sources",
       "tariffs": "Tariffs",
@@ -940,6 +945,11 @@
         "label": "Inverters may be switched off",
         "help": "On: when the largest inverter cannot take away the surplus anymore, ZEPHYR switches the smallest inverters off one by one, and on again when the house starts to import. Off: ZEPHYR only limits.",
         "more": "Whether you have 1 or 4 inverters: this is one knob for all. At least 5 minutes between two changes per inverter."
+      },
+      "ha_notifications": {
+        "label": "Notifications in Home Assistant",
+        "help": "On: ZEPHYR puts a notification in HA (the bell) when a set seems stuck. Off: only in the panel.",
+        "more": "This is about ZEPHYR's notifications in HA's notification list. Repairs (Settings → System → Repairs) always stay: they need you to act. Everything stays visible in the panel."
       }
     },
     "restarting": "ZEPHYR is restarting with the new settings…",

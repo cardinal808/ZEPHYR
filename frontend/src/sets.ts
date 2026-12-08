@@ -153,7 +153,11 @@ export interface ShortfallPeriod {
   pack_temp_start_c: number | null;
   inv_temp_max_c: number | null;
   pack_temp_max_c: number | null;
-  cause: "heat" | "low_soc" | "stuck" | "unknown";
+  cause:
+    "heat" | "low_soc" | "pack_low" | "pack_imbalance" | "stuck" | "unknown";
+  /** The emptiest and fullest pack at the start (pack_low, pack_imbalance). */
+  pack_soc_min?: number | null;
+  pack_soc_max?: number | null;
   /** Stuck: the highest W ZEPHYR asked while the set stayed flat (OPDRACHT-set-hangt-tekort-en-herstart). */
   asked_w?: number | null;
   /** The period began shortly after the set came from standby. */
@@ -1153,7 +1157,12 @@ export class ZephyrSets extends LitElement {
     const cause = (p: ShortfallPeriod): string =>
       p.cause === "heat"
         ? this.tr("sets.sf.cause_heat", { temps: temps(p) })
-        : this.tr(`sets.sf.cause_${p.cause}`);
+        : p.cause === "pack_low" || p.cause === "pack_imbalance"
+          ? this.tr(`sets.sf.cause_${p.cause}`, {
+              min: this.num(Math.round(p.pack_soc_min ?? 0)),
+              max: this.num(Math.round(p.pack_soc_max ?? 0)),
+            })
+          : this.tr(`sets.sf.cause_${p.cause}`);
     const a = sf.active;
     if (a) {
       const now = s.power_w === null ? a.mean_w : Math.abs(s.power_w);
