@@ -293,6 +293,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrConfigEntry, async
                 ZephyrSetSetpointSensor(coordinator, entry, runtime.control, single),
                 ZephyrSetCounterSensor(coordinator, entry, runtime.control, "write_count"),
                 ZephyrSetCounterSensor(coordinator, entry, runtime.control, "switch_count"),
+                ZephyrSetCounterSensor(coordinator, entry, runtime.control, "status_switch_count"),
             ],
             config_subentry_id=subentry_id,
         )
@@ -573,16 +574,19 @@ class ZephyrSetSetpointSensor(ZephyrSetEntity, SensorEntity):
 
 
 class ZephyrSetCounterSensor(ZephyrSetEntity, SensorEntity):
-    """Writes (RAM + flash) or relay switches of this set over the last 24 hours (B33).
+    """Writes (RAM + flash) of this set over the last 24 hours (B33), or its switches today.
 
-    In shadow mode the writes are what ZEPHYR would send; relay switches are what
-    the set really does.
+    In shadow mode the writes are what ZEPHYR would send. ``switch_count``: how often the set went
+    charging or delivering today, by its measured power (OPDRACHT-schakelingen-op-vermogen; the
+    number to compare with other solutions). ``status_switch_count``: the changes of what the set
+    reports today (``acStatus``, else packState), kept to watch.
     """
 
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_state_class = SensorStateClass.MEASUREMENT
     _unrecorded_attributes = frozenset(
         {"ram_1h", "ram_24h", "flash_1h", "flash_24h", "skipped_1h", "skipped_24h", "flash_paused", "relay_1h", "relay_24h", "sent"}
+        | {"last_24h", "to_charge", "to_deliver", "commanded", "commanded_24h", "status_switches_24h", "full_idle_24h", "source"}
         | {f"flash_{cause}_24h" for cause in ("standby", "soc_limits", "startup", "grid_reverse", "test")}
     )
 
@@ -604,7 +608,7 @@ class ZephyrSetCounterSensor(ZephyrSetEntity, SensorEntity):
         await super().async_added_to_hass()
         self.async_on_remove(self._control.async_add_listener(self._on_control))
 
-    def _counts(self) -> dict[str, int]:
+    def _counts(self) -> dict[str, Any]:
         return self._control.engine.counters(time.monotonic()).get(self.coordinator.subentry_id, {})
 
     @callback
@@ -613,10 +617,12 @@ class ZephyrSetCounterSensor(ZephyrSetEntity, SensorEntity):
         if value != self._attr_native_value and self._throttle.should_write(value, time.monotonic()):
             self.async_write_ha_state()
 
-    def _value(self, counts: dict[str, int]) -> int | None:
+    def _value(self, counts: dict[str, Any]) -> int | None:
         if self._key == "write_count":
-            return counts.get("ram_24h", 0) + counts.get("flash_24h", 0)
-        return counts.get("relay_24h")  # None (unknown) when the set does not report acStatus
+            return int(counts.get("ram_24h", 0)) + int(counts.get("flash_24h", 0))
+        if self._key == "status_switch_count":
+            return counts.get("status_switches_today")  # None (unknown) before the set reported a status
+        return counts.get("power_switches_today")  # None (unknown) before the first report
 
     @property
     def native_value(self) -> int | None:
@@ -630,11 +636,22 @@ class ZephyrSetCounterSensor(ZephyrSetEntity, SensorEntity):
             keys: tuple[str, ...] = ("ram_1h", "ram_24h", "flash_1h", "flash_24h", "skipped_1h", "skipped_24h", "flash_paused")
             causes = {k: v for k, v in counts.items() if k.startswith("flash_") and k.endswith("_24h") and k != "flash_24h"}
             return {k: counts.get(k, 0) for k in keys} | causes | {"sent": not self._control.shadow}
-        else:
-            keys = ("relay_1h", "relay_24h")
-            if "relay_24h" not in counts:
-                return {"relay_reported": False, "sent": not self._control.shadow}
-        return {k: counts.get(k, 0) for k in keys} | {"sent": not self._control.shadow}
+        if self._key == "status_switch_count":
+            return {
+                "source": counts.get("status_source"),
+                "last_24h": counts.get("status_switches_24h"),
+                "full_idle_24h": counts.get("relay_full_idle_24h"),
+            }
+        by_dir: Any = counts.get("power_switches_by_dir_today") or {}
+        return {
+            "source": "power",
+            "last_24h": counts.get("power_switches_24h"),
+            "to_charge": by_dir.get("to_charge", 0),
+            "to_deliver": by_dir.get("to_deliver", 0),
+            "commanded": counts.get("power_switches_commanded_today", 0),
+            "commanded_24h": counts.get("relay_commanded_24h", 0),
+            "status_switches_24h": counts.get("status_switches_24h"),
+        }
 
 
 COST_PERIODS = ("today", "month", "year")

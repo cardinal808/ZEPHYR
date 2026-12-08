@@ -765,9 +765,16 @@ class ZephyrEngine:
                     "solar_w": round(r.solar_power),
                 }
                 # acStatus first: the timeline compares with the power of the previous report.
-                state.counters.observe_ac_status(r.ac_status, now, day, power=r.battery_power_ac, limits=limits, detail=detail)
+                full_soc = r.max_soc if r.max_soc is not None else self.settings.max_soc
+                state.counters.observe_ac_status(
+                    r.ac_status, now, day, power=r.battery_power_ac, limits=limits, detail=detail, full_soc=full_soc
+                )
                 state.counters.observe_pack_state(
                     None if pack_state is None else int(pack_state), now, day, power=r.battery_power_ac, limits=limits, detail=detail
+                )
+                # OPDRACHT-schakelingen-op-vermogen: how often the set went charging or delivering.
+                state.counters.observe_power(
+                    r.battery_power_ac, now, day, threshold=self.settings.switch_count_threshold, hold=self.settings.switch_count_hold
                 )
         usable = [v for v in sorted(sets, key=lambda v: v.number) if self._usable(v)]
         primary = usable[0] if usable else None
@@ -2052,9 +2059,10 @@ class ZephyrEngine:
         """OPDRACHT-packstate-flapperen-vol §1: the last packState changes per set, for the diagnostics."""
         return {key: state.counters.timeline_view(now, wall) for key, state in self._sets.items()}
 
-    def counters(self, now: float) -> dict[str, dict[str, int]]:
+    def counters(self, now: float) -> dict[str, dict[str, Any]]:
         """Writes and relay switches per set over the last hour and 24 hours (B33)."""
-        return {key: state.counters.snapshot(now) | {"flash_paused": int(state.flash_paused)} for key, state in self._sets.items()}
+        today = self.day_of(now)
+        return {key: state.counters.snapshot(now, today) | {"flash_paused": int(state.flash_paused)} for key, state in self._sets.items()}
 
     @staticmethod
     def _action(total: int, reason: Reason) -> Action:
