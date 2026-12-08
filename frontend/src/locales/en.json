@@ -1223,7 +1223,7 @@
       "fault": "{set} reports an error.",
       "test": "A write test is running.",
       "foreign": "{set} is still controlled by another system. Switch that off first; live is possible 5 minutes after it stopped.",
-      "elsewhere": "{set} is also in {integration}. Remove the set there or disable that integration; then live is possible."
+      "elsewhere": "{set} is also in {integration}. Remove the set there or disable that integration; then live is possible. For the Zendure integration (zendure_ha) this is enough too: set its Operation to Off, then it only reads."
     }
   },
   "diag": {

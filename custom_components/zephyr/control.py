@@ -293,6 +293,9 @@ class ZephyrControl:
         self._shortfall_seen: dict[str, Any] = {}
         """Per set the last limits ZEPHYR wrote before the restart (scan #17)."""
         self.live_since: float | None = None
+        self._loaded_at = time.monotonic()
+        self._reader_power_off: set[str] = set()
+        """When this control started (HA start or a reload): issue #457, the reader's one power-off."""
         self.price_entity: str | None = options.get(CONF_PRICE_ENTITY)
         self._foreign: deque[float] = deque(maxlen=20)
         self._checked_report: dict[str, int | None] = {}
@@ -1420,7 +1423,7 @@ class ZephyrControl:
         elsewhere = self.runtime.elsewhere
         if elsewhere is not None and fresh:
             elsewhere.check()
-        for found in elsewhere.found if elsewhere is not None else []:
+        for found in elsewhere.blockers if elsewhere is not None else []:
             reasons.append(f"set {found['set']} is also in {found['integration']}")
         now = time.monotonic()
         for key, at in self.foreign_in_shadow.items():
@@ -1455,6 +1458,8 @@ class ZephyrControl:
             self.engine.set_live(True, now, self._views())
             self.shadow = False
             self.live_since = now
+            if self.runtime.elsewhere is not None:
+                self.runtime.elsewhere.check()  # issue #457: the warning for a reader, now that ZEPHYR is live
             LOGGER.info("ZEPHYR now controls the sets")
         else:
             self.shadow = True
@@ -2105,6 +2110,8 @@ class ZephyrControl:
     """A set that still reports its old limits is starting, not controlled by someone else, until
     this long after the write (start from 0 W with the relay open: 9-17 s, seen 25-11)."""
     FOREIGN_WINDOW = 300.0
+    READER_POWER_OFF_FOR = 120.0
+    """s after the start: a 0/0 from the Zendure integration that only reads is its power-off (#457)."""
     RESTART_GRACE = 180.0
     """OPDRACHT-set-hangt-tekort-en-herstart §2.4: after the set comes back online or restarts it
     may repeat its last limit from before (6-12: 640 W after 7 min off). In this time a different
@@ -2147,6 +2154,12 @@ class ZephyrControl:
         restart = self._set_restart.get(key)
         return None if restart is None else restart[0]
 
+    def _reader_of(self, key: str) -> bool:
+        """The Zendure integration only reads this set (issue #457)."""
+        elsewhere = self.runtime.elsewhere
+        coordinator = self.runtime.coordinators.get(key)
+        return elsewhere is not None and coordinator is not None and bool(elsewhere.readers(coordinator.number))
+
     def restart_rewrites_24h(self, key: str, now: float | None = None) -> int:
         now = time.monotonic() if now is None else now
         return sum(1 for t in self._restart_rewrites.get(key, ()) if now - t <= 86400)
@@ -2174,6 +2187,19 @@ class ZephyrControl:
                 abs(report.input_limit - sent["inputLimit"]) > 20 or abs(report.output_limit - sent["outputLimit"]) > 20
             )
             restart = self._restart_at(key, report, now)
+            if (
+                mismatch
+                and report.input_limit == 0
+                and report.output_limit == 0
+                and now - self._loaded_at <= self.READER_POWER_OFF_FOR
+                and self._reader_of(key)
+                and key not in self._reader_power_off
+            ):
+                # Issue #457: the Zendure integration that only reads sets 0/0 once when HA starts.
+                # Not a second controller: rewrite ZEPHYR's command once, like after a set restart.
+                self._reader_power_off.add(key)
+                self._set_restart[key] = (now, "reader_power_off", {})
+                restart = now
             # §2.1.2: a report equal to one of ZEPHYR's own commands of the last 30 s is a set
             # catching up, never a restart to rewrite (that check runs again below).
             catching_up = mismatch and _matches_earlier(
@@ -2303,6 +2329,8 @@ class ZephyrControl:
             writer = self.writers.get(key)
             if writer is not None and writer.last_at is not None and now - writer.last_at < self.OWN_WRITE_SETTLES:
                 continue
+            if seen[1] == 0 and seen[2] == 0 and now - self._loaded_at <= self.READER_POWER_OFF_FOR and self._reader_of(key):
+                continue  # issue #457: the power-off of the Zendure integration that only reads, at the start
             if now - self.foreign_in_shadow.get(key, -1e9) > self.FOREIGN_BEFORE_LIVE:
                 self._log_event(
                     "foreign_in_shadow",
@@ -2375,6 +2403,16 @@ class ZephyrControl:
             "power": round(report.ac_exchange),
             "foreign_in_window": len([t for t in self._foreign if now - t <= self.FOREIGN_WINDOW]),
         }
+
+    async def async_stop_for_elsewhere(self, integration: str) -> None:
+        """Issue #457: the Zendure integration left *Operation: off* while ZEPHYR is live: back to
+        shadow mode at once (the repair of ``set_elsewhere`` says why), the user decides when again."""
+        if self.shadow:
+            return
+        self.wanted_live = False
+        await self.async_set_live(False, reason="elsewhere")
+        self._log_event("elsewhere_controls", integration=integration)
+        LOGGER.error("%s started to control a set: ZEPHYR is back in shadow mode", integration)
 
     async def _stop_for_second_controller(self) -> None:
         """Another system writes to the set: stop writing, back to shadow, tell the user (L4)."""

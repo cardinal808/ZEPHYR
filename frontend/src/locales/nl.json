@@ -1223,7 +1223,7 @@
       "fault": "{set} meldt een fout.",
       "test": "Er loopt een schrijftest.",
       "foreign": "{set} wordt nog door een ander systeem gestuurd. Zet dat eerst uit; live kan 5 minuten nadat het stopte.",
-      "elsewhere": "{set} zit ook in {integration}. Haal de set daar weg of zet die integratie uit; daarna kan live."
+      "elsewhere": "{set} zit ook in {integration}. Haal de set daar weg of zet die integratie uit; daarna kan live. Bij de Zendure-integratie (zendure_ha) is ook genoeg: zet daar Operation op Uit, dan leest die alleen mee."
     }
   },
   "diag": {
