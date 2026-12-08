@@ -386,9 +386,13 @@ class StroomDevices:
 
 
 def known_today_kwh(devices: list[dict[str, Any]]) -> float:
-    """kWh of the measured consumers today, a shared meter once (for *Overig huis*)."""
+    """kWh of the measured consumers with a row of their own today, a shared meter once (for
+    *Overig huis*). A consumer hidden in the picture has no row: its kWh stay in the rest. A charge
+    point always has a row (OPDRACHT-ui-laadpaal-in-huis-en-vandaag)."""
     total, seen = 0.0, set()
     for device in devices:
+        if not device.get("shown", True) and device.get("kind") != "ev":
+            continue
         group = frozenset([device["id"], *device.get("shared_with", [])])
         if group in seen:
             continue

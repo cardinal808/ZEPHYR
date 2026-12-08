@@ -293,12 +293,18 @@ export function deviceName(
 export const DEVICE_ROWS = 6;
 
 /** Rows of "Verbruikers vandaag": the shown consumers by kWh today (largest first), then the rest of the house. */
+/** A consumer with its own line in the house's list: shown in the picture, and a charge point
+ * always (it is part of the house's use even when the picture leaves it out). */
+export function inHouseList(d: HouseDevice): boolean {
+  return d.shown || d.kind === "ev";
+}
+
 export function deviceRows(
   devices: HouseDevice[],
   rest: number | null,
 ): { id: string; device: HouseDevice | null; kwh: number | null }[] {
   const rows = devices
-    .filter((d) => d.shown)
+    .filter(inHouseList)
     .map((d) => ({
       id: d.id,
       device: d as HouseDevice | null,

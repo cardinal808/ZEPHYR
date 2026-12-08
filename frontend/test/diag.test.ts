@@ -252,6 +252,19 @@ describe("consumers today", () => {
     );
     expect(rows.map((r) => r.id)).toEqual(["airco", "wash", "rest"]);
   });
+  it("always lists a charge point, also when the picture hides it", () => {
+    const ev: HouseDevice = {
+      ...d("ev", 1.3, false),
+      kind: "ev",
+      name: "Laadpaal",
+    };
+    const rows = deviceRows([d("hp", 19.1), ev], 4.9);
+    expect(rows.map((r) => [r.id, r.kwh])).toEqual([
+      ["hp", 19.1],
+      ["ev", 1.3],
+      ["rest", 4.9],
+    ]);
+  });
   it("names the airco from the texts", () => {
     expect(deviceName(d("airco", 1), (k) => k)).toBe("stroom.kind_airco");
     expect(deviceName(d("wash", 1), (k) => k)).toBe("wash");
