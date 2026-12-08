@@ -871,6 +871,11 @@
         "help": "More sets: every working set gets the same power. Equal, but never above a set's maximum: what one set cannot take goes to the other.",
         "more": "Normally the share follows each set's capacity and state of charge, so the sets stay level. With equal power each set gets the same; they drift apart until one reaches its limit. Example: 2000 W delivering with an 800 Plus (max 800 W) and a 1600 (max 1600 W): equal would be 1000 + 1000, it becomes 800 + 1200. Without this option the share follows capacity and state of charge (at 1000 W and equal state of charge about 330 W for the 1.92 kWh and 670 W for the 3.84 kWh)."
       },
+      "switch_count_threshold": {
+        "label": "Switch count threshold",
+        "help": "In W: from this AC power the set counts as charging or delivering for the switch count.",
+        "more": "Only for counting, not for control. A new mode counts once it holds 10 s; back to rest does not count. With solar panels on the set, a little sun to the house counts as delivering too: raise the threshold if that counts too often."
+      },
       "tariff_country": {
         "label": "Country",
         "help": "The suppliers of this country.",

@@ -47,7 +47,7 @@ export interface DiagSet {
   relay_commanded_24h: number;
   /** What the set did: acStatus changes, else packState changes; missing when it reports neither. */
   set_switches_24h?: number | null;
-  set_source?: "ac_status" | "pack_state" | null;
+  set_source?: "power" | "ac_status" | "pack_state" | null;
   failed_24h: number;
   last_error: string | null;
   /** Per day (oldest first): own relay switches by cause, and what the set did itself. */

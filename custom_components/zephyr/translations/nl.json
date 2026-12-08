@@ -263,7 +263,10 @@
         "name": "Schrijfacties (24 uur)"
       },
       "switch_count": {
-        "name": "Relaisschakelingen (24 uur)"
+        "name": "Schakelingen vandaag"
+      },
+      "status_switch_count": {
+        "name": "Statuswissels vandaag"
       },
       "costs_today": {
         "name": "Kosten vandaag"
@@ -666,6 +669,7 @@
           "min_power_restart_margin": "Herstartmarge (W)",
           "all_sets_active": "Alle sets actief",
           "equal_power": "Gelijk vermogen per set",
+          "switch_count_threshold": "Drempel voor schakelingen (W)",
           "tariff_country": "Land",
           "tariff_region": "Gewest (België)",
           "tariff_grid_area": "Netgebied (België)",
@@ -756,6 +760,7 @@
           "min_power_restart_margin": "Na een stop moet de vraag zoveel boven het kleinste vermogen liggen voor de set weer start.",
           "all_sets_active": "Meerdere sets: elke set werkt zodra ieder minstens zijn kleinste vermogen krijgt, in plaats van sets één voor één bij te schakelen.",
           "equal_power": "Meerdere sets: elke werkende set krijgt hetzelfde vermogen, in plaats van naar capaciteit en laadniveau.",
+          "switch_count_threshold": "Vanaf dit vermogen telt de set als laden of leveren voor het aantal schakelingen. Alleen voor de telling.",
           "tariff_country": "De leveranciers van dit land. Leeg: dat van de leverancier, anders het land van Home Assistant.",
           "tariff_region": "Vlaanderen, Wallonië of Brussel.",
           "tariff_grid_area": "Het gebied van je netbeheerder; bepaalt het capaciteitstarief.",

@@ -79,6 +79,7 @@ from .const import (
     CONF_SOLAR_START_WINDOW,
     CONF_SOLAR_STOP_DELAY,
     CONF_SWAP_KWH,
+    CONF_SWITCH_COUNT_THRESHOLD,
     CONF_TARGET_GRID_CHARGE,
     CONF_TARGET_GRID_DELIVER,
     CONF_TARIFF_ADVANCE_MONTH,
@@ -203,6 +204,8 @@ FIELDS: Final[tuple[Field, ...]] = (
     # §4: all sets at once (each at least min_power), and the same power for each.
     Field(CONF_ALL_SETS_ACTIVE, "battery", "bool", False),
     Field(CONF_EQUAL_POWER, "battery", "bool", False),
+    # OPDRACHT-schakelingen-op-vermogen: the power from which a set counts as charging or delivering. Live.
+    Field(CONF_SWITCH_COUNT_THRESHOLD, "battery", "number", _S.switch_count_threshold, "W", 5, 200, 1),
     Field(CONF_P1_SOURCE, "sources", "select", P1_SOURCE_SINGLE, options=(P1_SOURCE_SINGLE, P1_SOURCE_PAIR), reload=True, section="meter"),
     Field(CONF_P1_ENTITY, "sources", "entity", device_class="power", optional=True, reload=True, show_if=_P1_SINGLE, section="meter"),
     Field(CONF_P1_IMPORT, "sources", "entity", device_class="power", optional=True, reload=True, show_if=_P1_PAIR, section="meter"),
