@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### 0.8.403 — Live naast de Zendure-integratie die alleen meeleest
+- Zit een set ook in de officiële Zendure-integratie (`zendure_ha`) en staat daar *Operation* op *Uit*, dan kan ZEPHYR live sturen: die integratie leest dan alleen mee en de sensoren blijven werken. Live geeft een melding dat je via die integratie geen instellingen van de set moet aanpassen.
+- Gaat *Operation* van *Uit* af terwijl ZEPHYR live is, dan gaat ZEPHYR meteen terug naar de schaduwmodus, met een melding.
+- De eenmalige 0/0 van die integratie bij de start van HA telt niet als tweede controller: ZEPHYR schrijft zijn opdracht één keer opnieuw.
+- Zonder *Operation*-select, of met een andere integratie, blokkeert live zoals voorheen. Uitleg in de README.
+
 ### 0.8.402 — *Niet uit de accu*: geen grens van 4 kW meer op een gemeten vermogen
 - Een laadpaal of ander apparaat met een vermogensmeter telt nu met zijn echte vermogen (bijv. 10,8 kW), niet afgekapt op 4.000 W. Daardoor levert de accu niet meer voor het deel boven 4 kW, en Plan, Stroom en de *niet uit de accu*-kWh tonen de echte waarde.
 - Een meetwaarde boven de aansluiting (hoofdzekering × fasen × 230 V) is onzin: dan de laatste goede waarde, daarna de schatting uit de teller.
