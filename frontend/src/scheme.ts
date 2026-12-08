@@ -10,7 +10,7 @@ import { percent, watts } from "./format";
 import { COLORS, ICON } from "./house";
 import { hasTwoScenarios, nowFlows } from "./now";
 import { t, type Lang } from "./i18n";
-import { deviceName, hvacState, splitMeters } from "./stroom";
+import { deviceName, hvacState, inHouseList, splitMeters } from "./stroom";
 import type { HouseDevice, StroomView } from "./stroom";
 import type { Now } from "./types";
 
@@ -50,7 +50,8 @@ export function schemeValues(
   const devices = splitMeters(view?.devices ?? [], tr);
   const airco = now.excluded?.active ? (now.excluded.power_w ?? 0) : 0;
   const f = nowFlows(now, "measured", airco);
-  const shown = devices.filter((d) => d.shown && d.kind !== "ev");
+  // The charge point is part of the house's use: its own line (and its tile), not in the rest.
+  const shown = devices.filter(inHouseList);
   const known = shown.reduce((s, d) => s + (d.power_w ?? 0), 0);
   return {
     solar: f.solar,

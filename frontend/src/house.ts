@@ -11,7 +11,7 @@ import type { Flows } from "./flow";
 import { hasTwoScenarios, nowFlows } from "./now";
 import { percent, watts } from "./format";
 import { t, type Lang } from "./i18n";
-import { splitMeters } from "./stroom";
+import { inHouseList, splitMeters } from "./stroom";
 import type { HouseDevice, HousePicture, StroomView } from "./stroom";
 import type { Now } from "./types";
 
@@ -529,8 +529,9 @@ export class ZephyrHouse extends LitElement {
   }
 
   private known(devices: HouseDevice[]): number {
+    // The charge point counts too: it is part of the house's use, so not in the rest.
     return devices
-      .filter((d) => d.shown && d.kind !== "ev")
+      .filter(inHouseList)
       .reduce((s, d) => s + (d.power_w ?? 0), 0);
   }
 
@@ -1322,7 +1323,7 @@ export class ZephyrHouse extends LitElement {
     rest: number,
     storeys: 2 | 3,
   ): TemplateResult {
-    const shown = devices.filter((d) => d.shown);
+    const shown = devices.filter(inHouseList);
     return html`<ul class="list">
       ${shown.map(
         (d) =>

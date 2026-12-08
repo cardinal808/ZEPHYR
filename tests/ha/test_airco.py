@@ -531,3 +531,16 @@ async def test_a_load_of_zephyr_control_keeps_its_id_and_mark_when_the_panel_sav
     assert result["load"] == "ev"
     await hass.async_block_till_done()
     assert entry.runtime_data.control.consumers[0].floor == "ground"
+
+
+def test_rest_of_the_house_keeps_hidden_consumers_but_never_the_charge_point() -> None:
+    """OPDRACHT-ui-laadpaal-in-huis-en-vandaag: a consumer hidden in the picture has no row, so its
+    kWh stay in the rest; a charge point always has its row, hidden or not."""
+    from custom_components.zephyr.stroom_devices import known_today_kwh
+
+    devices = [
+        {"id": "hp", "kind": "heat_pump", "shown": True, "today_kwh": 19.1},
+        {"id": "dry", "kind": "dryer", "shown": False, "today_kwh": 1.0},
+        {"id": "ev", "kind": "ev", "shown": False, "today_kwh": 1.3},
+    ]
+    assert known_today_kwh(devices) == pytest.approx(20.4)

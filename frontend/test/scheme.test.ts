@@ -35,10 +35,34 @@ describe("scheme (OPDRACHT-ui-nu-zonder-huis)", () => {
       (k) => k,
     );
     expect(v.house).toBe(450);
-    expect(v.rest).toBe(330); // only shown consumers count, the charger not
-    expect(v.devices.map((d) => d.id)).toEqual(["a"]);
+    expect(v.rest).toBe(330); // only shown consumers and the charger count
+    expect(v.devices.map((d) => d.id)).toEqual(["a", "ev"]);
     expect(v.ev?.id).toBe("ev");
     expect(v.grid).toBe(10);
     expect(v.battery).toBe(-440);
+  });
+
+  it("lists the charge point in the house, and the rest without it", () => {
+    const view = {
+      devices: [
+        {
+          id: "hp",
+          kind: "heat_pump",
+          name: "Warmtepomp",
+          shown: true,
+          power_w: 661,
+        },
+        // Hidden in the picture: still part of the house's use.
+        { id: "ev", kind: "ev", name: "Laadpaal", shown: false, power_w: 5279 },
+      ],
+    } as unknown as StroomView;
+    const v = schemeValues(now({ grid_w: 6065 }), view, (k) => k);
+    expect(v.house).toBe(6065);
+    expect(v.devices.map((d) => [d.id, d.power_w])).toEqual([
+      ["hp", 661],
+      ["ev", 5279],
+    ]);
+    expect(v.rest).toBe(125);
+    expect(v.ev?.id).toBe("ev");
   });
 });
