@@ -422,7 +422,9 @@
     "fuse_unknown": "sets without a phase",
     "fuse_all": "all sets together",
     "fuse_capped": "{sets}: together at most {w}, {a} A circuit {where}.",
-    "fuse_capped_default": "{sets}: together at most {w}, {a} A circuit {where} (default; change per set or in Settings)."
+    "fuse_capped_default": "{sets}: together at most {w}, {a} A circuit {where} (default; change per set or in Settings).",
+    "switches_today_n": "{n} today",
+    "switches_today_tip": "started charging: {charge} · started delivering: {deliver} · asked by ZEPHYR: {own}"
   },
   "settings": {
     "title": "Settings",
@@ -1354,7 +1356,7 @@
     "sec_log": "Log",
     "energy_gaps_all": "Show all {n} gaps",
     "energy_gaps_less": "Show fewer",
-    "relay_days": "Relay per day · {set}",
+    "relay_days": "Switches per day · {set}",
     "day": "Day",
     "relay_total": "Total (set)",
     "relay_total_tip": "what the set itself reported (acStatus, else packState)",
@@ -1441,7 +1443,14 @@
     "cons_days": "{n} days",
     "cons_per_day": "Per day",
     "cons_row": "expected {exp}, measured {act}",
-    "cons_dd": "{n} degree days"
+    "cons_dd": "{n} degree days",
+    "power_switches": "Switches",
+    "power_switches_tip": "how often the set started charging or delivering (on power)",
+    "power_switches_day_tip": "started charging: {charge} · started delivering: {deliver} · asked by ZEPHYR: {own}",
+    "status_switches": "Status changes (set)",
+    "status_switches_tip": "what the set reported itself (acStatus, else packState)",
+    "full_idle": "of which full at rest",
+    "full_idle_tip": "status changes the set made itself with a full battery at rest (0 W, limits 0)"
   },
   "savings": {
     "title": "Savings from the battery",

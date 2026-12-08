@@ -422,7 +422,9 @@
     "fuse_unknown": "sets zonder fase",
     "fuse_all": "alle sets samen",
     "fuse_capped": "{sets}: samen max. {w}, groep van {a} A {where}.",
-    "fuse_capped_default": "{sets}: samen max. {w}, groep van {a} A {where} (standaard; aan te passen per set of bij Instellingen)."
+    "fuse_capped_default": "{sets}: samen max. {w}, groep van {a} A {where} (standaard; aan te passen per set of bij Instellingen).",
+    "switches_today_n": "{n} vandaag",
+    "switches_today_tip": "gaan laden: {charge} · gaan leveren: {deliver} · waarvan door ZEPHYR gevraagd: {own}"
   },
   "settings": {
     "title": "Instellingen",
@@ -1354,7 +1356,7 @@
     "sec_log": "Logboek",
     "energy_gaps_all": "Toon alle {n} gaten",
     "energy_gaps_less": "Toon minder",
-    "relay_days": "Relais per dag · {set}",
+    "relay_days": "Schakelingen per dag · {set}",
     "day": "Dag",
     "relay_total": "Totaal (set)",
     "relay_total_tip": "wat de set zelf meldde (acStatus, anders packState)",
@@ -1441,7 +1443,14 @@
     "cons_days": "{n} dagen",
     "cons_per_day": "Per dag",
     "cons_row": "verwacht {exp}, gemeten {act}",
-    "cons_dd": "{n} graaddagen"
+    "cons_dd": "{n} graaddagen",
+    "power_switches": "Schakelingen",
+    "power_switches_tip": "hoe vaak de set ging laden of leveren (op vermogen)",
+    "power_switches_day_tip": "gaan laden: {charge} · gaan leveren: {deliver} · waarvan door ZEPHYR gevraagd: {own}",
+    "status_switches": "Statuswissels (set)",
+    "status_switches_tip": "wat de set zelf meldde (acStatus, anders packState)",
+    "full_idle": "waarvan vol in rust",
+    "full_idle_tip": "statuswissels die de set zelf maakte met een volle accu in rust (0 W, limieten 0)"
   },
   "savings": {
     "title": "Besparing door de accu",
