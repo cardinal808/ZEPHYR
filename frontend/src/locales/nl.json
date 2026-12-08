@@ -1212,7 +1212,16 @@
     "appl_which": "Apparaten zijn programma's die ZEPHYR op het goedkoopste moment plant: vaatwasser, wasmachine, droger. Iets dat apart voorspeld wordt of niet uit de accu mag (airco, warmtepomp, laadpaal, Quooker) hoort bij Grote verbruikers. Zet een stekker bij één van de twee.",
     "appl_add": "Apparaat toevoegen",
     "appl_remove": "Verwijderen",
-    "appl_remove_ask": "Verwijderen? De geleerde programma's gaan verloren."
+    "appl_remove_ask": "Verwijderen? De geleerde programma's gaan verloren.",
+    "fc_hours": "kijkt {h} uur vooruit",
+    "fc_not_fetched": "nog niet opgehaald",
+    "fc_error": "ophalen mislukt",
+    "fc_not_installed": "niet geïnstalleerd (Marketplace)",
+    "fc_best": "beste",
+    "fc_error_mean": "gem. fout € {e}",
+    "fc_off": "Uit",
+    "fc_epex_note": "Gratis publieke voorspelling, geen garantie; ZEPHYR haalt hem elke 6 uur op.",
+    "fc_none_found": "Installeer ha-jeroen-nl (met eigen API-sleutel) of DynTarNL uit de Marketplace."
   },
   "airco": {
     "blocked": "{name} {kw} · niet uit de accu",
@@ -2115,6 +2124,8 @@
       "rank_corr": "betere volgorde",
       "level_bias": "beter niveau",
       "mean_error": "kleinere fout"
-    }
+    },
+    "in_plan": "In het plan:",
+    "in_plan_none": "geen voorspelling"
   }
 }

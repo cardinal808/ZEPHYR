@@ -387,6 +387,14 @@ export class ZephyrDiagnostics extends LitElement {
             </p>`
           : nothing
       }
+      ${
+        v.uses !== undefined
+          ? html`<p class="small">
+              <b>${this.tr("fq.in_plan")}</b>
+              ${v.uses ? (v.sources[v.uses]?.name ?? v.uses) : this.tr("fq.in_plan_none")}
+            </p>`
+          : nothing
+      }
       ${this.forecastNow()}
       ${
         q(names[0])?.mean_error_anchored != null && !v.anchor_on
