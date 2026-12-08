@@ -741,7 +741,7 @@ async def test_price_forecast_indicative(hass: HomeAssistant, fake_sets: FakeSet
     _jeroen(hass, known_end, 2 * 96, dt_util.utcnow() - timedelta(hours=5))
     result = await hass.config_entries.options.async_init(entry.entry_id)
     await hass.config_entries.options.async_configure(
-        result["flow_id"], {"p1_entity": P1, "price_entity": PRICE, "price_forecast_entity": JEROEN}
+        result["flow_id"], {"p1_entity": P1, "price_entity": PRICE, "price_forecast_entity": JEROEN, "price_forecast_source": "sensor"}
     )
     await hass.async_block_till_done()
     await _tick(hass, freezer, 70)
@@ -780,7 +780,13 @@ async def test_price_forecast_taken_into_account(hass: HomeAssistant, fake_sets:
     known_end = local_midnight(2, dt_util.utcnow(), dt_util.get_default_time_zone()).astimezone(dt_util.UTC)
     _jeroen(hass, known_end, 2 * 96, dt_util.utcnow() - timedelta(hours=10))
     result = await hass.config_entries.options.async_init(entry.entry_id)
-    options = {"p1_entity": P1, "price_entity": PRICE, "price_forecast_entity": JEROEN, "price_forecast_mode": "use"}
+    options = {
+        "p1_entity": P1,
+        "price_entity": PRICE,
+        "price_forecast_entity": JEROEN,
+        "price_forecast_source": "sensor",
+        "price_forecast_mode": "use",
+    }
     await hass.config_entries.options.async_configure(result["flow_id"], options)
     await hass.async_block_till_done()
     await _tick(hass, freezer, 70)
@@ -836,7 +842,7 @@ async def test_price_forecast_from_dyntarnl(hass: HomeAssistant, fake_sets: Fake
     hass.states.async_set(DYNTARNL, "0.29", {"unit_of_measurement": "€/kWh"})
     result = await hass.config_entries.options.async_init(entry.entry_id)
     await hass.config_entries.options.async_configure(
-        result["flow_id"], {"p1_entity": P1, "price_entity": PRICE, "price_forecast_entity": DYNTARNL}
+        result["flow_id"], {"p1_entity": P1, "price_entity": PRICE, "price_forecast_entity": DYNTARNL, "price_forecast_source": "sensor"}
     )
     await hass.async_block_till_done()
     planner = entry.runtime_data.planner
@@ -1209,3 +1215,37 @@ async def test_a_load_of_zephyr_control_is_registered_and_reports_its_state(
     result = await hass.services.async_call(DOMAIN, "unregister_load", {"load": "ev"}, blocking=True, return_response=True)
     await hass.async_block_till_done()
     assert result["changed"] is True and entry.runtime_data.control.consumers == []
+
+
+async def test_forecast_source_choice_and_candidates(hass: HomeAssistant, aioclient_mock: Any) -> None:
+    """OPDRACHT-prijsverwachting-bronkeuze: EpexPredictor chosen is asked and used by the planner
+    even with *Measure* off; the candidates list sensors with a forecast (any name, any language),
+    DynTarNL and EpexPredictor."""
+    from custom_components.zephyr.core.price_forecast import MODE_INDICATIVE
+    from custom_components.zephyr.price_forecast_source import EPEX_URL, PriceForecastSource
+
+    first = dt_util.start_of_local_day(dt_util.now().date() + timedelta(days=1)).astimezone(dt_util.UTC)
+    prices = [{"startsAt": (first + timedelta(minutes=15 * i)).isoformat(), "total": 0.1} for i in range(12)]
+    aioclient_mock.get(EPEX_URL, json={"prices": prices, "knownUntil": first.isoformat()})
+    _jeroen(hass, first, 8, dt_util.utcnow())
+    hass.states.async_set("sensor.jeroen_nl_electricity_price", "0.30", dict(hass.states.get(JEROEN).attributes))
+    hass.states.async_set("sensor.something_else", "12", {"unit_of_measurement": "W"})
+
+    old = PriceForecastSource(hass, "test", {"price_forecast_entity": JEROEN})  # from before the choice
+    assert (old.source, old.uses, old.active) == ("sensor", "jeroen", True)
+
+    source = PriceForecastSource(hass, "test", {"price_forecast_source": "epex", "price_forecast_mode": MODE_INDICATIVE})
+    assert source.epex_on and source.uses == "epex" and source.active
+    await source.async_refresh_epex()
+    assert source.epex is not None and len(source.epex.slots) == 12
+    found = source.candidates(lambda _m: None)
+    assert found["source"] == "epex" and found["uses"] == "epex"
+    by = {(c["source"], c.get("entity")): c for c in found["candidates"]}
+    assert ("sensor", JEROEN) in by and ("sensor", "sensor.jeroen_nl_electricity_price") in by
+    assert ("sensor", "sensor.something_else") not in by
+    assert by[("epex", None)]["hours_ahead"] is not None and by[("epex", None)]["available"] is True
+    assert by[("dyntarnl", None)]["available"] is False  # not installed
+    assert "prices" not in str(found)  # no forecast values, only figures about them
+
+    off = PriceForecastSource(hass, "test", {"price_forecast_source": "off", "price_forecast_entity": JEROEN})
+    assert off.uses is None and not off.active

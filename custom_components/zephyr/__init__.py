@@ -31,6 +31,8 @@ from .const import (
     CONF_P1_PHASE_EXPORT,
     CONF_PRICE_ALL_IN,
     CONF_PRICE_ENTITY,
+    CONF_PRICE_FORECAST_ENTITY,
+    CONF_PRICE_FORECAST_SOURCE,
     CONF_SOLAR_ENERGY,
     CONF_TARIFF_MARKUP_EXPORT,
     CONF_TARIFF_MARKUP_IMPORT,
@@ -490,6 +492,14 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry[Any]) -> b
             if items:
                 options[CONF_CURTAIL_INVERTERS] = items
         hass.config_entries.async_update_entry(entry, options=options, minor_version=7)
+    if entry.minor_version < 8:
+        # 1.8 (OPDRACHT-prijsverwachting-bronkeuze): the forecast source becomes a choice; a chosen
+        # sensor keeps working (a DynTarNL sensor there still means DynTarNL).
+        from .core.price_forecast import source_from_entity
+
+        options = dict(entry.options)
+        options.setdefault(CONF_PRICE_FORECAST_SOURCE, source_from_entity(options.get(CONF_PRICE_FORECAST_ENTITY)))
+        hass.config_entries.async_update_entry(entry, options=options, minor_version=8)
     return True
 
 

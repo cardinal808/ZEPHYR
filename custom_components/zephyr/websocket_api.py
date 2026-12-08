@@ -65,6 +65,7 @@ def async_setup(hass: HomeAssistant) -> None:
     async_register_command(hass, ws_sets_update)
     async_register_command(hass, ws_price_sources)
     async_register_command(hass, ws_price_forecast)
+    async_register_command(hass, ws_price_forecast_sources)
     async_register_command(hass, ws_sets)
     async_register_command(hass, ws_sets_offgrid)
     async_register_command(hass, ws_battery_days)
@@ -2128,6 +2129,19 @@ def ws_price_forecast(hass: HomeAssistant, connection: ActiveConnection, msg: di
         connection.send_error(msg["id"], "not_loaded", "ZEPHYR or its planner is not loaded")
         return
     connection.send_result(msg["id"], planner.forecast_panel())
+
+
+@websocket_command({vol.Required("type"): "zephyr/price_forecast_sources"})
+@callback
+def ws_price_forecast_sources(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """What can be chosen as the price forecast: sensors with a forecast, DynTarNL and EpexPredictor,
+    each with how far ahead it reaches and its measured quality (OPDRACHT-prijsverwachting-bronkeuze)."""
+    entry = _entry(hass)
+    planner = None if entry is None else entry.runtime_data.planner
+    if planner is None:
+        connection.send_error(msg["id"], "not_loaded", "ZEPHYR or its planner is not loaded")
+        return
+    connection.send_result(msg["id"], planner.forecast_candidates())
 
 
 @websocket_command({vol.Required("type"): "zephyr/price_sources"})

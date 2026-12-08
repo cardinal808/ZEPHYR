@@ -40,6 +40,12 @@ VALUE_MID: Final = "mid"
 VALUES: Final = (VALUE_LOW, VALUE_MID)
 
 
+def source_from_entity(entity: str | None) -> str:
+    """The forecast source of an installation from before the choice (OPDRACHT-prijsverwachting-bronkeuze):
+    a sensor when one was chosen, else off."""
+    return "sensor" if entity else "off"
+
+
 @dataclass(frozen=True, slots=True)
 class ForecastSlot:
     start: datetime

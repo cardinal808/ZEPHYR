@@ -69,6 +69,7 @@ from .const import (
     CONF_PRICE_FORECAST_ENTITY,
     CONF_PRICE_FORECAST_EPEX,
     CONF_PRICE_FORECAST_MODE,
+    CONF_PRICE_FORECAST_SOURCE,
     CONF_PRICE_FORECAST_VALUE,
     CONF_SOLAR_ENERGY,
     CONF_SOLAR_FORECAST,
@@ -107,6 +108,7 @@ from .const import (
     DEFAULT_PLAN_CHARGE_START_COST,
     DEFAULT_PLAN_GRID_CHARGE_COST,
     DEFAULT_PLAN_WEAR_COST,
+    FORECAST_SOURCES,
     GRID_PHASES_ONE,
     GRID_PHASES_THREE,
     HVAC_MODE_CHOICES,
@@ -181,7 +183,8 @@ _P1_PAIR: Final = (CONF_P1_SOURCE, (P1_SOURCE_PAIR,))
 _THREE_PHASES: Final = (CONF_GRID_PHASES, (GRID_PHASES_THREE,))
 _ZEPHYR_CURTAILS: Final = (CONF_CURTAIL_MODE, (CURTAIL_ZEPHYR,))
 _HAS_COUNTER: Final = (CONF_EXCLUDED_ENERGY, ("*",))
-_HAS_FORECAST: Final = (CONF_PRICE_FORECAST_ENTITY, ("*",))
+_HAS_FORECAST: Final = (CONF_PRICE_FORECAST_SOURCE, ("sensor", "dyntarnl", "epex"))
+_FORECAST_SENSOR: Final = (CONF_PRICE_FORECAST_SOURCE, ("sensor",))
 _FIXED: Final = (CONF_TARIFF_SUPPLIER, (TARIFF_FIXED,))
 _BELGIUM: Final = (CONF_TARIFF_COUNTRY, ("BE",))
 
@@ -248,7 +251,18 @@ FIELDS: Final[tuple[Field, ...]] = (
     # OPDRACHT-prijsbron-all-in-dubbel: a Nord Pool/ENTSO-E sensor with VAT or a margin in it.
     Field(CONF_PRICE_ALL_IN, "sources", "bool", False, reload=True, section="prices"),
     Field(CONF_SOLAR_FORECAST, "sources", "entity", optional=True, reload=True, section="solar"),
-    Field(CONF_PRICE_FORECAST_ENTITY, "sources", "entity", optional=True, reload=True, domain="sensor", section="prices"),
+    # OPDRACHT-prijsverwachting-bronkeuze: where the forecast comes from; the panel lists what it found.
+    Field(CONF_PRICE_FORECAST_SOURCE, "sources", "select", "off", options=FORECAST_SOURCES, reload=True, section="prices"),
+    Field(
+        CONF_PRICE_FORECAST_ENTITY,
+        "sources",
+        "entity",
+        optional=True,
+        reload=True,
+        domain="sensor",
+        show_if=_FORECAST_SENSOR,
+        section="prices",
+    ),
     Field(
         CONF_PRICE_FORECAST_MODE,
         "sources",
