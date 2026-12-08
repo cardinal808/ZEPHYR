@@ -62,16 +62,17 @@ ZEPHYR recognises a set by the `product` field of its local zenSDK report and a 
 | SolarFlow 2400 Pro | **Tested**, live |
 | SolarFlow 2400 AC+ | **Tested**, live (also on firmware 2.1.0) |
 | SolarFlow 2400 AC | **Tested**, live (one user, four AB3000X) |
-| SolarFlow 800 Plus | **Tested**, live (three sets with an AB2000L each) |
-| SolarFlow 1600 AC+ | **In use** in shadow mode (one user, two AB2000L, next to an 800 Plus) |
-| SolarFlow 800, 800 Pro, 4000 (Mix) AC+ | In the tables, not tested yet |
-| SolarFlow 800 AC+, 800 Pro 2, 3000 Mix AC+, 4000 Mix Pro | Local API expected, not in the tables yet: reading works, enter the capacity yourself |
+| SolarFlow 800 Plus | **Tested** |
+| SolarFlow 1600 AC+ | **Tested** |
+| SolarFlow 3000 Mix AC+ | **Supported**: in the tables (3 kW both ways, 8 kWh built in), not tested live yet |
+| SolarFlow 800, 800 Pro, 4000 AC+, 4000 Mix AC+, 4000 Mix Pro | In the tables, not tested yet |
+| SolarFlow 800 AC+, 800 Pro 2 | Local API expected, not in the tables yet: reading works, enter the capacity yourself |
 | SolarFlow Hub 1200/2000, Hyper 2000, Ace 1500, AIO 2400, SuperBase | **Not supported** (no local zenSDK API) |
 
 | Battery | Status |
 |---|---|
 | AB2000L, AB3000L, AB3000X, built-in batteries of the 2400 Pro, 2400 AC+ and 800 Plus | **Tested** |
-| AB1000, AB1000S, AB2000, AB2000S, AB2000X; built-in batteries of the 800 Pro, 1600 AC+ and 4000 AC+; the AIO 2400 battery as a pack on a SolarFlow | In the tables, not tested yet |
+| AB1000, AB1000S, AB2000, AB2000S, AB2000X; built-in batteries of the 800 Pro, 1600 AC+, 4000 AC+ and the Mix series (8 kWh); the AIO 2400 battery as a pack on a SolarFlow | In the tables, not tested yet |
 | AB3000S, Satellite Battery B6400 | Not in the tables yet |
 
 - **More than one set:** up to six sets in one installation, in shadow mode and live. ZEPHYR spreads the power over the sets (a preferred set first, if you choose one), within the group fuse per phase.
