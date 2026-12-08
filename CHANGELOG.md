@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.410 — Settings: choose the price forecast source from a list
+- *Price forecast source* is a list like the price sensor: each sensor with a forecast, DynTarNL and EpexPredictor, with how far ahead it looks, the mean error and a *best* badge after a few days, and *Off*. DynTarNL is grey when not installed; EpexPredictor gets a short note. Picking a sensor also saves the sensor.
+- Diagnostics → Price forecast: *In the plan:* names the source the planner uses now.
+
 ### 0.8.409 — Geen melding *set lijkt vast* bij een bijna lege accu in een toren; HA-meldingen uit te zetten
 - Levert een toren minder doordat één accu bijna leeg (of bij laden bijna vol) is, of doordat de accu's ver uiteenlopen, dan is de oorzaak nu *één accu bijna leeg/vol* of *accu's balanceren*, met de stand van de laagste en hoogste accu. Herstarten helpt dan niet, dus ZEPHYR zet geen melding meer in HA. In het paneel staat de periode wel, met de oorzaak.
 - Nieuwe schakelaar *Meldingen in Home Assistant* (Instellingen → Algemeen, standaard aan). Uit: ZEPHYR zet geen meldingen meer in de meldingenlijst van HA; ze blijven in het paneel. Reparaties blijven altijd.
