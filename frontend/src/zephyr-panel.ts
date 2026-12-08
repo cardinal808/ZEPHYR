@@ -119,6 +119,16 @@ function loadFonts(base: string): void {
 /** Settings groups the panel does not show (the backend still has them). */
 const HIDDEN_GROUPS = ["testing"];
 
+/** Every set's model has measured small-power values (the model table): the test card can go. */
+export function smallPowerMeasured(
+  view: SettingsView | null | undefined,
+): boolean {
+  const f = view?.groups
+    .flatMap((g) => g.fields)
+    .find((x) => x.key === "min_power_deliver");
+  return f?.auto_source === "model";
+}
+
 @element("zephyr-panel")
 export class ZephyrPanel extends LitElement {
   @property({ attribute: false }) hass?: HomeAssistant;
@@ -1261,6 +1271,7 @@ export class ZephyrPanel extends LitElement {
         .setNames=${setNames(this.setsView)}
         .selfUseAct=${this.selfUseAct}
         .smallPower=${this.smallPower}
+        .smallPowerMeasured=${smallPowerMeasured(this.settingsView)}
         .forecast=${this.forecastQuality}
         .smallPowerAct=${this.smallPowerAct}
       ></zephyr-diagnostics>`;
