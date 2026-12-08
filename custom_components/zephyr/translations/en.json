@@ -263,7 +263,10 @@
         "name": "Writes (24 h)"
       },
       "switch_count": {
-        "name": "Relay switches (24 h)"
+        "name": "Switches today"
+      },
+      "status_switch_count": {
+        "name": "Status changes today"
       },
       "costs_today": {
         "name": "Costs today"
@@ -667,6 +670,7 @@
           "min_power_restart_margin": "Restart margin (W)",
           "all_sets_active": "All sets active",
           "equal_power": "Equal power per set",
+          "switch_count_threshold": "Switch count threshold (W)",
           "tariff_country": "Country",
           "tariff_region": "Region (Belgium)",
           "tariff_grid_area": "Grid area (Belgium)",
@@ -758,6 +762,7 @@
           "min_power_restart_margin": "After a stop the demand must be this much above the smallest power before the set starts again.",
           "all_sets_active": "Several sets: every set works as soon as each gets at least its smallest power, instead of adding sets one by one.",
           "equal_power": "Several sets: every working set gets the same power, instead of by capacity and charge level.",
+          "switch_count_threshold": "From this power the set counts as charging or delivering for the switch count. Only for counting.",
           "tariff_country": "The suppliers of this country. Empty: of the supplier, else your Home Assistant country.",
           "tariff_region": "Flanders, Wallonia or Brussels.",
           "tariff_grid_area": "Your grid operator area; it sets the capacity tariff.",

@@ -59,6 +59,8 @@ CONF_MIN_POWER_DELIVER: Final = "min_power_deliver"
 CONF_MIN_POWER_CHARGE: Final = "min_power_charge"
 """MEET-W9 §7: the smallest power per direction (W); absent = the model's standard."""
 CONF_MIN_POWER_RESTART_MARGIN: Final = "min_power_restart_margin"
+CONF_SWITCH_COUNT_THRESHOLD: Final = "switch_count_threshold"
+"""W: the power at which a set counts as charging or delivering for the switch count."""
 DEFAULT_MIN_POWER_RESTART_MARGIN: Final = 50
 """Optional power per phase: signed (one P1 sensor) or the import part (two P1 sensors)."""
 CONF_P1_PHASE_EXPORT: Final = ("p1_l1_export_entity", "p1_l2_export_entity", "p1_l3_export_entity")

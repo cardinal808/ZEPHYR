@@ -112,6 +112,10 @@ export interface SetInfo {
   last_full: string | null;
   /** What the set did (acStatus, else packState). */
   relays_24h: number | null;
+  /** OPDRACHT-schakelingen-op-vermogen: started charging or delivering today (power). */
+  switches_today?: number | null;
+  switches_today_by_dir?: { to_charge?: number; to_deliver?: number } | null;
+  switches_today_commanded?: number | null;
   /** Of which ZEPHYR asked. */
   relays_commanded_24h?: number | null;
   packs: Pack[];
@@ -787,11 +791,11 @@ export class ZephyrSets extends LitElement {
         a: g.fuse_a,
         where,
         sets: g.sets
-        .map((n) => {
-          const set = this.view?.sets.find((x) => x.number === n);
-          return set ? setLabel(set, this.uiLang) : String(n);
-        })
-        .join(" + "),
+          .map((n) => {
+            const set = this.view?.sets.find((x) => x.number === n);
+            return set ? setLabel(set, this.uiLang) : String(n);
+          })
+          .join(" + "),
       },
     );
   }
@@ -997,14 +1001,29 @@ export class ZephyrSets extends LitElement {
         ${s.solar_w ? dl(this.tr("sets.solar"), signedWatts(s.solar_w, this.locale).replace("+", "")) : nothing}
         ${dl(this.tr("sets.inverter"), s.enclosure_temp === null ? "–" : `${this.num(s.enclosure_temp)} °C`, tempBand(s.enclosure_temp))}
         ${dl(this.tr("sets.last_full"), lastFull)}
-        <div
-          title=${s.relays_commanded_24h == null ? nothing : this.tr("sets.switches_tip", { n: s.relays_commanded_24h })}
-        >
-          <dt>${this.tr("sets.switches")}</dt>
-          <dd>
-            ${s.relays_24h == null ? "–" : this.tr("sets.switches_n", { n: s.relays_24h })}
-          </dd>
-        </div>
+        ${
+          s.switches_today !== undefined
+            ? html`<div
+                title=${this.tr("sets.switches_today_tip", {
+                  charge: s.switches_today_by_dir?.to_charge ?? 0,
+                  deliver: s.switches_today_by_dir?.to_deliver ?? 0,
+                  own: s.switches_today_commanded ?? 0,
+                })}
+              >
+                <dt>${this.tr("sets.switches")}</dt>
+                <dd>
+                  ${s.switches_today == null ? "–" : this.tr("sets.switches_today_n", { n: s.switches_today })}
+                </dd>
+              </div>`
+            : html`<div
+                title=${s.relays_commanded_24h == null ? nothing : this.tr("sets.switches_tip", { n: s.relays_commanded_24h })}
+              >
+                <dt>${this.tr("sets.switches")}</dt>
+                <dd>
+                  ${s.relays_24h == null ? "–" : this.tr("sets.switches_n", { n: s.relays_24h })}
+                </dd>
+              </div>`
+        }
         ${dl(
           this.tr("sets.limits"),
           s.limits?.min != null && s.limits?.max != null

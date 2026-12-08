@@ -47,7 +47,7 @@ export interface DiagSet {
   relay_commanded_24h: number;
   /** What the set did: acStatus changes, else packState changes; missing when it reports neither. */
   set_switches_24h?: number | null;
-  set_source?: "ac_status" | "pack_state" | null;
+  set_source?: "power" | "ac_status" | "pack_state" | null;
   failed_24h: number;
   last_error: string | null;
   /** Per day (oldest first): own relay switches by cause, and what the set did itself. */
@@ -72,6 +72,13 @@ export interface CounterDay {
   set_switches?: number;
   relay_by_cause: Partial<Record<(typeof RELAY_CAUSES)[number], number>>;
   relay_mismatch?: boolean;
+  /** OPDRACHT-schakelingen-op-vermogen: how often the set started charging or delivering. */
+  power_switches?: number;
+  power_switches_by_dir?: { to_charge?: number; to_deliver?: number };
+  power_switches_commanded?: number;
+  /** What the set reported itself (acStatus, else packState), and of those at a full battery at rest. */
+  status_switches?: number;
+  relay_full_idle?: number;
 }
 
 /**
@@ -91,6 +98,11 @@ export function relayDayCells(d: CounterDay): (number | null)[] {
     ...RELAY_CAUSES.map((c) => d.relay_by_cause[c] ?? null),
     d.set_switches ?? null,
   ];
+}
+
+/** Switches on power that day: the new count, else the old one (days before it). */
+export function powerSwitches(d: CounterDay): number | null {
+  return d.power_switches ?? null;
 }
 
 export interface ProfileDay {

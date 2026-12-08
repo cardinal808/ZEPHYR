@@ -70,6 +70,7 @@ from .const import (
     CONF_SOLAR_START_WINDOW,
     CONF_SOLAR_STOP_DELAY,
     CONF_SWAP_KWH,
+    CONF_SWITCH_COUNT_THRESHOLD,
     CONF_TARGET_GRID_CHARGE,
     CONF_TARGET_GRID_DELIVER,
     CONF_TARIFF_GRID_AREA,
@@ -2556,7 +2557,7 @@ TWIN_VALUE_ETA: Final = 0.9
 """Efficiency to value the battery content with until the sets have a measured one."""
 
 
-LIVE_SETTING_KEYS: Final = (CONF_MIN_SOC, CONF_MAX_SOC, CONF_TARGET_GRID_DELIVER, CONF_TARGET_GRID_CHARGE)
+LIVE_SETTING_KEYS: Final = (CONF_MIN_SOC, CONF_MAX_SOC, CONF_TARGET_GRID_DELIVER, CONF_TARGET_GRID_CHARGE, CONF_SWITCH_COUNT_THRESHOLD)
 
 
 def settings_from_options(options: Mapping[str, Any]) -> Settings:

@@ -422,7 +422,9 @@
     "fuse_unknown": "sets zonder fase",
     "fuse_all": "alle sets samen",
     "fuse_capped": "{sets}: samen max. {w}, groep van {a} A {where}.",
-    "fuse_capped_default": "{sets}: samen max. {w}, groep van {a} A {where} (standaard; aan te passen per set of bij Instellingen)."
+    "fuse_capped_default": "{sets}: samen max. {w}, groep van {a} A {where} (standaard; aan te passen per set of bij Instellingen).",
+    "switches_today_n": "{n} vandaag",
+    "switches_today_tip": "gaan laden: {charge} · gaan leveren: {deliver} · waarvan door ZEPHYR gevraagd: {own}"
   },
   "settings": {
     "title": "Instellingen",
@@ -878,6 +880,11 @@
         "label": "Gelijk vermogen per set",
         "help": "Meerdere sets: elke werkende set krijgt hetzelfde vermogen. Gelijk, maar nooit boven het maximum van een set: wat een set niet kwijt kan, gaat naar de andere.",
         "more": "Normaal volgt het aandeel de capaciteit en de SOC van elke set, zodat de sets gelijk blijven. Met gelijk vermogen krijgt elke set hetzelfde; ze lopen dan uit elkaar tot er een zijn grens haalt. Voorbeeld: 2000 W leveren met een 800 Plus (max. 800 W) en een 1600 (max. 1600 W): gelijk zou 1000 + 1000 zijn, het wordt 800 + 1200. Zonder deze optie volgt het deel de capaciteit en de SOC (bij 1000 W en gelijke SOC ongeveer 330 W voor de 1,92 kWh en 670 W voor de 3,84 kWh)."
+      },
+      "switch_count_threshold": {
+        "label": "Drempel voor schakelingen",
+        "help": "In W: vanaf dit AC-vermogen telt de set als laden of leveren voor het aantal schakelingen.",
+        "more": "Alleen voor de telling, niet voor de sturing. Een nieuwe stand telt pas als hij 10 s aanhoudt; terug naar rust telt niet. Met zonnepanelen op de set telt een beetje zon naar huis ook als leveren: verhoog de drempel als dat te vaak telt."
       },
       "tariff_country": {
         "label": "Land",
@@ -1357,7 +1364,7 @@
     "sec_log": "Logboek",
     "energy_gaps_all": "Toon alle {n} gaten",
     "energy_gaps_less": "Toon minder",
-    "relay_days": "Relais per dag · {set}",
+    "relay_days": "Schakelingen per dag · {set}",
     "day": "Dag",
     "relay_total": "Totaal (set)",
     "relay_total_tip": "wat de set zelf meldde (acStatus, anders packState)",
@@ -1444,7 +1451,14 @@
     "cons_days": "{n} dagen",
     "cons_per_day": "Per dag",
     "cons_row": "verwacht {exp}, gemeten {act}",
-    "cons_dd": "{n} graaddagen"
+    "cons_dd": "{n} graaddagen",
+    "power_switches": "Schakelingen",
+    "power_switches_tip": "hoe vaak de set ging laden of leveren (op vermogen)",
+    "power_switches_day_tip": "gaan laden: {charge} · gaan leveren: {deliver} · waarvan door ZEPHYR gevraagd: {own}",
+    "status_switches": "Statuswissels (set)",
+    "status_switches_tip": "wat de set zelf meldde (acStatus, anders packState)",
+    "full_idle": "waarvan vol in rust",
+    "full_idle_tip": "statuswissels die de set zelf maakte met een volle accu in rust (0 W, limieten 0)"
   },
   "savings": {
     "title": "Besparing door de accu",

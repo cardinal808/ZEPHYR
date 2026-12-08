@@ -59,7 +59,9 @@ def test_relay_reported_commanded_and_pack_state_per_day() -> None:
     assert "relay_mismatch" not in day
     for t in (30.0, 40.0, 50.0):
         c.observe_ac_status(1 if t != 40.0 else 2, t, "d")
-    assert c.snapshot(60.0)["days"][0]["relay_mismatch"] is True
+    day = c.snapshot(60.0)["days"][0]
+    assert day["status_switches"] == 4 and day["status_source"] == "ac_status"
+    assert "relay_mismatch" not in day  # judged on power only (OPDRACHT-schakelingen-op-vermogen)
     for t in range(10):
         c.record("x", float(t), f"2026-11-{t + 10}")
     assert len(c.days) == 7
@@ -159,7 +161,7 @@ def test_charge_to_deliver_counts_one_and_a_set_stopping_itself_none() -> None:
     state.counters.observe_ac_status(0, 40, "d")
     day = state.counters.snapshot(50)["days"][-1]
     assert day["relay"] == 1 and day["relay_commanded"] == 1
-    assert day["relay_by_cause"]["set"] == 0  # one reported, one own: nothing left for the set
+    assert day["status_switches"] == 1 and "set" not in day["relay_by_cause"]  # "set": on power only
 
 
 def test_without_ac_status_the_set_switches_come_from_the_pack_state() -> None:
@@ -171,22 +173,22 @@ def test_without_ac_status_the_set_switches_come_from_the_pack_state() -> None:
     c.record("relay_commanded:start", 10.0, "d")
     snap = c.snapshot(50.0)
     assert "relay_24h" not in snap
-    assert snap["set_source"] == "pack_state" and snap["set_switches_24h"] == 4
+    assert snap["status_source"] == "pack_state" and snap["status_switches_24h"] == 4
+    assert "set_switches_24h" not in snap  # no power reported
     assert snap["relay_commanded_24h"] == 1
     day = snap["days"][0]
     assert "relay" not in day  # never null
-    assert day["set_switches"] == 4 and day["relay_by_cause"]["set"] == 3
-    assert day["relay_mismatch"] is True
+    assert day["status_switches"] == 4 and "set_switches" not in day
     after = SetCounters()
     after.restore(c.as_dict(50.0, 1_000.0), 50.0, 1_000.0)
-    assert after.set_source() == "pack_state"
+    assert after.status_source() == "pack_state"
 
 
 def test_nothing_reported_gives_no_set_switches() -> None:
     c = SetCounters()
     c.record("relay_commanded:start", 0.0, "d")
     snap = c.snapshot(1.0)
-    assert "set_switches_24h" not in snap and "set_source" not in snap
+    assert "set_switches_24h" not in snap and "set_source" not in snap and "status_source" not in snap
     day = snap["days"][0]
     assert "set_switches" not in day and "relay" not in day and "set" not in day["relay_by_cause"]
 
@@ -202,10 +204,10 @@ def test_packstate_flapping_at_rest_is_no_relay_switch() -> None:
     for i in range(10):
         c.observe_pack_state(2 if i % 2 == 0 else 0, 200.0 + 120 * i, "d", power=0, limits=(0, 0), detail={"soc": 95})
     day = c.snapshot(2000.0)["days"][0]
-    assert day["pack_state"] == 11 and day["pack_state_idle"] == 10 and day["set_switches"] == 1
-    assert c.snapshot(2000.0)["set_switches_24h"] == 1
+    assert day["pack_state"] == 11 and day["pack_state_idle"] == 10 and day["status_switches"] == 1
+    assert c.snapshot(2000.0)["status_switches_24h"] == 1
     c.observe_pack_state(2, 2100.0, "d", power=-1000, limits=(0, 1000))  # a real start of delivering
-    assert c.snapshot(2200.0)["days"][0]["set_switches"] == 2
+    assert c.snapshot(2200.0)["days"][0]["status_switches"] == 2
     # The timeline: from/to, at rest or not, an own command shortly before.
     first, flip, start = c.timeline[0], c.timeline[1], c.timeline[-1]
     assert first["commanded"] is True and first["idle"] is False and first["limits_changed"] is True
@@ -221,3 +223,96 @@ def test_packstate_flapping_at_rest_is_no_relay_switch() -> None:
     again = SetCounters()
     again.restore(stored, 50.0, 1_000_100.0)
     assert len(again.timeline) == 13 and again.timeline_view(50.0, 1_000_100.0)[-1]["at"] == stored["timeline"][-1]["at"]
+
+
+# OPDRACHT-schakelingen-op-vermogen: switches counted on the measured AC power.
+
+
+def _feed(c: SetCounters, samples: list[tuple[float, float]], day: str = "d", **kw: float) -> None:
+    for t, w in samples:
+        c.observe_power(w, t, day, **kw)
+
+
+def test_one_charging_block_is_one_power_switch() -> None:
+    c = SetCounters()
+    _feed(c, [(t, 0.0) for t in range(0, 60, 5)])
+    _feed(c, [(t, 800.0) for t in range(60, 600, 5)])
+    _feed(c, [(t, 0.0) for t in range(600, 700, 5)])
+    snap = c.snapshot(700.0, "d")
+    assert snap["power_switches_today"] == 1 and snap["set_switches_24h"] == 1 and snap["set_source"] == "power"
+    assert snap["power_switches_by_dir_today"] == {"to_charge": 1, "to_deliver": 0}
+    day = snap["days"][0]
+    assert day["power_switches"] == 1 and day["set_switches"] == 1
+
+
+def test_charging_then_delivering_is_two() -> None:
+    c = SetCounters()
+    _feed(c, [(t, 0.0) for t in range(0, 30, 5)])
+    _feed(c, [(t, 500.0) for t in range(30, 300, 5)])
+    _feed(c, [(t, -500.0) for t in range(300, 600, 5)])
+    assert c.snapshot(600.0, "d")["power_switches_by_dir_today"] == {"to_charge": 1, "to_deliver": 1}
+
+
+def test_noise_around_the_threshold_does_not_count() -> None:
+    c = SetCounters()
+    _feed(c, [(float(t), 15.0 if (t // 2) % 2 == 0 else 25.0) for t in range(0, 300, 2)])
+    assert c.snapshot(300.0, "d")["power_switches_today"] == 0
+
+
+def test_a_higher_threshold_from_the_settings() -> None:
+    c = SetCounters()
+    _feed(c, [(t, 0.0) for t in range(0, 30, 5)], threshold=60.0)
+    _feed(c, [(t, -40.0) for t in range(30, 300, 5)], threshold=60.0)  # a little sun to the house
+    assert c.snapshot(300.0, "d")["power_switches_today"] == 0
+
+
+def test_midnight_while_charging_is_no_switch() -> None:
+    c = SetCounters()
+    _feed(c, [(t, 0.0) for t in range(0, 30, 5)], day="d1")
+    _feed(c, [(t, 900.0) for t in range(30, 300, 5)], day="d1")
+    _feed(c, [(t, 900.0) for t in range(300, 600, 5)], day="d2")
+    snap = c.snapshot(600.0, "d2")
+    assert snap["power_switches_today"] == 0 and snap["days"][0]["power_switches"] == 1
+
+
+def test_a_restart_while_delivering_is_no_switch() -> None:
+    c = SetCounters()
+    _feed(c, [(t, 0.0) for t in range(0, 30, 5)])
+    _feed(c, [(t, -700.0) for t in range(30, 300, 5)])
+    after = SetCounters()
+    after.restore(c.as_dict(300.0, 10_000.0), 50.0, 10_060.0)
+    _feed(after, [(t, -700.0) for t in range(50, 200, 5)])
+    assert after.snapshot(200.0, "d")["power_switches_today"] == 1  # the one from before the restart
+
+
+def test_a_switch_soon_after_an_own_command_is_commanded() -> None:
+    c = SetCounters()
+    _feed(c, [(t, 0.0) for t in range(0, 30, 5)])
+    c.record("relay_commanded:start", 30.0, "d")
+    _feed(c, [(t, 600.0) for t in range(32, 200, 5)])
+    _feed(c, [(t, 0.0) for t in range(200, 300, 5)])
+    _feed(c, [(t, -600.0) for t in range(300, 400, 5)])  # the set delivers by itself
+    snap = c.snapshot(400.0, "d")
+    assert snap["power_switches_today"] == 2 and snap["power_switches_commanded_today"] == 1
+    day = snap["days"][0]
+    assert day["relay_by_cause"]["set"] == 1 and "relay_mismatch" not in day
+
+
+def test_the_full_battery_burst_counts_as_full_idle_not_as_a_switch() -> None:
+    """8-12: acStatus 0 ↔ 1 every 6 s on a full set at rest, 0 W, limits 0."""
+    c = SetCounters()
+    c.observe_ac_status(0, 0.0, "d", power=0, limits=(0, 0), detail={"soc": 95}, full_soc=95)
+    c.observe_power(0.0, 0.0, "d")
+    for i in range(1, 41):
+        t = 6.0 * i
+        c.observe_ac_status(i % 2, t, "d", power=0, limits=(0, 0), detail={"soc": 95}, full_soc=95)
+        c.observe_power(0.0, t, "d")
+    snap = c.snapshot(250.0, "d")
+    assert snap["power_switches_today"] == 0
+    assert snap["relay_24h"] == 40 and snap["relay_full_idle_24h"] == 40
+    assert snap["status_switches_today"] == 40
+    # Halfway (SOC 50 %) it is no full idle.
+    half = SetCounters()
+    half.observe_ac_status(0, 0.0, "d", power=0, limits=(0, 0), detail={"soc": 50}, full_soc=95)
+    half.observe_ac_status(1, 6.0, "d", power=0, limits=(0, 0), detail={"soc": 50}, full_soc=95)
+    assert half.snapshot(10.0, "d")["relay_full_idle_24h"] == 0

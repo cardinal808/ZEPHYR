@@ -24,6 +24,17 @@ not a relay: a 2400 AC that does report ``acStatus`` changed packState 21–31 t
 3–10 relay switches (MEET-report-2026-12-08-2400AC). ``set_source`` says which. Without either
 the key is missing, never ``null``.
 
+OPDRACHT-schakelingen-op-vermogen: the number to compare with other solutions is
+``power_switches``: how often the set *went* charging or delivering, by its measured AC power
+(+ charging above ``threshold`` W, − delivering below −``threshold`` W, else rest). A new mode
+counts once it has held ``hold`` s, so noise around the threshold does not; a change to rest
+does not count. The day carries the running mode over (no +1 at midnight), and the mode is kept
+over a restart (a restart is no switch). A power switch counts as ``commanded`` when an own
+command came at most ``POWER_COMMANDED_WITHIN`` s before.
+What the set reports (``acStatus``, else packState) stays as ``status_switches``; an ``acStatus``
+change with a full battery at rest (limits 0, below ``ACTIVE_W``, no own command in
+``COMMANDED_WITHIN`` s, SOC at most 1 point below the upper limit) counts as ``relay_full_idle`` too.
+
 The last ``TIMELINE_KEPT`` packState and ``acStatus`` changes are kept with their circumstances (§1), so a report
 of flapping can be checked.
 """
@@ -43,12 +54,29 @@ _MAX_EVENTS = 100_000
 
 FLASH_CAUSES: Final = ("standby", "soc_limits", "startup", "grid_reverse", "test", "offgrid")
 """Causes of flash writes (PLAN-M4b §2.7); ``startup``: SOC limits when the set is first seen."""
-KINDS: Final = ("ram", "flash", "skipped", "superseded", "relay", "relay_commanded", "pack_state", "pack_state_idle")
+KINDS: Final = (
+    "ram",
+    "flash",
+    "skipped",
+    "superseded",
+    "relay",
+    "relay_commanded",
+    "relay_full_idle",
+    "pack_state",
+    "pack_state_idle",
+    "power_switches",
+    "power_switches_commanded",
+)
 ACTIVE_W: Final = 20.0
 """Below this the set rests (``zensdk.ACTIVE_POWER_THRESHOLD``)."""
 TIMELINE_KEPT: Final = 200
 COMMANDED_WITHIN: Final = 10.0
 """A packState change this soon after an own command counts as caused by it (in the timeline)."""
+POWER_COMMANDED_WITHIN: Final = 30.0
+"""s: a power switch this soon after an own command was asked by ZEPHYR (hold + the set's start)."""
+CHARGE: Final = "charge"
+DELIVER: Final = "deliver"
+REST: Final = "rest"
 RELAY_CAUSES: Final = ("start", "stop", "direction", "standby")
 """Causes of an own relay switch: idle → active, active → 0 W, charging ↔ delivering, active → standby."""
 
@@ -73,6 +101,15 @@ class SetCounters:
     pack_state: deque[float] = field(default_factory=_events)
     pack_state_idle: deque[float] = field(default_factory=_events)
     """packState changes at rest (0 W before and after, limits unchanged): no relay."""
+    relay_full_idle: deque[float] = field(default_factory=_events)
+    """acStatus changes with a full battery at rest (a diagnosis, also in ``relay``)."""
+    power_switches: deque[float] = field(default_factory=_events)
+    """Changes to charging or delivering by the measured AC power (OPDRACHT-schakelingen-op-vermogen)."""
+    power_switches_commanded: deque[float] = field(default_factory=_events)
+    power_mode: str | None = None
+    """The mode that holds: ``charge``, ``deliver`` or ``rest``; None before the first report."""
+    power_candidate: tuple[str, float] | None = None
+    """A new mode and since when, until it held ``hold`` s."""
     last_ac_status: int | None = None
     last_pack_state: int | None = None
     last_power: float | None = None
@@ -121,6 +158,7 @@ class SetCounters:
         power: float | None = None,
         limits: tuple[int, int] | None = None,
         detail: Mapping[str, Any] | None = None,
+        full_soc: float | None = None,
     ) -> None:
         """A report's ``acStatus``. A change goes in the timeline too (``field`` ``ac_status``), with
         the same circumstances as a packState change: a 2400 Pro counted 230 changes in a night
@@ -129,8 +167,51 @@ class SetCounters:
             return  # not every model reports it (SolarFlow 2400 AC+ does not)
         if self.last_ac_status is not None and value != self.last_ac_status:
             self._count("relay", now, day)
+            soc = (detail or {}).get("soc")
+            if (
+                limits == (0, 0)
+                and power is not None
+                and abs(power) < ACTIVE_W
+                and not self._own_within(now, COMMANDED_WITHIN)
+                and full_soc is not None
+                and soc is not None
+                and soc >= full_soc - 1
+            ):
+                self._count("relay_full_idle", now, day)
             self._note("ac_status", self.last_ac_status, value, now, power, limits, detail)
         self.last_ac_status = value
+
+    def _own_within(self, now: float, seconds: float) -> bool:
+        own = [events[-1] for events in (self.ram, self.flash, self.relay_commanded) if events]
+        return bool(own) and 0.0 <= now - max(own) <= seconds
+
+    def observe_power(
+        self, power: float | None, now: float, day: str | None = None, *, threshold: float = ACTIVE_W, hold: float = 10.0
+    ) -> None:
+        """The AC power of a report (+ charging, − delivering): count going charging or delivering."""
+        if power is None:
+            return
+        mode = CHARGE if power > threshold else DELIVER if power < -threshold else REST
+        if day is not None:
+            self.days.setdefault(day, {})["power_measured"] = 1  # this day is counted on power
+        if self.power_mode is None:
+            self.power_mode = mode  # the first report (or no stored mode): nothing switched
+            return
+        if mode == self.power_mode:
+            self.power_candidate = None
+            return
+        if self.power_candidate is None or self.power_candidate[0] != mode:
+            self.power_candidate = (mode, now)
+        if now - self.power_candidate[1] < hold:
+            return
+        self.power_mode = mode
+        self.power_candidate = None
+        if mode == REST:
+            return
+        self._count("power_switches", now, day)
+        self._day(day, f"power_to_{mode}")
+        if self._own_within(now, POWER_COMMANDED_WITHIN):
+            self._count("power_switches_commanded", now, day)
 
     def _note(
         self,
@@ -143,7 +224,6 @@ class SetCounters:
         detail: Mapping[str, Any] | None,
         idle: bool = False,
     ) -> None:
-        own = [events[-1] for events in (self.ram, self.flash, self.relay_commanded) if events]
         self.timeline.append(
             {
                 "t": now,
@@ -156,7 +236,7 @@ class SetCounters:
                 "output_limit": None if limits is None else limits[1],
                 "limits_changed": limits != self.last_limits,
                 "idle": idle,
-                "commanded": bool(own) and 0.0 <= now - max(own) <= COMMANDED_WITHIN,
+                "commanded": self._own_within(now, COMMANDED_WITHIN),
                 **dict(detail or {}),
             }
         )
@@ -208,13 +288,13 @@ class SetCounters:
             while events and now - events[0] > DAY:
                 events.popleft()
 
-    def snapshot(self, now: float) -> dict[str, Any]:
+    def snapshot(self, now: float, today: str | None = None) -> dict[str, Any]:
         """Counts per hour and 24 hours. Without ``acStatus`` from the set, no relay counts."""
         self._trim(now)
         out: dict[str, Any] = {}
         reported = self.last_ac_status is not None
         for name in KINDS:
-            if name == "relay" and not reported:
+            if name in ("relay", "relay_full_idle") and not reported:
                 continue
             events: deque[float] = getattr(self, name)
             out[f"{name}_24h"] = len(events)
@@ -224,17 +304,36 @@ class SetCounters:
         for cause, count in by_cause.items():
             out[f"flash_{cause}_24h"] = count
         out["flash_by_cause"] = by_cause
-        source = self.set_source()
+        source = self.status_source()
         if source is not None:
-            out["set_source"] = source
-            out["set_switches_24h"] = (
+            out["status_source"] = source
+            out["status_switches_24h"] = (
                 out["relay_24h"] if source == "ac_status" else max(0, out["pack_state_24h"] - out["pack_state_idle_24h"])
             )
+        if self.power_mode is not None:
+            # OPDRACHT-schakelingen-op-vermogen: what the set did is counted on its power.
+            out["set_source"] = "power"
+            out["set_switches_24h"] = out["power_switches_24h"]
+            totals = self.days.get(today, {}) if today is not None else {}
+            out["power_switches_today"] = totals.get("power_switches", 0)
+            out["power_switches_commanded_today"] = totals.get("power_switches_commanded", 0)
+            out["power_switches_by_dir_today"] = {
+                "to_charge": totals.get(f"power_to_{CHARGE}", 0),
+                "to_deliver": totals.get(f"power_to_{DELIVER}", 0),
+            }
+            out["status_switches_today"] = self._status_of(totals, source) if source is not None else None
+            out["power_mode"] = self.power_mode
         out["days"] = [self._day_view(day, source) for day in sorted(self.days)]
         return out
 
-    def set_source(self) -> str | None:
-        """Where ``set_switches`` comes from: ``ac_status``, ``pack_state`` or None (nothing reported)."""
+    @staticmethod
+    def _status_of(totals: Mapping[str, int], source: str | None) -> int:
+        if source == "ac_status":
+            return totals.get("relay", 0)
+        return max(0, totals.get("pack_state", 0) - totals.get("pack_state_idle", 0))
+
+    def status_source(self) -> str | None:
+        """Where ``status_switches`` comes from: ``ac_status``, ``pack_state`` or None (nothing reported)."""
         if self.last_ac_status is not None:
             return "ac_status"
         return "pack_state" if self.last_pack_state is not None else None
@@ -246,12 +345,27 @@ class SetCounters:
         by_cause = {cause: totals.get(f"relay_by_{cause}", 0) for cause in RELAY_CAUSES}
         if source != "ac_status":
             del view["relay"]
+            del view["relay_full_idle"]
         if source is not None:
-            did = view["relay"] if source == "ac_status" else max(0, view["pack_state"] - view["pack_state_idle"])
+            view["status_source"] = source
+            view["status_switches"] = self._status_of(totals, source)
+        view["power_switches_by_dir"] = {
+            "to_charge": totals.get(f"power_to_{CHARGE}", 0),
+            "to_deliver": totals.get(f"power_to_{DELIVER}", 0),
+        }
+        # What the set did is counted on its power; days from before that only have the status count.
+        if "power_measured" in totals:
+            did = view["power_switches"]
+            # Own commands that start charging or delivering: a start from rest and a change of direction.
+            asked = by_cause["start"] + by_cause["direction"]
             view["set_switches"] = did
-            by_cause["set"] = max(0, did - view["relay_commanded"])
-            if abs(did - view["relay_commanded"]) > 2:
+            by_cause["set"] = max(0, did - asked)
+            if abs(did - asked) > 2:
                 view["relay_mismatch"] = True
+        else:
+            del view["power_switches"]
+            del view["power_switches_commanded"]
+            del view["power_switches_by_dir"]
         view["relay_by_cause"] = by_cause
         return view
 
@@ -267,6 +381,7 @@ class SetCounters:
             "days": self.days,
             "last_ac_status": self.last_ac_status,
             "last_pack_state": self.last_pack_state,
+            "power_mode": self.power_mode,
             "timeline": self.timeline_view(now, wall),
         }
 
@@ -305,6 +420,8 @@ class SetCounters:
             self.last_ac_status = int(data["last_ac_status"])
         if self.last_pack_state is None and data.get("last_pack_state") is not None:
             self.last_pack_state = int(data["last_pack_state"])
+        if self.power_mode is None and data.get("power_mode") in (CHARGE, DELIVER, REST):
+            self.power_mode = str(data["power_mode"])  # a restart is no switch
         kept = [dict(item) for item in data.get("timeline") or [] if isinstance(item, Mapping) and "at" in item]
         restored_timeline: deque[dict[str, Any]] = deque(maxlen=TIMELINE_KEPT)
         for item in kept:

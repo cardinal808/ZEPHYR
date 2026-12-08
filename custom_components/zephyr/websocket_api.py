@@ -563,6 +563,10 @@ def sets_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any]:
                 "last_full": None if report is None else history.sets_full.get(report.serial),
                 # OPDRACHT-ui-relais-kolommen: what the set did (acStatus, else packState), and what ZEPHYR asked.
                 "relays_24h": own_counts.get("set_switches_24h"),
+                # OPDRACHT-schakelingen-op-vermogen: went charging or delivering today, by power.
+                "switches_today": own_counts.get("power_switches_today"),
+                "switches_today_by_dir": own_counts.get("power_switches_by_dir_today"),
+                "switches_today_commanded": own_counts.get("power_switches_commanded_today"),
                 "relays_commanded_24h": own_counts.get("relay_commanded_24h"),
                 "packs": packs,
                 # OPDRACHT-offgrid-paneel-data: the off-grid socket (None without one).
@@ -1132,6 +1136,10 @@ def events_view(entry: ZephyrConfigEntry) -> dict[str, Any]:
                 "relay_commanded_24h": c.get("relay_commanded_24h", 0),
                 "set_switches_24h": c.get("set_switches_24h"),
                 "set_source": c.get("set_source"),
+                # What the set reports (acStatus, else packState), kept to watch.
+                "status_switches_24h": c.get("status_switches_24h"),
+                "status_source": c.get("status_source"),
+                "full_idle_24h": c.get("relay_full_idle_24h"),
                 "failed_24h": w.get("failed_24h", 0),
                 "last_error": w.get("last_error"),
                 # OPDRACHT-apparaten-relais-naar-paneel §2: day totals, oldest first, with relay_by_cause.

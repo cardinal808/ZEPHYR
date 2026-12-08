@@ -422,7 +422,9 @@
     "fuse_unknown": "sets without a phase",
     "fuse_all": "all sets together",
     "fuse_capped": "{sets}: together at most {w}, {a} A circuit {where}.",
-    "fuse_capped_default": "{sets}: together at most {w}, {a} A circuit {where} (default; change per set or in Settings)."
+    "fuse_capped_default": "{sets}: together at most {w}, {a} A circuit {where} (default; change per set or in Settings).",
+    "switches_today_n": "{n} today",
+    "switches_today_tip": "started charging: {charge} · started delivering: {deliver} · asked by ZEPHYR: {own}"
   },
   "settings": {
     "title": "Settings",
@@ -878,6 +880,11 @@
         "label": "Equal power per set",
         "help": "More sets: every working set gets the same power. Equal, but never above a set's maximum: what one set cannot take goes to the other.",
         "more": "Normally the share follows each set's capacity and state of charge, so the sets stay level. With equal power each set gets the same; they drift apart until one reaches its limit. Example: 2000 W delivering with an 800 Plus (max 800 W) and a 1600 (max 1600 W): equal would be 1000 + 1000, it becomes 800 + 1200. Without this option the share follows capacity and state of charge (at 1000 W and equal state of charge about 330 W for the 1.92 kWh and 670 W for the 3.84 kWh)."
+      },
+      "switch_count_threshold": {
+        "label": "Switch count threshold",
+        "help": "In W: from this AC power the set counts as charging or delivering for the switch count.",
+        "more": "Only for counting, not for control. A new mode counts once it holds 10 s; back to rest does not count. With solar panels on the set, a little sun to the house counts as delivering too: raise the threshold if that counts too often."
       },
       "tariff_country": {
         "label": "Country",
@@ -1357,7 +1364,7 @@
     "sec_log": "Log",
     "energy_gaps_all": "Show all {n} gaps",
     "energy_gaps_less": "Show fewer",
-    "relay_days": "Relay per day · {set}",
+    "relay_days": "Switches per day · {set}",
     "day": "Day",
     "relay_total": "Total (set)",
     "relay_total_tip": "what the set itself reported (acStatus, else packState)",
@@ -1444,7 +1451,14 @@
     "cons_days": "{n} days",
     "cons_per_day": "Per day",
     "cons_row": "expected {exp}, measured {act}",
-    "cons_dd": "{n} degree days"
+    "cons_dd": "{n} degree days",
+    "power_switches": "Switches",
+    "power_switches_tip": "how often the set started charging or delivering (on power)",
+    "power_switches_day_tip": "started charging: {charge} · started delivering: {deliver} · asked by ZEPHYR: {own}",
+    "status_switches": "Status changes (set)",
+    "status_switches_tip": "what the set reported itself (acStatus, else packState)",
+    "full_idle": "of which full at rest",
+    "full_idle_tip": "status changes the set made itself with a full battery at rest (0 W, limits 0)"
   },
   "savings": {
     "title": "Savings from the battery",

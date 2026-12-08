@@ -147,6 +147,11 @@ class Settings:
     # Blocks
     discharge_block_delay: float = 10.0
 
+    # Counting switches (OPDRACHT-schakelingen-op-vermogen)
+    switch_count_threshold: float = 20.0
+    """W: the set charges above this AC power and delivers below minus this; in between it rests."""
+    switch_count_hold: float = 10.0
+    """s: a new mode counts once it held this long (noise around the threshold does not)."""
     # P1 filters (core/grid_filter.py)
     step_threshold: float = 800.0
     """W; a sudden rise above this is held back (0 = off). Short peaks such as a boiling-water tap."""
@@ -196,6 +201,8 @@ class Settings:
             "step_window": (0, 10),
             "noise_band": (0, 300),
             "noise_window": (0, 30),
+            "switch_count_threshold": (5, 200),
+            "switch_count_hold": (0, 120),
             "twin_delay": (0, 5),
             "reach_timeout": (0, 60),
             "after_reach": (0, 10),

@@ -36,6 +36,7 @@ import {
   relayDayCells,
   relayProblem,
   RELAY_PROBLEM_PER_DAY,
+  powerSwitches,
   changeNames,
   dayAction,
   type DiagSet,
@@ -117,6 +118,8 @@ export class ZephyrDiagnostics extends LitElement {
   ) => Promise<void>;
   /** OPDRACHT-meting-klein-vermogen §C. */
   @property({ attribute: false }) smallPower?: SmallPowerView;
+  /** Every set is a model whose small power was measured: the test is no longer needed (8-12). */
+  @property({ attribute: false }) smallPowerMeasured = false;
   @property({ attribute: false }) smallPowerAct?: (
     a: SmallPowerAction,
   ) => Promise<void>;
@@ -227,7 +230,7 @@ export class ZephyrDiagnostics extends LitElement {
         </div>
         <div class="col">
           ${this.selfUse?.shadow || this.selfUse?.source ? this.safe(() => this.renderSelfUse(this.selfUse!)) : nothing}
-          ${this.smallPower ? this.safe(() => this.renderSmallPower(this.smallPower!)) : nothing}
+          ${this.smallPower && (!this.smallPowerMeasured || this.smallPower.running) ? this.safe(() => this.renderSmallPower(this.smallPower!)) : nothing}
           ${this.forecast && shownSources(this.forecast).length ? this.safe(() => this.renderForecast(this.forecast!)) : nothing}
         </div>
       </div>
@@ -909,6 +912,8 @@ export class ZephyrDiagnostics extends LitElement {
       v === null || v === undefined ? "–" : String(v);
     const name =
       this.setNames[s.number] ?? `${this.tr("diag.set")} ${s.number}`;
+    // OPDRACHT-schakelingen-op-vermogen §4: counted on power from the first such day.
+    const power = days.some((d) => d.power_switches !== undefined);
     return html`<h3 class="rdh">
         ${this.tr("diag.relay_days", { set: name })}
       </h3>
@@ -916,15 +921,37 @@ export class ZephyrDiagnostics extends LitElement {
         <thead>
           <tr>
             <th scope="col">${this.tr("diag.day")}</th>
+            ${
+              power
+                ? html`<th
+                    scope="col"
+                    title=${this.tr("diag.power_switches_tip")}
+                  >
+                    ${this.tr("diag.power_switches")}
+                  </th>`
+                : nothing
+            }
             ${RELAY_CAUSES.map(
               (c) =>
                 html`<th scope="col" title=${this.tr(`diag.cause_${c}_tip`)}>
                   ${this.tr(`diag.cause_${c}`)}
                 </th>`,
             )}
-            <th scope="col" title=${this.tr("diag.relay_total_tip")}>
-              ${this.tr("diag.relay_total")}
-            </th>
+            ${
+              power
+                ? html`<th
+                      scope="col"
+                      title=${this.tr("diag.status_switches_tip")}
+                    >
+                      ${this.tr("diag.status_switches")}
+                    </th>
+                    <th scope="col" title=${this.tr("diag.full_idle_tip")}>
+                      ${this.tr("diag.full_idle")}
+                    </th>`
+                : html`<th scope="col" title=${this.tr("diag.relay_total_tip")}>
+                    ${this.tr("diag.relay_total")}
+                  </th>`
+            }
           </tr>
         </thead>
         <tbody>
@@ -937,12 +964,27 @@ export class ZephyrDiagnostics extends LitElement {
                   <th scope="row">
                     ${day(d.day + "T12:00:00", this.locale, this.timeZone)}
                   </th>
+                  ${
+                    power
+                      ? html`<td
+                          class=${relayProblem(d) ? "bad strong" : "strong"}
+                          title=${d.power_switches == null ? nothing : this.tr("diag.power_switches_day_tip", { charge: d.power_switches_by_dir?.to_charge ?? 0, deliver: d.power_switches_by_dir?.to_deliver ?? 0, own: d.power_switches_commanded ?? 0 })}
+                        >
+                          ${n(powerSwitches(d))}${relayProblem(d) ? html` <span title=${this.tr("diag.relay_mismatch", { n: RELAY_PROBLEM_PER_DAY })}>!</span>` : nothing}
+                        </td>`
+                      : nothing
+                  }
                   ${relayDayCells(d)
                     .slice(0, -1)
                     .map((v) => html`<td>${n(v)}</td>`)}
-                  <td class=${relayProblem(d) ? "bad" : ""}>
-                    ${n(relayDayCells(d).at(-1))}${relayProblem(d) ? html` <span title=${this.tr("diag.relay_mismatch", { n: RELAY_PROBLEM_PER_DAY })}>!</span>` : nothing}
-                  </td>
+                  ${
+                    power
+                      ? html`<td>${n(d.status_switches)}</td>
+                          <td>${n(d.relay_full_idle)}</td>`
+                      : html`<td class=${relayProblem(d) ? "bad" : ""}>
+                          ${n(relayDayCells(d).at(-1))}${relayProblem(d) ? html` <span title=${this.tr("diag.relay_mismatch", { n: RELAY_PROBLEM_PER_DAY })}>!</span>` : nothing}
+                        </td>`
+                  }
                 </tr>`,
             )}
         </tbody>
@@ -2072,6 +2114,9 @@ export class ZephyrDiagnostics extends LitElement {
     table.aruns {
       margin-top: 6px;
       font-size: 12.5px;
+    }
+    table.rdays td.strong {
+      font-weight: 600;
     }
     table.aruns td:first-child,
     table.aruns th:first-child,
