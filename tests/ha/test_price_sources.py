@@ -88,7 +88,6 @@ async def test_a_price_sensor_with_vat_gets_a_repair_issue(
     assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_NOT_BARE) is None
 
 
-
 async def test_a_price_sensor_marked_all_in_gets_no_repair_issue(
     hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, aioclient_mock: AiohttpClientMocker
 ) -> None:
@@ -105,6 +104,7 @@ async def test_a_price_sensor_marked_all_in_gets_no_repair_issue(
     await hass.async_block_till_done()
     await async_check(hass, hass.config_entries.async_get_entry(entry.entry_id))
     assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_NOT_BARE) is None
+
 
 async def test_energyzero_is_read_through_its_action(
     hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, aioclient_mock: AiohttpClientMocker
