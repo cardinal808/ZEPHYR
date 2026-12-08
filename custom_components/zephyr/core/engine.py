@@ -761,6 +761,8 @@ class ZephyrEngine:
                     "battery_dc_w": None if r.battery_power_dc is None else round(r.battery_power_dc),
                     "ac_status": r.ac_status,
                     "pack_state": None if pack_state is None else int(pack_state),
+                    # The set's own panels: an acStatus change may come with a little solar at its threshold.
+                    "solar_w": round(r.solar_power),
                 }
                 # acStatus first: the timeline compares with the power of the previous report.
                 state.counters.observe_ac_status(r.ac_status, now, day, power=r.battery_power_ac, limits=limits, detail=detail)
