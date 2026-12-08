@@ -43,7 +43,7 @@ def test_solarflow_2400_ac_plus() -> None:
         ("solarFlow1600AC+", 0, "CO4EEXAMPLE0005", "AB2000X", 1.92),
         ("solarFlow800", 0, "CO4AEXAMPLE0006", "AB2000", 1.92),
         ("solarFlow800", 70, "BO1AEXAMPLE0007", "AB1000S", 0.96),
-        ("solarFlow4000AC+", 70, "BO1AEXAMPLE0008", "Built-in battery (SolarFlow 4000 AC+)", 8.00),
+        ("solarFlow4000AC+", 70, "BO1AEXAMPLE0008", "Built-in battery (SolarFlow Mix)", 8.00),
         ("solarFlow800", 0, "AO1AEXAMPLE0009", "AB1000", 0.96),
         ("solarFlow800", 0, "AO13EXAMPLE0010", "Built-in battery (AIO 2400)", 2.40),
     ],
@@ -114,3 +114,17 @@ def test_min_power_of_the_2400_pro_is_measured() -> None:
 
     assert min_power_of("SolarFlow 2400 Pro") == (100, 100, "model")
     assert min_power_floor("SolarFlow 2400 Pro") == (30, 50)
+
+
+def test_solarflow_mix() -> None:
+    """OPDRACHT-model-solarflow-mix: the 3000 Mix AC+ (and the assumed 4000 Mix names), its 8 kWh
+    built-in battery (B…, packType 70); an 800 Plus with B… + 70 stays an AB1000S."""
+    from zephyr_core.device_table import model_info
+
+    mix = model_info("solarFlow3000MixAC+")
+    assert mix is not None and (mix.max_charge_power, mix.max_deliver_power) == (3000, 3000)
+    assert model_info("solarFlow4000MixPro") is not None
+    built_in = pack_info("solarFlow3000MixAC+", 70, "BO1AEXAMPLE0001")
+    assert built_in is not None and built_in.capacity_kwh == 8.0
+    assert pack_info("solarFlow4000AC+", 70, "BO1AEXAMPLE0001").capacity_kwh == 8.0
+    assert pack_info("solarFlow800Plus", 70, "BO1AEXAMPLE0001").name == "AB1000S"
