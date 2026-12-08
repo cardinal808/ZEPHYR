@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.404 — Diagnostics: no Small power test for measured models
+- The *Small power* card is hidden when every set is a model whose small power was already measured (now the SolarFlow 2400 AC+ and 2400 Pro). It shows again for an unmeasured model, and while a test is running.
+
 ### 0.8.403 — Live naast de Zendure-integratie die alleen meeleest
 - Zit een set ook in de officiële Zendure-integratie (`zendure_ha`) en staat daar *Operation* op *Uit*, dan kan ZEPHYR live sturen: die integratie leest dan alleen mee en de sensoren blijven werken. Live geeft een melding dat je via die integratie geen instellingen van de set moet aanpassen.
 - Gaat *Operation* van *Uit* af terwijl ZEPHYR live is, dan gaat ZEPHYR meteen terug naar de schaduwmodus, met een melding.
