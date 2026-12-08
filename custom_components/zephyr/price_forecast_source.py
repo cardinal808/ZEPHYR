@@ -108,6 +108,35 @@ EPEX_TIMEOUT: Final = 30
 _SOURCE_NAMES: Final = {"jeroen": SOURCE["name"], DYNTARNL: DYNTARNL_SOURCE["name"], EPEX: EPEX_SOURCE["name"]}
 
 
+def _span(forecast: Forecast | None) -> dict[str, str | None]:
+    """First and last forecast quarter (diagnostics; times only, no prices)."""
+    if forecast is None or not forecast.slots:
+        return {"first": None, "last": None}
+    return {"first": forecast.slots[0].start.isoformat(), "last": forecast.slots[-1].start.isoformat()}
+
+
+def _log_answer(name: str, response: Any, raw: Forecast) -> None:
+    """Debug: the shape of a source's answer (keys, records, first and last time), never its prices."""
+    if not LOGGER.isEnabledFor(10):  # DEBUG
+        return
+    keys = sorted(response) if isinstance(response, Mapping) else type(response).__name__
+    records = None
+    if isinstance(response, Mapping):
+        found = response.get("records", response.get("prices"))
+        records = len(found) if isinstance(found, list) else None
+    first, last = _span(raw).values()
+    LOGGER.debug(
+        "%s answered: keys %s, %s records, %s forecast quarters %s – %s, issues %s",
+        name,
+        keys,
+        records,
+        len(raw.slots),
+        first,
+        last,
+        raw.issues,
+    )
+
+
 RUN_VERSION = 2
 """2: the band is bare like ``market`` (before 0.8.96 it was kept all-in, OPDRACHT-band-prijsverwachting)."""
 
@@ -142,6 +171,9 @@ class PriceForecastSource:
         self.dyntarnl_kind_how: dict[str, Any] = {"how": "documented"}
         """How the kind was found: ``documented`` (its README: bare, excl. VAT), ``published`` (its
         published quarters next to the known market price) or ``stored`` (an earlier finding)."""
+        self.dyntarnl_asked = False
+        """The first ask of DynTarNL since the start is done (until then the list says *being fetched*)."""
+        self.epex_asked = False
         self.epex: Forecast | None = None
         """The last EpexPredictor forecast (None: off or not asked yet)."""
         self.epex_runs: list[dict[str, Any]] = []
@@ -250,10 +282,15 @@ class PriceForecastSource:
                 break
             except Exception as err:  # another version may take other fields
                 self.dyntarnl_error = type(err).__name__
+        self.dyntarnl_asked = True
         if response is None:
             return
         self.dyntarnl_error = None
         raw = parse_dyntarnl(response)
+        _log_answer("DynTarNL", response, raw)
+        if not raw.slots:
+            # An answer without forecast quarters: its own error, not "not asked yet".
+            self.dyntarnl_error = raw.issues[0] if raw.issues else "no_forecast"
         energy_tax, vat = self.tax_parts()
         # §2.1: what kind of price is price_raw? From its published quarters next to the known price.
         pairs = [(value, known) for start, value in raw.published if (known := self._known_at(start)) is not None]
@@ -266,13 +303,15 @@ class PriceForecastSource:
         kind = self.dyntarnl_kind
         forecast = raw if kind == "market" else converted(raw, lambda v: to_market(v, kind, energy_tax, vat))
         self.dyntarnl = forecast
-        self._keep_run(forecast, dt_util.utcnow(), self.dyntarnl_runs)
+        if forecast.slots:
+            self._keep_run(forecast, dt_util.utcnow(), self.dyntarnl_runs)
         self.check_offsets()
 
     @callback
     def _on_epex_tick(self, _now: datetime) -> None:
-        if self.epex_on:
-            self.hass.async_create_background_task(self.async_refresh_epex(), "zephyr: EpexPredictor price forecast")
+        # OPDRACHT-prijsverwachting-alle-bronnen-ophalen: always asked (a free public API, every 6 h),
+        # so the list of sources can show how far it looks; its runs are kept only when measured.
+        self.hass.async_create_background_task(self.async_refresh_epex(), "zephyr: EpexPredictor price forecast")
 
     async def async_refresh_epex(self) -> None:
         """Ask EpexPredictor's public API; keep a run a day for the comparison (measured only)."""
@@ -284,11 +323,16 @@ class PriceForecastSource:
                     self.epex_error = f"http_{resp.status}"
                     return
                 response = await resp.json(content_type=None)
-        except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+        except Exception as err:
             self.epex_error = type(err).__name__
             return
+        finally:
+            self.epex_asked = True
         self.epex_error = None
         raw = parse_epex(response, dt_util.utcnow())
+        _log_answer("EpexPredictor", response, raw)
+        if not raw.slots:
+            self.epex_error = raw.issues[0] if raw.issues else "no_forecast"
         energy_tax, vat = self.tax_parts()
         pairs = [(value, known) for start, value in raw.published if (known := self._known_at(start)) is not None]
         found = price_kind(pairs, energy_tax, vat)
@@ -300,7 +344,8 @@ class PriceForecastSource:
         kind = self.epex_kind
         forecast = raw if kind == "market" else converted(raw, lambda v: to_market(v, kind, energy_tax, vat))
         self.epex = forecast
-        self._keep_run(forecast, dt_util.utcnow(), self.epex_runs)
+        if self.epex_on and forecast.slots:
+            self._keep_run(forecast, dt_util.utcnow(), self.epex_runs)  # measured or chosen only
 
     def _known_at(self, start: datetime) -> float | None:
         known = self._known.get(start)
@@ -747,7 +792,8 @@ class PriceForecastSource:
                     "source": DYNTARNL,
                     "name": DYNTARNL_SOURCE["name"],
                     "url": DYNTARNL_SOURCE["url"],
-                    "available": self.hass.services.has_service(DYNTARNL, "get_prices"),
+                    "available": (dyntarnl_on := self.hass.services.has_service(DYNTARNL, "get_prices")),
+                    "pending": dyntarnl_on and not self.dyntarnl_asked,
                     "hours_ahead": ahead(self.dyntarnl),
                     "made": made(self.dyntarnl),
                     "error": self.dyntarnl_error,
@@ -759,6 +805,7 @@ class PriceForecastSource:
                     "url": EPEX_SOURCE["url"],
                     "available": True,  # a public API, nothing to install
                     "region": self.epex_region,
+                    "pending": not self.epex_asked,
                     "hours_ahead": ahead(self.epex),
                     "made": made(self.epex),
                     "error": self.epex_error,
@@ -833,6 +880,8 @@ class PriceForecastSource:
                 "error": self.dyntarnl_error,
                 "made": None if self.dyntarnl is None or self.dyntarnl.made is None else self.dyntarnl.made.isoformat(),
                 "slots": 0 if self.dyntarnl is None else len(self.dyntarnl.slots),
+                **_span(self.dyntarnl),
+                "asked": self.dyntarnl_asked,
                 "issues": [] if self.dyntarnl is None else self.dyntarnl.issues,
                 "runs_stored": len(self.dyntarnl_runs),
                 "quality": self.quality(actual, runs=self.dyntarnl_runs),
@@ -849,6 +898,8 @@ class PriceForecastSource:
                 "error": self.epex_error,
                 "made": None if self.epex is None or self.epex.made is None else self.epex.made.isoformat(),
                 "slots": 0 if self.epex is None else len(self.epex.slots),
+                **_span(self.epex),
+                "asked": self.epex_asked,
                 "issues": [] if self.epex is None else self.epex.issues,
                 "runs_stored": len(self.epex_runs),
                 "quality": self.quality(actual, runs=self.epex_runs),
