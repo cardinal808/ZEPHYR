@@ -114,3 +114,63 @@ def test_without_a_climate_the_meter_counts() -> None:
     load.set_meter("power")
     load.observe_meter(300.0, 0.0)
     assert load.used_power(1.0) == pytest.approx(300.0)
+
+
+# Issue #458: a charge point of 11 kW was capped at 4 kW.
+
+
+def test_a_measured_charge_point_is_not_capped() -> None:
+    from zephyr_core.excluded_load import power_limit
+
+    connection = 3 * 25 * 230.0
+    load = ExcludedLoad(max_power=power_limit(["ev"], connection), sanity_power=connection)
+    load.set_meter("power")
+    load.observe_meter(10_800, 0)
+    assert load.used_power(1) == pytest.approx(10_800)
+    assert load.power(1) == pytest.approx(10_800)
+    # Deducted up to the house demand: P1 11 000 W with the battery delivering 0 → 10 800 W out.
+    assert exclusion_for_controller(load.power(1), 11_000, 0) == pytest.approx(10_800)
+
+
+def test_a_nonsense_meter_value_is_not_taken() -> None:
+    connection = 3 * 25 * 230.0
+    load = ExcludedLoad(blocked_modes=("heat",), sanity_power=connection)
+    load.set_meter("power")
+    load.observe_meter(1_500, 0)
+    assert load.used_power(1) == pytest.approx(1_500)
+    load.observe_meter(50_000, 10)
+    assert load.used_power(11) == pytest.approx(1_500)  # the last good value, not 50 kW
+    assert load.used_power(400) < 50_000  # after the hold: the counter (nothing counted: 0)
+
+
+def test_a_charge_point_with_only_a_counter_is_estimated_above_4_kw() -> None:
+    from zephyr_core.excluded_load import power_limit
+
+    load = ExcludedLoad(max_power=power_limit(["ev"], 3 * 25 * 230.0))
+    for i in range(4):
+        load.observe_counter(100.0 + 0.18 * i, i * 60.0)  # 0.18 kWh per minute
+    assert load.power(180) == pytest.approx(10_800)
+
+
+def test_power_limits_per_kind() -> None:
+    from zephyr_core.excluded_load import power_limit
+
+    assert power_limit(["airco"]) == 4000
+    assert power_limit(["heat_pump"]) == 8000
+    assert power_limit(["ev"]) == 22_000
+    assert power_limit(["ev"], 1 * 35 * 230.0) == pytest.approx(8050)  # one phase of 35 A
+    assert power_limit(["other"], 3 * 25 * 230.0) == pytest.approx(17_250)
+    assert power_limit(["other"]) == 4000
+    assert power_limit(["airco", "heat_pump"]) == 8000  # a shared meter: the highest
+
+
+def test_aligner_follows_a_charge_point_beyond_4_kw() -> None:
+    from zephyr_core.excluded_load import ExclusionAligner
+
+    aligner = ExclusionAligner()
+    aligner.max_w = 22_000
+    for t in range(0, 20):
+        aligner.update(float(t), 0.0, 400.0)  # the house before the start
+    # The P1 jumps by 11 kW; the meter lags and shows only 200 W for a few seconds.
+    out = [aligner.update(20.0 + t, 200.0, 11_400.0) for t in range(6)]
+    assert out[-1] == pytest.approx(11_000)

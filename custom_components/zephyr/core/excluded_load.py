@@ -25,7 +25,11 @@ from collections.abc import Collection, Iterable, Mapping
 from typing import Any
 
 MAX_POWER = 4000.0
-"""W: no estimate above this (a counter that jumps after a gap)."""
+"""W: no estimate above this (a counter that jumps after a gap); the default for an air conditioner,
+a boiling-water tap and a kind not known."""
+KIND_LIMITS: dict[str, float] = {"airco": 4000.0, "quooker": 4000.0, "heat_pump": 8000.0, "ev": 22000.0}
+"""W per kind of consumer: the highest estimate from counter steps (issue #458). A charge point up
+to 22 kW (3 × 32 A); ``other`` and a charge point at most the connection (``power_limit``)."""
 MIN_STEP_INTERVAL = 30.0
 """s: steps closer together than this are counter noise (or a restart), not a measurement."""
 IDLE_ACTIONS = frozenset({"idle", "off"})
@@ -42,6 +46,21 @@ OVER_COUNT = 3
 """Counter steps in a row where the current meter saw less than the counter: it may measure more."""
 
 
+def power_limit(kinds: Iterable[str], connection_w: float | None = None) -> float:
+    """The highest estimate (W) for a meter of these kinds of consumer (a shared meter: the highest).
+
+    A charge point and ``other`` at most the connection (main fuse × phases × 230 V) when it is known."""
+    best = 0.0
+    for kind in kinds:
+        limit = KIND_LIMITS.get(kind, MAX_POWER)
+        if kind == "ev" and connection_w:
+            limit = min(limit, connection_w)
+        elif kind not in KIND_LIMITS and connection_w:
+            limit = connection_w
+        best = max(best, limit)
+    return best or MAX_POWER
+
+
 class ExcludedLoad:
     """Estimated power (W) of one load the battery may not feed."""
 
@@ -54,6 +73,7 @@ class ExcludedLoad:
         "_last_run_power",
         "_measured_total",
         "_meter",
+        "_meter_good",
         "_meter_kind",
         "_meter_lost",
         "_mode",
@@ -68,8 +88,10 @@ class ExcludedLoad:
         "_volts_lost",
         "blocked_modes",
         "has_climate",
+        "max_power",
         "modes_by_source",
         "power_factor",
+        "sanity_power",
     )
 
     def __init__(
@@ -77,7 +99,15 @@ class ExcludedLoad:
         blocked_modes: Collection[str] = ("heat",),
         has_climate: bool = False,
         modes_by_source: Mapping[str, Collection[str]] | None = None,
+        max_power: float = MAX_POWER,
+        sanity_power: float | None = None,
     ) -> None:
+        self.max_power = max_power
+        """W: the highest estimate from counter steps (``power_limit``; issue #458)."""
+        self.sanity_power = sanity_power
+        """W: a measured power above this is nonsense (the connection); None: no check."""
+        self._meter_good: tuple[float, float] | None = None
+        """(W, time) of the last measured power that passed ``sanity_power``."""
         self.modes_by_source = {k: frozenset(v) for k, v in (modes_by_source or {}).items()}
         """OPDRACHT-airco-standen: per climate (air conditioner id) its own modes; a shared meter runs
         excluded while one of its members runs in one of its own modes."""
@@ -129,7 +159,7 @@ class ExcludedLoad:
             return
         self._learn_power_factor(delta)
         self._step_kwh = delta
-        self._power = min(MAX_POWER, delta * 3_600_000 / dt)
+        self._power = min(self.max_power, delta * 3_600_000 / dt)
         self._last_run_power = self._power
         self._steps += 1
         self._interval_sum += dt
@@ -233,7 +263,13 @@ class ExcludedLoad:
             return 0.0
         measured = self.measured_power(now)
         if measured is not None:
-            return min(measured, MAX_POWER)
+            # Issue #458: a measured power is not capped (a charge point of 11 kW is 11 kW). Only a
+            # value above the connection is nonsense: then the last good value, else the counter.
+            if self.sanity_power is None or measured <= self.sanity_power:
+                self._meter_good = (measured, now)
+                return max(0.0, measured)
+            if self._meter_good is not None and now - self._meter_good[1] <= METER_HOLD:
+                return max(0.0, self._meter_good[0])
         if self._step_at is None:
             return 0.0
         elapsed = now - self._step_at
@@ -354,6 +390,10 @@ class ExcludedLoads:
         """Measured use of all air conditioners (W), each meter once, an outdoor unit once."""
         return sum(max(load.used_power(now) for load in group) for group in self._per_unit())
 
+    def max_power(self) -> float:
+        """W: the highest the active loads can draw together (each meter, an outdoor unit once)."""
+        return sum(max(load.max_power for load in group) for group in self._per_unit() if any(load.active() for load in group))
+
     @property
     def first(self) -> ExcludedLoad:
         return next(iter(self.loads.values()))
@@ -378,6 +418,7 @@ ALIGN_ESTIMATE_AFTER = 3.0
 ALIGN_HOLD_MAX = 60.0
 """The meter shows the stop but the P1 not yet: hold the exclusion at most this long."""
 ALIGN_MAX_W = 4000.0
+"""W: the P1's jump taken at most, without a learned power and without ``max_w`` set."""
 ALIGN_BASE_WINDOW = 20.0
 """The base is the lowest house demand of this many seconds before the start: the P1 may show the
 appliance before the meter does (and a P1 report can come before the step with the meter)."""
@@ -417,6 +458,8 @@ class ExclusionAligner:
         self.value = 0.0
         self.peak = 0.0
         self.learned: float | None = None
+        self.max_w = ALIGN_MAX_W
+        """W: what the active excluded loads can draw together (issue #458: a charge point 22 kW)."""
         self.meter_on_at: float | None = None
         self.p1_on_at: float | None = None
         self.meter_off_at: float | None = None
@@ -459,7 +502,7 @@ class ExclusionAligner:
                 return self.value
             cap = meter
             if now - self.started_at >= ALIGN_ESTIMATE_AFTER and jump > meter:
-                cap = min(jump, self.learned if self.learned is not None else ALIGN_MAX_W)
+                cap = min(jump, self.learned if self.learned is not None else self.max_w)
             self.value = min(cap, jump)
             return self.value
         if self.stop_since is None:
