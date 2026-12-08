@@ -210,9 +210,14 @@ def test_packstate_flapping_at_rest_is_no_relay_switch() -> None:
     first, flip, start = c.timeline[0], c.timeline[1], c.timeline[-1]
     assert first["commanded"] is True and first["idle"] is False and first["limits_changed"] is True
     assert flip["idle"] is True and flip["commanded"] is False and flip["soc"] == 95 and (flip["from"], flip["to"]) == (0, 2)
-    assert start["idle"] is False and start["output_limit"] == 1000
+    assert start["idle"] is False and start["output_limit"] == 1000 and start["field"] == "pack_state"
+    # An acStatus change goes in the timeline too (a 2400 Pro counted 230 in a night of steady charging).
+    c.observe_ac_status(2, 2150.0, "d", power=2390, limits=(2400, 0))
+    c.observe_ac_status(0, 2160.0, "d", power=2390, limits=(2400, 0))
+    relay = c.timeline[-1]
+    assert (relay["field"], relay["from"], relay["to"], relay["power_w"]) == ("ac_status", 2, 0, 2390)
     # Kept over a restart, with wall-clock times.
     stored = c.as_dict(2200.0, 1_000_000.0)
     again = SetCounters()
     again.restore(stored, 50.0, 1_000_100.0)
-    assert len(again.timeline) == 12 and again.timeline_view(50.0, 1_000_100.0)[-1]["at"] == stored["timeline"][-1]["at"]
+    assert len(again.timeline) == 13 and again.timeline_view(50.0, 1_000_100.0)[-1]["at"] == stored["timeline"][-1]["at"]
