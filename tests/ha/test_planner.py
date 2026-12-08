@@ -903,9 +903,10 @@ async def test_all_forecasts_side_by_side(hass: HomeAssistant) -> None:
     assert source.compare_all(lambda moment: 0.20) is None
 
 
-async def test_epex_predictor_is_asked_only_when_on(hass: HomeAssistant, aioclient_mock: Any) -> None:
-    """7-12: its documented /prices answer; the quarters from knownUntil on are the forecast. Off:
-    nothing is asked. A failing service is an error in the diagnosis, nothing more."""
+async def test_epex_predictor_is_always_asked_but_kept_only_when_measured(hass: HomeAssistant, aioclient_mock: Any) -> None:
+    """7-12: its documented /prices answer; the quarters from knownUntil on are the forecast.
+    OPDRACHT-prijsverwachting-alle-bronnen-ophalen: always asked (the list shows how far it looks),
+    its runs kept only when measured. A failing service is an error in the diagnosis, nothing more."""
     from custom_components.zephyr.price_forecast_source import EPEX_URL, PriceForecastSource
 
     first = dt_util.start_of_local_day(dt_util.now().date() + timedelta(days=1)).astimezone(dt_util.UTC)
@@ -913,9 +914,15 @@ async def test_epex_predictor_is_asked_only_when_on(hass: HomeAssistant, aioclie
     prices = [{"startsAt": (first + timedelta(minutes=15 * i)).isoformat(), "total": 0.1 + i / 1000} for i in range(12)]
     aioclient_mock.get(EPEX_URL, json={"prices": prices, "knownUntil": known_until.isoformat()})
     source = PriceForecastSource(hass, "test", {})
+    source._loaded = True
+    assert source.candidates(lambda _m: None)["candidates"][-1]["pending"] is True
     source._on_epex_tick(dt_util.utcnow())
     await hass.async_block_till_done()
-    assert aioclient_mock.call_count == 0 and source.epex is None
+    assert aioclient_mock.call_count == 1 and source.epex is not None and source.epex_runs == []
+    epex = source.candidates(lambda _m: None)["candidates"][-1]
+    assert epex["pending"] is False and epex["hours_ahead"] is not None and epex["error"] is None
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(EPEX_URL, json={"prices": prices, "knownUntil": known_until.isoformat()})
     source.apply_options({"price_forecast_epex": True, "tariff_country": "BE"})
     await source.async_refresh_epex()
     assert aioclient_mock.call_count == 1
@@ -1249,3 +1256,27 @@ async def test_forecast_source_choice_and_candidates(hass: HomeAssistant, aiocli
 
     off = PriceForecastSource(hass, "test", {"price_forecast_source": "off", "price_forecast_entity": JEROEN})
     assert off.uses is None and not off.active
+
+
+async def test_dyntarnl_in_the_list_pending_then_ahead_or_an_error(hass: HomeAssistant) -> None:
+    """OPDRACHT-prijsverwachting-alle-bronnen-ophalen: until its first answer DynTarNL is *being fetched*;
+    a valid answer gives the hours ahead, an answer without forecast quarters an error (not null)."""
+    from homeassistant.core import ServiceCall, SupportsResponse
+
+    from custom_components.zephyr.price_forecast_source import PriceForecastSource
+
+    first = dt_util.start_of_local_day(dt_util.now().date() + timedelta(days=2)).astimezone(dt_util.UTC)
+    _dyntarnl_service(hass, first, 96)
+    source = PriceForecastSource(hass, "test", {})
+    row = lambda: next(c for c in source.candidates(lambda _m: None)["candidates"] if c["source"] == "dyntarnl")  # noqa: E731
+    assert row()["available"] and row()["pending"] and row()["hours_ahead"] is None
+    await source.async_refresh_dyntarnl()
+    assert not row()["pending"] and row()["hours_ahead"] > 24 and row()["error"] is None
+
+    async def empty(call: ServiceCall) -> dict[str, Any]:
+        return {"records": []}
+
+    hass.services.async_remove("dyntarnl", "get_prices")
+    hass.services.async_register("dyntarnl", "get_prices", empty, supports_response=SupportsResponse.ONLY)
+    await source.async_refresh_dyntarnl()
+    assert row()["error"] == "no_forecast"
