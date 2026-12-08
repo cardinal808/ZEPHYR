@@ -86,6 +86,7 @@ from .const import (
     CONF_PRICE_FORECAST_ENTITY,
     CONF_PRICE_FORECAST_EPEX,
     CONF_PRICE_FORECAST_MODE,
+    CONF_PRICE_FORECAST_SOURCE,
     CONF_PRICE_FORECAST_VALUE,
     CONF_PRODUCT,
     CONF_SERIAL,
@@ -126,6 +127,7 @@ from .const import (
     DEFAULT_PLAN_GRID_CHARGE_COST,
     DEFAULT_PLAN_WEAR_COST,
     DOMAIN,
+    FORECAST_SOURCES,
     GRID_PHASES_ONE,
     GRID_PHASES_THREE,
     HVAC_MODE_CHOICES,
@@ -146,6 +148,7 @@ from .core.appliances import OTHER as OTHER_APPLIANCE
 from .core.client import ZendureClient, ZendureError
 from .core.device_table import model_info, set_capacity
 from .core.models import SetReport
+from .core.price_forecast import source_from_entity
 from .core.settings import Settings
 
 HOST_SCHEMA = vol.Schema({vol.Required(CONF_HOST): str})
@@ -202,7 +205,7 @@ class ZephyrConfigFlow(ConfigFlow, domain=DOMAIN):
     """Install ZEPHYR by adding the first set (by hand or via discovery)."""
 
     VERSION = 1
-    MINOR_VERSION = 7
+    MINOR_VERSION = 8
 
     def __init__(self) -> None:
         self._host: str | None = None
@@ -984,6 +987,12 @@ class ZephyrOptionsFlow(OptionsFlow):
                     vol.Coerce(float), vol.Range(min=0, max=24)
                 ),
                 vol.Required(CONF_CALIBRATION_DAYS, default=options.get(CONF_CALIBRATION_DAYS, 21)): _box(0, 90, 1, "d"),
+                vol.Required(
+                    CONF_PRICE_FORECAST_SOURCE,
+                    default=options.get(CONF_PRICE_FORECAST_SOURCE, source_from_entity(options.get(CONF_PRICE_FORECAST_ENTITY))),
+                ): selector.SelectSelector(
+                    selector.SelectSelectorConfig(options=list(FORECAST_SOURCES), translation_key="price_forecast_source")
+                ),
                 vol.Optional(CONF_PRICE_FORECAST_ENTITY, description={"suggested_value": options.get(CONF_PRICE_FORECAST_ENTITY)}): (
                     selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor"))
                 ),

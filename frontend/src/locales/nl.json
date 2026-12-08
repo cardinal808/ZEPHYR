@@ -483,7 +483,10 @@
       "BE": "België",
       "VL": "Vlaanderen",
       "WAL": "Wallonië",
-      "BRU": "Brussel"
+      "BRU": "Brussel",
+      "sensor": "Sensor (jeroen.nl)",
+      "dyntarnl": "DynTarNL",
+      "epex": "EpexPredictor"
     },
     "fields": {
       "min_soc": {
@@ -662,9 +665,14 @@
         "more": "Standaard 21 dagen; 0 = uit. Hoe langer de accu niet vol was, hoe verder de packs uit elkaar lopen. Vanaf de helft van deze dagen zoekt de planner een goedkoop moment of zon om vol te laden; op de laatste dag moet het."
       },
       "price_forecast_entity": {
-        "label": "Prijsvoorspelling",
+        "label": "Sensor met prijsvoorspelling",
         "help": "Optioneel: een sensor van jeroen.nl of DynTarNL, om voorbij de bekende prijzen te kijken.",
         "more": "Installeer ha-jeroen-nl (met je eigen API-sleutel van jeroen.nl) of DynTarNL (zonder sleutel), allebei uit de Marketplace, en kies hier een sensor van die integratie. Met een DynTarNL-sensor rekent de planner met de verwachting van DynTarNL. ZEPHYR haalt zelf niets op bij jeroen.nl of DynTarNL. Alleen voorspelde kwartieren na de laatste bekende prijs worden gebruikt; de bekende prijzen blijven leidend. Staan beide integraties erin, dan houdt ZEPHYR bij welke voorspelling beter was (Diagnose)."
+      },
+      "price_forecast_source": {
+        "label": "Bron prijsvoorspelling",
+        "help": "Waar de voorspelling voorbij de bekende prijzen vandaan komt: een sensor (jeroen.nl), DynTarNL of EpexPredictor.",
+        "more": "Sensor: kies hieronder een sensor met een voorspelling, zoals die van ha-jeroen-nl (met je eigen API-sleutel; NL of EN, de naam maakt niet uit). DynTarNL: ZEPHYR vraagt de voorspelling elk uur aan de DynTarNL-integratie (zonder sleutel); een sensor kiezen hoeft niet. EpexPredictor: ZEPHYR haalt elke 6 uur de gratis publieke voorspelling op (geen installatie, geen garantie). De lijst toont per bron hoe ver vooruit hij kijkt en, na een paar dagen, hoe goed hij bij jou voorspelde."
       },
       "price_forecast_mode": {
         "label": "Gebruik in het plan",

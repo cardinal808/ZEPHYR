@@ -261,7 +261,7 @@ async def test_the_old_inverter_settings_become_the_list(hass: HomeAssistant) ->
     entry = MockConfigEntry(domain=DOMAIN, version=1, minor_version=6, options=options)
     entry.add_to_hass(hass)
     assert await async_migrate_entry(hass, entry)
-    assert entry.minor_version == 7
+    assert entry.minor_version == 8
     assert "curtail_number" not in entry.options and "curtail_switch" not in entry.options and "curtail_inverter_w" not in entry.options
     assert entry.options["curtail_inverters"] == [
         {"id": "inverter_1", "name": "", "kind": "limit", "entity": NUMBER, "rated_w": 5000.0},

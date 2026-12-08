@@ -622,7 +622,8 @@
           "curtail_negative": "Zonoverschot bij negatieve prijs",
           "curtail_in_shadow": "Ook afknijpen in schaduwmodus",
           "calibration_days": "Planner: kalibratie na dagen",
-          "price_forecast_entity": "Planner: prijsvoorspelling (jeroen.nl of DynTarNL)",
+          "price_forecast_source": "Planner: bron prijsvoorspelling",
+          "price_forecast_entity": "Planner: sensor met prijsvoorspelling",
           "price_forecast_mode": "Planner: gebruik van de prijsvoorspelling",
           "price_forecast_days": "Planner: voorspelde dagen",
           "price_forecast_value": "Planner: waarde uit de band",
@@ -712,6 +713,7 @@
           "curtail_negative": "Wat er met zonoverschot gebeurt als de terugleverprijs onder nul is. Uit: het gaat het net op en kost geld, de planner maakt eerst ruimte in de accu. Ander systeem: een omvormerbegrenzer knijpt zelf af. ZEPHYR: ZEPHYR blokkeert teruglevering van de eigen panelen van de sets en knijpt de omvormer af: met de schakelaar of met de vermogensbegrenzing hieronder (één van beide).",
           "curtail_in_shadow": "Uit: in schaduwmodus schrijft ZEPHYR niets naar de omvormer, het afknijpen wordt alleen berekend.",
           "calibration_days": "Haalt de accu zoveel dagen geen 100 %, dan laadt de planner hem op het goedkoopste moment vol (de bovengrens gaat tijdelijk naar 100 %) en levert hij niet tot de set zichzelf heeft gekalibreerd (max. 2 uur). Vanaf de helft van deze dagen laadt hij al vol als dat goedkoop kan. 0 = uit.",
+          "price_forecast_source": "Sensor: een sensor met een voorspelling, zoals van ha-jeroen-nl. DynTarNL: via de DynTarNL-integratie, zonder sensor. EpexPredictor: de gratis publieke voorspelling, zonder installatie. Uit: geen voorspelling.",
           "price_forecast_entity": "Optioneel. Een sensor van de Marketplace-integratie ha-jeroen-nl (met je eigen API-sleutel van jeroen.nl) of van DynTarNL (zonder sleutel). ZEPHYR kijkt dan ook voorbij de bekende prijzen; die blijven leidend. ZEPHYR haalt zelf niets op bij jeroen.nl of DynTarNL.",
           "price_forecast_mode": "Indicatief: het plan blijft zoals zonder voorspelling; de diagnose laat zien wat ZEPHYR ermee zou doen. Meerekenen: de planner plant met de voorspelling (bijvoorbeeld vannacht laden voor een dure overmorgen); blokken op voorspelde kwartieren blijven indicatief. Het niveau kan ernaast zitten; de tendens is meestal duidelijk.",
           "price_forecast_days": "Hoeveel dagen voorbij de laatste bekende prijs (0–2).",
@@ -807,6 +809,14 @@
         "dryer_heat_pump": "Droger (warmtepomp)",
         "dryer_condenser": "Droger (condens)",
         "other": "Overig"
+      }
+    },
+    "price_forecast_source": {
+      "options": {
+        "off": "Uit",
+        "sensor": "Sensor (bijv. jeroen.nl)",
+        "dyntarnl": "DynTarNL",
+        "epex": "EpexPredictor"
       }
     },
     "price_forecast_mode": {
