@@ -226,6 +226,16 @@ def _airco_suggestions(hass: HomeAssistant, entities: list[str]) -> dict[str, li
     return {"meter": sorted(power) + sorted(current), "voltage": sorted(voltage)}
 
 
+def _auto_capacity(report: Any) -> float | None:
+    """The capacity from the table (no override); None when a pack is not recognised."""
+    from .core.device_table import set_capacity
+
+    if report is None:
+        return None
+    result = set_capacity(report)
+    return round(result.capacity_kwh, 2) if result.complete else None
+
+
 def _aircos_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> list[dict[str, Any]]:
     """The list for Instellingen → Correcties (OPDRACHT-meerdere-aircos §5)."""
     from .const import CONF_EXCLUDED_AIRCOS, CONF_EXCLUDED_CLIMATE, CONF_EXCLUDED_ENERGY
@@ -523,6 +533,9 @@ def sets_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any]:
                 # OPDRACHT-verdeler-opties §1: Set gebruiken, own maximum, own minimum SOC, capacity override.
                 **coordinator.own.view(),
                 "capacity_override_kwh": coordinator.capacity_override,
+                # OPDRACHT-model-solarflow-mix §3: what ZEPHYR recognises by itself, so the panel can say
+                # "Automatisch: 8,0 kWh" and suggest clearing an override that is the same.
+                "capacity_auto_kwh": _auto_capacity(report),
                 # §5: a suggestion from the set's jumps; the user confirms it (never filled in).
                 "phase_suggestion": control.phase_suggest.suggestion(key) if control is not None else None,
                 "cycles_before": entry.subentries[coordinator.subentry_id].data.get(CONF_SET_CYCLES_BEFORE)

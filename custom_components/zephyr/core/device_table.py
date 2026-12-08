@@ -96,6 +96,12 @@ MODELS: Final[dict[str, ModelInfo]] = {
             "solarFlow2400Pro", "SolarFlow 2400 Pro", 2400, 2400, startup_s=10.0, min_power=(100, 100), min_floor=(30, 50)
         ),  # start measured
         _model("solarFlow4000AC+", "SolarFlow 4000 AC+", 2400, 2400),
+        # OPDRACHT-model-solarflow-mix: the Mix series. 3000 Mix AC+ seen in a diagnostics (8-12-2026,
+        # 8 kWh built in, 3 kW AC both ways). The 4000 Mix names are assumed from the 3000's
+        # (4 kW AC); to check when a diagnostics of one comes in.
+        _model("solarFlow3000MixAC+", "SolarFlow 3000 Mix AC+", 3000, 3000),
+        _model("solarFlow4000MixAC+", "SolarFlow 4000 Mix AC+", 4000, 4000),
+        _model("solarFlow4000MixPro", "SolarFlow 4000 Mix Pro", 4000, 4000),
     )
 }
 
@@ -108,7 +114,10 @@ _AIO2400 = PackInfo("Built-in battery (AIO 2400)", 2.40)
 _AB3000 = PackInfo("AB3000X", 2.88)
 _AB3000L = PackInfo("AB3000L", 2.88)
 _BUILT_IN_2400 = PackInfo("Built-in battery (2.4 kWh)", 2.40)  # 2400 Pro (JO2A…), 2400 AC+ (JO4A…)
-_BUILT_IN_8000 = PackInfo("Built-in battery (SolarFlow 4000 AC+)", 8.00)
+_BUILT_IN_8000 = PackInfo("Built-in battery (SolarFlow Mix)", 8.00)
+"""The 8 kWh battery built into the SolarFlow 4000 AC+ and the Mix series (B…, packType 70).
+The 7 kWh extension packs of the 4000 Mix are not known yet: they give the notice asking for
+the capacity."""
 
 TEMPERATURE_MARGIN: Final = 2.0
 """ZEPHYR stays this many °C inside the model's limits (SPEC-basis §10)."""
@@ -163,9 +172,10 @@ def pack_info(product: str, pack_type: int, serial: str) -> PackInfo | None:
         case "A":
             return _AIO2400 if fourth == "3" else _AB1000
         case "B":
-            # packType 70 is the 8 kWh built-in battery only on a SolarFlow 4000;
+            # packType 70 is the 8 kWh built-in battery only on a SolarFlow 4000 or a Mix;
             # other sets report 70 for an AB1000S as well.
-            if pack_type == 70 and _key(product).startswith("solarflow4000"):
+            key = _key(product)
+            if pack_type == 70 and (key.startswith("solarflow4000") or "mix" in key):
                 return _BUILT_IN_8000
             return _AB1000S
         case "C":
