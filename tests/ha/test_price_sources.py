@@ -14,7 +14,7 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClien
 from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
 from custom_components.zephyr.const import DOMAIN
-from custom_components.zephyr.price_sources import ISSUE_NOT_BARE, async_check
+from custom_components.zephyr.price_sources import ISSUE_ALL_IN_BARE, ISSUE_NOT_BARE, async_check
 
 from .conftest import FakeSets
 from .test_costs import EZ_URL, _ez, _setup
@@ -104,6 +104,35 @@ async def test_a_price_sensor_marked_all_in_gets_no_repair_issue(
     await hass.async_block_till_done()
     await async_check(hass, hass.config_entries.async_get_entry(entry.entry_id))
     assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_NOT_BARE) is None
+
+
+async def test_a_bare_sensor_marked_all_in_gets_its_own_repair_issue(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, aioclient_mock: AiohttpClientMocker
+) -> None:
+    entry = await _setup(hass, fake_sets, freezer)
+    _register(hass, BARE, 1.0)
+    _register(hass, WITH_VAT, 1.21)
+    _reference(aioclient_mock)
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "price_entity": BARE, "price_all_in": True})
+    await hass.async_block_till_done()
+    await async_check(hass, hass.config_entries.async_get_entry(entry.entry_id))
+    issues = ir.async_get(hass)
+    issue = issues.async_get_issue(DOMAIN, ISSUE_ALL_IN_BARE)
+    assert issue is not None and issue.translation_placeholders == {"entity": BARE}
+    assert issues.async_get_issue(DOMAIN, ISSUE_NOT_BARE) is None
+    # A real all-in sensor (here: with VAT) marked all-in: no issue at all.
+    entry = hass.config_entries.async_get_entry(entry.entry_id)
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "price_entity": WITH_VAT})
+    await hass.async_block_till_done()
+    await async_check(hass, hass.config_entries.async_get_entry(entry.entry_id))
+    assert issues.async_get_issue(DOMAIN, ISSUE_ALL_IN_BARE) is None
+    assert issues.async_get_issue(DOMAIN, ISSUE_NOT_BARE) is None
+    # Mark off again on the bare sensor: no issue either.
+    entry = hass.config_entries.async_get_entry(entry.entry_id)
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "price_entity": BARE, "price_all_in": False})
+    await hass.async_block_till_done()
+    await async_check(hass, hass.config_entries.async_get_entry(entry.entry_id))
+    assert issues.async_get_issue(DOMAIN, ISSUE_ALL_IN_BARE) is None
 
 
 async def test_energyzero_is_read_through_its_action(

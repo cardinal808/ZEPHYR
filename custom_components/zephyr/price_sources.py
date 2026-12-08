@@ -27,12 +27,15 @@ from homeassistant.util import dt as dt_util
 from .const import CONF_PRICE_ALL_IN, CONF_PRICE_ENTITY, DOMAIN, LOGGER
 from .core.forecast_plan import market_slots
 from .core.price_source import BARE, UNKNOWN, Verdict, classify, hourly, resolution_minutes
-from .prices import ENERGYZERO, NORDPOOL, async_fetch_day, entsoe_raw, price_state, raw_from_response
+from .prices import ENERGYZERO, NORDPOOL, _price_state, async_fetch_day, entsoe_raw, raw_from_response
 
 if TYPE_CHECKING:
     from . import ZephyrConfigEntry
 
 ISSUE_NOT_BARE: Final = "price_source_not_bare"
+ISSUE_ALL_IN_BARE: Final = "price_source_all_in_bare"
+"""*This source is already all-in* is on, but the sensor gives the bare price: ZEPHYR would take
+margin, energy tax and VAT off a second time."""
 MARKET: Final = {NORDPOOL: "Nord Pool", "entsoe": "ENTSO-E", "energyzero": "EnergyZero", "easyenergy": "easyEnergy"}
 """Integrations with the bare market price."""
 SUPPLIERS: Final = {
@@ -161,7 +164,8 @@ async def async_sources(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[s
             item.update({"integration": "Nord Pool", "kind": "nordpool_core", "readable": True})
             area = reg.unique_id.split("-", 1)[0]
             item["area"] = area
-            if reg.entity_id == current and (shown := price_state(hass, current)) is not None and "raw_today" in shown.attributes:
+            # The sensor as it is (not turned back from all-in): the check judges the sensor itself.
+            if reg.entity_id == current and (shown := _price_state(hass, current)) is not None and "raw_today" in shown.attributes:
                 slots = [(s.start, s.price) for s in market_slots(shown.attributes)]
             else:
                 slots = await _core_today(hass, reg.config_entry_id, area)
@@ -234,19 +238,33 @@ async def async_sources(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[s
 async def async_check(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any] | None:
     """Repair issue when the chosen price sensor is not the bare price (VAT, markup, cents)."""
     current = entry.options.get(CONF_PRICE_ENTITY)
-    if not current:
+    all_in = bool(entry.options.get(CONF_PRICE_ALL_IN))
+    if not current or is_supplier(hass, current):
+        # None chosen, or a supplier's sensor: all-in by design, ZEPHYR takes it as such.
         ir.async_delete_issue(hass, DOMAIN, ISSUE_NOT_BARE)
-        return None
-    if is_supplier(hass, current):
-        ir.async_delete_issue(hass, DOMAIN, ISSUE_NOT_BARE)  # all-in by design: ZEPHYR takes it as such
-        return None
-    if entry.options.get(CONF_PRICE_ALL_IN):
-        # Marked all-in by the user: ZEPHYR turns it back into the market price, nothing counts twice.
-        ir.async_delete_issue(hass, DOMAIN, ISSUE_NOT_BARE)
+        ir.async_delete_issue(hass, DOMAIN, ISSUE_ALL_IN_BARE)
         return None
     found = await async_sources(hass, entry)
     item = next((c for c in found["candidates"] if c["entity"] == current), None)
     status = item.get("status") if item is not None else None
+    if all_in:
+        # Marked all-in: ZEPHYR turns it back into the market price, so "not bare" is right. A sensor
+        # that is bare all the same would lose margin, energy tax and VAT a second time.
+        ir.async_delete_issue(hass, DOMAIN, ISSUE_NOT_BARE)
+        if status == BARE:
+            ir.async_create_issue(
+                hass,
+                DOMAIN,
+                ISSUE_ALL_IN_BARE,
+                is_fixable=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key=ISSUE_ALL_IN_BARE,
+                translation_placeholders={"entity": current},
+            )
+        else:
+            ir.async_delete_issue(hass, DOMAIN, ISSUE_ALL_IN_BARE)
+        return found
+    ir.async_delete_issue(hass, DOMAIN, ISSUE_ALL_IN_BARE)
     if status in (None, BARE, UNKNOWN):
         ir.async_delete_issue(hass, DOMAIN, ISSUE_NOT_BARE)
     else:
@@ -279,4 +297,5 @@ def async_schedule(hass: HomeAssistant, entry: ZephyrConfigEntry) -> list[Any]:
         async_call_later(hass, 120, run),
         async_track_time_change(hass, run, hour=14, minute=5, second=0),
         lambda: ir.async_delete_issue(hass, DOMAIN, ISSUE_NOT_BARE),
+        lambda: ir.async_delete_issue(hass, DOMAIN, ISSUE_ALL_IN_BARE),
     ]
