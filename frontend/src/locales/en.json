@@ -490,7 +490,10 @@
       "BE": "Belgium",
       "VL": "Flanders",
       "WAL": "Wallonia",
-      "BRU": "Brussels"
+      "BRU": "Brussels",
+      "sensor": "Sensor (jeroen.nl)",
+      "dyntarnl": "DynTarNL",
+      "epex": "EpexPredictor"
     },
     "fields": {
       "min_soc": {
@@ -669,9 +672,14 @@
         "more": "Default 21 days; 0 = off. The longer the battery has not been full, the further the packs drift apart. From half of these days the planner looks for a cheap moment or sun to charge to full; on the last day it must."
       },
       "price_forecast_entity": {
-        "label": "Price forecast",
+        "label": "Sensor with the price forecast",
         "help": "Optional: a sensor of jeroen.nl or DynTarNL, to look past the known prices.",
         "more": "Install ha-jeroen-nl (with your own jeroen.nl API key) or DynTarNL (no key), both from the Marketplace, and choose a sensor of that integration here. With a DynTarNL sensor the planner uses DynTarNL's forecast. ZEPHYR itself never fetches anything from jeroen.nl or DynTarNL. Only forecast quarters after the last known price are used; the known prices always lead. With both integrations installed, ZEPHYR keeps track of which forecast was better (Diagnosis)."
+      },
+      "price_forecast_source": {
+        "label": "Price forecast source",
+        "help": "Where the forecast beyond the known prices comes from: a sensor (jeroen.nl), DynTarNL or EpexPredictor.",
+        "more": "Sensor: pick a sensor with a forecast below, such as the one of ha-jeroen-nl (with your own API key; NL or EN, the name does not matter). DynTarNL: ZEPHYR asks the DynTarNL integration every hour (no key); no sensor to pick. EpexPredictor: ZEPHYR fetches the free public forecast every 6 hours (nothing to install, no guarantee). The list shows per source how far ahead it looks and, after a few days, how well it forecast for you."
       },
       "price_forecast_mode": {
         "label": "Use in the plan",

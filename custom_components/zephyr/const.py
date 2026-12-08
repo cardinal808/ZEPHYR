@@ -166,6 +166,10 @@ CONF_PLAN_BUFFER_RELEASE: Final = "plan_buffer_release"
 DEFAULT_PLAN_BUFFER_RELEASE: Final = 8
 CONF_CALIBRATION_DAYS: Final = "calibration_days"
 CONF_PRICE_FORECAST_ENTITY: Final = "price_forecast_entity"
+CONF_PRICE_FORECAST_SOURCE: Final = "price_forecast_source"
+"""Where the price forecast comes from: ``off``, ``sensor`` (a sensor, e.g. jeroen.nl), ``dyntarnl``
+(its action) or ``epex`` (EpexPredictor's public API); OPDRACHT-prijsverwachting-bronkeuze."""
+FORECAST_SOURCES: Final = ("off", "sensor", "dyntarnl", "epex")
 """Optional price forecast (the sensor of ha-jeroen-nl; OPDRACHT-prijsvoorspelling-jeroen)."""
 CONF_PRICE_FORECAST_MODE: Final = "price_forecast_mode"
 CONF_PRICE_FORECAST_DAYS: Final = "price_forecast_days"
