@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.398 — Tijdlijn: ook acStatus-wissels
+- De tijdlijn in de diagnose (`pack_state_timeline`) bevat nu ook de wissels van `acStatus` (veld `field`: `ac_status` of `pack_state`), met tijd, vermogen, zon van de set, limieten en of ZEPHYR vlak ervoor iets stuurde. Een 2400 Pro telde 236 wissels in een nacht netladen terwijl het vermogen nergens wegviel.
+
 ### 0.8.397 — SolarFlow Mix herkend
 - SolarFlow 3000 Mix AC+ (3.000 W laden en leveren) staat in de tabel; 4000 Mix AC+ en 4000 Mix Pro (4.000 W) alvast, met een aangenomen naam.
 - De ingebouwde accu van 8 kWh van de Mix-serie (en de 4000 AC+) wordt herkend; eerder rekende ZEPHYR die op een 3000 Mix AC+ als AB1000S (0,96 kWh).
