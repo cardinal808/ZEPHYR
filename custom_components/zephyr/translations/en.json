@@ -625,7 +625,8 @@
           "curtail_negative": "Surplus solar at a negative price",
           "curtail_in_shadow": "Curtail also in shadow mode",
           "calibration_days": "Planner: calibration after days",
-          "price_forecast_entity": "Planner: price forecast (jeroen.nl or DynTarNL)",
+          "price_forecast_source": "Planner: price forecast source",
+          "price_forecast_entity": "Planner: sensor with the price forecast",
           "price_forecast_mode": "Planner: use of the price forecast",
           "price_forecast_days": "Planner: forecast days",
           "price_forecast_value": "Planner: value from the forecast band",
@@ -716,6 +717,7 @@
           "curtail_negative": "What happens to surplus solar when the export price is below zero. Off: it is exported and costs money, the planner makes room in the battery first. Another system: an inverter limiter curtails it by itself. ZEPHYR: ZEPHYR blocks export of the sets' own panels and curtails the inverter: with the switch or with the power limit below (one of the two).",
           "curtail_in_shadow": "Off: in shadow mode ZEPHYR writes nothing to the inverter; curtailing is only calculated.",
           "calibration_days": "When the battery has not reached 100 % for this many days, the planner charges it full at the cheapest moment (the upper limit goes to 100 % for a while) and does not deliver until the set has calibrated itself (max. 2 hours). From half these days on it already charges full when that is cheap. 0 = off.",
+          "price_forecast_source": "Sensor: a sensor with a forecast, such as one of ha-jeroen-nl. DynTarNL: through the DynTarNL integration, no sensor. EpexPredictor: the free public forecast, nothing to install. Off: no forecast.",
           "price_forecast_entity": "Optional. A sensor of the Marketplace integration ha-jeroen-nl (with your own jeroen.nl API key) or of DynTarNL (no key). ZEPHYR then also looks past the known prices; those always lead. ZEPHYR fetches nothing from jeroen.nl or DynTarNL itself.",
           "price_forecast_mode": "Indicative: the plan stays as without the forecast; the diagnostics show what ZEPHYR would do with it. Take into account: the planner uses the forecast to plan (for example charging tonight for an expensive day after tomorrow); blocks on forecast quarters stay indicative. The forecast can be off in level; its trend is usually clear.",
           "price_forecast_days": "How many days past the last known price (0–2).",
@@ -812,6 +814,14 @@
         "dryer_heat_pump": "Dryer (heat pump)",
         "dryer_condenser": "Dryer (condenser)",
         "other": "Other"
+      }
+    },
+    "price_forecast_source": {
+      "options": {
+        "off": "Off",
+        "sensor": "Sensor (e.g. jeroen.nl)",
+        "dyntarnl": "DynTarNL",
+        "epex": "EpexPredictor"
       }
     },
     "price_forecast_mode": {

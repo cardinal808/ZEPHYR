@@ -11,7 +11,12 @@ two can be compared on the same days (``compare_sources``). Choosing a DynTarNL 
 forecast entity makes the planner use DynTarNL's forecast.
 
 EpexPredictor (7-12, opt-in): with *Measure EpexPredictor* on, ZEPHYR asks its public API every
-6 h and keeps a run a day, only measured: the planner does not use it. ``compare_all`` sets all
+6 h and keeps a run a day. Chosen as the source (OPDRACHT-prijsverwachting-bronkeuze) the planner
+uses it too.
+
+The source (``price_forecast_source``): ``sensor`` (a sensor such as jeroen.nl's; a DynTarNL
+sensor there still means DynTarNL), ``dyntarnl``, ``epex`` or ``off``. ``candidates`` lists what
+can be chosen, with the measured quality of each. ``compare_all`` sets all
 sources side by side on the quarters they all forecast. Only its documented output is used.
 """
 
@@ -36,9 +41,11 @@ from .const import (
     CONF_PRICE_FORECAST_ENTITY,
     CONF_PRICE_FORECAST_EPEX,
     CONF_PRICE_FORECAST_MODE,
+    CONF_PRICE_FORECAST_SOURCE,
     CONF_PRICE_FORECAST_VALUE,
     CONF_TARIFF_COUNTRY,
     DOMAIN,
+    FORECAST_SOURCES,
     LOGGER,
 )
 from .core.forecast_quality import (
@@ -72,6 +79,7 @@ from .core.price_forecast import (
     parse_epex,
     parse_forecast,
     scaled,
+    source_from_entity,
 )
 
 ISSUE_FORMAT: Final = "price_forecast_format"
@@ -95,6 +103,9 @@ EPEX_URL: Final = "https://epexpredictor.batzill.com/prices"
 """Its free public API (no guarantees, fair use): asked only with the option on, every 6 h."""
 EPEX_EVERY: Final = timedelta(hours=6)
 EPEX_TIMEOUT: Final = 30
+
+
+_SOURCE_NAMES: Final = {"jeroen": SOURCE["name"], DYNTARNL: DYNTARNL_SOURCE["name"], EPEX: EPEX_SOURCE["name"]}
 
 
 RUN_VERSION = 2
@@ -155,23 +166,44 @@ class PriceForecastSource:
 
     def apply_options(self, options: Mapping[str, Any]) -> None:
         self.entity: str | None = options.get(CONF_PRICE_FORECAST_ENTITY) or None
+        source = options.get(CONF_PRICE_FORECAST_SOURCE)
+        self.source: str = source if source in FORECAST_SOURCES else source_from_entity(self.entity)
         mode = options.get(CONF_PRICE_FORECAST_MODE, MODE_INDICATIVE)
         self.mode: str = mode if mode in MODES else MODE_INDICATIVE
-        if not self.entity:
+        if self.source == "off" or (self.source == "sensor" and not self.entity):
             self.mode = MODE_OFF
         self.days: int = int(options.get(CONF_PRICE_FORECAST_DAYS, 1))
         value = options.get(CONF_PRICE_FORECAST_VALUE, VALUE_LOW)
         self.value: str = value if value in VALUES else VALUE_LOW
         self.anchor_on: bool = bool(options.get(CONF_PRICE_FORECAST_ANCHOR, False))
         was_on = getattr(self, "epex_on", False)
-        self.epex_on: bool = bool(options.get(CONF_PRICE_FORECAST_EPEX, False))
+        # Chosen as the source, EpexPredictor is asked whether *Measure* is on or not.
+        self.epex_on: bool = bool(options.get(CONF_PRICE_FORECAST_EPEX, False)) or self.source == EPEX
         if self.epex_on and not was_on and getattr(self, "_started", False):
             self._on_epex_tick(dt_util.utcnow())  # just switched on: ask now, not in 6 h
         self.epex_region: str = "BE" if options.get(CONF_TARIFF_COUNTRY) == "BE" else "NL"
+        if self.source == DYNTARNL and getattr(self, "_started", False) and self.dyntarnl is None:
+            self._on_dyntarnl_tick(dt_util.utcnow())  # just chosen: ask now, not in an hour
 
     @property
     def active(self) -> bool:
-        return self.mode != MODE_OFF and bool(self.entity)
+        return self.mode != MODE_OFF and self.uses is not None
+
+    @property
+    def uses(self) -> str | None:
+        """The forecast the planner uses: ``jeroen`` (a sensor), ``dyntarnl``, ``epex`` or None."""
+        if self.source in (DYNTARNL, EPEX):
+            return self.source
+        if self.source != "sensor" or not self.entity:
+            return None
+        return DYNTARNL if self._dyntarnl_sensor(self.entity) else "jeroen"
+
+    def _dyntarnl_sensor(self, entity_id: str) -> bool:
+        entry = er.async_get(self.hass).async_get(entity_id)
+        return (entry is not None and entry.platform == DYNTARNL) or entity_id.startswith("sensor.dyntarnl")
+
+    def _runs_of(self, name: str | None) -> list[dict[str, Any]]:
+        return self.dyntarnl_runs if name == DYNTARNL else self.epex_runs if name == EPEX else self.runs
 
     async def async_load(self) -> None:
         data = await self._store.async_load() or {}
@@ -276,20 +308,21 @@ class PriceForecastSource:
 
     @property
     def uses_dyntarnl(self) -> bool:
-        """The chosen forecast entity is a DynTarNL sensor: the planner uses its forecast."""
-        if not self.entity:
-            return False
-        entry = er.async_get(self.hass).async_get(self.entity)
-        return (entry is not None and entry.platform == DYNTARNL) or self.entity.startswith("sensor.dyntarnl")
+        """The planner uses DynTarNL's forecast (chosen, or a DynTarNL sensor chosen)."""
+        return self.uses == DYNTARNL
 
     def extend(self, markets: Sequence[tuple[datetime, float, bool]], now: datetime, tz: tzinfo) -> Extension | None:
         """The horizon with the forecast, or None when the source is off."""
-        if not self.active or self.entity is None:
+        uses = self.uses
+        if not self.active or uses is None:
             self.last = None
             return None
-        if self.uses_dyntarnl:
+        if uses == DYNTARNL:
             forecast = self.dyntarnl or Forecast()
+        elif uses == EPEX:
+            forecast = self.epex or Forecast()
         else:
+            assert self.entity is not None
             state = self.hass.states.get(self.entity)
             forecast = parse_forecast(None if state is None else state.state, {} if state is None else state.attributes)
         self.forecast = forecast
@@ -301,7 +334,7 @@ class PriceForecastSource:
                 is_fixable=False,
                 severity=ir.IssueSeverity.WARNING,
                 translation_key=ISSUE_FORMAT,
-                translation_placeholders={"entity": self.entity},
+                translation_placeholders={"entity": self.entity or _SOURCE_NAMES.get(uses, uses)},
             )
         else:
             ir.async_delete_issue(self.hass, DOMAIN, ISSUE_FORMAT)
@@ -316,7 +349,7 @@ class PriceForecastSource:
         # §2.3: the band as learned (after 7 days), per day ahead; worked out once an hour.
         hour = now.replace(minute=0, second=0, microsecond=0)
         if self._scales_at != hour:
-            self._scales = self.band_scales(self.dyntarnl_runs if self.uses_dyntarnl else self.runs)
+            self._scales = self.band_scales(self._runs_of(uses))
             self._scales_at = hour
             self.check_offsets()
         scales = self._scales
@@ -324,8 +357,8 @@ class PriceForecastSource:
             today = dt_util.as_local(now).date()
             forecast = scaled(forecast, lambda slot: scales.get((dt_util.as_local(slot.start).date() - today).days))
         self.last = extend_markets(markets, forecast, now, tz, self.days, self.value)
-        if not self.uses_dyntarnl:
-            self._keep_run(forecast, now, self.runs)
+        if uses == "jeroen":
+            self._keep_run(forecast, now, self.runs)  # DynTarNL and EpexPredictor keep theirs when asked
         return self.last
 
     # --- runs for the backtest (§3.6) ---------------------------------------------------
@@ -655,11 +688,92 @@ class PriceForecastSource:
             out["better"], out["choice"] = choice["better"], choice
         return out
 
+    def candidates(self, actual: Callable[[datetime], float | None]) -> dict[str, Any]:
+        """What can be chosen as the price forecast, with how far ahead it reaches and its measured
+        quality (OPDRACHT-prijsverwachting-bronkeuze). Error figures only, no forecast values."""
+        now = dt_util.utcnow()
+
+        def ahead(forecast: Forecast | None) -> float | None:
+            if forecast is None or not forecast.slots:
+                return None
+            return round(max(0.0, (forecast.slots[-1].end - now).total_seconds() / 3600), 1)
+
+        def made(forecast: Forecast | None) -> str | None:
+            return None if forecast is None or forecast.made is None else forecast.made.isoformat()
+
+        compared = self.compare_all(actual) or {}
+        errors = compared.get("mean_error") or {}
+        better = (compared.get("choice") or {}).get("better")
+
+        def measured(name: str) -> dict[str, Any]:
+            runs = self._runs_of(name)
+            return {
+                "runs": len(runs),
+                "quality": self.quality(actual, runs=runs) if runs else {},
+                "mean_error": errors.get(name),
+                "best": better == name,
+            }
+
+        sensors: list[dict[str, Any]] = []
+        for state in self.hass.states.async_all("sensor"):
+            if self._dyntarnl_sensor(state.entity_id):
+                continue  # DynTarNL is its own choice
+            forecast = parse_forecast(state.state, state.attributes)
+            if not forecast.readable or not forecast.slots:
+                continue
+            sensors.append(
+                {
+                    "source": "sensor",
+                    "entity": state.entity_id,
+                    "name": state.attributes.get("friendly_name") or state.entity_id,
+                    "hours_ahead": ahead(forecast),
+                    "made": made(forecast),
+                    # The kept runs are of the sensor in use; another sensor has none yet.
+                    **(
+                        measured("jeroen")
+                        if state.entity_id == self.entity
+                        else {"runs": 0, "quality": {}, "mean_error": None, "best": False}
+                    ),
+                }
+            )
+        sensors.sort(key=lambda c: (c["entity"] != self.entity, -(c["hours_ahead"] or 0), c["entity"]))
+        return {
+            "source": self.source,
+            "entity": self.entity,
+            "uses": self.uses,
+            "candidates": [
+                *sensors,
+                {
+                    "source": DYNTARNL,
+                    "name": DYNTARNL_SOURCE["name"],
+                    "url": DYNTARNL_SOURCE["url"],
+                    "available": self.hass.services.has_service(DYNTARNL, "get_prices"),
+                    "hours_ahead": ahead(self.dyntarnl),
+                    "made": made(self.dyntarnl),
+                    "error": self.dyntarnl_error,
+                    **measured(DYNTARNL),
+                },
+                {
+                    "source": EPEX,
+                    "name": EPEX_SOURCE["name"],
+                    "url": EPEX_SOURCE["url"],
+                    "available": True,  # a public API, nothing to install
+                    "region": self.epex_region,
+                    "hours_ahead": ahead(self.epex),
+                    "made": made(self.epex),
+                    "error": self.epex_error,
+                    **measured(EPEX),
+                },
+            ],
+        }
+
     def panel(self, actual: Callable[[datetime], float | None]) -> dict[str, Any]:
         """§2.6, Diagnose: the quality per source and day ahead, the comparison and the choice, and a
         fixed offset per source. Error figures only, no forecast values (jeroen.nl's are private)."""
         return {
             "mode": self.mode,
+            "source": self.source,
+            "uses": self.uses,
             "uses_dyntarnl": self.uses_dyntarnl,
             "anchor_on": self.anchor_on,
             "sources": {
@@ -693,6 +807,8 @@ class PriceForecastSource:
         ext, forecast = self.last, self.forecast
         return {
             "entity": self.entity,
+            "source": self.source,
+            "uses": self.uses,
             "mode": self.mode,
             "days": self.days,
             "value": self.value,
@@ -750,7 +866,7 @@ class PriceForecastSource:
             return None
         made = None if forecast is None or forecast.made is None else forecast.made
         return {
-            "source": DYNTARNL_SOURCE if self.uses_dyntarnl else SOURCE,
+            "source": {DYNTARNL: DYNTARNL_SOURCE, EPEX: EPEX_SOURCE}.get(self.uses or "", SOURCE),
             "value": self.value,
             # §2.6: how old the run is at its first used quarter, and the alignment when applied.
             "made": None if made is None else made.isoformat(),
