@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.399 — Fix repair melding indien all-in prijs ingeschakeld
+- Staat *Deze bron is al all-in* aan, dan maakt de prijsbroncontrole geen melding "niet de kale marktprijs" meer in Reparaties: ZEPHYR rekent die sensor al terug naar de marktprijs, er telt niets dubbel. Een bestaande melding verdwijnt.
+
 ### 0.8.398 — Tijdlijn: ook acStatus-wissels
 - De tijdlijn in de diagnose (`pack_state_timeline`) bevat nu ook de wissels van `acStatus` (veld `field`: `ac_status` of `pack_state`), met tijd, vermogen, zon van de set, limieten en of ZEPHYR vlak ervoor iets stuurde. Een 2400 Pro telde 236 wissels in een nacht netladen terwijl het vermogen nergens wegviel.
 
