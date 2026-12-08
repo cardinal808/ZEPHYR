@@ -98,7 +98,7 @@ from .core.aircos import (
 from .core.calibration import SetCalibration
 from .core.device_table import min_power_floor, min_power_of
 from .core.engine import Mode, SetView, StepResult, ZephyrEngine, fuse_groups, within_groups
-from .core.excluded_load import ExcludedLoad, ExcludedLoads, exclusion_for_controller
+from .core.excluded_load import ExcludedLoad, ExcludedLoads, exclusion_for_controller, power_limit
 from .core.grid_guard import NOMINAL_V, PhaseReading, headroom
 from .core.grid_history import GridHistory
 from .core.phase_suggest import PhaseSuggest
@@ -331,11 +331,16 @@ class ZephyrControl:
         # one load; the meter, the stored factor and the sums count it once.
         self.airco_groups: list[MeterGroup] = meter_groups(self.aircos)
         # OPDRACHT-airco-standen: each member with its own modes (the shared list only for none).
+        # Issue #458: the highest estimate per kind (a charge point up to 22 kW), a measured power only
+        # checked against the connection.
+        connection_w = main_fuse(options) * (3 if self.three_phases else 1) * 230.0
         group_loads = {
             g.key: ExcludedLoad(
                 modes,
                 has_climate=g.all_have_climate,
                 modes_by_source={a.id: a.excluded_modes for a in g.members if a.climate_entity},
+                max_power=power_limit((a.kind for a in g.members), connection_w),
+                sanity_power=connection_w,
             )
             for g in self.airco_groups
         }
@@ -1906,6 +1911,8 @@ class ZephyrControl:
             plan_idle = plan_action is not None and planner.idle_at(dt_util.utcnow())
         self._sample_power_share(now)
         excluded = self.excluded.power(now) if self.excluded is not None else 0.0
+        if self.excluded is not None:
+            self.engine.aligner.max_w = self.excluded.max_power() or self.engine.aligner.max_w
         self._track_peaks()
         self._read_meter_peak()
         curtail = self.runtime.curtail
