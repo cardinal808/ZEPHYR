@@ -391,9 +391,25 @@ export interface ForecastCandidate {
   hours_ahead: number | null;
   made: string | null;
   error?: string | null;
+  /** The first fetch since the start is still to come. */
+  pending?: boolean;
   runs?: number;
   mean_error?: number | null;
   best?: boolean;
+}
+
+/** The line under a forecast source: installed, being fetched, failed, without forecast, or how far ahead. */
+export function forecastStatus(
+  c: ForecastCandidate,
+): [string, Record<string, number>?] {
+  if (c.available === false) return ["settings.fc_not_installed"];
+  if (c.hours_ahead !== null && c.hours_ahead >= 1)
+    return ["settings.fc_hours", { h: Math.round(c.hours_ahead) }];
+  if (c.pending) return ["settings.fc_pending"];
+  if (c.error === "no_forecast" || c.hours_ahead !== null)
+    return ["settings.fc_no_forecast"];
+  if (c.error) return ["settings.fc_error"];
+  return ["settings.fc_pending"];
 }
 
 /** What a click on a forecast source writes: the source, and with a sensor also the sensor. */
@@ -3238,17 +3254,9 @@ export class ZephyrSettings extends LitElement {
                       >`
                     : nothing
                 }<small
-                  >${
-                    c.available === false
-                      ? this.tr("settings.fc_not_installed")
-                      : c.error
-                        ? this.tr("settings.fc_error")
-                        : c.hours_ahead === null
-                          ? this.tr("settings.fc_not_fetched")
-                          : this.tr("settings.fc_hours", {
-                              h: Math.round(c.hours_ahead),
-                            })
-                  }${c.entity ? html` · ${c.entity}` : nothing}</small
+                  >${this.tr(
+                    ...forecastStatus(c),
+                  )}${c.entity ? html` · ${c.entity}` : nothing}</small
                 ></span
               >
               <span class="chips">
