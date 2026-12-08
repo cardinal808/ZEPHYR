@@ -392,7 +392,11 @@
       "short_unknown": "reden onbekend",
       "holds_heat": "ZEPHYR vraagt niet meer dan de set haalt en gaat weer omhoog als hij afkoelt.",
       "cause_stuck": "De set lijkt vast te zitten: het vermogen beweegt niet mee met de opdracht. Herstart de set: uit met de knop (6 s), 3 minuten wachten, weer aan.",
-      "short_stuck": "lijkt vast"
+      "short_stuck": "lijkt vast",
+      "cause_pack_low": "Beperkt: één accu is bijna leeg of vol ({min}–{max} %); de set past zich aan die accu aan. Herstarten helpt niet.",
+      "cause_pack_imbalance": "Beperkt: de accu's lopen uiteen ({min}–{max} %); de set balanceert ze. Herstarten helpt niet.",
+      "short_pack_low": "één accu bijna leeg/vol",
+      "short_pack_imbalance": "accu's balanceren"
     },
     "cycles_before": "Cycli vóór ZEPHYR",
     "cycles_before_help": "ZEPHYR telt vanaf de installatie. Vul hier in wat de set al had (bijv. uit de Zendure-app), als je het totaal wilt zien. Een andere integratie kan cycli anders tellen; kleine verschillen zijn normaal. Leeg = 0.",
@@ -429,6 +433,7 @@
   "settings": {
     "title": "Instellingen",
     "groups": {
+      "general": "Algemeen",
       "battery": "Accu en grenzen",
       "sources": "Bronnen",
       "tariffs": "Tarieven",
@@ -932,6 +937,11 @@
         "label": "Omvormers mogen uit",
         "help": "Aan: kan de grootste omvormer het overschot niet meer wegregelen, dan zet ZEPHYR de kleinste omvormers één voor één uit, en weer aan als het huis van het net gaat halen. Uit: ZEPHYR begrenst alleen.",
         "more": "Of je 1 of 4 omvormers hebt maakt niet uit: dit is één knop voor allemaal. Minimaal 5 minuten tussen twee wissels per omvormer."
+      },
+      "ha_notifications": {
+        "label": "Meldingen in Home Assistant",
+        "help": "Aan: ZEPHYR zet een melding in HA (de bel) als een set vast lijkt te zitten. Uit: alleen in het paneel.",
+        "more": "Dit gaat over de meldingen van ZEPHYR in de meldingenlijst van HA. Reparaties (Instellingen → Systeem → Reparaties) blijven altijd: daar moet je iets aan doen. In het paneel blijft alles zichtbaar."
       }
     },
     "restarting": "ZEPHYR start opnieuw met de nieuwe instellingen…",

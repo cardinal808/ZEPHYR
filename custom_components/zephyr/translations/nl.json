@@ -679,7 +679,8 @@
           "peak_month_entity": "Maandpiek van de meter",
           "preferred_set": "Voorkeursset",
           "price_all_in": "Deze bron is al all-in",
-          "curtail_switch_off": "Omvormers mogen uit"
+          "curtail_switch_off": "Omvormers mogen uit",
+          "ha_notifications": "Meldingen in Home Assistant"
         },
         "data_description": {
           "p1_entity": "Een meter die elke seconde meldt, regelt het nauwkeurigst. Met correcties (EV, airco) kun je de gecorrigeerde sensor van je huidige systeem kiezen.",
@@ -770,7 +771,8 @@
           "peak_month_entity": "Optioneel: de piek van deze maand volgens de meter (1-0:1.6.0), bijv. van DSMR of HomeWizard.",
           "preferred_set": "Meerdere sets: deze set levert en laadt eerst. Is hij leeg, vol of op zijn maximum, dan neemt de volgende het over. Leeg = op laadniveau.",
           "price_all_in": "Bevat de prijssensor al btw of opslag (Nord Pool/ENTSO-e), dan rekent ZEPHYR hem terug naar de marktprijs. Niet voor de sensor van je leverancier zelf.",
-          "curtail_switch_off": "Aan: kan de grootste omvormer het overschot niet meer wegregelen, dan zet ZEPHYR de kleinste omvormers één voor één uit, en weer aan als het huis van het net gaat halen. Uit: ZEPHYR begrenst alleen."
+          "curtail_switch_off": "Aan: kan de grootste omvormer het overschot niet meer wegregelen, dan zet ZEPHYR de kleinste omvormers één voor één uit, en weer aan als het huis van het net gaat halen. Uit: ZEPHYR begrenst alleen.",
+          "ha_notifications": "Uit: ZEPHYR zet geen meldingen meer in HA (de bel); ze blijven in het paneel. Reparaties blijven altijd."
         }
       }
     },

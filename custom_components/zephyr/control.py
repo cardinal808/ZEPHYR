@@ -40,6 +40,7 @@ from .const import (
     CONF_FUSE_MARGIN,
     CONF_GRID_PHASES,
     CONF_GROUP_FUSE,
+    CONF_HA_NOTIFICATIONS,
     CONF_MAIN_FUSE,
     CONF_MAX_CHARGE_POWER,
     CONF_MAX_DELIVER_POWER,
@@ -116,7 +117,7 @@ from .core.self_use import (
     snapshot,
 )
 from .core.settings import Settings
-from .core.shortfall import ShortfallWatch, sample_from
+from .core.shortfall import QUIET_CAUSES, ShortfallWatch, sample_from
 from .core.small_power import ForeignChange
 from .core.solar_now import CounterPower, total, watts
 from .core.stroom import ZERO_REASONS, RegulationLog, ZeroScore
@@ -381,6 +382,8 @@ class ZephyrControl:
         """Commands that kept running after a restart in shadow mode and were stopped (diagnostics)."""
         # Solar the sets do not see (panel *Nu*): inverter power sensors, else an estimate from the counter.
         self.solar_power_entities: list[str] = list(options.get(CONF_SOLAR_POWER) or [])
+        self.ha_notifications = bool(options.get(CONF_HA_NOTIFICATIONS, True))
+        """OPDRACHT-vast-melding-lage-pack: off = no persistent notifications (the panel keeps them)."""
         self.solar_shed_entities: set[str] = set(options.get(CONF_SOLAR_SHED) or [])
         self.solar_energy: list[str] = solar_counter_entities(options)
         self.solar_counter = CounterPower()
@@ -494,6 +497,7 @@ class ZephyrControl:
         self.engine.update_settings(self.engine.settings.with_changes(**changes))
         self.solar_power_entities = list(options.get(CONF_SOLAR_POWER) or [])
         self.solar_shed_entities = set(options.get(CONF_SOLAR_SHED) or [])
+        self.ha_notifications = bool(options.get(CONF_HA_NOTIFICATIONS, True))
         self.configure_peak(options)
 
     def configure_peak(self, options: Mapping[str, Any]) -> None:
@@ -1290,7 +1294,9 @@ class ZephyrControl:
         it goes away when the period ends (the set does what it is asked again)."""
         p = watch.period
         notification_id = f"{DOMAIN}_stuck_{key}"
-        if p is None or not p.stuck:
+        # OPDRACHT-vast-melding-lage-pack: only a set that seems stuck (no known cause such as a near
+        # empty pack) gets it, and not when the user turned ZEPHYR's notifications in HA off.
+        if p is None or not p.stuck or p.cause in QUIET_CAUSES or not self.ha_notifications:
             if key in self._stuck_notified:
                 self._stuck_notified.discard(key)
                 persistent_notification.async_dismiss(self.hass, notification_id)

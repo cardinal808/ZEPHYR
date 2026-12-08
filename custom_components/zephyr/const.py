@@ -59,6 +59,8 @@ CONF_MIN_POWER_DELIVER: Final = "min_power_deliver"
 CONF_MIN_POWER_CHARGE: Final = "min_power_charge"
 """MEET-W9 §7: the smallest power per direction (W); absent = the model's standard."""
 CONF_MIN_POWER_RESTART_MARGIN: Final = "min_power_restart_margin"
+CONF_HA_NOTIFICATIONS: Final = "ha_notifications"
+"""Notifications of ZEPHYR in HA (persistent notifications); off: only in the panel. Repairs stay."""
 CONF_SWITCH_COUNT_THRESHOLD: Final = "switch_count_threshold"
 """W: the power at which a set counts as charging or delivering for the switch count."""
 DEFAULT_MIN_POWER_RESTART_MARGIN: Final = 50

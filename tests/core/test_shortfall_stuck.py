@@ -90,3 +90,57 @@ def test_a_steady_shortfall_under_a_steady_limit_is_not_stuck() -> None:
     for t in range(0, 800, 2):
         watch.update(_s(t, 1700.0, 2400.0, soc=60.0))
     assert watch.period is not None and watch.period.cause == "unknown"
+
+
+# OPDRACHT-vast-melding-lage-pack: a near empty pack in a tower limits the set; no restart advice.
+
+
+def _tower(t: float, w: float, limit: float, packs: tuple[dict, ...], soc: float = 23.0) -> Sample:
+    return Sample(
+        at=t,
+        wall=f"t{t:.0f}",
+        direction=-1,
+        limit_w=limit,
+        measured_w=w,
+        soc=soc,
+        min_soc=10,
+        max_soc=100,
+        inv_temp_c=23.0,
+        pack_temp_c=17.0,
+        packs=packs,
+    )
+
+
+def _flat(packs: tuple[dict, ...], soc: float) -> ShortfallWatch:
+    watch = ShortfallWatch()
+    for t in range(0, 120, 2):
+        watch.update(Sample(at=t, wall="t", direction=0, limit_w=0, measured_w=0, soc=soc, min_soc=10, max_soc=100))
+    for t in range(120, 1200, 2):
+        cap = watch.cap()
+        limit = _asked(t) if cap is None else min(_asked(t), cap[1])
+        watch.update(_tower(t, 400.0 + (t % 3) * 0.5, limit, packs, soc))
+    return watch
+
+
+def test_a_near_empty_pack_is_the_cause_not_stuck() -> None:
+    packs = ({"power_w": -200, "soc": 30}, {"power_w": -200, "soc": 17})
+    watch = _flat(packs, 23.0)
+    assert watch.period is not None and watch.period.stuck  # the line is flat
+    assert watch.period.cause == "pack_low"
+    view = watch.period.as_dict()
+    assert (view["pack_soc_min"], view["pack_soc_max"]) == (17, 30)
+
+
+def test_packs_far_apart_are_balancing() -> None:
+    packs = ({"power_w": -200, "soc": 52}, {"power_w": -200, "soc": 40})
+    assert _flat(packs, 46.0).period.cause == "pack_imbalance"  # type: ignore[union-attr]
+
+
+def test_packs_close_together_stay_stuck() -> None:
+    packs = ({"power_w": -200, "soc": 60}, {"power_w": -200, "soc": 58})
+    assert _flat(packs, 59.0).period.cause == "stuck"  # type: ignore[union-attr]
+
+
+def test_a_pack_without_a_soc_does_not_count() -> None:
+    packs = ({"power_w": -200, "soc": 60}, {"power_w": -200, "soc": 0})
+    assert _flat(packs, 59.0).period.cause == "stuck"  # type: ignore[union-attr]

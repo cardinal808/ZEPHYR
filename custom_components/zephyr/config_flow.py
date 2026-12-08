@@ -47,6 +47,7 @@ from .const import (
     CONF_FUSE_MARGIN,
     CONF_GRID_PHASES,
     CONF_GROUP_FUSE,
+    CONF_HA_NOTIFICATIONS,
     CONF_HOST,
     CONF_LIVE_OFF_AFTER_RESTART,
     CONF_MAIN_FUSE,
@@ -892,6 +893,7 @@ class ZephyrOptionsFlow(OptionsFlow):
                 vol.Required(CONF_SWAP_KWH, default=options.get(CONF_SWAP_KWH, defaults.swap_kwh)): _box(0, 5, 0.1, "kWh"),
                 vol.Required(CONF_ALL_SETS_ACTIVE, default=options.get(CONF_ALL_SETS_ACTIVE, False)): bool,
                 vol.Required(CONF_EQUAL_POWER, default=options.get(CONF_EQUAL_POWER, False)): bool,
+                vol.Required(CONF_HA_NOTIFICATIONS, default=options.get(CONF_HA_NOTIFICATIONS, True)): bool,
                 vol.Required(
                     CONF_SWITCH_COUNT_THRESHOLD, default=options.get(CONF_SWITCH_COUNT_THRESHOLD, defaults.switch_count_threshold)
                 ): _box(5, 200, 1, "W"),
