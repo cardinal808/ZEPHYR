@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.406 — Sets and Diagnostics: switches counted on power
+- Set card *Switches*: how often the set started charging or delivering today, with a tooltip (charging · delivering · asked by ZEPHYR).
+- Diagnostics *Switches per day*: a *Switches* column first (on power, with the "!" for a real problem), then ZEPHYR's own commands, then *Status changes (set)* and *of which full at rest*. Days before the new count keep the old columns.
+
 ### 0.8.405 — Schakelingen geteld op vermogen
 - *Schakelingen vandaag* (`sensor.zephyr_set_<n>_switch_count`) telt nu hoe vaak de set vandaag is gaan laden of leveren, op het gemeten AC-vermogen: boven +20 W laden, onder −20 W leveren, daartussen rust. Een nieuwe stand telt pas na 10 s, terug naar rust telt niet, en middernacht of een herstart telt niet mee. Zo is het getal te vergelijken met andere oplossingen.
 - Nieuwe entiteit *Statuswissels vandaag* (`…_status_switch_count`): de wissels die de set zelf meldt (acStatus, of packState zonder acStatus), om te blijven volgen. Wissels bij een volle accu in rust staan apart (`full_idle`).
