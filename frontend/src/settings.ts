@@ -379,7 +379,8 @@ export interface ForecastCandidate {
   entity?: string;
   name: string;
   url?: string;
-  available: boolean;
+  /** Only for DynTarNL (installed or not) and EpexPredictor; a found sensor is always there. */
+  available?: boolean;
   region?: string;
   hours_ahead: number | null;
   made: string | null;
@@ -3203,8 +3204,8 @@ export class ZephyrSettings extends LitElement {
               type="button"
               role="radio"
               aria-checked=${sel ? "true" : "false"}
-              class=${`psrc ${sel ? "on" : ""} ${c.available ? "" : "off"}`}
-              ?disabled=${!c.available || this.reloading}
+              class=${`psrc ${sel ? "on" : ""} ${c.available === false ? "off" : ""}`}
+              ?disabled=${c.available === false || this.reloading}
               @click=${() => {
                 this.fcOpen = false;
                 pick(c);
@@ -3224,7 +3225,7 @@ export class ZephyrSettings extends LitElement {
                     : nothing
                 }<small
                   >${
-                    !c.available
+                    c.available === false
                       ? this.tr("settings.fc_not_installed")
                       : c.error
                         ? this.tr("settings.fc_error")

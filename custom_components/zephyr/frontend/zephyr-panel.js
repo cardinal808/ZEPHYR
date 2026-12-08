@@ -12712,8 +12712,8 @@ var X = class extends w {
               type="button"
               role="radio"
               aria-checked=${t ? "true" : "false"}
-              class=${`psrc ${t ? "on" : ""} ${e.available ? "" : "off"}`}
-              ?disabled=${!e.available || this.reloading}
+              class=${`psrc ${t ? "on" : ""} ${e.available === !1 ? "off" : ""}`}
+              ?disabled=${e.available === !1 || this.reloading}
               @click=${() => {
 				this.fcOpen = !1, o(e);
 			}}
@@ -12727,7 +12727,7 @@ var X = class extends w {
                         @click=${(e) => e.stopPropagation()}
                         >↗</a
                       >` : C}<small
-                  >${e.available ? e.error ? this.tr("settings.fc_error") : e.hours_ahead === null ? this.tr("settings.fc_not_fetched") : this.tr("settings.fc_hours", { h: Math.round(e.hours_ahead) }) : this.tr("settings.fc_not_installed")}${e.entity ? b` · ${e.entity}` : C}</small
+                  >${e.available === !1 ? this.tr("settings.fc_not_installed") : e.error ? this.tr("settings.fc_error") : e.hours_ahead === null ? this.tr("settings.fc_not_fetched") : this.tr("settings.fc_hours", { h: Math.round(e.hours_ahead) })}${e.entity ? b` · ${e.entity}` : C}</small
                 ></span
               >
               <span class="chips">
