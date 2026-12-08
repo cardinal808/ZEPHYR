@@ -49,7 +49,11 @@ import "./sets";
 import type { BatteryDaysView, SetsView } from "./sets";
 import "./settings";
 import { priceReplaced } from "./settings";
-import type { PriceSourcesView, SettingsView } from "./settings";
+import type {
+  ForecastSourcesView,
+  PriceSourcesView,
+  SettingsView,
+} from "./settings";
 import type { SetResult } from "./settings-edit";
 import { blockerText, type EventsView } from "./diag";
 import { setNames, socBand, socFill } from "./sets";
@@ -1195,6 +1199,14 @@ export class ZephyrPanel extends LitElement {
         ?reloading=${this.status === "reloading"}
         .view=${this.settingsView}
         .sets=${this.setsView}
+        .loadForecastSources=${
+          this.hass
+            ? () =>
+                this.hass!.callWS<ForecastSourcesView>({
+                  type: "zephyr/price_forecast_sources",
+                })
+            : undefined
+        }
         .loadPriceSources=${
           this.hass
             ? () =>

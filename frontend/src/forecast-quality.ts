@@ -26,6 +26,8 @@ export interface ForecastSourceView {
 export interface ForecastPanelView {
   mode: string;
   uses_dyntarnl: boolean;
+  /** The source the planner uses now (OPDRACHT-ui-prijsverwachting-bronkeuze); null = none. */
+  uses?: "jeroen" | "dyntarnl" | "epex" | null;
   anchor_on: boolean;
   sources: Record<string, ForecastSourceView>;
   compare: {

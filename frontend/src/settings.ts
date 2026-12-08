@@ -373,6 +373,48 @@ export interface PriceSource {
   resolution_minutes?: number | null;
 }
 
+/** One source the price forecast can come from (``zephyr/price_forecast_sources``). */
+export interface ForecastCandidate {
+  source: "sensor" | "dyntarnl" | "epex";
+  entity?: string;
+  name: string;
+  url?: string;
+  available: boolean;
+  region?: string;
+  hours_ahead: number | null;
+  made: string | null;
+  error?: string | null;
+  runs?: number;
+  mean_error?: number | null;
+  best?: boolean;
+}
+
+/** What a click on a forecast source writes: the source, and with a sensor also the sensor. */
+export function forecastPick(
+  c: ForecastCandidate | null,
+): Record<string, string> {
+  if (!c) return { price_forecast_source: "off" };
+  return c.source === "sensor" && c.entity
+    ? { price_forecast_source: "sensor", price_forecast_entity: c.entity }
+    : { price_forecast_source: c.source };
+}
+
+/** The candidate is the chosen one (a sensor only with the same entity). */
+export function forecastChosen(
+  c: ForecastCandidate,
+  source: string,
+  entity: string,
+): boolean {
+  return c.source === source && (c.source !== "sensor" || c.entity === entity);
+}
+
+export interface ForecastSourcesView {
+  source: "off" | "sensor" | "dyntarnl" | "epex";
+  entity: string | null;
+  uses: "jeroen" | "dyntarnl" | "epex" | null;
+  candidates: ForecastCandidate[];
+}
+
 export interface PriceSourcesView {
   current: string | null;
   recommended: string | null;
@@ -521,6 +563,13 @@ export class ZephyrSettings extends LitElement {
   loadPriceSources?: () => Promise<PriceSourcesView>;
   @state() private sources: PriceSourcesView | null | "loading" | "error" =
     null;
+  /** Finds the price forecast sources (OPDRACHT-ui-prijsverwachting-bronkeuze). */
+  @property({ attribute: false })
+  loadForecastSources?: () => Promise<ForecastSourcesView>;
+  @state() private fcSources: ForecastSourcesView | null | "loading" | "error" =
+    null;
+  /** The forecast list is open (like the price sensor: collapsed after a choice). */
+  @state() private fcOpen = false;
   @state() private otherSource = false;
   /** The list is open: no choice yet, the choice is not bare, or the user wants to change it. */
   @state() private sourcesOpen = false;
@@ -2297,6 +2346,9 @@ export class ZephyrSettings extends LitElement {
   }
 
   private visible(f: SettingField): boolean {
+    // Chosen in the list of forecast sources (OPDRACHT-ui-prijsverwachting-bronkeuze).
+    if (f.key === "price_forecast_entity" && this.loadForecastSources)
+      return false;
     // Chosen per inverter in the list of solar power sensors, not as a field of its own.
     if (f.key === "solar_shed_entities") return false;
     // OPDRACHT-prijsbron-all-in-dubbel §3: "Deze bron is al all-in" only for a market sensor that
@@ -2924,10 +2976,11 @@ export class ZephyrSettings extends LitElement {
           ${this.errors[f.key] ? html`<span class="error" role="alert">${this.errorText(f, this.errors[f.key])}</span>` : nothing}
         </div>
         <div class="control">
-          ${f.key === "price_entity" && this.sourceList() && !this.otherSource ? nothing : this.control(f, id)}${this.targetDirection(f)}
+          ${(f.key === "price_entity" && this.sourceList() && !this.otherSource) || (f.key === "price_forecast_source" && this.loadForecastSources) ? nothing : this.control(f, id)}${this.targetDirection(f)}
         </div>
       </li>
-      ${f.key === "price_entity" ? this.renderSources(f) : nothing}`;
+      ${f.key === "price_entity" ? this.renderSources(f) : nothing}
+      ${f.key === "price_forecast_source" ? this.renderForecastSources(f) : nothing}`;
   }
 
   private sourceList(): PriceSourcesView | null {
@@ -3101,6 +3154,143 @@ export class ZephyrSettings extends LitElement {
               >${this.tr("settings.src_hour_tip")}</span
             >`
           : nothing
+      }
+    </li>`;
+  }
+
+  /** Instellingen → Bronnen → Prijzen: where the price forecast comes from, as a list (like the price sensor). */
+  private renderForecastSources(
+    f: SettingField,
+  ): TemplateResult | typeof nothing {
+    if (!this.loadForecastSources) return nothing;
+    if (this.fcSources === null) {
+      this.fcSources = "loading";
+      void this.loadForecastSources()
+        .then((v) => (this.fcSources = v))
+        .catch(() => (this.fcSources = "error"));
+    }
+    if (this.fcSources === "loading")
+      return html`<li class="srcwide">
+        <span class="muted">${this.tr("settings.src_loading")}</span>
+      </li>`;
+    const v = typeof this.fcSources === "object" ? this.fcSources : null;
+    if (!v) return nothing;
+    const ent = this.fieldByKey("price_forecast_entity");
+    const source = String(this.shown(f) ?? v.source ?? "off");
+    const entity = String((ent && this.shown(ent)) ?? v.entity ?? "");
+    const on = (c: ForecastCandidate) => forecastChosen(c, source, entity);
+    const pick = (c: ForecastCandidate | null) => {
+      const w = forecastPick(c);
+      this.change(f, w.price_forecast_source);
+      if (ent && w.price_forecast_entity)
+        this.change(ent, w.price_forecast_entity);
+    };
+    const nf = (x: number) =>
+      new Intl.NumberFormat(this.locale, {
+        minimumFractionDigits: 3,
+        maximumFractionDigits: 3,
+      }).format(x);
+    const sensors = v.candidates.some((c) => c.source === "sensor");
+    const chosen = v.candidates.find(on);
+    // Collapsed to the chosen source with "Andere bron kiezen", as for the price sensor.
+    const open = this.fcOpen || (!chosen && source !== "off");
+    const shownList = open ? v.candidates : chosen ? [chosen] : [];
+    return html`<li class="srcwide">
+      <div class="srclist" role="radiogroup" aria-label=${this.label(f.key)}>
+        ${shownList.map((c) => {
+          const sel = on(c);
+          return html`<button
+              type="button"
+              role="radio"
+              aria-checked=${sel ? "true" : "false"}
+              class=${`psrc ${sel ? "on" : ""} ${c.available ? "" : "off"}`}
+              ?disabled=${!c.available || this.reloading}
+              @click=${() => {
+                this.fcOpen = false;
+                pick(c);
+              }}
+            >
+              <i class="radio"></i>
+              <span class="sname"
+                >${c.name}${
+                  c.url
+                    ? html` <a
+                        href=${c.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        @click=${(e: Event) => e.stopPropagation()}
+                        >↗</a
+                      >`
+                    : nothing
+                }<small
+                  >${
+                    !c.available
+                      ? this.tr("settings.fc_not_installed")
+                      : c.error
+                        ? this.tr("settings.fc_error")
+                        : c.hours_ahead === null
+                          ? this.tr("settings.fc_not_fetched")
+                          : this.tr("settings.fc_hours", {
+                              h: Math.round(c.hours_ahead),
+                            })
+                  }${c.entity ? html` · ${c.entity}` : nothing}</small
+                ></span
+              >
+              <span class="chips">
+                ${c.best ? html`<span class="chip rec">${this.tr("settings.fc_best")}</span>` : nothing}
+                ${
+                  c.mean_error != null
+                    ? html`<span class="chip muted"
+                        >${this.tr("settings.fc_error_mean", { e: nf(c.mean_error) })}</span
+                      >`
+                    : nothing
+                }
+              </span>
+            </button>
+            ${
+              c.source === "epex" && sel
+                ? html`<p class="muted small srcwhy">
+                    ${this.tr("settings.fc_epex_note")}
+                  </p>`
+                : nothing
+            }`;
+        })}
+        ${
+          open || source === "off"
+            ? html`<button
+                type="button"
+                role="radio"
+                aria-checked=${source === "off" ? "true" : "false"}
+                class=${`psrc ${source === "off" ? "on" : ""}`}
+                ?disabled=${this.reloading}
+                @click=${() => {
+                  this.fcOpen = false;
+                  pick(null);
+                }}
+              >
+                <i class="radio"></i>
+                <span class="sname">${this.tr("settings.fc_off")}</span>
+              </button>`
+            : nothing
+        }
+        ${
+          open
+            ? nothing
+            : html`<button
+                type="button"
+                class="linkbtn srcchange"
+                @click=${() => (this.fcOpen = true)}
+              >
+                ${this.tr("settings.src_change", { n: v.candidates.length })}
+              </button>`
+        }
+      </div>
+      ${
+        sensors
+          ? nothing
+          : html`<span class="muted small"
+              >${this.tr("settings.fc_none_found")}</span
+            >`
       }
     </li>`;
   }
@@ -4829,6 +5019,15 @@ export class ZephyrSettings extends LitElement {
     }
     .psrc.on .radio {
       border: 4px solid var(--z-accent, #6ea8ff);
+    }
+    .sname a {
+      margin-left: 4px;
+      color: var(--z-muted);
+      text-decoration: none;
+      font-size: 13px;
+    }
+    .sname a:hover {
+      color: var(--z-text);
     }
     .sname small {
       display: block;

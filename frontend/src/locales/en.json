@@ -1212,7 +1212,16 @@
     "appl_which": "Appliances are programmes ZEPHYR plans at the cheapest moment: dishwasher, washing machine, dryer. Something forecast on its own or not fed by the battery (air conditioner, heat pump, charger, Quooker) belongs under Large consumers. Put a plug under one of the two.",
     "appl_add": "Add appliance",
     "appl_remove": "Remove",
-    "appl_remove_ask": "Remove? The learned programmes are lost."
+    "appl_remove_ask": "Remove? The learned programmes are lost.",
+    "fc_hours": "looks {h} hours ahead",
+    "fc_not_fetched": "not fetched yet",
+    "fc_error": "fetching failed",
+    "fc_not_installed": "not installed (Marketplace)",
+    "fc_best": "best",
+    "fc_error_mean": "mean error € {e}",
+    "fc_off": "Off",
+    "fc_epex_note": "Free public forecast, no guarantee; ZEPHYR fetches it every 6 hours.",
+    "fc_none_found": "Install ha-jeroen-nl (with your own API key) or DynTarNL from the Marketplace."
   },
   "airco": {
     "blocked": "{name} {kw} · not from the battery",
@@ -2115,6 +2124,8 @@
       "rank_corr": "better order",
       "level_bias": "better level",
       "mean_error": "smaller error"
-    }
+    },
+    "in_plan": "In the plan:",
+    "in_plan_none": "no forecast"
   }
 }
