@@ -432,6 +432,9 @@
       },
       "peak_shaving": {
         "name": "Kwartierpiek afvlakken"
+      },
+      "force_charge": {
+        "name": "Laden forceren"
       }
     },
     "datetime": {

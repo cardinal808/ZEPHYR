@@ -240,6 +240,7 @@ class ZephyrControl:
         self.engine.update_settings(self.engine.settings.with_changes(**self._min_power(entry.options)))
         self.user_max_soc = self.engine.settings.max_soc
         self.calibration_active = False
+        self.force_charge = False
         self.calibration_rest = False
         """Calibration (SPEC-planner §3.5): upper limit 100 %; at 100 % no delivering until the set calibrated."""
         self.set_calibration_watch = SetCalibration()
@@ -490,7 +491,7 @@ class ZephyrControl:
         """Battery limits and zero-meter settings changed without a reload (UI-7)."""
         self.user_max_soc = float(_limits(options).get("max_soc", self.engine.settings.max_soc))
         limits = _limits(options)
-        if self.calibration_active:
+        if self.calibration_active or self.force_charge:
             limits["max_soc"] = 100.0
         # The distributor's options too: they used to wait for a restart of ZEPHYR.
         changes = {**limits, **_distributor_options(options), **self._min_power(options)}
@@ -619,10 +620,21 @@ class ZephyrControl:
         if active == self.calibration_active:
             return
         self.calibration_active = active
-        self.engine.limits_cause = "calibration"
-        max_soc = 100.0 if active else self.user_max_soc
+        self._full_limit("calibration")
+        self._log_event("calibration_on" if active else "calibration_off", max_soc=self.engine.settings.max_soc)
+
+    def set_force_charge(self, on: bool) -> None:
+        """OPDRACHT-laden-forceren: the upper SOC limit to 100 % while *Force charging* is on."""
+        if on == self.force_charge:
+            return
+        self.force_charge = on
+        self._full_limit("force_charge")
+
+    def _full_limit(self, cause: str) -> None:
+        """100 % while a calibration is due or charging is forced, else the user's upper limit."""
+        max_soc = 100.0 if self.calibration_active or self.force_charge else self.user_max_soc
+        self.engine.limits_cause = cause
         self.engine.update_settings(self.engine.settings.with_changes(max_soc=max_soc))
-        self._log_event("calibration_on" if active else "calibration_off", max_soc=max_soc)
 
     def async_start(self) -> Callable[[], None]:
         unsubs: list[Callable[[], None]] = []
