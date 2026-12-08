@@ -117,6 +117,8 @@ export class ZephyrDiagnostics extends LitElement {
   ) => Promise<void>;
   /** OPDRACHT-meting-klein-vermogen §C. */
   @property({ attribute: false }) smallPower?: SmallPowerView;
+  /** Every set is a model whose small power was measured: the test is no longer needed (8-12). */
+  @property({ attribute: false }) smallPowerMeasured = false;
   @property({ attribute: false }) smallPowerAct?: (
     a: SmallPowerAction,
   ) => Promise<void>;
@@ -227,7 +229,7 @@ export class ZephyrDiagnostics extends LitElement {
         </div>
         <div class="col">
           ${this.selfUse?.shadow || this.selfUse?.source ? this.safe(() => this.renderSelfUse(this.selfUse!)) : nothing}
-          ${this.smallPower ? this.safe(() => this.renderSmallPower(this.smallPower!)) : nothing}
+          ${this.smallPower && (!this.smallPowerMeasured || this.smallPower.running) ? this.safe(() => this.renderSmallPower(this.smallPower!)) : nothing}
           ${this.forecast && shownSources(this.forecast).length ? this.safe(() => this.renderForecast(this.forecast!)) : nothing}
         </div>
       </div>
