@@ -24,7 +24,7 @@ not a relay: a 2400 AC that does report ``acStatus`` changed packState 21–31 t
 3–10 relay switches (MEET-report-2026-12-08-2400AC). ``set_source`` says which. Without either
 the key is missing, never ``null``.
 
-The last ``TIMELINE_KEPT`` packState changes are kept with their circumstances (§1), so a report
+The last ``TIMELINE_KEPT`` packState and ``acStatus`` changes are kept with their circumstances (§1), so a report
 of flapping can be checked.
 """
 
@@ -112,12 +112,54 @@ class SetCounters:
     def flash_count(self, now: float, window: float) -> int:
         return sum(1 for t in self.flash if now - t <= window)
 
-    def observe_ac_status(self, value: int | None, now: float, day: str | None = None) -> None:
+    def observe_ac_status(
+        self,
+        value: int | None,
+        now: float,
+        day: str | None = None,
+        *,
+        power: float | None = None,
+        limits: tuple[int, int] | None = None,
+        detail: Mapping[str, Any] | None = None,
+    ) -> None:
+        """A report's ``acStatus``. A change goes in the timeline too (``field`` ``ac_status``), with
+        the same circumstances as a packState change: a 2400 Pro counted 230 changes in a night
+        of steady grid charging, so it must be seen when they come."""
         if value is None:
             return  # not every model reports it (SolarFlow 2400 AC+ does not)
         if self.last_ac_status is not None and value != self.last_ac_status:
             self._count("relay", now, day)
+            self._note("ac_status", self.last_ac_status, value, now, power, limits, detail)
         self.last_ac_status = value
+
+    def _note(
+        self,
+        name: str,
+        before: int | None,
+        value: int,
+        now: float,
+        power: float | None,
+        limits: tuple[int, int] | None,
+        detail: Mapping[str, Any] | None,
+        idle: bool = False,
+    ) -> None:
+        own = [events[-1] for events in (self.ram, self.flash, self.relay_commanded) if events]
+        self.timeline.append(
+            {
+                "t": now,
+                "field": name,
+                "from": before,
+                "to": value,
+                "power_w": None if power is None else round(power),
+                "power_before_w": None if self.last_power is None else round(self.last_power),
+                "input_limit": None if limits is None else limits[0],
+                "output_limit": None if limits is None else limits[1],
+                "limits_changed": limits != self.last_limits,
+                "idle": idle,
+                "commanded": bool(own) and 0.0 <= now - max(own) <= COMMANDED_WITHIN,
+                **dict(detail or {}),
+            }
+        )
 
     def observe_pack_state(
         self,
@@ -144,23 +186,7 @@ class SetCounters:
             )
             if idle:
                 self._count("pack_state_idle", now, day)
-            own = [events[-1] for events in (self.ram, self.flash, self.relay_commanded) if events]
-            commanded = bool(own) and 0.0 <= now - max(own) <= COMMANDED_WITHIN
-            self.timeline.append(
-                {
-                    "t": now,
-                    "from": self.last_pack_state,
-                    "to": value,
-                    "power_w": None if power is None else round(power),
-                    "power_before_w": None if self.last_power is None else round(self.last_power),
-                    "input_limit": None if limits is None else limits[0],
-                    "output_limit": None if limits is None else limits[1],
-                    "limits_changed": limits != self.last_limits,
-                    "idle": idle,
-                    "commanded": commanded,
-                    **dict(detail or {}),
-                }
-            )
+            self._note("pack_state", self.last_pack_state, value, now, power, limits, detail, idle)
         if value is not None:
             self.last_pack_state = value
         if power is not None:

@@ -750,22 +750,22 @@ class ZephyrEngine:
             self._update_flags(state, view)
             if view.report is not None and view.online:
                 day = self.day_of(now)
-                state.counters.observe_ac_status(view.report.ac_status, now, day)
                 r = view.report
                 pack_state = r.pack_state
+                limits = (r.input_limit, r.output_limit)
+                detail = {
+                    "soc": r.soc,
+                    "ac_mode": None if r.ac_mode is None else int(r.ac_mode),
+                    "charge_w": r.charge_power_ac,
+                    "deliver_w": r.deliver_power_ac,
+                    "battery_dc_w": None if r.battery_power_dc is None else round(r.battery_power_dc),
+                    "ac_status": r.ac_status,
+                    "pack_state": None if pack_state is None else int(pack_state),
+                }
+                # acStatus first: the timeline compares with the power of the previous report.
+                state.counters.observe_ac_status(r.ac_status, now, day, power=r.battery_power_ac, limits=limits, detail=detail)
                 state.counters.observe_pack_state(
-                    None if pack_state is None else int(pack_state),
-                    now,
-                    day,
-                    power=r.battery_power_ac,
-                    limits=(r.input_limit, r.output_limit),
-                    detail={
-                        "soc": r.soc,
-                        "ac_mode": None if r.ac_mode is None else int(r.ac_mode),
-                        "charge_w": r.charge_power_ac,
-                        "deliver_w": r.deliver_power_ac,
-                        "battery_dc_w": None if r.battery_power_dc is None else round(r.battery_power_dc),
-                    },
+                    None if pack_state is None else int(pack_state), now, day, power=r.battery_power_ac, limits=limits, detail=detail
                 )
         usable = [v for v in sorted(sets, key=lambda v: v.number) if self._usable(v)]
         primary = usable[0] if usable else None
