@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.8.397 — SolarFlow Mix herkend
+- SolarFlow 3000 Mix AC+ (3.000 W laden en leveren) staat in de tabel; 4000 Mix AC+ en 4000 Mix Pro (4.000 W) alvast, met een aangenomen naam.
+- De ingebouwde accu van 8 kWh van de Mix-serie (en de 4000 AC+) wordt herkend; eerder rekende ZEPHYR die op een 3000 Mix AC+ als AB1000S (0,96 kWh).
+- `zephyr/sets` geeft `capacity_auto_kwh`: de capaciteit die ZEPHYR zelf herkent, zodat het paneel kan voorstellen een gelijke eigen capaciteit te wissen.
+
 ### 0.8.396 — Planner: "Export surplus smartly" instead of "Export from the battery"
 - The setting is renamed and its explanation now describes the two moments: exporting before negative prices (then charging full during them), and exporting what the battery holds beyond what is needed until the sun takes over.
 - The plan block reads *Export surplus*. Same in the HA options and the migration docs.
