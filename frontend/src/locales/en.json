@@ -1852,7 +1852,8 @@
     "how_both": "estimated from {p} periods ({a} W) and {d} days ({dw} W)",
     "not_counted": "does not count",
     "not_counted_first_day": "does not count: first day",
-    "not_counted_outlier": "does not count: outlier"
+    "not_counted_outlier": "does not count: outlier",
+    "how_model": "what this model uses at rest, until ZEPHYR measured or learned it itself"
   },
   "aircos": {
     "title": "Large consumers",

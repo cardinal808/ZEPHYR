@@ -35,6 +35,10 @@ class ModelInfo:
     """MEET-W9 §7/§8: the standard smallest power (deliver, charge) in W; None = not measured (100 W)."""
     min_floor: tuple[int, int] | None = None
     """Below this (deliver, charge) the set did not reach the power stably; None = 20 W."""
+    standby_w: float | None = None
+    """The set's own use from the battery at rest (W), seen in diagnostics; the planner and the twin
+    start from it until ZEPHYR measured or learned the set's own (OPDRACHT-model-solarflow-mix).
+    None = not seen (0 W until learned)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,8 +73,9 @@ def _model(
     cold_startup_s: float | None = None,
     min_power: tuple[int, int] | None = None,
     min_floor: tuple[int, int] | None = None,
+    standby_w: float | None = None,
 ) -> ModelInfo:
-    return ModelInfo(product, name, charge, deliver, _CHARGE_T, _DELIVER_T, startup_s, cold_startup_s, min_power, min_floor)
+    return ModelInfo(product, name, charge, deliver, _CHARGE_T, _DELIVER_T, startup_s, cold_startup_s, min_power, min_floor, standby_w)
 
 
 # Models with the local zenSDK API. Keys are the `product` of the report in
@@ -87,21 +92,31 @@ MODELS: Final[dict[str, ModelInfo]] = {
         _model("solarFlow800Plus", "SolarFlow 800 Plus", 1000, 800, startup_s=5.0, cold_startup_s=17.0),
         _model("solarFlow800Pro", "SolarFlow 800 Pro", 1000, 800),
         _model("solarFlow1600AC+", "SolarFlow 1600 AC+", 1600, 1600),
-        _model("solarFlow2400AC", "SolarFlow 2400 AC", 2400, 2400),
+        # Own use at rest of the 2400 series: ±8 W (diagnostics, 9-12-2026).
+        _model("solarFlow2400AC", "SolarFlow 2400 AC", 2400, 2400, standby_w=8.0),
         # MEET-W9 §8.3 (measured 4-12-2026): 30-150 W reached stably both ways; efficiency
         # delivering 84-89 % from 50 W (70.5 % at 30 W), charging 87 % at 100 W (63 % at 50 W).
-        _model("solarFlow2400AC+", "SolarFlow 2400 AC+", 2400, 2400, min_power=(50, 100), min_floor=(30, 50)),
+        _model("solarFlow2400AC+", "SolarFlow 2400 AC+", 2400, 2400, min_power=(50, 100), min_floor=(30, 50), standby_w=8.0),
         # MEET-W9 §8.4 (5-12): deliver 86 % at 100 W, 75 % at 75 W; charge below 80 % at every step.
         _model(
-            "solarFlow2400Pro", "SolarFlow 2400 Pro", 2400, 2400, startup_s=10.0, min_power=(100, 100), min_floor=(30, 50)
+            "solarFlow2400Pro",
+            "SolarFlow 2400 Pro",
+            2400,
+            2400,
+            startup_s=10.0,
+            min_power=(100, 100),
+            min_floor=(30, 50),
+            standby_w=8.0,
         ),  # start measured
         _model("solarFlow4000AC+", "SolarFlow 4000 AC+", 2400, 2400),
         # OPDRACHT-model-solarflow-mix: the Mix series, 8 kWh built in. 3000 Mix AC+ seen in a
         # diagnostics (8-12-2026, 3 kW AC both ways), 4000 Mix AC+ too (9-12-2026, API version 4,
         # 4 kW AC). The 4000 Mix Pro name is assumed from those; to check when a diagnostics comes in.
         _model("solarFlow3000MixAC+", "SolarFlow 3000 Mix AC+", 3000, 3000),
-        _model("solarFlow4000MixAC+", "SolarFlow 4000 Mix AC+", 4000, 4000),
-        _model("solarFlow4000MixPro", "SolarFlow 4000 Mix Pro", 4000, 4000),
+        # Own use at rest of the 4000 Mix AC+: ±35-40 W from the battery (19 → 16 % in ±6.5 h,
+        # diagnostics 9-12-2026); the Mix Pro assumed the same.
+        _model("solarFlow4000MixAC+", "SolarFlow 4000 Mix AC+", 4000, 4000, standby_w=35.0),
+        _model("solarFlow4000MixPro", "SolarFlow 4000 Mix Pro", 4000, 4000, standby_w=35.0),
     )
 }
 

@@ -1618,7 +1618,8 @@ var Be = {
 			how_both: "geschat uit {p} periodes ({a} W) en {d} dagen ({dw} W)",
 			not_counted: "telt niet",
 			not_counted_first_day: "telt niet: eerste dag",
-			not_counted_outlier: "telt niet: uitschieter"
+			not_counted_outlier: "telt niet: uitschieter",
+			how_model: "wat dit model in rust gebruikt, tot ZEPHYR het zelf gemeten of geleerd heeft"
 		},
 		aircos: {
 			title: "Grote verbruikers",
@@ -2957,7 +2958,8 @@ var Be = {
 			how_both: "estimated from {p} periods ({a} W) and {d} days ({dw} W)",
 			not_counted: "does not count",
 			not_counted_first_day: "does not count: first day",
-			not_counted_outlier: "does not count: outlier"
+			not_counted_outlier: "does not count: outlier",
+			how_model: "what this model uses at rest, until ZEPHYR measured or learned it itself"
 		},
 		aircos: {
 			title: "Large consumers",

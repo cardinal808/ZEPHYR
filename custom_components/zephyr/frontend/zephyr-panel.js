@@ -1737,7 +1737,8 @@ var rt = {
 			how_both: "geschat uit {p} periodes ({a} W) en {d} dagen ({dw} W)",
 			not_counted: "telt niet",
 			not_counted_first_day: "telt niet: eerste dag",
-			not_counted_outlier: "telt niet: uitschieter"
+			not_counted_outlier: "telt niet: uitschieter",
+			how_model: "wat dit model in rust gebruikt, tot ZEPHYR het zelf gemeten of geleerd heeft"
 		},
 		aircos: {
 			title: "Grote verbruikers",
@@ -3076,7 +3077,8 @@ var rt = {
 			how_both: "estimated from {p} periods ({a} W) and {d} days ({dw} W)",
 			not_counted: "does not count",
 			not_counted_first_day: "does not count: first day",
-			not_counted_outlier: "does not count: outlier"
+			not_counted_outlier: "does not count: outlier",
+			how_model: "what this model uses at rest, until ZEPHYR measured or learned it itself"
 		},
 		aircos: {
 			title: "Large consumers",
@@ -15340,7 +15342,7 @@ var Ba = 5, Va = 3, Z = class extends w {
 	renderSelfUseUsed(e) {
 		if (!e.source) return C;
 		if (e.source === "none") return b`<p class="suused none">${this.tr("selfuse.used_none")}</p>`;
-		let t = `${Math.round(e.used_w ?? 0)} W`, n = e.method === "both", r = e.source === "measured" ? this.tr("selfuse.how_measured") : n ? this.tr("selfuse.how_both", {
+		let t = `${Math.round(e.used_w ?? 0)} W`, n = e.method === "both", r = e.source === "measured" ? this.tr("selfuse.how_measured") : e.source === "model" ? this.tr("selfuse.how_model") : n ? this.tr("selfuse.how_both", {
 			p: e.periods?.length ?? 0,
 			d: (e.estimate_days ?? []).filter((e) => e.used !== !1).length,
 			a: Math.round(e.anchors_w ?? 0),

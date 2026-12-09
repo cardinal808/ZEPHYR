@@ -704,16 +704,19 @@ export class ZephyrDiagnostics extends LitElement {
     const how =
       v.source === "measured"
         ? this.tr("selfuse.how_measured")
-        : both
-          ? this.tr("selfuse.how_both", {
-              p: v.periods?.length ?? 0,
-              d: (v.estimate_days ?? []).filter((d) => d.used !== false).length,
-              a: Math.round(v.anchors_w ?? 0),
-              dw: Math.round(v.days_w ?? 0),
-            })
-          : v.method === "days"
-            ? this.tr("selfuse.how_days", { n: v.estimate_days?.length ?? 0 })
-            : this.tr("selfuse.how_anchors", { n: v.periods?.length ?? 0 });
+        : v.source === "model"
+          ? this.tr("selfuse.how_model")
+          : both
+            ? this.tr("selfuse.how_both", {
+                p: v.periods?.length ?? 0,
+                d: (v.estimate_days ?? []).filter((d) => d.used !== false)
+                  .length,
+                a: Math.round(v.anchors_w ?? 0),
+                dw: Math.round(v.days_w ?? 0),
+              })
+            : v.method === "days"
+              ? this.tr("selfuse.how_days", { n: v.estimate_days?.length ?? 0 })
+              : this.tr("selfuse.how_anchors", { n: v.periods?.length ?? 0 });
     const dayRows = (v.estimate_days ?? []).map(
       (d) =>
         html`<li class=${d.used === false ? "unused" : ""}>
