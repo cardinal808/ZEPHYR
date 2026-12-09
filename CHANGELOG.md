@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.444 — Settings: the automatic main fuse follows the phases shown
+- *Automatic: … A per phase* under *Main fuse* now takes the number from the phases as shown in the form (3 phases: 25 A, 1 phase: 35 A, as ZEPHYR computes it), also before saving. It used the saved value, which could read "35 A … with 3 phases".
+- Ready for an optional `auto_value_by_phases` from the backend.
+
 ### 0.8.443 — Code: making a plan in steps
 - Making a plan (133 lines in one function) is now a series of short steps: the prices with the kept reserve, the horizon, the planned and flexible loads, the plan, the comparison with an indicative price forecast, and what the plan was made from (audit §4).
 - No change in behaviour.
