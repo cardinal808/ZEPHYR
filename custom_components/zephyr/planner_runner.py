@@ -444,6 +444,22 @@ class PlanRunner:
                 return False
         return False
 
+    def hold_buffer_at(self, moment: datetime) -> float:
+        """%-points above the minimum the engine keeps for ``moment`` (OPDRACHT-buffer-motor-levert-uit-
+        buffer): the buffer, unless the plan uses it in this quarter (``buffer_used``) or has no prices."""
+        outcome = self._current()
+        if outcome is None or outcome.state == PlanState.NO_PRICES or outcome.battery is None:
+            return 0.0
+        buffer = max(outcome.battery.buffer, 0.0)
+        if buffer <= 0:
+            return 0.0
+        for slot, action, step in zip(outcome.slots, outcome.plan.actions, outcome.plan.steps, strict=False):
+            if slot.start <= moment < slot.start + QUARTER:
+                if action not in (Action.DELIVER, Action.EXPORT) or step.buffer_used > 1e-6:
+                    return 0.0
+                return buffer
+        return 0.0
+
     def action_at(self, moment: datetime) -> Action | None:
         """The plan's action for ``moment``: N without prices, None without a plan for that quarter."""
         outcome = self._current()

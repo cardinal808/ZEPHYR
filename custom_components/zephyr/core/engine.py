@@ -82,6 +82,10 @@ KEEP_AWAKE_AFTER: Final = 600.0
 """Only within 10 minutes after the battery last delivered."""
 
 
+BUFFER_HYSTERESIS = 1.0
+"""%-points above the plan's buffer before a set that stopped there delivers again."""
+
+
 class ReasonCode(StrEnum):
     STANDBY_MODE = "standby_mode"
     P1_MISSING = "p1_missing"
@@ -114,6 +118,8 @@ class ReasonCode(StrEnum):
     PLAN_CHARGE_WAIT = "plan_charge_wait"
     PLAN_HOLD = "plan_hold"
     PLAN_HOLD_EXPORT = "plan_hold_export"
+    PLAN_BUFFER_HOLD = "plan_buffer_hold"
+    """OPDRACHT-buffer-motor-levert-uit-buffer: the plan keeps the buffer, the engine does not deliver it."""
     PLAN_EXPORT = "plan_export"
     PULSING_LOAD = "pulsing_load"
     KEEP_AWAKE = "keep_awake"
@@ -183,6 +189,10 @@ REASON_TEXT: dict[ReasonCode, tuple[str, str]] = {
     ReasonCode.PLAN_HOLD_EXPORT: (
         "Plan: holding, the solar surplus goes to the grid (exporting it now pays more than storing it).",
         "Plan: vasthouden, het zon-overschot gaat naar het net (nu terugleveren levert meer op dan opslaan).",
+    ),
+    ReasonCode.PLAN_BUFFER_HOLD: (
+        "Plan: keeping the buffer ({buffer} % above the minimum), the battery does not deliver it now.",
+        "Plan: houdt de buffer vast ({buffer} % boven het minimum), de accu levert die nu niet.",
     ),
     ReasonCode.PLAN_EXPORT: ("Plan: exporting {power} W from the battery.", "Plan: levert {power} W terug uit de accu."),
     ReasonCode.KEEP_AWAKE: (
@@ -294,6 +304,8 @@ class _SetState:
     zero_since: float | None = None
     full: bool = False
     empty: bool = False
+    buffer_held: bool = False
+    """Delivering stopped at the plan's buffer (hysteresis ``BUFFER_HYSTERESIS``)."""
     limits_checked: bool = False
     seen: bool = False
     """SOC limits checked once since the start: a later check is a settings change, not ``startup``."""
@@ -496,6 +508,7 @@ class ZephyrEngine:
         self._p1_history: deque[tuple[float, float]] = deque(maxlen=200)
         self.tally_measured = GridTally()
         self._plan: PlanAction | None = None
+        self._hold_buffer = 0.0
         self._excluded_load = 0.0
         self.aligner = ExclusionAligner()
         """The excluded load lined up with the P1 (OPDRACHT-niet-uit-accu-sync-met-p1)."""
@@ -717,8 +730,13 @@ class ZephyrEngine:
         export_blocked: bool | None = None,
         phases: Sequence[PhaseReading] | None = None,
         report_age: float | None = None,
+        hold_buffer: float = 0.0,
     ) -> StepResult:
         """One control step.
+
+        ``hold_buffer``: %-points above each set's minimum the plan keeps for now (N or X in a quarter
+        that does not use the buffer; OPDRACHT-buffer-motor-levert-uit-buffer). Zero-meter control
+        does not deliver below it (as H); 0 = down to the minimum.
 
         Zero-meter control delivers what the battery has and charges only from solar surplus,
         whatever the prices (1-12; the price window and reserve of PLAN-M4b §2.6 are gone).
@@ -736,6 +754,7 @@ class ZephyrEngine:
         self._export_blocked = export_blocked
         self._price_block = None
         self._plan = plan_action if self.mode is Mode.FORECAST else None
+        self._hold_buffer = max(0.0, hold_buffer) if self._plan in (PlanAction.DELIVER, PlanAction.EXPORT) else 0.0
         self._excluded_load = max(0.0, excluded_load)
         self._excluded_now = 0.0
         self._stepped = True
@@ -1289,6 +1308,9 @@ class ZephyrEngine:
             why = why or Reason(ReasonCode.CALIBRATING)
         if view.own_min_soc is not None and r.soc <= view.own_min_soc:
             deliver = 0.0  # B24: empty at its own limit; the other sets take over
+        if self._buffer_held(view):
+            deliver = 0.0
+            why = why or Reason(ReasonCode.PLAN_BUFFER_HOLD, {"buffer": round(self._hold_buffer)})
         if blocked:
             deliver = 0.0
         if view.cap is not None:
@@ -1298,6 +1320,20 @@ class ZephyrEngine:
             else:
                 charge = min(charge, cap + max(r.solar_power, 0.0))  # the group subtracts the own solar
         return charge, deliver, why
+
+    def _buffer_held(self, view: SetView) -> bool:
+        """The set is at the plan's buffer: its own minimum + ``hold_buffer``, with 1 % hysteresis."""
+        state = self._sets[view.key]
+        r = view.report
+        if self._hold_buffer <= 0 or r is None:
+            state.buffer_held = False
+            return False
+        floor = min(max(x for x in (self.settings.min_soc, view.own_min_soc) if x is not None) + self._hold_buffer, 99.0)
+        if r.soc <= floor:
+            state.buffer_held = True
+        elif r.soc >= floor + BUFFER_HYSTERESIS:
+            state.buffer_held = False
+        return state.buffer_held
 
     def _group_limits(self, primary: SetView, blocked: bool) -> tuple[float, float, Reason | None]:
         """The limits the controller works with: of the first set, or of all sets the distributor
