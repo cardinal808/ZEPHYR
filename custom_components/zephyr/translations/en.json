@@ -871,6 +871,19 @@
         "nl": "Nederlands",
         "en": "English"
       }
+    },
+    "repair_counters": {
+      "options": {
+        "solar": "Solar",
+        "grid": "Grid (P1)",
+        "all": "Solar and grid"
+      }
+    },
+    "repair_mode": {
+      "options": {
+        "statistics": "From the statistics",
+        "estimate": "Estimate"
+      }
     }
   },
   "exceptions": {
@@ -942,6 +955,9 @@
     },
     "meter_taken": {
       "message": "This energy counter already belongs to another registered load."
+    },
+    "repair_day": {
+      "message": "The day could not be repaired: {reason}."
     }
   },
   "services": {
@@ -1138,6 +1154,24 @@
     "get_appliances": {
       "name": "Get appliances",
       "description": "The planned appliances of ZEPHYR with their id, kind and profile (for other integrations)."
+    },
+    "repair_day": {
+      "name": "Repair a day of the cost log",
+      "description": "Rebuilds the counter values of one day (a counter jump, impossible solar) and calculates the savings again from that day.",
+      "fields": {
+        "date": {
+          "name": "Date",
+          "description": "The day to repair."
+        },
+        "counters": {
+          "name": "Counters",
+          "description": "Which counters: solar, grid (P1) or both."
+        },
+        "mode": {
+          "name": "Method",
+          "description": "From the long-term statistics of Home Assistant, or (solar only) estimated from the days around it."
+        }
+      }
     }
   },
   "device": {

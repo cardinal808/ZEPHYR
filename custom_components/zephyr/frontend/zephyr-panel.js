@@ -1471,7 +1471,33 @@ var rt = {
 			ps_yesterday: "Gist.",
 			no_yesterday: "Nog geen volledige dag",
 			yesterday_short: "Gisteren heeft maar {n} kwartieren in het logboek (bijvoorbeeld omdat HA uit stond); de bedragen zijn dan te laag.",
-			cost_yesterday: "Kosten gisteren"
+			cost_yesterday: "Kosten gisteren",
+			rp_title: "Een dag herstellen",
+			rp_intro: "Een teller die versprong (bijvoorbeeld een zonteller die terugkwam met een veel te hoge stand) bederft de besparing van die dag. ZEPHYR kan de kwartieren van de dag opnieuw opbouwen en de besparing vanaf die dag opnieuw berekenen.",
+			rp_suspect: "De zonopbrengst van {date} lijkt niet te kloppen ({kwh} kWh; de hoogste dag van de 30 ervoor: {highest} kWh). Opnieuw berekenen?",
+			rp_button: "Deze dag opnieuw berekenen",
+			rp_date: "Dag",
+			rp_counters: "Tellers",
+			rp_c_solar: "Zon",
+			rp_c_grid: "Net (P1)",
+			rp_c_all: "Zon en net",
+			rp_import: "afname",
+			rp_export: "teruglevering",
+			rp_mode: "Methode",
+			rp_m_statistics: "Uit de statistiek van Home Assistant",
+			rp_m_estimate: "Schatten (alleen zon)",
+			rp_confirm_statistics: "De kwartieren van {date} worden opnieuw opgebouwd uit de langetermijnstatistiek van de tellers in Home Assistant; kwartieren boven de grens van de teller tellen als sprong. De besparing wordt vanaf die dag opnieuw berekend. Dit past het opgeslagen logboek aan.",
+			rp_confirm_estimate: "De zonwaarden van {date} worden vervangen door een schatting uit dezelfde kwartieren van de dagen eromheen. De besparing wordt vanaf die dag opnieuw berekend, en de dag telt niet meer mee voor de controle van de zonneverwachting. Dit past het opgeslagen logboek aan.",
+			rp_yes: "Ja, opnieuw berekenen",
+			rp_cancel: "Annuleren",
+			rp_busy: "Bezig…",
+			rp_done: "{date} opnieuw berekend: {totals}.",
+			rp_err_no_quarters: "Het kostenlogboek heeft geen kwartieren van die dag.",
+			rp_err_no_counters: "Deze tellers zijn niet ingesteld bij Instellingen → Bronnen.",
+			rp_err_no_statistics: "Home Assistant heeft geen statistiek van deze tellers voor die dag.",
+			rp_err_estimate_solar_only: "Schatten kan alleen voor zon.",
+			rp_err_bad_date: "Ongeldige datum.",
+			rp_err_no_connection: "Geen verbinding met Home Assistant."
 		},
 		flow: {
 			title: "Nu",
@@ -2829,7 +2855,33 @@ var rt = {
 			ps_yesterday: "Yest.",
 			no_yesterday: "No full day yet",
 			yesterday_short: "Yesterday has only {n} quarters in the log (for instance because HA was off); the amounts are too low then.",
-			cost_yesterday: "Cost yesterday"
+			cost_yesterday: "Cost yesterday",
+			rp_title: "Repair a day",
+			rp_intro: "A counter that jumped (a solar counter that came back with a far too high reading, for example) spoils the savings of that day. ZEPHYR can rebuild the day's quarters and calculate the savings again from that day.",
+			rp_suspect: "The solar production of {date} does not look right ({kwh} kWh; the highest day of the 30 before: {highest} kWh). Calculate again?",
+			rp_button: "Calculate this day again",
+			rp_date: "Day",
+			rp_counters: "Counters",
+			rp_c_solar: "Solar",
+			rp_c_grid: "Grid (P1)",
+			rp_c_all: "Solar and grid",
+			rp_import: "import",
+			rp_export: "export",
+			rp_mode: "Method",
+			rp_m_statistics: "From Home Assistant's statistics",
+			rp_m_estimate: "Estimate (solar only)",
+			rp_confirm_statistics: "The quarters of {date} are rebuilt from Home Assistant's long-term statistics of the counters; quarters above the counter's limit count as a jump. The savings are calculated again from that day. This changes the stored log.",
+			rp_confirm_estimate: "The solar values of {date} are replaced by an estimate from the same quarters of the days around it. The savings are calculated again from that day, and the day no longer counts for the solar forecast check. This changes the stored log.",
+			rp_yes: "Yes, calculate again",
+			rp_cancel: "Cancel",
+			rp_busy: "Calculating…",
+			rp_done: "{date} calculated again: {totals}.",
+			rp_err_no_quarters: "The cost log has no quarters of that day.",
+			rp_err_no_counters: "These counters are not set in Settings → Sources.",
+			rp_err_no_statistics: "Home Assistant has no statistics of these counters for that day.",
+			rp_err_estimate_solar_only: "Estimating is only possible for solar.",
+			rp_err_bad_date: "Invalid date.",
+			rp_err_no_connection: "No connection with Home Assistant."
 		},
 		flow: {
 			title: "Now",
@@ -17075,7 +17127,11 @@ var Q = class extends w {
 		Ja = this;
 	}
 	constructor(...e) {
-		super(...e), this.uiLang = "en", this.locale = "en", this.timeZone = "UTC", this.admin = !1, this.period = "today", this.form = Ja.storedForm(), this.busy = !1, this.result = null, this.batteryOnly = !1, this.billYear = !1;
+		super(...e), this.uiLang = "en", this.locale = "en", this.timeZone = "UTC", this.admin = !1, this.period = "today", this.repairForm = {
+			date: "",
+			counters: "solar",
+			mode: "statistics"
+		}, this.repairAsk = !1, this.repairBusy = !1, this.repairResult = null, this.form = Ja.storedForm(), this.busy = !1, this.result = null, this.batteryOnly = !1, this.billYear = !1;
 	}
 	tr(e, t = {}) {
 		return F(this.uiLang, e, t);
@@ -17083,8 +17139,9 @@ var Q = class extends w {
 	render() {
 		let e = this.view;
 		if (!e) return b`<div class="skeleton"></div>`;
-		let t = (this.period === "yesterday" ? e.periods.yesterday : e.periods[this.period]) ?? e.periods.today;
+		let t = (this.period === "yesterday" ? e.periods.yesterday : e.periods[this.period]) ?? e.periods.today, n = this.admin && (e.suspect_solar_days ?? []).length > 0;
 		return b`<div class="layout">
+      ${n ? this.renderRepair(e) : C}
       ${e.bill ? this.renderBill(e.bill) : C}
       <section class="card hero" aria-labelledby="sv-title">
         <div class="head">
@@ -17141,6 +17198,7 @@ var Q = class extends w {
         </ul>
       </section>
       ${this.admin && e.can_backfill ? this.renderBackfill(e) : C}
+      ${this.admin && this.repair && !n ? this.renderRepair(e) : C}
     </div>`;
 	}
 	approx(e) {
@@ -17513,6 +17571,156 @@ var Q = class extends w {
 			skipped: i.skipped ?? 0,
 			unpriced: (i.hours ?? 0) - (i.priced_hours ?? 0)
 		}) + (i.price_failed_days ? ` ${this.tr("savings.bf_ez_failed", { n: i.price_failed_days })}` : "") + (i.warnings?.includes("pv_in_battery_counters") ? ` ${this.tr("savings.bf_warn_pv")}` : "") : this.tr("savings.bf_nothing") : this.tr("savings.bf_removed", { n: i.removed }) : this.tr(`savings.bf_err_${i.error}`, { entities: (i.entities ?? []).join(", ") })}
+            </p>` : C}
+    </section>`;
+	}
+	async runRepair() {
+		if (this.repair && !this.repairBusy) {
+			this.repairBusy = !0, this.repairResult = null;
+			try {
+				this.repairResult = await this.repair(this.repairForm);
+			} catch (e) {
+				this.repairResult = {
+					ok: !1,
+					error: e?.message ?? String(e)
+				};
+			} finally {
+				this.repairBusy = !1, this.repairAsk = !1;
+			}
+		}
+	}
+	askRepair(e) {
+		this.repairForm = {
+			...this.repairForm,
+			date: e
+		}, this.repairResult = null, this.repairAsk = !0;
+	}
+	repairTotals(e) {
+		let t = {
+			solar_ext_kwh: this.tr("savings.rp_c_solar"),
+			import_kwh: this.tr("savings.rp_import"),
+			export_kwh: this.tr("savings.rp_export")
+		};
+		return Object.keys(e.after_kwh ?? {}).map((n) => `${t[n] ?? n} ${D(e.before_kwh?.[n] ?? 0, this.locale, 1)} → ${D(e.after_kwh?.[n] ?? 0, this.locale, 1)} kWh`).join(", ");
+	}
+	renderRepair(e) {
+		let t = this.repairForm, n = this.repairResult, r = e.suspect_solar_days ?? [], i = !!t.date && (t.mode !== "estimate" || t.counters === "solar");
+		return b`<section class="card repair" aria-labelledby="sv-rp">
+      <h2 id="sv-rp">${this.tr("savings.rp_title")}</h2>
+      ${r.map((e) => b`<p class="warn">
+            ${this.tr("savings.rp_suspect", {
+			date: this.date(`${e.date}T12:00:00Z`),
+			kwh: D(e.kwh, this.locale, 1),
+			highest: D(e.highest_before_kwh, this.locale, 1)
+		})}
+            <button
+              type="button"
+              class="ghost"
+              ?disabled=${this.repairBusy}
+              @click=${() => this.askRepair(e.date)}
+            >
+              ${this.tr("savings.rp_button")}
+            </button>
+          </p>`)}
+      <p class="muted">${this.tr("savings.rp_intro")}</p>
+      <div class="form">
+        <label class="field" for="rp-date">
+          <span>${this.tr("savings.rp_date")}</span>
+          <input
+            id="rp-date"
+            type="date"
+            .value=${t.date}
+            @change=${(e) => {
+			this.repairForm = {
+				...t,
+				date: e.target.value
+			}, this.repairAsk = !1;
+		}}
+          />
+        </label>
+        <label class="field" for="rp-counters">
+          <span>${this.tr("savings.rp_counters")}</span>
+          <select
+            id="rp-counters"
+            .value=${t.counters}
+            @change=${(e) => {
+			let n = e.target.value;
+			this.repairForm = {
+				...t,
+				counters: n,
+				mode: n === "solar" ? t.mode : "statistics"
+			}, this.repairAsk = !1;
+		}}
+          >
+            ${[
+			"solar",
+			"grid",
+			"all"
+		].map((e) => b`<option value=${e} ?selected=${e === t.counters}>
+                  ${this.tr(`savings.rp_c_${e}`)}
+                </option>`)}
+          </select>
+        </label>
+        <label class="field" for="rp-mode">
+          <span>${this.tr("savings.rp_mode")}</span>
+          <select
+            id="rp-mode"
+            .value=${t.mode}
+            @change=${(e) => {
+			this.repairForm = {
+				...t,
+				mode: e.target.value
+			}, this.repairAsk = !1;
+		}}
+          >
+            <option value="statistics" ?selected=${t.mode === "statistics"}>
+              ${this.tr("savings.rp_m_statistics")}
+            </option>
+            <option
+              value="estimate"
+              ?selected=${t.mode === "estimate"}
+              ?disabled=${t.counters !== "solar"}
+            >
+              ${this.tr("savings.rp_m_estimate")}
+            </option>
+          </select>
+        </label>
+      </div>
+      ${this.repairAsk && t.date ? b`<p class="warn" role="alert">
+                ${this.tr(`savings.rp_confirm_${t.mode}`, { date: this.date(`${t.date}T12:00:00Z`) })}
+              </p>
+              <div class="buttons">
+                <button
+                  type="button"
+                  class="primary"
+                  ?disabled=${this.repairBusy}
+                  @click=${() => void this.runRepair()}
+                >
+                  ${this.tr(this.repairBusy ? "savings.rp_busy" : "savings.rp_yes")}
+                </button>
+                <button
+                  type="button"
+                  class="ghost"
+                  ?disabled=${this.repairBusy}
+                  @click=${() => this.repairAsk = !1}
+                >
+                  ${this.tr("savings.rp_cancel")}
+                </button>
+              </div>` : b`<div class="buttons">
+              <button
+                type="button"
+                class="primary"
+                ?disabled=${!i || this.repairBusy}
+                @click=${() => this.askRepair(t.date)}
+              >
+                ${this.tr("savings.rp_button")}
+              </button>
+            </div>`}
+      ${n ? b`<p class=${n.ok ? "result" : "result bad"} role="status">
+              ${n.ok ? this.tr("savings.rp_done", {
+			date: this.date(`${n.date}T12:00:00Z`),
+			totals: this.repairTotals(n)
+		}) : this.tr(`savings.rp_err_${n.error}`)}
             </p>` : C}
     </section>`;
 	}
@@ -18124,8 +18332,16 @@ var Q = class extends w {
           transparent 2px 4px
         );
     }
-    .backfill {
+    .backfill,
+    .repair {
       grid-column: 1 / -1;
+    }
+    .repair .warn {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      margin-bottom: 8px;
     }
     .form {
       display: grid;
@@ -18352,7 +18568,7 @@ var Q = class extends w {
   `;
 	}
 };
-R([T({ attribute: !1 })], Q.prototype, "view", void 0), R([T({ attribute: !1 })], Q.prototype, "uiLang", void 0), R([T()], Q.prototype, "locale", void 0), R([T()], Q.prototype, "timeZone", void 0), R([T({ type: Boolean })], Q.prototype, "admin", void 0), R([T({ attribute: !1 })], Q.prototype, "states", void 0), R([T({ attribute: !1 })], Q.prototype, "backfill", void 0), R([E()], Q.prototype, "period", void 0), R([E()], Q.prototype, "form", void 0), R([E()], Q.prototype, "busy", void 0), R([E()], Q.prototype, "result", void 0), R([E()], Q.prototype, "batteryOnly", void 0), R([E()], Q.prototype, "billYear", void 0), Q = Ja = R([r("zephyr-savings")], Q);
+R([T({ attribute: !1 })], Q.prototype, "view", void 0), R([T({ attribute: !1 })], Q.prototype, "uiLang", void 0), R([T()], Q.prototype, "locale", void 0), R([T()], Q.prototype, "timeZone", void 0), R([T({ type: Boolean })], Q.prototype, "admin", void 0), R([T({ attribute: !1 })], Q.prototype, "states", void 0), R([T({ attribute: !1 })], Q.prototype, "backfill", void 0), R([T({ attribute: !1 })], Q.prototype, "repair", void 0), R([E()], Q.prototype, "period", void 0), R([E()], Q.prototype, "repairForm", void 0), R([E()], Q.prototype, "repairAsk", void 0), R([E()], Q.prototype, "repairBusy", void 0), R([E()], Q.prototype, "repairResult", void 0), R([E()], Q.prototype, "form", void 0), R([E()], Q.prototype, "busy", void 0), R([E()], Q.prototype, "result", void 0), R([E()], Q.prototype, "batteryOnly", void 0), R([E()], Q.prototype, "billYear", void 0), Q = Ja = R([r("zephyr-savings")], Q);
 // src/zephyr-panel.ts
 var Za = "/zephyr_static", Qa = [
 	[
@@ -18435,6 +18651,16 @@ var $ = class extends w {
 			} : {
 				type: "zephyr/savings/backfill",
 				clear: !0
+			});
+			return t.ok && await this.loadSavings(), t;
+		}, this.repairDay = async (e) => {
+			if (!this.hass) return {
+				ok: !1,
+				error: "no_connection"
+			};
+			let t = await this.hass.callWS({
+				type: "zephyr/savings/repair_day",
+				...e
 			});
 			return t.ok && await this.loadSavings(), t;
 		}, this.settingsAsked = !1, this.smallPowerAct = async (e) => {
@@ -19041,6 +19267,7 @@ var $ = class extends w {
         ?admin=${this.admin}
         .states=${this.hass?.states}
         .backfill=${this.backfillSavings}
+        .repair=${this.repairDay}
         @zephyr-open-settings=${(e) => {
 			this.openGroup = e.detail, this.show("settings");
 		}}

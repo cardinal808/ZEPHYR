@@ -257,6 +257,12 @@ class SolarRecorder:
         lengths = forecast_lengths(periods)
         return {"kwh": round(sum(p.estimate * h for p, h in zip(periods, lengths, strict=True)), 3), "periods": len(periods)}
 
+    def repair_day(self, day: str, hours: dict[int, float] | None) -> None:
+        """A day repaired in the cost log (OPDRACHT-teller-dag-corrigeren): its production per hour,
+        or None when it was estimated (the forecast check then leaves the day out)."""
+        self.history.set_repair(day, hours)
+        self._store.async_delay_save(self.history.as_dict, 10)
+
     def diagnostics(self) -> dict[str, Any]:
         recent = sorted(self.history.days)[-3:]
         return {

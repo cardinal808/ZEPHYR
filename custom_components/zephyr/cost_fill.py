@@ -18,6 +18,7 @@ from .const import (
     LOGGER,
 )
 from .core.cost_correction import reevaluate
+from .core.cost_repair import ESTIMATE_DAYS, estimate_quarters, hourly_totals, quarters_from_statistics, remove_jumps
 from .core.costs import (
     COUNTER_EPS_KWH,
     MAX_COUNTER_QUARTER_KWH,
@@ -149,6 +150,24 @@ class FillMixin(CostRecorderBase):
                     ext_new[record["start"]] = new
         if not corrections:
             return 0
+        self._apply_counter_values(
+            records, corrections, {start: {"solar_ext_kwh": v} for start, v in ext_new.items()}, current, "counter_jump"
+        )
+        return len(corrections)
+
+    def _apply_counter_values(
+        self,
+        records: list[dict[str, Any]],
+        corrections: Mapping[str, Mapping[str, float]],
+        values: Mapping[str, Mapping[str, float]],
+        current: bool,
+        cause: str,
+        days: Iterable[str] = (),
+    ) -> None:
+        """Evaluate ``records`` (one month) again with ``corrections`` (extra kWh per quarter start
+        and flow key), set the new counter ``values`` per quarter start and rebuild the days touched.
+        ``days``: local days rebuilt even when they hold a source of their own (a repair)."""
+        flows = {"import_kwh": "import", "export_kwh": "export", "solar_ext_kwh": "solar"}
         tz = dt_util.get_default_time_zone()
         now = dt_util.utcnow().isoformat(timespec="seconds")
         result = reevaluate(records, corrections, self.tariffs.tariffs_for, _days_in_month, tz, now)
@@ -157,6 +176,8 @@ class FillMixin(CostRecorderBase):
             names = {key: flow for flow, key in flows.items()}
             for record in records:
                 for key, extra in corrections.get(record["start"], {}).items():
+                    if record.get(names[key]) is None:
+                        continue
                     record[names[key]] = round(float(record[names[key]]) + extra, 4)
                     if key == "solar" and record.get("solar_kwh") is not None:
                         record["solar_kwh"] = round(float(record["solar_kwh"]) + extra, 4)
@@ -164,19 +185,167 @@ class FillMixin(CostRecorderBase):
                     record["estimated"] = True
         for record in records:
             start = record["start"]
-            if start not in corrections:
+            if start not in corrections and start not in values:
                 continue
-            if start in ext_new:
-                record["solar_ext_kwh"] = round(ext_new[start], 4)
-            record["fill_causes"] = sorted({*(record.get("fill_causes") or []), "counter_jump"})
+            for flow, value in values.get(start, {}).items():
+                record[flow] = round(value, 4)
+            record["fill_causes"] = sorted({*(record.get("fill_causes") or []), cause})
         if current and result is not None:
             self.pools = result[0]
-        days: dict[str, dict[str, Any]] = {}
+        rebuilt: dict[str, dict[str, Any]] = {}
         for record in records:
-            add_to_day(days.setdefault(dt_util.as_local(datetime.fromisoformat(record["start"])).date().isoformat(), {}), record)
-        touched = {dt_util.as_local(datetime.fromisoformat(start)).date().isoformat() for start in corrections}
-        self.days.update({k: v for k, v in days.items() if k in touched and self.days.get(k, {}).get("source") is None})
-        return len(corrections)
+            add_to_day(rebuilt.setdefault(dt_util.as_local(datetime.fromisoformat(record["start"])).date().isoformat(), {}), record)
+        touched = {dt_util.as_local(datetime.fromisoformat(start)).date().isoformat() for start in (*corrections, *values)}
+        forced = set(days)
+        self.days.update({k: v for k, v in rebuilt.items() if k in touched and (k in forced or self.days.get(k, {}).get("source") is None)})
+        self._summaries.clear()
+
+    async def async_repair_day(self, day: date, counters: str, mode: str) -> dict[str, Any]:
+        """OPDRACHT-teller-dag-corrigeren §2: rebuild the counter values of ``day`` (local) and
+        evaluate the log again from that day. ``counters``: ``solar``, ``grid`` or ``all``;
+        ``mode``: ``statistics`` (from the long-term statistics of HA) or ``estimate`` (solar
+        only: the same quarters of the days around it). Raises ValueError with a reason key."""
+        if mode == "estimate" and counters != "solar":
+            raise ValueError("estimate_solar_only")
+        groups: dict[str, tuple[list[str], tuple[str, ...]]] = {}
+        if counters in ("solar", "all") and self.solar_entities:
+            groups["solar"] = (list(self.solar_entities), ("solar_ext_kwh",))
+        if counters in ("grid", "all") and self.import_counters and self.export_counters:
+            groups["grid"] = ([], ("import_kwh", "export_kwh"))
+        if not groups:
+            raise ValueError("no_counters")
+        month = day.strftime("%Y-%m")
+        current = month == self.current_month
+        if current:
+            records = self.current
+        elif month in self.months:
+            records = list((await self._month_store(month).async_load() or {}).get("quarters") or [])
+        else:
+            raise ValueError("no_quarters")
+        mine = [r for r in records if dt_util.as_local(datetime.fromisoformat(r["start"])).date() == day]
+        if not mine:
+            raise ValueError("no_quarters")
+        starts = [dt_util.as_utc(datetime.fromisoformat(r["start"])) for r in mine]
+        by_start = {dt_util.as_utc(datetime.fromisoformat(r["start"])): r for r in mine}
+        daylight = {q: bool(r.get("daylight", True)) for q, r in by_start.items()}
+        new: dict[datetime, dict[str, float]] = {}
+        jumps = 0
+        for group, (_, flows) in groups.items():
+            cap = self.quarter_cap(group)
+            entity_sets = [self.solar_entities] if group == "solar" else [self.import_counters, self.export_counters]
+            for flow, entities in zip(flows, entity_sets, strict=True):
+                if mode == "estimate":
+                    history = await self._flow_history(month, flow, starts[0], starts[-1])
+                    values = estimate_quarters(history, starts, daylight, cap)
+                else:
+                    five, hourly = await self._statistic_rows(entities, starts[0], starts[-1])
+                    shape = {q: (1.0 if daylight[q] else 0.0) if group == "solar" else 1.0 for q in starts}
+                    values = quarters_from_statistics(five, hourly, starts, shape)
+                    if not values:
+                        continue
+                    values, found = remove_jumps(values, cap)
+                    jumps += found
+                for quarter, kwh in values.items():
+                    new.setdefault(quarter, {})[flow] = kwh
+        if not new:
+            raise ValueError("no_statistics")
+        keys = {"import_kwh": "import", "export_kwh": "export", "solar_ext_kwh": "solar"}
+        before: dict[str, float] = {}
+        after: dict[str, float] = {}
+        corrections: dict[str, dict[str, float]] = {}
+        for quarter, flows_new in new.items():
+            record = by_start[quarter]
+            for flow, kwh in flows_new.items():
+                old = float(record.get(flow) or 0.0)
+                before[flow] = before.get(flow, 0.0) + old
+                after[flow] = after.get(flow, 0.0) + kwh
+                if abs(kwh - old) > 1e-6:
+                    corrections.setdefault(record["start"], {})[keys[flow]] = kwh - old
+        values_by_start = {by_start[q]["start"]: v for q, v in new.items()}
+        cause = "repair_estimate" if mode == "estimate" else "repair_statistics"
+        self._apply_counter_values(records, corrections, values_by_start, current, cause, days=[day.isoformat()])
+        if not current:
+            await self._month_store(month).async_save({"quarters": records})
+        if "solar" in groups and self.runtime.solar is not None:
+            solar = {q: v["solar_ext_kwh"] for q, v in new.items() if "solar_ext_kwh" in v}
+            self.runtime.solar.repair_day(day.isoformat(), None if mode == "estimate" else hourly_totals(solar, dt_util.as_local))
+        entry = {
+            "date": day.isoformat(),
+            "counters": counters,
+            "mode": mode,
+            "at": dt_util.utcnow().isoformat(timespec="seconds"),
+            "before_kwh": {flow: round(v, 3) for flow, v in before.items()},
+            "after_kwh": {flow: round(v, 3) for flow, v in after.items()},
+            "quarters": len(new),
+            "jumps": jumps,
+        }
+        self.repairs = [*self.repairs, entry][-20:]
+        self._main.async_delay_save(self._main_data, 1)
+        if current:
+            self._month_store(month).async_delay_save(lambda: {"quarters": self.current}, 1)
+        LOGGER.warning(
+            "Cost log: day %s repaired (%s, %s): %s → %s", entry["date"], counters, mode, entry["before_kwh"], entry["after_kwh"]
+        )
+        for listener in list(self._listeners):
+            listener()
+        return entry
+
+    async def _flow_history(self, month: str, flow: str, first: datetime, last: datetime) -> dict[datetime, float]:
+        """``flow`` per quarter of the ``ESTIMATE_DAYS`` days around ``first``–``last`` (other
+        months too), leaving out quarters that were estimated by a repair."""
+        lo, hi = first - timedelta(days=ESTIMATE_DAYS), last + timedelta(days=ESTIMATE_DAYS)
+        months = {lo.strftime("%Y-%m"), month, hi.strftime("%Y-%m")}
+        out: dict[datetime, float] = {}
+        for key in sorted(months):
+            if key == self.current_month:
+                quarters = self.current
+            elif key in self.months:
+                quarters = list((await self._month_store(key).async_load() or {}).get("quarters") or [])
+            else:
+                continue
+            for record in quarters:
+                moment = dt_util.as_utc(datetime.fromisoformat(record["start"]))
+                value = record.get(flow)
+                outside = lo <= moment <= hi and not (first <= moment <= last)
+                if outside and value is not None and "repair_estimate" not in (record.get("fill_causes") or ()):
+                    out[moment] = float(value)
+        return out
+
+    async def _statistic_rows(
+        self, entities: Iterable[str], first: datetime, last: datetime
+    ) -> tuple[dict[str, list[tuple[datetime, float]]], dict[str, list[tuple[datetime, float]]]]:
+        """The 5-minute and hourly ``change`` rows of ``entities`` between ``first`` and ``last`` + a quarter."""
+        wanted = set(entities)
+        out: list[dict[str, list[tuple[datetime, float]]]] = []
+        for period in ("5minute", "hour"):
+            try:
+                from homeassistant.components.recorder.statistics import statistics_during_period
+                from homeassistant.helpers.recorder import get_instance
+
+                rows = await get_instance(self.hass).async_add_executor_job(
+                    statistics_during_period,
+                    self.hass,
+                    first.replace(minute=0) if period == "hour" else first,
+                    last + timedelta(seconds=QUARTER_SECONDS),
+                    wanted,
+                    period,
+                    {"energy": "kWh"},
+                    {"change"},
+                )
+            except Exception:
+                LOGGER.debug("Cost log: no %s statistics of %s", period, wanted, exc_info=True)
+                rows = {}
+            per: dict[str, list[tuple[datetime, float]]] = {}
+            for entity in wanted:
+                for row in rows.get(entity, []):
+                    item: dict[str, Any] = dict(row)
+                    value, begin = item.get("change"), item.get("start")
+                    if value is None or begin is None:
+                        continue
+                    moment = begin if isinstance(begin, datetime) else datetime.fromtimestamp(float(begin), UTC)
+                    per.setdefault(entity, []).append((dt_util.as_utc(moment), float(value)))
+            out.append(per)
+        return out[0], out[1]
 
     async def _recompute_all(self, undo_grid: bool = False) -> None:
         """Once (0.8.108, OPDRACHT-besparing-volledig): complete the whole log (inputs, battery
