@@ -7,7 +7,7 @@ method resolution order.
 from __future__ import annotations
 
 from collections import deque
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from datetime import date, datetime
 from typing import TYPE_CHECKING, Any
 
@@ -25,6 +25,14 @@ if TYPE_CHECKING:
 
 class CostRecorderBase:
     """Declarations only; see ``CostRecorder``."""
+
+    def _counter_group(self, entities: Iterable[str]) -> str:
+        raise NotImplementedError
+
+    def quarter_cap(self, group: str) -> float:
+        raise NotImplementedError
+
+    quarter_peaks: dict[str, dict[str, float]]
 
     def _correct(self, corrections: dict[str, dict[str, float]], updates: Mapping[str, Mapping[str, Any]]) -> bool:
         raise NotImplementedError

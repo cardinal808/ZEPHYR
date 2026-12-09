@@ -19,6 +19,7 @@ from .const import (
 )
 from .core.cost_correction import reevaluate
 from .core.costs import (
+    COUNTER_EPS_KWH,
     MAX_COUNTER_QUARTER_KWH,
     QUARTER_SECONDS,
     QuarterInput,
@@ -411,7 +412,15 @@ class FillMixin(CostRecorderBase):
             if not stored or stored[0] != since.isoformat() or reading is None:
                 return None
             quarters = int((boundary - since).total_seconds() // QUARTER_SECONDS)
-            delta = counter_delta(stored[1], reading, quarters)
+            group = self._counter_group(entities)
+            if group == "solar":
+                # OPDRACHT-teller-dag-corrigeren §1: a solar counter only adds in daylight.
+                quarters = sum(
+                    1 for i in range(quarters) if is_up(self.hass, since + timedelta(seconds=QUARTER_SECONDS * i + QUARTER_SECONDS / 2))
+                )
+            delta = counter_delta(stored[1], reading, quarters, self.quarter_cap(group)) if quarters > 0 else None
+            if delta is None and quarters == 0 and reading - stored[1] <= COUNTER_EPS_KWH * 100:
+                delta = max(reading - stored[1], 0.0)  # a night gap: nothing (or rounding) is fine
             if delta is None:
                 return None
             total += delta

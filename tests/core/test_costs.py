@@ -238,3 +238,17 @@ def test_a_counter_of_today_starting_at_0_is_a_reset() -> None:
     assert counter_step(5559.0, None, 5558.9).kind == "pending"
     assert counter_step(1.0, None, None).kind == "unknown" and counter_step(None, None, 3.0).kind == "start"
     assert counter_step(1.0, None, 50.0).kind == "jump"
+
+
+def test_counter_caps_per_quarter() -> None:
+    """OPDRACHT-teller-dag-corrigeren §1: a tighter limit than 25 kWh per quarter."""
+    from zephyr_core.costs import MAX_COUNTER_QUARTER_KWH, counter_delta, counter_step, grid_quarter_cap, solar_quarter_cap
+
+    assert solar_quarter_cap({"2026-12-07": 1.2}) == MAX_COUNTER_QUARTER_KWH  # too few days yet
+    cap = solar_quarter_cap({"2026-12-05": 0.8, "2026-12-06": 1.2, "2026-12-07": 0.4})
+    assert cap == pytest.approx(1.8)
+    assert solar_quarter_cap({"a": 0.1, "b": 0.1, "c": 0.1}) == 0.5  # at least 0.5 kWh
+    assert counter_delta(100.0, 103.0, 1, cap) is None  # 3 kWh after a highest of 1.2: a jump
+    assert counter_delta(100.0, 101.5, 1, cap) == pytest.approx(1.5)
+    assert counter_step(100.0, None, 103.0, max_kwh=cap).kind == "jump"
+    assert grid_quarter_cap(25, 3) == pytest.approx(25 * 3 * 230 * 0.25 / 1000)
