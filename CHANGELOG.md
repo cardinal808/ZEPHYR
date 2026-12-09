@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.417 — Eigenverbruik in rust per model
+- Zolang ZEPHYR het eigenverbruik van een set nog niet gemeten of geleerd heeft, rekenen de planner en de tweeling nu met wat het model in rust gebruikt: ±35 W voor de SolarFlow 4000 Mix, ±8 W voor de 2400-serie. Eerst was dat 0 W. Een gemeten of geleerde waarde gaat altijd voor.
+- In de Diagnose staat dan bij het eigenverbruik dat het de waarde van het model is.
+
 ### 0.8.416 — Gewone verbruikers niet meer als één buitenunit gezien
 - Gewone verbruikers met een eigen meter, zoals een Quooker en een waterbed, worden niet meer ten onrechte als één buitenunit gezien. *Niet uit de accu* telt ze weer allebei mee.
 - Herkennen aan de metingen gebeurt alleen nog bij airco's en warmtepompen, en alleen tussen verbruikers van dezelfde soort.
