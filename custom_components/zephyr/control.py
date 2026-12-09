@@ -87,6 +87,8 @@ from .const import (
     SCAN_INTERVAL_IDLE,
 )
 from .core.aircos import (
+    LOAD_FLOOR,
+    OUTDOOR_KINDS,
     AircoConfig,
     MeterGroup,
     PowerShare,
@@ -198,6 +200,11 @@ def compact_params(params: dict[str, Any] | None, setpoint: int | None, p1: int 
     if p1 is not None and out.get("grid") == p1 and setpoint is not None and setpoint < 0:
         out.pop("grid")
     return out
+
+
+def _group_kind(group: MeterGroup) -> str:
+    """The consumer kind of a meter group (of its first member; one meter, one kind)."""
+    return group.members[0].kind if group.members else "airco"
 
 
 class ZephyrControl:
@@ -795,17 +802,23 @@ class ZephyrControl:
     def _sample_power_share(self, now: float) -> None:
         """OPDRACHT-airco-buitenunit-stroom: compare the meters (W or A) of all large consumers'
         counters, also those that may run from the battery."""
-        groups = [g for g in self.consumer_groups if g.power_entity]
+        # OPDRACHT-gedeelde-meter-vals-positief: only kinds with an outdoor unit, one kind per pair, and
+        # only real load as evidence (a Quooker and a waterbed idle at 0 W are not one unit).
+        groups = [g for g in self.consumer_groups if g.power_entity and _group_kind(g) in OUTDOOR_KINDS]
         if len(groups) < 2:
             return
         readings: dict[str, float | None] = {}
+        floors: dict[str, float] = {}
+        kinds: dict[str, str] = {}
         for g in groups:
             state = self.hass.states.get(g.power_entity or "")
             unit = None if state is None else state.attributes.get("unit_of_measurement")
-            readings[g.key] = (
-                None if state is None or meter_kind(unit, state.attributes.get("device_class")) is None else meter_value(state.state, unit)
-            )
-        self.power_share.observe(now, readings)
+            kind = None if state is None else meter_kind(unit, state.attributes.get("device_class"))
+            readings[g.key] = None if kind is None else meter_value(state.state, unit)  # type: ignore[union-attr]
+            if kind is not None:
+                floors[g.key] = LOAD_FLOOR[kind]
+            kinds[g.key] = _group_kind(g)
+        self.power_share.observe(now, readings, floors, kinds)
         self._apply_power_groups()
 
     def power_shared_with(self) -> dict[str, dict[str, Any]]:
