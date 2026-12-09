@@ -228,7 +228,7 @@
       "empty_from": "Empty from {time}",
       "avg": "avg. {price}",
       "no_grid_charge_title": "No charging from the grid",
-      "no_grid_charge": "The largest price difference is too small after loss and wear.",
+      "no_grid_charge": "Charging from the grid does not pay: the gap between cheap and dear is too small for the loss (±14 %) and the costs.",
       "saving_today": "Expected rest of today: {cost} power cost, without battery {without} · saving about {saving}",
       "saving_day": "Expected {day}: {cost} power cost, without battery {without} · saving about {saving}",
       "buffer_used_title": "Buffer used from {time}",
@@ -247,7 +247,9 @@
       "room_negative": "Making room for negative prices: {from}–{to} charging pays you (lowest {price}), and then {kwh} of room is needed.",
       "room_negative_short": "Making room for negative prices ({from}–{to}, lowest {price}).",
       "room_foot_solar": "The plan makes {kwh} of room for the sun before {time}.",
-      "room_foot_negative": "The plan makes {kwh} of room for negative prices before {time}."
+      "room_foot_negative": "The plan makes {kwh} of room for negative prices before {time}.",
+      "no_grid_charge_small": "Charging from the grid would bring at most {eur}; the plan leaves it.",
+      "no_grid_charge_pair": "Best pair: charge at {t1} for {p1}, use at {t2} for {p2}."
     }
   },
   "sets": {

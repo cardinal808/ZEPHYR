@@ -1662,7 +1662,27 @@ export class ZephyrPanel extends LitElement {
         </li>`,
       );
     }
-    const noCharge = notes.find((n) => n.code === "no_grid_charge");
+    const noCharge = notes.find(
+      (n): n is Extract<WhyNote, { code: "no_grid_charge" }> =>
+        n.code === "no_grid_charge",
+    );
+    // OPDRACHT-plan-waarom-geen-netladen-winst: never a positive gain per kWh without context.
+    const gainEur = noCharge?.best_gain_eur;
+    const noChargeText =
+      gainEur !== undefined && gainEur > 0
+        ? this.tr("why.b.no_grid_charge_small", {
+            eur: euro(gainEur, this.locale),
+          })
+        : this.tr("why.b.no_grid_charge");
+    const pair =
+      noCharge?.charge_at && noCharge.use_at
+        ? this.tr("why.b.no_grid_charge_pair", {
+            t1: this.when(noCharge.charge_at),
+            p1: euro(noCharge.charge_price ?? 0, this.locale),
+            t2: this.when(noCharge.use_at),
+            p2: euro(noCharge.use_price ?? 0, this.locale),
+          })
+        : "";
     if (noCharge && !blocks.some((b) => b.action === "charge"))
       items.push(
         html`<li class="wb">
@@ -1672,7 +1692,7 @@ export class ZephyrPanel extends LitElement {
           ></span>
           <div>
             <b>${this.tr("why.b.no_grid_charge_title")}</b><br />
-            <span class="muted">${this.tr("why.b.no_grid_charge")}</span>
+            <span class="muted">${noChargeText} ${pair}</span>
           </div>
         </li>`,
       );

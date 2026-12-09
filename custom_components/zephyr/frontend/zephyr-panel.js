@@ -906,7 +906,7 @@ var rt = {
 				empty_from: "Vanaf {time} leeg",
 				avg: "gem. {price}",
 				no_grid_charge_title: "Geen laden uit het net",
-				no_grid_charge: "Het grootste prijsverschil is te klein na verlies en slijtage.",
+				no_grid_charge: "Laden uit het net loont niet: het verschil tussen goedkoop en duur is te klein voor het verlies (±14 %) en de kosten.",
 				saving_today: "Verwacht rest van vandaag: {cost} stroomkosten, zonder accu {without} · besparing ± {saving}",
 				saving_day: "Verwacht {day}: {cost} stroomkosten, zonder accu {without} · besparing ± {saving}",
 				buffer_used_title: "Buffer gebruikt vanaf {time}",
@@ -925,7 +925,9 @@ var rt = {
 				room_negative: "Ruimte maken voor negatieve prijzen: {from}–{to} kost laden geld terug (laagste {price}), en dan is er {kwh} ruimte nodig.",
 				room_negative_short: "Ruimte maken voor negatieve prijzen ({from}–{to}, laagste {price}).",
 				room_foot_solar: "Het plan maakt vóór {time} {kwh} ruimte voor de zon.",
-				room_foot_negative: "Het plan maakt vóór {time} {kwh} ruimte voor negatieve prijzen."
+				room_foot_negative: "Het plan maakt vóór {time} {kwh} ruimte voor negatieve prijzen.",
+				no_grid_charge_small: "Laden uit het net levert hooguit {eur} op; dat laat het plan liggen.",
+				no_grid_charge_pair: "Beste paar: laden om {t1} à {p1}, gebruiken om {t2} à {p2}."
 			}
 		},
 		sets: {
@@ -2247,7 +2249,7 @@ var rt = {
 				empty_from: "Empty from {time}",
 				avg: "avg. {price}",
 				no_grid_charge_title: "No charging from the grid",
-				no_grid_charge: "The largest price difference is too small after loss and wear.",
+				no_grid_charge: "Charging from the grid does not pay: the gap between cheap and dear is too small for the loss (±14 %) and the costs.",
 				saving_today: "Expected rest of today: {cost} power cost, without battery {without} · saving about {saving}",
 				saving_day: "Expected {day}: {cost} power cost, without battery {without} · saving about {saving}",
 				buffer_used_title: "Buffer used from {time}",
@@ -2266,7 +2268,9 @@ var rt = {
 				room_negative: "Making room for negative prices: {from}–{to} charging pays you (lowest {price}), and then {kwh} of room is needed.",
 				room_negative_short: "Making room for negative prices ({from}–{to}, lowest {price}).",
 				room_foot_solar: "The plan makes {kwh} of room for the sun before {time}.",
-				room_foot_negative: "The plan makes {kwh} of room for negative prices before {time}."
+				room_foot_negative: "The plan makes {kwh} of room for negative prices before {time}.",
+				no_grid_charge_small: "Charging from the grid would bring at most {eur}; the plan leaves it.",
+				no_grid_charge_pair: "Best pair: charge at {t1} for {p1}, use at {t2} for {p2}."
 			}
 		},
 		sets: {
@@ -19197,59 +19201,65 @@ var $ = class extends w {
           </div>
         </li>`);
 		}
-		n.find((e) => e.code === "no_grid_charge") && !t.some((e) => e.action === "charge") && s.push(b`<li class="wb">
+		let c = n.find((e) => e.code === "no_grid_charge"), l = c?.best_gain_eur, u = l !== void 0 && l > 0 ? this.tr("why.b.no_grid_charge_small", { eur: O(l, this.locale) }) : this.tr("why.b.no_grid_charge"), d = c?.charge_at && c.use_at ? this.tr("why.b.no_grid_charge_pair", {
+			t1: this.when(c.charge_at),
+			p1: O(c.charge_price ?? 0, this.locale),
+			t2: this.when(c.use_at),
+			p2: O(c.use_price ?? 0, this.locale)
+		}) : "";
+		c && !t.some((e) => e.action === "charge") && s.push(b`<li class="wb">
           <span
             class="bar"
             style="background:${L("charge")};opacity:.35"
           ></span>
           <div>
             <b>${this.tr("why.b.no_grid_charge_title")}</b><br />
-            <span class="muted">${this.tr("why.b.no_grid_charge")}</span>
+            <span class="muted">${u} ${d}</span>
           </div>
         </li>`);
-		let c = n.find((e) => e.code === "buffer_used");
-		c && a.has(i(c.from)) && s.push(b`<li class="wb">
+		let f = n.find((e) => e.code === "buffer_used");
+		f && a.has(i(f.from)) && s.push(b`<li class="wb">
           <span
             class="wbar"
             style="background:${L("deliver")};opacity:.6"
           ></span>
           <div>
             <b
-              >${this.tr("why.b.buffer_used_title", { time: this.when(c.from) })}</b
+              >${this.tr("why.b.buffer_used_title", { time: this.when(f.from) })}</b
             ><br />
             <span class="muted"
-              >${this.tr(c.refill_at ? "why.b.buffer_used" : "why.b.buffer_used_no_refill", {
-			kwh: A(c.kwh, this.locale, 1),
-			buffer: j(c.buffer_pct, this.locale),
-			time: c.refill_at ? this.when(c.refill_at) : ""
+              >${this.tr(f.refill_at ? "why.b.buffer_used" : "why.b.buffer_used_no_refill", {
+			kwh: A(f.kwh, this.locale, 1),
+			buffer: j(f.buffer_pct, this.locale),
+			time: f.refill_at ? this.when(f.refill_at) : ""
 		})}</span
             >
           </div>
         </li>`);
-		let l = /* @__PURE__ */ new Map();
+		let p = /* @__PURE__ */ new Map();
 		for (let e of n) {
 			if (e.code !== "make_room" || !e.kwh || e.by && !a.has(i(e.by))) continue;
-			let t = `${e.reason}|${e.by ? i(e.by) : ""}`, n = l.get(t) ?? {
+			let t = `${e.reason}|${e.by ? i(e.by) : ""}`, n = p.get(t) ?? {
 				reason: e.reason,
 				kwh: 0,
 				by: null
 			};
-			n.kwh += e.kwh, e.by && (!n.by || e.by < n.by) && (n.by = e.by), l.set(t, n);
+			n.kwh += e.kwh, e.by && (!n.by || e.by < n.by) && (n.by = e.by), p.set(t, n);
 		}
-		let u = [...l.values()].filter((e) => e.kwh >= .1).sort((e, t) => (e.by ?? "").localeCompare(t.by ?? "")).map(({ reason: e, ...t }) => b`<p class="why-foot">
+		let m = [...p.values()].filter((e) => e.kwh >= .1).sort((e, t) => (e.by ?? "").localeCompare(t.by ?? "")).map(({ reason: e, ...t }) => b`<p class="why-foot">
             ${this.tr(`why.b.room_foot_${e}`, {
 			kwh: A(t.kwh, this.locale, 1),
 			time: t.by ? this.when(t.by) : ""
 		})}
-          </p>`), d = n.filter((e) => e.code === "day_saving" && a.has(e.day));
+          </p>`), h = n.filter((e) => e.code === "day_saving" && a.has(e.day));
 		return b`<article class="card">
       <h2>${this.tr(`why.title_${this.period}`)}</h2>
       ${e.reason && this.period !== "tomorrow" ? b`<p class="text why-now">${e.reason[this.uiLang]}</p>` : C}
       <ul class="why wbs">
         ${s}
       </ul>
-      ${u}
-      ${d.map((e) => b`<p class="why-foot">
+      ${m}
+      ${h.map((e) => b`<p class="why-foot">
             ${this.tr(e.day === o ? "why.b.saving_today" : "why.b.saving_day", {
 			day: N(`${e.day}T12:00:00Z`, this.locale, this.timeZone),
 			cost: O(e.cost, this.locale),
