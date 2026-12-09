@@ -1220,7 +1220,6 @@
     "appl_remove": "Remove",
     "appl_remove_ask": "Remove? The learned programmes are lost.",
     "fc_hours": "looks {h} hours ahead",
-    "fc_not_fetched": "not fetched yet",
     "fc_error": "fetching failed",
     "fc_not_installed": "not installed (Marketplace)",
     "fc_best": "best",
@@ -1228,7 +1227,9 @@
     "fc_off": "Off",
     "fc_epex_note": "Free public forecast, no guarantee; ZEPHYR fetches it every 6 hours.",
     "fc_none_found": "Install ha-jeroen-nl (with your own API key) or DynTarNL from the Marketplace.",
-    "fc_current_unusable": "Set now: {entity} (not usable: no forecast). Choose a source below."
+    "fc_current_unusable": "Set now: {entity} (not usable: no forecast). Choose a source below.",
+    "fc_pending": "being fetched…",
+    "fc_no_forecast": "no forecast, known prices only"
   },
   "airco": {
     "blocked": "{name} {kw} · not from the battery",

@@ -4,6 +4,7 @@ import {
   type ForecastCandidate,
   forecastChosen,
   forecastPick,
+  forecastStatus,
 } from "../src/settings";
 
 const c = (p: Partial<ForecastCandidate>): ForecastCandidate => ({
@@ -40,5 +41,29 @@ describe("forecast source list (OPDRACHT-ui-prijsverwachting-bronkeuze)", () => 
     expect(forecastChosen(c({ source: "epex" }), "epex", "sensor.a")).toBe(
       true,
     );
+  });
+});
+
+describe("forecast source status line", () => {
+  it("says how far ahead, being fetched, no forecast or failed", () => {
+    expect(forecastStatus(c({ hours_ahead: 44.4 }))).toEqual([
+      "settings.fc_hours",
+      { h: 44 },
+    ]);
+    expect(forecastStatus(c({ pending: true }))).toEqual([
+      "settings.fc_pending",
+    ]);
+    expect(forecastStatus(c({ error: "no_forecast" }))).toEqual([
+      "settings.fc_no_forecast",
+    ]);
+    expect(forecastStatus(c({ hours_ahead: 0 }))).toEqual([
+      "settings.fc_no_forecast",
+    ]);
+    expect(forecastStatus(c({ error: "TimeoutError" }))).toEqual([
+      "settings.fc_error",
+    ]);
+    expect(forecastStatus(c({ available: false }))).toEqual([
+      "settings.fc_not_installed",
+    ]);
   });
 });

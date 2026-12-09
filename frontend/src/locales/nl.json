@@ -1220,7 +1220,6 @@
     "appl_remove": "Verwijderen",
     "appl_remove_ask": "Verwijderen? De geleerde programma's gaan verloren.",
     "fc_hours": "kijkt {h} uur vooruit",
-    "fc_not_fetched": "nog niet opgehaald",
     "fc_error": "ophalen mislukt",
     "fc_not_installed": "niet geïnstalleerd (Marketplace)",
     "fc_best": "beste",
@@ -1228,7 +1227,9 @@
     "fc_off": "Uit",
     "fc_epex_note": "Gratis publieke voorspelling, geen garantie; ZEPHYR haalt hem elke 6 uur op.",
     "fc_none_found": "Installeer ha-jeroen-nl (met eigen API-sleutel) of DynTarNL uit de Marketplace.",
-    "fc_current_unusable": "Nu ingesteld: {entity} (niet bruikbaar: geen voorspelling). Kies hieronder een bron."
+    "fc_current_unusable": "Nu ingesteld: {entity} (niet bruikbaar: geen voorspelling). Kies hieronder een bron.",
+    "fc_pending": "wordt opgehaald…",
+    "fc_no_forecast": "geen voorspelling, alleen bekende prijzen"
   },
   "airco": {
     "blocked": "{name} {kw} · niet uit de accu",
