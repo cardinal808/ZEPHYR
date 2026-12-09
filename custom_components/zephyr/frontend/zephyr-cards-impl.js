@@ -1768,7 +1768,7 @@ var Be = {
 		},
 		sp: {
 			title: "Klein vermogen",
-			intro: "ZEPHYR test in ongeveer 10 minuten of je set kleine vermogens haalt (150 W tot 30 W leveren, 100 en 50 W laden). Zet eerst je andere regelaar uit. Er gaat even stroom uit en in de accu; de kosten zijn verwaarloosbaar.",
+			intro: "ZEPHYR test in ongeveer 10 minuten of je set kleine vermogens haalt (150 W tot 30 W leveren, 100 en 50 W laden). Zet eerst je andere regelaar uit. Er gaat even stroom uit en in de accu; de kosten zijn verwaarloosbaar. Doe de meting als het verbruik in huis rustig is: geen vaatwasser, wasmachine, oven of 3D-printer aan. Springt het verbruik meer dan 200 W, dan doet ZEPHYR die stap opnieuw (hooguit twee keer) en stopt daarna.",
 			start: "Meting starten",
 			again: "Opnieuw meten",
 			cost: "± 10 min · 1 schrijfactie naar het flashgeheugen",
@@ -1828,7 +1828,10 @@ var Be = {
 			col_band: "Band",
 			left_step: "nog {t}",
 			left_total: "totaal nog {t}",
-			pause_short: "pauze op 0 W"
+			pause_short: "pauze op 0 W",
+			aborted_jump: "afgebroken: verbruik sprong ({before} → {after} W na {at} s)",
+			prop_partial: "(lager niet getest).",
+			redone: "{n}× een stap opnieuw gedaan na een sprong in het verbruik."
 		},
 		card: {
 			now: "Nu",
@@ -3109,7 +3112,7 @@ var Be = {
 		},
 		sp: {
 			title: "Small power",
-			intro: "In about 10 minutes ZEPHYR tests whether your set reaches small powers (150 W down to 30 W delivering, 100 and 50 W charging). Turn off your other controller first. Some power goes out of and into the battery; the cost is negligible.",
+			intro: "In about 10 minutes ZEPHYR tests whether your set reaches small powers (150 W down to 30 W delivering, 100 and 50 W charging). Turn off your other controller first. Some power goes out of and into the battery; the cost is negligible. Run it while the house load is steady: no dishwasher, washing machine, oven or 3D printer on. If the load jumps more than 200 W, ZEPHYR does that step again (at most twice) and stops after that.",
 			start: "Start measurement",
 			again: "Measure again",
 			cost: "± 10 min · 1 flash write",
@@ -3169,7 +3172,10 @@ var Be = {
 			col_band: "Band",
 			left_step: "{t} left",
 			left_total: "{t} left in total",
-			pause_short: "pause at 0 W"
+			pause_short: "pause at 0 W",
+			aborted_jump: "aborted: use jumped ({before} → {after} W at {at} s)",
+			prop_partial: "(lower not tested).",
+			redone: "{n}× a step done again after a jump in the house load."
 		},
 		card: {
 			now: "Now",

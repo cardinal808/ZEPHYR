@@ -36,6 +36,9 @@ HOUSE_MIN_W: Final = 150.0
 FOREIGN_S: Final = 300.0
 FLASH_MAX_1H: Final = 7
 LOAD_JUMP_W: Final = 200.0
+REDO_MAX: Final = 2
+"""OPDRACHT-meting-klein-vermogen-sprong: a step cut short by a jump of the house load is done again
+(after the pause at 0 W) at most this often; only then the run stops."""
 
 WITHIN_W: Final = 10.0
 WITHIN_SHARE: Final = 0.10
@@ -176,6 +179,25 @@ def partial(steps: Sequence[Mapping[str, Any]], series: Sequence[tuple[int, floa
         lowest = min(good) if good else None
         lower = [p for p, _ in series if p * sign > 0 and (lowest is None or abs(p) < lowest)]
         out[direction] = {"ok_down_to": lowest, "lower_tested": all(p in tested for p in lower)}
+    return out
+
+
+def partial_proposal(steps: Sequence[Mapping[str, Any]]) -> dict[str, int | None]:
+    """An aborted run (OPDRACHT-meting-klein-vermogen-sprong §3): per direction the lowest step that
+    passed, going down from the highest and stopping at the first that failed. Lower was not tested,
+    so this is "from n W"; None when the highest step already failed or none was done."""
+    out: dict[str, int | None] = {"deliver": None, "charge": None}
+    for direction, sign in (("deliver", -1), ("charge", 1)):
+        done = sorted(
+            (s for s in steps if int(s.get("power") or 0) * sign > 0 and s.get("samples") and "jump" not in s),
+            key=lambda s: -abs(int(s["power"])),
+        )
+        lowest = None
+        for step in done:
+            if not step_ok(step):
+                break
+            lowest = abs(int(step["power"]))
+        out[direction] = lowest
     return out
 
 

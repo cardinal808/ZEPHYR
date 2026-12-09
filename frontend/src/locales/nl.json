@@ -2002,7 +2002,7 @@
   },
   "sp": {
     "title": "Klein vermogen",
-    "intro": "ZEPHYR test in ongeveer 10 minuten of je set kleine vermogens haalt (150 W tot 30 W leveren, 100 en 50 W laden). Zet eerst je andere regelaar uit. Er gaat even stroom uit en in de accu; de kosten zijn verwaarloosbaar.",
+    "intro": "ZEPHYR test in ongeveer 10 minuten of je set kleine vermogens haalt (150 W tot 30 W leveren, 100 en 50 W laden). Zet eerst je andere regelaar uit. Er gaat even stroom uit en in de accu; de kosten zijn verwaarloosbaar. Doe de meting als het verbruik in huis rustig is: geen vaatwasser, wasmachine, oven of 3D-printer aan. Springt het verbruik meer dan 200 W, dan doet ZEPHYR die stap opnieuw (hooguit twee keer) en stopt daarna.",
     "start": "Meting starten",
     "again": "Opnieuw meten",
     "cost": "± 10 min · 1 schrijfactie naar het flashgeheugen",
@@ -2062,7 +2062,10 @@
     "col_band": "Band",
     "left_step": "nog {t}",
     "left_total": "totaal nog {t}",
-    "pause_short": "pauze op 0 W"
+    "pause_short": "pauze op 0 W",
+    "aborted_jump": "afgebroken: verbruik sprong ({before} → {after} W na {at} s)",
+    "prop_partial": "(lager niet getest).",
+    "redone": "{n}× een stap opnieuw gedaan na een sprong in het verbruik."
   },
   "card": {
     "now": "Nu",

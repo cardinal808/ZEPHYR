@@ -23,6 +23,12 @@ export interface SmallPowerRun {
   soc_start: number | null;
   steps: SmallPowerStep[];
   proposal: { deliver: number | null; charge: number | null } | null;
+  /** The proposal of an aborted run: from the steps done, lower not tested. */
+  proposal_partial?: boolean;
+  /** The house load jump that stopped the run (or the last step). */
+  jump?: { before: number; after: number; at: number } | null;
+  /** Steps done again after a jump of the house load. */
+  redone?: number;
 }
 
 export interface SmallPowerRunning {
@@ -122,6 +128,7 @@ interface RawStep {
   within_10w_s?: number | null;
   dc_w?: number | null;
   efficiency?: number | null;
+  jump?: { house_before_w?: number; house_w?: number; at?: number };
 }
 interface RawRun {
   started?: string;
@@ -131,6 +138,8 @@ interface RawRun {
   soc_start?: number | null;
   steps?: RawStep[];
   proposal?: { deliver?: number | null; charge?: number | null } | null;
+  proposal_partial?: boolean;
+  redone?: RawStep[];
 }
 interface RawBand {
   count?: number;
@@ -232,6 +241,23 @@ export function normalizeSmallPower(
             charge: run.proposal.charge ?? null,
           }
         : null,
+      proposal_partial: run.proposal_partial === true,
+      jump: (() => {
+        const j = (Array.isArray(run.steps) ? run.steps : [])
+          .map((s) => s.jump)
+          .filter((x) => !!x)
+          .pop();
+        return j &&
+          typeof j.house_before_w === "number" &&
+          typeof j.house_w === "number"
+          ? {
+              before: j.house_before_w,
+              after: j.house_w,
+              at: Math.round(j.at ?? 0),
+            }
+          : null;
+      })(),
+      redone: Array.isArray(run.redone) ? run.redone.length : 0,
     }));
   // Passive: per set {set, bands: {"charge 30-60": {...}}}, added up over the sets.
   let passive: SmallPowerView["passive"] = null;
