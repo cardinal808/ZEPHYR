@@ -475,6 +475,23 @@ class EnergyCounters:
         }
 
 
+def effective_eta(counters: Iterable[SetCounter], direction: str) -> float:
+    """Audit #4: the one scalar efficiency for the planner and the cost log (``in``: DC/AC
+    charging, ``out``: AC/DC delivering): measured over all sets and bands when there is enough
+    energy, else ``ETA_IN``/``ETA_OUT``. The bands (``band_etas``) refine it per power."""
+    ac = dc = 0.0
+    for counter in counters:
+        for per_band in counter.bands.values():
+            for v in per_band.values():
+                ac += v[0] if direction == "in" else v[2]
+                dc += v[1] if direction == "in" else v[3]
+    default = ETA_IN if direction == "in" else ETA_OUT
+    if ac < BAND_MIN_KWH or dc <= 0:
+        return default
+    value = dc / ac if direction == "in" else ac / dc
+    return value if ETA_RANGE[0] <= value <= ETA_RANGE[1] else default
+
+
 def band_etas(counters: Iterable[SetCounter], direction: str) -> tuple[tuple[float, float, float], ...]:
     """§6 for the planner: per AC power band the efficiency measured over all sets (``in``: DC/AC
     charging, ``out``: AC/DC delivering), only bands with enough energy."""

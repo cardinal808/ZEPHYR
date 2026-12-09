@@ -59,7 +59,7 @@ from .const import (
 )
 from .core.aircos import aircos_from_options, meter_groups, not_from_battery
 from .core.calibration import DEFAULT_INTERVAL_DAYS, REST_MAX, Calibration
-from .core.energy_counters import band_etas
+from .core.energy_counters import band_etas, effective_eta
 from .core.engine import Mode
 from .core.forecast_plan import (
     DEFAULT_LOAD_KWH_PER_HOUR,
@@ -566,6 +566,8 @@ class PlanRunner:
             buffer=self.buffer,
             grid_limits=limits,
             drain_kw=self.runtime.costs.self_use_w()[0] / 1000 if self.runtime.costs is not None else 0.0,
+            eta_in=effective_eta(counters, "in"),
+            eta_out=effective_eta(counters, "out"),
             eta_in_bands=band_etas(counters, "in"),
             eta_out_bands=band_etas(counters, "out"),
             sets=max(totals.sets_online, 1),
