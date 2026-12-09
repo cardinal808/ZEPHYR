@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.443 — Code: making a plan in steps
+- Making a plan (133 lines in one function) is now a series of short steps: the prices with the kept reserve, the horizon, the planned and flexible loads, the plan, the comparison with an indicative price forecast, and what the plan was made from (audit §4).
+- No change in behaviour.
+
 ### 0.8.442 — Code: closing a cost quarter in steps
 - Closing a quarter in the cost log (213 lines in one function) is now a series of short steps: what was measured, the quarters HA missed, what is still missing, the record, the air conditioners, and storing it. The state of one close lives in one small object (audit §4).
 - No change in behaviour.
