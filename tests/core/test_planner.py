@@ -28,7 +28,7 @@ def objective(slots: list[Slot], actions: tuple[Action, ...], battery: Battery, 
         r = step(slot, battery, energy, a)
         total += r.cost + cfg.wear_cost * r.delivered + cfg.grid_charge_cost * r.grid_charged
         energy, prev = r.energy_after, group
-    end_price = min(s.buy for s in slots) * (1.0 if cfg.allow_export else battery.eta_out)
+    end_price = max(min(s.buy for s in slots), 0.0) * (1.0 if cfg.allow_export else battery.eta_out)
     return total - energy * end_price
 
 
@@ -85,6 +85,26 @@ def test_negative_export_price_never_exports() -> None:
     result = plan(slots, BAT, 3.0, PlannerSettings(allow_export=True))
     assert Action.EXPORT not in result.actions
     assert all(s.cost >= -1e-9 or s.grid_export == 0 for s in result.steps)
+
+
+def test_negative_price_at_the_end_does_not_empty_the_battery() -> None:
+    """Audit #3: with a negative buy price in the horizon a stored kWh kept a negative end value,
+    so the plan delivered in the very quarter where importing pays."""
+    slots = [Slot(Q, 0.25, 0.0, 0.1, 0.0)] * 3 + [Slot(Q, -0.05, -0.10, 0.1, 0.0)]
+    result = plan(slots, BAT, 0.2)
+    assert result.actions[-1] is not Action.DELIVER
+
+
+def test_hold_with_solar_to_the_grid_pays_the_hold_start_too() -> None:
+    """Audit #11: H0 is in the group H, so leaving N for H0 costs the same start as for H."""
+    from zephyr_core.planner import plan as planner_plan
+
+    cfg = PlannerSettings(hold_start_cost=0.5)
+    slots = [Slot(Q, 0.25, 0.30, 0.05, 0.4)] * 4  # exporting the surplus beats storing it
+    free = planner_plan(slots, BAT, 2.0, PlannerSettings(hold_start_cost=0.0), previous=Action.DELIVER)
+    assert Action.HOLD_EXPORT in free.actions
+    with_cost = planner_plan(slots, BAT, 2.0, cfg, previous=Action.DELIVER)
+    assert Action.HOLD_EXPORT not in with_cost.actions
 
 
 def test_two_days_of_quarters_in_under_a_second() -> None:
