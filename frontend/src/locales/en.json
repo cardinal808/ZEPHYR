@@ -171,7 +171,13 @@
     "fc_info_band": "Area: the band from low to high. About 8 in 10 prices fall inside it.",
     "fc_info_careful": "The planner is careful and uses the low side of the forecast.",
     "fc_old": "Forecast of {when}: {h} hours old at the first forecast quarter.",
-    "fc_anchor": "Adjusted by {d} to the last known prices, fading over 24 hours."
+    "fc_anchor": "Adjusted by {d} to the last known prices, fading over 24 hours.",
+    "force": "Force charging",
+    "force_title": "Fill the battery?",
+    "force_more": "Charges the battery full on the cheapest quarters of the known prices, also when it does not pay. Switches off by itself when the battery is full.",
+    "force_on": "Charging forced since {time} – until full.",
+    "force_stop": "Stop",
+    "force_link": "Fill it anyway"
   },
   "blocks": {
     "title": "Blocks",

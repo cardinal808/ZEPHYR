@@ -849,7 +849,13 @@ var rt = {
 			fc_info_band: "Vlak: de band van laag tot hoog. Ongeveer 8 van de 10 prijzen vallen erbinnen.",
 			fc_info_careful: "De planner rekent voorzichtig met de lage kant van de verwachting.",
 			fc_old: "Verwachting van {when}: {h} uur oud bij het eerste verwachte kwartier.",
-			fc_anchor: "Bijgesteld met {d} op de laatste echte prijzen, aflopend over 24 uur."
+			fc_anchor: "Bijgesteld met {d} op de laatste echte prijzen, aflopend over 24 uur.",
+			force: "Laden forceren",
+			force_title: "Accu vol laden?",
+			force_more: "Laadt de accu vol op de goedkoopste kwartieren van de bekende prijzen, ook als het niet loont. Gaat vanzelf uit als de accu vol is.",
+			force_on: "Laden geforceerd sinds {time} – tot vol.",
+			force_stop: "Stoppen",
+			force_link: "Toch vol laden"
 		},
 		blocks: {
 			title: "Blokken",
@@ -2201,7 +2207,13 @@ var rt = {
 			fc_info_band: "Area: the band from low to high. About 8 in 10 prices fall inside it.",
 			fc_info_careful: "The planner is careful and uses the low side of the forecast.",
 			fc_old: "Forecast of {when}: {h} hours old at the first forecast quarter.",
-			fc_anchor: "Adjusted by {d} to the last known prices, fading over 24 hours."
+			fc_anchor: "Adjusted by {d} to the last known prices, fading over 24 hours.",
+			force: "Force charging",
+			force_title: "Fill the battery?",
+			force_more: "Charges the battery full on the cheapest quarters of the known prices, also when it does not pay. Switches off by itself when the battery is full.",
+			force_on: "Charging forced since {time} – until full.",
+			force_stop: "Stop",
+			force_link: "Fill it anyway"
 		},
 		blocks: {
 			title: "Blocks",
@@ -3980,7 +3992,20 @@ var z = class extends w {
 	}
 	notes(e, t) {
 		let n = [];
-		if (e.state === "no_prices" && n.push(b`<p class="note warn">${this.tr("plan.no_prices")}</p>`), e.state === "price_reserve" && n.push(b`<p class="note">${this.tr("plan.reserve")}</p>`), !t && this.period !== "today") {
+		if (e.force_charge && n.push(b`<p class="note forced">
+          ${this.tr("plan.force_on", { time: M(e.force_charge, this.locale, this.timeZone) })}
+          <button
+            type="button"
+            class="link"
+            @click=${() => this.dispatchEvent(new CustomEvent("zephyr-force-charge", {
+			detail: !1,
+			bubbles: !0,
+			composed: !0
+		}))}
+          >
+            ${this.tr("plan.force_stop")}
+          </button>
+        </p>`), e.state === "no_prices" && n.push(b`<p class="note warn">${this.tr("plan.no_prices")}</p>`), e.state === "price_reserve" && n.push(b`<p class="note">${this.tr("plan.reserve")}</p>`), !t && this.period !== "today") {
 			let t = e.price_forecast, r = t?.mode === "use" && t.slots.length ? "plan.indicative_forecast" : "plan.indicative";
 			n.push(b`<p class="note">
           ${this.tr(r, { name: t?.source?.name ?? "jeroen.nl" })}
@@ -4515,6 +4540,9 @@ var z = class extends w {
         background: var(--z-info-bg);
         font-size: 14px;
         line-height: 1.5;
+      }
+      .note.forced {
+        border-color: color-mix(in srgb, var(--z-charge) 50%, transparent);
       }
       .note.warn {
         background: var(--z-warn-bg);
@@ -18364,6 +18392,8 @@ var $ = class extends w {
 			this.status = "loading", this.subscribe();
 		}, this.onDisconnected = () => {
 			this.unsubscribe = void 0, this.status = "disconnected";
+		}, this.forceCharge = async (e) => {
+			await this.callService("switch", e ? "turn_on" : "turn_off", { entity_id: "switch.zephyr_force_charge" }), window.setTimeout(() => void this.loadPlan(!0), 1500);
 		}, this.planAppliance = async (e, t) => {
 			if (this.hass) try {
 				this.appliancesView = await this.hass.callWS({
@@ -19083,6 +19113,7 @@ var $ = class extends w {
         .period=${this.period}
         .runs=${this.runInputs()}
         @zephyr-period=${(e) => this.period = e.detail}
+        @zephyr-force-charge=${(e) => void this.forceCharge(e.detail)}
         @zephyr-open-settings=${(e) => {
 			this.openGroup = e.detail, this.show("settings");
 		}}
@@ -19273,6 +19304,13 @@ var $ = class extends w {
           <div>
             <b>${this.tr("why.b.no_grid_charge_title")}</b><br />
             <span class="muted">${d} ${f}</span>
+            ${e.force_charge === null ? b`<button
+                    type="button"
+                    class="link"
+                    @click=${() => void this.forceCharge(!0)}
+                  >
+                    ${this.tr("plan.force_link")}
+                  </button>` : C}
           </div>
         </li>`);
 		let p = n.find((e) => e.code === "buffer_used");
@@ -19316,7 +19354,7 @@ var $ = class extends w {
       <ul class="why wbs">
         ${s}
       </ul>
-      ${h}
+      ${h} ${this.renderForceCharge(e)}
       ${g.map((e) => b`<p class="why-foot">
             ${this.tr(e.day === o ? "why.b.saving_today" : "why.b.saving_day", {
 			day: N(`${e.day}T12:00:00Z`, this.locale, this.timeZone),
@@ -19326,6 +19364,21 @@ var $ = class extends w {
 		})}
           </p>`)}
     </article>`;
+	}
+	renderForceCharge(e) {
+		return e.force_charge !== null || this.period === "tomorrow" ? C : b`<div class="forcerow">
+      <div>
+        <b>${this.tr("plan.force_title")}</b>
+        <span class="muted small">${this.tr("plan.force_more")}</span>
+      </div>
+      <button
+        type="button"
+        class="ghost"
+        @click=${() => void this.forceCharge(!0)}
+      >
+        ${this.tr("plan.force")}
+      </button>
+    </div>`;
 	}
 	renderWhy(e) {
 		let t = this.renderWhyBlocks(e);
@@ -20025,6 +20078,34 @@ var $ = class extends w {
       }
       .why-now {
         margin: 0 0 14px;
+      }
+      .forcerow {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--z-border);
+      }
+      .forcerow > div {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .forcerow button {
+        flex: none;
+        padding: 8px 16px;
+        border: 1px solid var(--z-border);
+        border-radius: 999px;
+        background: transparent;
+        color: var(--z-text);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .forcerow button:hover {
+        border-color: var(--z-charge);
       }
       .why-foot {
         margin: 16px 0 0;

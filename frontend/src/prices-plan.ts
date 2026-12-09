@@ -344,6 +344,19 @@ export class ZephyrPricesPlan extends LitElement {
     tomorrow: PriceStats | null,
   ): TemplateResult | typeof nothing {
     const notes: TemplateResult[] = [];
+    if (view.force_charge)
+      notes.push(
+        html`<p class="note forced">
+          ${this.tr("plan.force_on", { time: clock(view.force_charge, this.locale, this.timeZone) })}
+          <button
+            type="button"
+            class="link"
+            @click=${() => this.dispatchEvent(new CustomEvent("zephyr-force-charge", { detail: false, bubbles: true, composed: true }))}
+          >
+            ${this.tr("plan.force_stop")}
+          </button>
+        </p>`,
+      );
     if (view.state === "no_prices")
       notes.push(html`<p class="note warn">${this.tr("plan.no_prices")}</p>`);
     if (view.state === "price_reserve")
@@ -1015,6 +1028,9 @@ export class ZephyrPricesPlan extends LitElement {
         background: var(--z-info-bg);
         font-size: 14px;
         line-height: 1.5;
+      }
+      .note.forced {
+        border-color: color-mix(in srgb, var(--z-charge) 50%, transparent);
       }
       .note.warn {
         background: var(--z-warn-bg);

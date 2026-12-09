@@ -315,6 +315,14 @@ export class ZephyrPanel extends LitElement {
     }
   }
 
+  /** ``switch.zephyr_force_charge`` on or off (OPDRACHT-ui-laden-forceren), then the plan again. */
+  private forceCharge = async (on: boolean): Promise<void> => {
+    await this.callService("switch", on ? "turn_on" : "turn_off", {
+      entity_id: "switch.zephyr_force_charge",
+    });
+    window.setTimeout(() => void this.loadPlan(true), 1500);
+  };
+
   private async loadPlan(force = false): Promise<void> {
     const now = this.now;
     if (!this.hass || !now?.price_entity || this.planBusy) {
@@ -1354,6 +1362,8 @@ export class ZephyrPanel extends LitElement {
         .period=${this.period}
         .runs=${this.runInputs()}
         @zephyr-period=${(e: CustomEvent<Period>) => (this.period = e.detail)}
+        @zephyr-force-charge=${(e: CustomEvent<boolean>) =>
+          void this.forceCharge(e.detail)}
         @zephyr-open-settings=${(e: CustomEvent<string>) => {
           this.openGroup = e.detail;
           this.show("settings");
@@ -1699,6 +1709,17 @@ export class ZephyrPanel extends LitElement {
           <div>
             <b>${this.tr("why.b.no_grid_charge_title")}</b><br />
             <span class="muted">${noChargeText} ${pair}</span>
+            ${
+              view.force_charge === null
+                ? html`<button
+                    type="button"
+                    class="link"
+                    @click=${() => void this.forceCharge(true)}
+                  >
+                    ${this.tr("plan.force_link")}
+                  </button>`
+                : nothing
+            }
           </div>
         </li>`,
       );
@@ -1765,7 +1786,7 @@ export class ZephyrPanel extends LitElement {
       <ul class="why wbs">
         ${items}
       </ul>
-      ${roomLines}
+      ${roomLines} ${this.renderForceCharge(view)}
       ${savings.map(
         (n) =>
           html`<p class="why-foot">
@@ -1781,6 +1802,25 @@ export class ZephyrPanel extends LitElement {
           </p>`,
       )}
     </article>`;
+  }
+
+  /** Under *Waarom*: fill the battery on the cheapest quarters, also when it does not pay. */
+  private renderForceCharge(view: PlanView): TemplateResult | typeof nothing {
+    if (view.force_charge !== null || this.period === "tomorrow")
+      return nothing;
+    return html`<div class="forcerow">
+      <div>
+        <b>${this.tr("plan.force_title")}</b>
+        <span class="muted small">${this.tr("plan.force_more")}</span>
+      </div>
+      <button
+        type="button"
+        class="ghost"
+        @click=${() => void this.forceCharge(true)}
+      >
+        ${this.tr("plan.force")}
+      </button>
+    </div>`;
   }
 
   private renderWhy(view: PlanView): TemplateResult {
@@ -2645,6 +2685,34 @@ export class ZephyrPanel extends LitElement {
       }
       .why-now {
         margin: 0 0 14px;
+      }
+      .forcerow {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--z-border);
+      }
+      .forcerow > div {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .forcerow button {
+        flex: none;
+        padding: 8px 16px;
+        border: 1px solid var(--z-border);
+        border-radius: 999px;
+        background: transparent;
+        color: var(--z-text);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .forcerow button:hover {
+        border-color: var(--z-charge);
       }
       .why-foot {
         margin: 16px 0 0;
