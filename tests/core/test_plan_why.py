@@ -236,7 +236,8 @@ def test_best_gain_eur_small_gain_capped_by_the_house() -> None:
 
     settings = PlannerSettings(wear_cost=0.03, grid_charge_cost=0.0, charge_start_cost=0.02)
     slots = [_slot(1, 0.10), _slot(2, 0.20), _slot(3, 0.30, load=0.5), _slot(4, 0.90, indicative=True)]
-    eur, pair = _best_gain_eur(slots, settings, 1.0, 1.0, EMPTY)
+    eur, pair, cause = _best_gain_eur(slots, settings, 1.0, 1.0, EMPTY)
+    assert cause == "small"
     # 0.20: 0.07/kWh × 0.25; 0.30: 0.17/kWh × 0.5; minus one start. The indicative quarter does not count.
     assert abs(eur - (0.07 * 0.25 + 0.17 * 0.5 - 0.02)) < 1e-9
     assert pair is not None and pair["charge_at"].startswith("2026-11-26T01")
@@ -249,12 +250,38 @@ def test_best_gain_eur_capped_by_the_room() -> None:
     settings = PlannerSettings(wear_cost=0.0, grid_charge_cost=0.0, charge_start_cost=0.0)
     small = BatteryInput(capacity_kwh=1.0, soc=10.0, min_soc=10.0, max_soc=60.0, charge_kw=2.4, deliver_kw=2.4)
     slots = [_slot(1, 0.10), _slot(2, 0.50, load=2.0)]
-    eur, _ = _best_gain_eur(slots, settings, 1.0, 1.0, small)
+    eur, _, _ = _best_gain_eur(slots, settings, 1.0, 1.0, small)
     assert abs(eur - 0.40 * 0.5) < 1e-9
 
 
 def test_best_gain_eur_no_later_quarter_pays() -> None:
     from zephyr_core.plan_why import _best_gain_eur
 
-    eur, pair = _best_gain_eur([_slot(1, 0.30), _slot(2, 0.10)], SETTINGS, 0.9, 0.9, EMPTY)
-    assert eur < 0 and pair is not None
+    eur, pair, cause = _best_gain_eur([_slot(1, 0.30), _slot(2, 0.10)], SETTINGS, 0.9, 0.9, EMPTY)
+    assert eur < 0 and pair is not None and cause == "spread"
+
+
+def test_full_battery_is_not_explained_as_a_small_spread() -> None:
+    """Audit #5: a full battery and a big spread: the reason is the full battery, not the spread."""
+    from zephyr_core.plan_why import _best_gain_eur
+
+    full = BatteryInput(capacity_kwh=11.04, soc=95.0, min_soc=10.0, max_soc=95.0, charge_kw=2.4, deliver_kw=2.4)
+    slots = [_slot(1, 0.20), _slot(2, 0.40, load=0.5)]
+    eur, _, cause = _best_gain_eur(slots, SETTINGS, 0.93, 0.93, full)
+    assert eur < 0 and cause == "full"
+
+
+def test_energy_in_the_battery_covers_the_dear_quarters() -> None:
+    from zephyr_core.plan_why import _best_gain_eur
+
+    half = BatteryInput(capacity_kwh=10.0, soc=50.0, min_soc=10.0, max_soc=95.0, charge_kw=2.4, deliver_kw=2.4)
+    slots = [_slot(1, 0.20), _slot(2, 0.40, load=0.5), _slot(3, 0.45, load=0.5)]
+    eur, _, cause = _best_gain_eur(slots, SETTINGS, 0.93, 0.93, half)
+    assert eur < 0 and cause == "covered"
+    plan = _plan(
+        [0.20] * 6 + [0.40] * 18,
+        BatteryInput(capacity_kwh=11.04, soc=95.0, min_soc=10.0, max_soc=95.0, charge_kw=2.4, deliver_kw=2.4),
+        load=0.05,
+    )
+    note = next((n for n in plan.why_notes if n["code"] == "no_grid_charge"), None)
+    assert note is None or note["cause"] in ("full", "covered")

@@ -787,7 +787,7 @@ var Be = {
 				empty_from: "Vanaf {time} leeg",
 				avg: "gem. {price}",
 				no_grid_charge_title: "Geen laden uit het net",
-				no_grid_charge: "Laden uit het net loont niet: het verschil tussen goedkoop en duur is te klein voor het verlies (±14 %) en de kosten.",
+				no_grid_charge: "Laden uit het net loont niet: het verschil tussen goedkoop en duur is te klein voor het verlies bij laden en leveren en de kosten.",
 				saving_today: "Verwacht rest van vandaag: {cost} stroomkosten, zonder accu {without} · besparing ± {saving}",
 				saving_day: "Verwacht {day}: {cost} stroomkosten, zonder accu {without} · besparing ± {saving}",
 				buffer_used_title: "Buffer gebruikt vanaf {time}",
@@ -808,7 +808,9 @@ var Be = {
 				room_foot_solar: "Het plan maakt vóór {time} {kwh} ruimte voor de zon.",
 				room_foot_negative: "Het plan maakt vóór {time} {kwh} ruimte voor negatieve prijzen.",
 				no_grid_charge_small: "Laden uit het net levert hooguit {eur} op; dat laat het plan liggen.",
-				no_grid_charge_pair: "Beste paar: laden om {t1} à {p1}, gebruiken om {t2} à {p2}."
+				no_grid_charge_pair: "Beste paar: laden om {t1} à {p1}, gebruiken om {t2} à {p2}.",
+				no_grid_charge_full: "Laden uit het net is niet nodig: de accu is (bijna) vol.",
+				no_grid_charge_covered: "Laden uit het net is niet nodig: wat nu in de accu zit, dekt de dure kwartieren al."
 			}
 		},
 		sets: {
@@ -2137,7 +2139,7 @@ var Be = {
 				empty_from: "Empty from {time}",
 				avg: "avg. {price}",
 				no_grid_charge_title: "No charging from the grid",
-				no_grid_charge: "Charging from the grid does not pay: the gap between cheap and dear is too small for the loss (±14 %) and the costs.",
+				no_grid_charge: "Charging from the grid does not pay: the gap between cheap and dear is too small for the loss of charging and delivering and the costs.",
 				saving_today: "Expected rest of today: {cost} power cost, without battery {without} · saving about {saving}",
 				saving_day: "Expected {day}: {cost} power cost, without battery {without} · saving about {saving}",
 				buffer_used_title: "Buffer used from {time}",
@@ -2158,7 +2160,9 @@ var Be = {
 				room_foot_solar: "The plan makes {kwh} of room for the sun before {time}.",
 				room_foot_negative: "The plan makes {kwh} of room for negative prices before {time}.",
 				no_grid_charge_small: "Charging from the grid would bring at most {eur}; the plan leaves it.",
-				no_grid_charge_pair: "Best pair: charge at {t1} for {p1}, use at {t2} for {p2}."
+				no_grid_charge_pair: "Best pair: charge at {t1} for {p1}, use at {t2} for {p2}.",
+				no_grid_charge_full: "Charging from the grid is not needed: the battery is (nearly) full.",
+				no_grid_charge_covered: "Charging from the grid is not needed: what is in the battery now already covers the dear quarters."
 			}
 		},
 		sets: {

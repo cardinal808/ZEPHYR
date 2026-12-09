@@ -26,6 +26,7 @@ from typing import Any, Final
 
 from .appliances import OTHER, PlannedRun, default_profile, place_runs, quarter_energy
 from .battery_model import NO_THRESHOLDS, Thresholds
+from .energy_counters import ETA_IN, ETA_OUT
 from .planner import Action, Battery, GridLimit, Plan, PlannerSettings, Slot, Step, plan, step
 from .price_window import PriceSlot, parse_nordpool_raw
 from .solar_history import ForecastPeriod, period_lengths
@@ -333,8 +334,8 @@ class BatteryInput:
     deliver_kw: float
     buffer: float = 0.0
     """%-points above min_SOC the planner keeps free (B37)."""
-    eta_in: float = 0.93
-    eta_out: float = 0.93
+    eta_in: float = ETA_IN
+    eta_out: float = ETA_OUT
     thresholds: Thresholds = NO_THRESHOLDS
     """The engine's thresholds (scan #7)."""
     grid_limits: tuple[GridLimit, ...] = ()
