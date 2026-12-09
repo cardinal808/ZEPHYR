@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.430 — CHANGELOG: older Dutch entries translated to English
+- The 76 CHANGELOG entries that were written in Dutch (0.8.8 to 0.8.418) are now in English, so the whole CHANGELOG is in one language. The content is unchanged; panel labels use the English names of the panel.
+- No change in behaviour.
+
 ### 0.8.429 — Live: a stop of Home Assistant during grid charging or export sends 0 W
 - When Home Assistant stops without a restart while the sets charge from the grid or export at a fixed power (plan charging or export, fast charge or discharge, recharging below the minimum), ZEPHYR now sets them to 0 W in RAM. Before, they ran on until full or empty, also in dear quarters, for as long as Home Assistant stayed off.
 - A restart keeps the last command, as before. Delivering to the house also keeps its command at a stop: 0 W would draw the house from the grid.
