@@ -50,6 +50,17 @@ def test_backtest_runs(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
     assert sum(q.solar for q in quarters) == pytest.approx(2.0 * 8 * 3 - 2.0, abs=2.1)
 
 
+@pytest.mark.parametrize("indicative", ["copy", "half", "none"])
+def test_backtest_runs_with_each_way_of_handling_tomorrow(tmp_path: Path, capsys: pytest.CaptureFixture[str], indicative: str) -> None:
+    """Audit #12: the planner with today's pattern as tomorrow, half its spread, or no tomorrow."""
+    prices, p1, solar = _files(tmp_path)
+    backtest.main(
+        ["--prices", str(prices), "--p1", str(p1), "--solar", str(solar), "--capacity", "5", "--quick", "--indicative", indicative]
+    )
+    out = capsys.readouterr().out
+    assert f"tomorrow before 13:00 {indicative}" in out and "planner" in out
+
+
 def test_backtest_loop_runs_on_the_files(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """The closed loop (OPDRACHT-backtest-gesloten-lus) on the same files, with second data from a history CSV."""
     import backtest_loop
