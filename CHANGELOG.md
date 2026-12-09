@@ -11,38 +11,38 @@
 - From this release on, change notes and release texts are English only (#480). Older CHANGELOG entries stay as they are.
 - The pull-request check refuses a change note that reads as Dutch.
 
-### 0.8.418 — Sturing houdt de buffer van het plan vast
-- Met een buffer leverde de accu in de planning toch door tot de ondergrens. Daarna laadde het plan steeds een paar minuten bij en leverde dat meteen weer uit. Nu houdt de sturing de buffer vast, behalve in kwartieren waarin het plan hem mag gebruiken.
-- Op de buffer staat als reden *Plan: houdt de buffer vast*, niet meer *Accu leeg*. Elke set stopt op zijn eigen grens (minimum + buffer), met 1 % speling.
+### 0.8.418 — Control holds the buffer of the plan
+- With a buffer, the battery still delivered down to the lower limit in the plan. After that the plan kept charging for a few minutes and delivered it again right away. Control now holds the buffer, except in the quarters where the plan may use it.
+- At the buffer the reason reads *Plan: holds the buffer*, no longer *Battery empty*. Every set stops at its own limit (minimum + buffer), with 1 % margin.
 
-### 0.8.417 — Eigenverbruik in rust per model
-- Zolang ZEPHYR het eigenverbruik van een set nog niet gemeten of geleerd heeft, rekenen de planner en de tweeling nu met wat het model in rust gebruikt: ±35 W voor de SolarFlow 4000 Mix, ±8 W voor de 2400-serie. Eerst was dat 0 W. Een gemeten of geleerde waarde gaat altijd voor.
-- In de Diagnose staat dan bij het eigenverbruik dat het de waarde van het model is.
+### 0.8.417 — Standby use per model
+- As long as ZEPHYR has not yet measured or learned a set's own use, the planner and the twin now use what the model takes at rest: about 35 W for the SolarFlow 4000 Mix, about 8 W for the 2400 series. Before, that was 0 W. A measured or learned value always comes first.
+- Diagnostics then says at the own use that it is the model's value.
 
-### 0.8.416 — Gewone verbruikers niet meer als één buitenunit gezien
-- Gewone verbruikers met een eigen meter, zoals een Quooker en een waterbed, worden niet meer ten onrechte als één buitenunit gezien. *Niet uit de accu* telt ze weer allebei mee.
-- Herkennen aan de metingen gebeurt alleen nog bij airco's en warmtepompen, en alleen tussen verbruikers van dezelfde soort.
-- Alleen echt verbruik telt als bewijs: vanaf 50 W of 0,3 A, en het moet bewegen. Gelijk op 0 W of op sluipverbruik telt niet.
-- Draait de ene en staat de andere stil, dan wordt het paar meteen gesplitst.
-- Dezelfde meter of hetzelfde apparaat in de instellingen blijft voor alle soorten één unit.
+### 0.8.416 — Ordinary consumers no longer seen as one outdoor unit
+- Ordinary consumers with their own meter, such as a Quooker and a waterbed, are no longer wrongly seen as one outdoor unit. *Not from the battery* counts both of them again.
+- Recognizing a shared unit from the measurements now only happens for air conditioners and heat pumps, and only between consumers of the same kind.
+- Only real use counts as evidence: from 50 W or 0.3 A, and it must move. Both at 0 W or at standby use does not count.
+- When one runs and the other stands still, the pair is split right away.
+- The same meter or the same device in the settings stays one unit for every kind.
 
-### 0.8.415 — Gekozen sensor voor de prijsvoorspelling blijft staan
-- Een sensor gekozen in de lijst *Bron prijsvoorspelling* werd niet opgeslagen: het verborgen veld van die sensor viel bij het opslaan weg, zodat de oude sensor bleef staan. Dat is opgelost.
-- Staat er een sensor ingesteld zonder voorspelling, dan zegt de lijst dat nu bovenaan (*Nu ingesteld: … niet bruikbaar*).
-- De melding *prijsvoorspelling niet te lezen* noemt een sensor die wel een voorspelling heeft.
+### 0.8.415 — Chosen sensor for the price forecast is kept
+- A sensor chosen in the list *Price forecast source* was not saved: the hidden field of that sensor was dropped on saving, so the old sensor stayed. That is fixed.
+- When a sensor without a forecast is set, the list now says so at the top (*Set now: … not usable*).
+- The message *price forecast cannot be read* names a sensor that does have a forecast.
 
-### 0.8.414 — SolarFlow 4000 Mix AC+ gezien
-- De 4000 Mix AC+ is in een diagnose gezien met de verwachte naam en wordt goed herkend (4 kW, 8 kWh ingebouwd). In de README staat hij nu samen met de 3000 Mix AC+ als ondersteund, in gebruik gezien in de schaduwmodus.
+### 0.8.414 — SolarFlow 4000 Mix AC+ seen
+- The 4000 Mix AC+ was seen in a diagnostics file with the expected name and is recognized correctly (4 kW, 8 kWh built in). The README now lists it as supported, together with the 3000 Mix AC+, seen in use in shadow mode.
 
-### 0.8.413 — Alle bronnen van de prijsvoorspelling in de lijst
-- EpexPredictor wordt nu altijd elke 6 uur opgehaald, zodat de lijst laat zien hoe ver hij vooruit kijkt. Alleen met *EpexPredictor meten* aan (of als gekozen bron) bewaart ZEPHYR zijn runs voor de vergelijking.
-- Tot de eerste ophaalbeurt na een start staat een bron als *wordt opgehaald*. Een antwoord zonder voorspelde kwartieren geeft een eigen fout in plaats van *nog niet opgehaald*.
-- De diagnose toont per bron de eerste en laatste voorspelde kwartier en of hij al gevraagd is; op debug-niveau logt ZEPHYR de vorm van het antwoord (zonder prijzen).
+### 0.8.413 — All price forecast sources in the list
+- EpexPredictor is now always fetched every 6 hours, so the list shows how far ahead it looks. Only with *Measure EpexPredictor* on (or as the chosen source) does ZEPHYR keep its runs for the comparison.
+- Until the first fetch after a start, a source shows as *being fetched*. An answer without forecast quarters gives its own error instead of *not fetched yet*.
+- Diagnostics shows per source the first and last forecast quarter and whether it was asked yet; at debug level ZEPHYR logs the shape of the answer (without prices).
 
-### 0.8.412 — Laden forceren
-- Nieuwe schakelaar *Laden forceren* (`switch.zephyr_force_charge`): de planner laadt de accu tot 100 % op de goedkoopste kwartieren van de bekende prijzen (en de voorspelling als die meerekent), ook als dat volgens de berekening niet loont. De bovengrens gaat zolang naar 100 %.
-- Na het vol laden mag de accu weer gewoon leveren zoals het plan het wil.
-- De schakelaar gaat vanzelf uit zodra de sets samen op 100 % staan, of na 48 uur. Hij blijft aan over een herstart.
+### 0.8.412 — Force charging
+- New switch *Force charging* (`switch.zephyr_force_charge`): the planner charges the battery to 100 % in the cheapest quarters of the known prices (and the forecast when that counts), even when the calculation says it does not pay. Meanwhile the upper limit goes to 100 %.
+- Once full, the battery may deliver again as the plan wants.
+- The switch turns off by itself as soon as the sets together are at 100 %, or after 48 hours. It stays on across a restart.
 
 ### 0.8.411 — Price forecast list: a found sensor is not "not installed"
 - A sensor in the list has no `available` flag; it is no longer shown grey as *not installed*. Only DynTarNL can be unavailable.
@@ -51,63 +51,63 @@
 - *Price forecast source* is a list like the price sensor: each sensor with a forecast, DynTarNL and EpexPredictor, with how far ahead it looks, the mean error and a *best* badge after a few days, and *Off*. DynTarNL is grey when not installed; EpexPredictor gets a short note. Picking a sensor also saves the sensor.
 - Diagnostics → Price forecast: *In the plan:* names the source the planner uses now.
 
-### 0.8.409 — Geen melding *set lijkt vast* bij een bijna lege accu in een toren; HA-meldingen uit te zetten
-- Levert een toren minder doordat één accu bijna leeg (of bij laden bijna vol) is, of doordat de accu's ver uiteenlopen, dan is de oorzaak nu *één accu bijna leeg/vol* of *accu's balanceren*, met de stand van de laagste en hoogste accu. Herstarten helpt dan niet, dus ZEPHYR zet geen melding meer in HA. In het paneel staat de periode wel, met de oorzaak.
-- Nieuwe schakelaar *Meldingen in Home Assistant* (Instellingen → Algemeen, standaard aan). Uit: ZEPHYR zet geen meldingen meer in de meldingenlijst van HA; ze blijven in het paneel. Reparaties blijven altijd.
+### 0.8.409 — No *set seems stuck* notification for a nearly empty battery in a tower; HA notifications can be turned off
+- When a tower delivers less because one battery is nearly empty (or nearly full when charging), or because the batteries are far apart, the cause is now *one battery nearly empty/full* or *balancing batteries*, with the level of the lowest and highest battery. Restarting does not help then, so ZEPHYR no longer adds a notification in HA. The panel still shows the period, with the cause.
+- New switch *Notifications in Home Assistant* (Settings → General, on by default). Off: ZEPHYR no longer adds notifications to HA's notification list; they stay in the panel. Repairs always stay.
 
-### 0.8.408 — Laadpaal als eigen regel in het huis en in *Verbruikers vandaag*
-- In het schema en in het huisplaatje staat de laadpaal als eigen regel in de lijst van het huis. *Overig* is nu het huis min alle bekende verbruikers, de laadpaal inbegrepen; eerst zat de laadpaal er nog in. De laadpaalkaart blijft.
-- *Verbruikers vandaag* toont de laadpaal altijd als rij, ook als hij in het plaatje verborgen is. *Rest van het huis* telt hem niet meer mee.
-- Een verbruiker die in het plaatje verborgen is, heeft geen rij: zijn kWh blijven in *Rest van het huis* in plaats van te verdwijnen.
+### 0.8.408 — Charge point as its own line in the house and in *Consumers today*
+- In the diagram and the house picture the charge point is its own line in the list of the house. *Other* is now the house minus all known consumers, the charge point included; before, the charge point was still in it. The charge point card stays.
+- *Consumers today* always shows the charge point as a row, even when it is hidden in the picture. *Rest of the house* no longer counts it.
+- A consumer hidden in the picture has no row: its kWh stay in *Rest of the house* instead of disappearing.
 
-### 0.8.407 — Bron van de prijsvoorspelling als keuze, EpexPredictor bruikbaar voor de planner
-- Nieuwe keuze *Bron prijsvoorspelling*: Uit, Sensor (bijv. jeroen.nl), DynTarNL of EpexPredictor. Bij DynTarNL en EpexPredictor hoeft geen sensor meer gekozen te worden.
-- EpexPredictor kan nu ook door de planner gebruikt worden, niet alleen gemeten.
-- ZEPHYR zoekt zelf wat er te kiezen is: sensoren met een voorspelling in hun attributen (de naam of taal maakt niet uit), DynTarNL als die is geïnstalleerd, en EpexPredictor. Per bron: hoe ver vooruit hij kijkt en, na een paar dagen, hoe goed hij voorspelde.
-- Bestaande installaties houden hun gekozen sensor; een DynTarNL-sensor blijft DynTarNL.
+### 0.8.407 — Price forecast source as a choice, EpexPredictor usable for the planner
+- New choice *Price forecast source*: Off, Sensor (e.g. jeroen.nl), DynTarNL or EpexPredictor. With DynTarNL and EpexPredictor no sensor needs to be chosen any more.
+- EpexPredictor can now also be used by the planner, not only measured.
+- ZEPHYR finds what there is to choose by itself: sensors with a forecast in their attributes (the name or language does not matter), DynTarNL when it is installed, and EpexPredictor. Per source: how far ahead it looks and, after a few days, how well it forecast.
+- Existing installations keep their chosen sensor; a DynTarNL sensor stays DynTarNL.
 
 ### 0.8.406 — Sets and Diagnostics: switches counted on power
 - Set card *Switches*: how often the set started charging or delivering today, with a tooltip (charging · delivering · asked by ZEPHYR).
 - Diagnostics *Switches per day*: a *Switches* column first (on power, with the "!" for a real problem), then ZEPHYR's own commands, then *Status changes (set)* and *of which full at rest*. Days before the new count keep the old columns.
 
-### 0.8.405 — Schakelingen geteld op vermogen
-- *Schakelingen vandaag* (`sensor.zephyr_set_<n>_switch_count`) telt nu hoe vaak de set vandaag is gaan laden of leveren, op het gemeten AC-vermogen: boven +20 W laden, onder −20 W leveren, daartussen rust. Een nieuwe stand telt pas na 10 s, terug naar rust telt niet, en middernacht of een herstart telt niet mee. Zo is het getal te vergelijken met andere oplossingen.
-- Nieuwe entiteit *Statuswissels vandaag* (`…_status_switch_count`): de wissels die de set zelf meldt (acStatus, of packState zonder acStatus), om te blijven volgen. Wissels bij een volle accu in rust staan apart (`full_idle`).
-- De drempel is instelbaar (*Drempel voor schakelingen*, 5–200 W). Handig met zonnepanelen op de set, waar een beetje zon naar huis anders als leveren telt.
-- In de diagnose gaan de relaistelling per dag, de verdeling naar oorzaak en de waarschuwing bij een verschil nu uit van de telling op vermogen. Dagen van voor de update hebben die telling niet.
+### 0.8.405 — Switches counted on power
+- *Switches today* (`sensor.zephyr_set_<n>_switch_count`) now counts how often the set started charging or delivering today, on the measured AC power: above +20 W charging, below −20 W delivering, in between at rest. A new state counts only after 10 s, going back to rest does not count, and midnight or a restart does not count either. That makes the number comparable with other solutions.
+- New entity *Status changes today* (`…_status_switch_count`): the changes the set reports itself (acStatus, or packState without acStatus), to keep following them. Changes with a full battery at rest are kept apart (`full_idle`).
+- The threshold can be set (*Switch count threshold*, 5–200 W). Useful with solar panels on the set, where a little solar to the house would otherwise count as delivering.
+- In diagnostics, the relay count per day, the split by cause and the warning at a difference now start from the count on power. Days from before the update do not have that count.
 
 ### 0.8.404 — Diagnostics: no Small power test for measured models
 - The *Small power* card is hidden when every set is a model whose small power was already measured (now the SolarFlow 2400 AC+ and 2400 Pro). It shows again for an unmeasured model, and while a test is running.
 
-### 0.8.403 — Live naast de Zendure-integratie die alleen meeleest
-- Zit een set ook in de officiële Zendure-integratie (`zendure_ha`) en staat daar *Operation* op *Uit*, dan kan ZEPHYR live sturen: die integratie leest dan alleen mee en de sensoren blijven werken. Live geeft een melding dat je via die integratie geen instellingen van de set moet aanpassen.
-- Gaat *Operation* van *Uit* af terwijl ZEPHYR live is, dan gaat ZEPHYR meteen terug naar de schaduwmodus, met een melding.
-- De eenmalige 0/0 van die integratie bij de start van HA telt niet als tweede controller: ZEPHYR schrijft zijn opdracht één keer opnieuw.
-- Zonder *Operation*-select, of met een andere integratie, blokkeert live zoals voorheen. Uitleg in de README.
+### 0.8.403 — Live next to the Zendure integration that only reads along
+- When a set is also in the official Zendure integration (`zendure_ha`) and its *Operation* is *Off* there, ZEPHYR can control it live: that integration then only reads along and its sensors keep working. Live shows a notice not to change the set's settings through that integration.
+- When *Operation* leaves *Off* while ZEPHYR is live, ZEPHYR goes back to shadow mode right away, with a notification.
+- The one-time 0/0 of that integration at the start of HA does not count as a second controller: ZEPHYR writes its command once more.
+- Without an *Operation* select, or with another integration, live is blocked as before. Explained in the README.
 
-### 0.8.402 — *Niet uit de accu*: geen grens van 4 kW meer op een gemeten vermogen
-- Een laadpaal of ander apparaat met een vermogensmeter telt nu met zijn echte vermogen (bijv. 10,8 kW), niet afgekapt op 4.000 W. Daardoor levert de accu niet meer voor het deel boven 4 kW, en Plan, Stroom en de *niet uit de accu*-kWh tonen de echte waarde.
-- Een meetwaarde boven de aansluiting (hoofdzekering × fasen × 230 V) is onzin: dan de laatste goede waarde, daarna de schatting uit de teller.
-- Schattingen uit tellerstappen hebben een grens per soort: airco en Quooker 4 kW, warmtepomp 8 kW, laadpaal 22 kW (hooguit de aansluiting), overig de aansluiting.
-- Bij een start volgt de aftrek de sprong van de P1 tot de grens van de actieve verbruikers in plaats van 4 kW.
+### 0.8.402 — *Not from the battery*: no more 4 kW cap on a measured power
+- A charge point or other device with a power meter now counts with its real power (e.g. 10.8 kW), not capped at 4,000 W. So the battery no longer delivers for the part above 4 kW, and Plan, Power and the *not from the battery* kWh show the real value.
+- A reading above the grid connection (main fuse × phases × 230 V) is nonsense: then the last good value is used, after that the estimate from the counter.
+- Estimates from counter steps have a limit per kind: air conditioner and Quooker 4 kW, heat pump 8 kW, charge point 22 kW (at most the connection), other the connection.
+- At a start, the deduction follows the P1 jump up to the limit of the active consumers instead of 4 kW.
 
-### 0.8.401 — README: SolarFlow 3000 Mix AC+ ondersteund
-- De 3000 Mix AC+ staat als ondersteund in de README (in de tabellen, 3 kW, 8 kWh ingebouwd); de 4000 Mix AC+ en 4000 Mix Pro bij *in de tabellen, nog niet getest*; de ingebouwde Mix-accu bij de accu's. 800 Plus en 1600 AC+ staan op getest.
+### 0.8.401 — README: SolarFlow 3000 Mix AC+ supported
+- The 3000 Mix AC+ is listed as supported in the README (in the tables, 3 kW, 8 kWh built in); the 4000 Mix AC+ and 4000 Mix Pro under *in the tables, not tested yet*; the built-in Mix battery with the batteries. 800 Plus and 1600 AC+ are marked tested.
 
-### 0.8.400 — Melding als een all-in gemarkeerde prijssensor de kale prijs geeft
-- Staat *Deze bron is al all-in* aan terwijl de sensor de kale marktprijs geeft (gelijk aan EnergyZero), dan komt er een melding in Reparaties: ZEPHYR zou opslag, energiebelasting en btw er anders een tweede keer af halen. Een echte all-in sensor met het vinkje aan geeft geen melding.
-- De bronnencontrole beoordeelt de gekozen Nord Pool-sensor nu zoals hij is, niet na het terugrekenen.
+### 0.8.400 — Notification when a price sensor marked all-in gives the bare price
+- When *This source is already all-in* is on while the sensor gives the bare market price (equal to EnergyZero), a notification appears in Repairs: ZEPHYR would otherwise take off the markup, energy tax and VAT a second time. A real all-in sensor with the box ticked gives no notification.
+- The source check now judges the chosen Nord Pool sensor as it is, not after converting it back.
 
-### 0.8.399 — Fix repair melding indien all-in prijs ingeschakeld
-- Staat *Deze bron is al all-in* aan, dan maakt de prijsbroncontrole geen melding "niet de kale marktprijs" meer in Reparaties: ZEPHYR rekent die sensor al terug naar de marktprijs, er telt niets dubbel. Een bestaande melding verdwijnt.
+### 0.8.399 — Fix repair notification when the all-in price is on
+- When *This source is already all-in* is on, the price source check no longer adds a "not the bare market price" notification in Repairs: ZEPHYR already converts that sensor back to the market price, nothing counts twice. An existing notification disappears.
 
-### 0.8.398 — Tijdlijn: ook acStatus-wissels
-- De tijdlijn in de diagnose (`pack_state_timeline`) bevat nu ook de wissels van `acStatus` (veld `field`: `ac_status` of `pack_state`), met tijd, vermogen, zon van de set, limieten en of ZEPHYR vlak ervoor iets stuurde. Een 2400 Pro telde 236 wissels in een nacht netladen terwijl het vermogen nergens wegviel.
+### 0.8.398 — Timeline: acStatus changes too
+- The timeline in diagnostics (`pack_state_timeline`) now also has the changes of `acStatus` (field `field`: `ac_status` or `pack_state`), with time, power, the set's solar, limits and whether ZEPHYR sent something just before. A 2400 Pro counted 236 changes in a night of grid charging while the power never dropped.
 
-### 0.8.397 — SolarFlow Mix herkend
-- SolarFlow 3000 Mix AC+ (3.000 W laden en leveren) staat in de tabel; 4000 Mix AC+ en 4000 Mix Pro (4.000 W) alvast, met een aangenomen naam.
-- De ingebouwde accu van 8 kWh van de Mix-serie (en de 4000 AC+) wordt herkend; eerder rekende ZEPHYR die op een 3000 Mix AC+ als AB1000S (0,96 kWh).
-- `zephyr/sets` geeft `capacity_auto_kwh`: de capaciteit die ZEPHYR zelf herkent, zodat het paneel kan voorstellen een gelijke eigen capaciteit te wissen.
+### 0.8.397 — SolarFlow Mix recognized
+- SolarFlow 3000 Mix AC+ (3,000 W charging and delivering) is in the table; 4000 Mix AC+ and 4000 Mix Pro (4,000 W) already too, with an assumed name.
+- The built-in 8 kWh battery of the Mix series (and the 4000 AC+) is recognized; before, ZEPHYR counted it on a 3000 Mix AC+ as an AB1000S (0.96 kWh).
+- `zephyr/sets` gives `capacity_auto_kwh`: the capacity ZEPHYR recognizes itself, so the panel can offer to clear an own capacity that is equal.
 
 ### 0.8.396 — Planner: "Export surplus smartly" instead of "Export from the battery"
 - The setting is renamed and its explanation now describes the two moments: exporting before negative prices (then charging full during them), and exporting what the battery holds beyond what is needed until the sun takes over.
@@ -117,17 +117,17 @@
 - Settings → Appliances shows the name with a ✎; clicking it opens the name field. A name that is still an entity id opens the field straight away.
 - Power → *Consumers today* no longer has the ✎ per row; long names stay cut off with ….
 
-### 0.8.394 — packState in rust telt niet meer als relaisschakeling
-- Bij sets zonder `acStatus` (2400 AC+) telt een packState-wissel bij 0 W met dezelfde limieten niet meer als schakeling van de set. Hij staat wel apart in de tellers (`pack_state_idle`).
-- De status springt in rust niet meer tussen *Leveren* en *Vol*: packState geeft alleen de richting als die richting ook gevraagd wordt.
-- Diagnose: de laatste 200 packState-wissels met tijd, SOC, vermogen, AC-stand, limieten, *in rust* en *eigen opdracht vlak ervoor* (`pack_state_timeline`).
+### 0.8.394 — packState at rest no longer counts as a relay switch
+- For sets without `acStatus` (2400 AC+), a packState change at 0 W with the same limits no longer counts as a switch of the set. It is kept apart in the counters (`pack_state_idle`).
+- The status no longer jumps between *Delivering* and *Full* at rest: packState only gives the direction when that direction is also asked for.
+- Diagnostics: the last 200 packState changes with time, SOC, power, AC mode, limits, *at rest* and *own command just before* (`pack_state_timeline`).
 
-### 0.8.393 — README: ondersteunde sets bijgewerkt
-- 2400 AC getest (live), 1600 AC+ in gebruik (schaduwmodus), AB3000X getest; meer sets werkt nu ook live.
+### 0.8.393 — README: supported sets updated
+- 2400 AC tested (live), 1600 AC+ in use (shadow mode), AB3000X tested; more sets now also works live.
 
-### 0.8.392 — Omvormertemperatuur als sensor
-- Nieuwe sensor per set: *Omvormertemperatuur* (°C), dezelfde waarde als in het paneel.
-- De sensor *Temperatuur* heet nu *Hoogste accutemperatuur*: het is de warmste accu, niet de omvormer. De entity-id blijft gelijk.
+### 0.8.392 — Inverter temperature as a sensor
+- New sensor per set: *Inverter temperature* (°C), the same value as in the panel.
+- The sensor *Temperature* is now called *Highest battery temperature*: it is the warmest battery, not the inverter. The entity id stays the same.
 
 ### 0.8.391 — Settings: no Testing group in the panel
 - The *Testing* group (live after a restart) is no longer shown in the panel. The option itself stays in the Home Assistant options of ZEPHYR.
@@ -136,10 +136,10 @@
 - Settings → Appliances: a name field per appliance (1–40 characters, unique), a hint when the name is still an entity id, *Remove* with a confirmation, and *+ Add appliance* (opens ZEPHYR in Devices & services), with a short note on Appliances versus Large consumers.
 - Power → *Consumers today*: a name that is an entity id shows as the sensor's friendly name; long names are cut off with … (full name on hover); a ✎ per row goes to Appliances or Large consumers; on a phone the name sits above the bar.
 
-### 0.8.389 — Apparaten hernoemen en verwijderen
-- De naam van een apparaat is nu te wijzigen: in het paneel (`zephyr/appliances/update` met `name`) en bij *Opnieuw configureren* in HA. Een naam is 1–40 tekens en uniek; de geleerde runs en het plan blijven bij het apparaat.
-- Nieuw: `zephyr/appliances/remove` (met `appliance_id`) verwijdert een apparaat met zijn runs en geplande runs.
-- Bij het toevoegen mag de naam leeg blijven: ZEPHYR neemt de naam van de stekker (apparaat of sensor), nooit de entity-id.
+### 0.8.389 — Rename and remove appliances
+- The name of an appliance can now be changed: in the panel (`zephyr/appliances/update` with `name`) and with *Reconfigure* in HA. A name is 1–40 characters and unique; the learned runs and the plan stay with the appliance.
+- New: `zephyr/appliances/remove` (with `appliance_id`) removes an appliance with its runs and planned runs.
+- When adding, the name may stay empty: ZEPHYR takes the name of the plug (device or sensor), never the entity id.
 
 ### 0.8.388 — Sets: a circuit per set, and why the sets together ask less
 - Editing a set: **Circuit** — *By phase* (default) · A · B · C · D, with a short explanation; saved as `group` with `zephyr/sets/update`.
@@ -149,69 +149,69 @@
 - *Outdoor temperature*: a **Cooling limit** field (°C, 18–28, default 22) below the heating limit, only for an air conditioner that can cool.
 - What was learned is shown per mode: *Heating: … kWh per degree day · from 10 cold days*, *Cooling: not learned yet (2 of 10 warm days)* or *Cooling: … kWh per cooling degree day · from 14 warm days (summer 2026)*. The season shows only for an older dataset.
 
-### 0.8.386 — Solcast: alle dagen gevonden, ook met Nederlandse entity-id's
-- ZEPHYR zoekt de andere dagen van Solcast (vandaag, morgen en dag 3–7 als die aan staan) via het entity-register, niet meer via de naam. Met `…_voorspelling_morgen` of een andere taal staan nu ook de andere dagen in het plan.
-- Dubbele periodes (vandaag loopt door in morgen) tellen één keer.
-- Een sensor zonder register (YAML/template) blijft werken; de naamregel kent nu ook Nederlands en Duits.
-- De instelwizard stelt de morgen-sensor van Solcast ook via het register voor.
-- Diagnose: bij `planner.inputs` de gelezen zon-sensoren en `solar_days` (kWh per dag).
-- Help-tekst: *Kies één Solcast-sensor (vandaag of morgen); ZEPHYR vindt de andere dagen zelf.*
+### 0.8.386 — Solcast: all days found, also with Dutch entity ids
+- ZEPHYR finds the other days of Solcast (today, tomorrow and day 3–7 when enabled) through the entity registry, no longer by name. With `…_voorspelling_morgen` or another language the other days are now in the plan too.
+- Overlapping periods (today runs on into tomorrow) count once.
+- A sensor without a registry entry (YAML/template) keeps working; the name rule now also knows Dutch and German.
+- The setup wizard also suggests Solcast's tomorrow sensor through the registry.
+- Diagnostics: under `planner.inputs` the solar sensors read and `solar_days` (kWh per day).
+- Help text: *Choose one Solcast sensor (today or tomorrow); ZEPHYR finds the other days itself.*
 
 ### 0.8.385 — Plan: forecast age and alignment moved to Diagnostics
 - The plan no longer shows the lines about how old the price forecast is and how much it was aligned to the last known prices.
 - Diagnostics → Price forecast shows both, always, below the choice.
 
-### 0.8.384 — ZEPHYR Control: apparaten opvragen, gekozen start en kosten, proefplan
-- Nieuwe actie `zephyr.get_appliances`: de geplande apparaten met hun vaste id, soort en profiel (kWh, minuten, geleerd of standaard).
-- `zephyr.plan_appliance` antwoordt nu ná het plannen met de gekozen start, het einde, de kosten, de kosten bij nu starten, de besparing en het geschatte aandeel uit eigen zon. De oude velden blijven zoals ze waren.
-- Met `preview: true` rekent `plan_appliance` alleen: zelfde antwoord, maar er wordt niets gepland.
-- `zephyr.get_plan` heeft een sectie `appliances` met de geplande runs; het event `zephyr_appliance_plan_changed` meldt als de start of de kosten van een run veranderen of een run verdwijnt.
-- Contract: features `list_appliances`, `appliance_plan` en `appliance_preview` (`docs/API.md`).
+### 0.8.384 — ZEPHYR Control: list appliances, chosen start and cost, trial plan
+- New action `zephyr.get_appliances`: the planned appliances with their fixed id, kind and profile (kWh, minutes, learned or default).
+- `zephyr.plan_appliance` now answers after planning with the chosen start, the end, the cost, the cost of starting now, the saving and the estimated share from own solar. The old fields stay as they were.
+- With `preview: true`, `plan_appliance` only calculates: the same answer, but nothing is planned.
+- `zephyr.get_plan` has a section `appliances` with the planned runs; the event `zephyr_appliance_plan_changed` reports when the start or the cost of a run changes or a run disappears.
+- Contract: features `list_appliances`, `appliance_plan` and `appliance_preview` (`docs/API.md`).
 
-### 0.8.383 — ZEPHYR Control: verbruiker aanmelden en zijn stand doorgeven
-- Nieuwe actie `zephyr.register_load`: een apparaat dat ZEPHYR Control stuurt (laadpaal, warmtepomp, boiler) wordt een grote verbruiker in ZEPHYR, met de standaard *niet uit de accu* van zijn soort. Heb je hetzelfde apparaat al in het paneel (zelfde energieteller), dan wordt er niets toegevoegd en gebruikt Control dat id. Een aanmelding die niets verandert, herlaadt ZEPHYR niet.
-- `zephyr.unregister_load` haalt alleen weg wat Control heeft aangemeld; verbruikers uit het paneel blijven.
-- Het event `zephyr_control_state` (aan, gepauzeerd, uit, geblokkeerd; door Control, de gebruiker of iets anders) staat in `zephyr.get_plan` → `control`, in de diagnose en als attributen `control_state`/`control_by` op de entiteiten van een flexibele verbruiker.
-- Opslaan in het paneel houdt het id en de markering van een verbruiker van Control.
+### 0.8.383 — ZEPHYR Control: register a load and report its state
+- New action `zephyr.register_load`: a device that ZEPHYR Control drives (charge point, heat pump, boiler) becomes a large consumer in ZEPHYR, with the default *not from the battery* of its kind. When you already have the same device in the panel (same energy counter), nothing is added and Control uses that id. A registration that changes nothing does not reload ZEPHYR.
+- `zephyr.unregister_load` only removes what Control registered; consumers from the panel stay.
+- The event `zephyr_control_state` (on, paused, off, blocked; by Control, the user or something else) is in `zephyr.get_plan` → `control`, in diagnostics and as attributes `control_state`/`control_by` on the entities of a flexible load.
+- Saving in the panel keeps the id and the marking of a Control load.
 - Contract: feature `register_load` (`docs/API.md`).
 
-### 0.8.382 — Flexibel verbruik: een blok dat loopt, loopt door
+### 0.8.382 — Flexible loads: a block that is running keeps running
 SPEC-zephyr-control §4.2.4.
-- Een nieuw plan verschuift een blok dat al bezig is (bijvoorbeeld de auto die laadt) alleen als dat minstens € 0,05 goedkoper is en evenveel haalt. Zo gaat een laadpaal niet aan en uit voor een paar cent.
-- Een verbruiker die niet onderbroken mag worden, loopt altijd door tot het eind van zijn blok.
+- A new plan moves a block that is already running (for example the car charging) only when that is at least € 0.05 cheaper and reaches as much. So a charge point does not go on and off for a few cents.
+- A load that may not be interrupted always runs to the end of its block.
 
-### 0.8.381 — Netruimte en zonoverschot als sensor
+### 0.8.381 — Grid headroom and solar surplus as sensors
 SPEC-zephyr-control Z4.
-- `sensor.zephyr_grid_headroom`: hoeveel er nu nog van het net bij mag binnen de hoofdzekering (per fase), de maximale netafname en het piekdoel, na het huis en de accu's. Per fase als attribuut.
-- `sensor.zephyr_solar_surplus`: de zon die het huis nu niet gebruikt (wat teruggaat plus wat de accu's ervan laden).
-- `binary_sensor.zephyr_negative_price`: aan zolang de terugleverprijs van dit kwartier negatief is.
-- Bedoeld voor ZEPHYR Control (laadpaal) en eigen automations; zie `docs/API.md`.
+- `sensor.zephyr_grid_headroom`: how much more may come from the grid now within the main fuse (per phase), the maximum grid import and the peak target, after the house and the batteries. Per phase as an attribute.
+- `sensor.zephyr_solar_surplus`: the solar the house does not use now (what goes back plus what the batteries charge from it).
+- `binary_sensor.zephyr_negative_price`: on while the export price of this quarter is negative.
+- Meant for ZEPHYR Control (charge point) and own automations; see `docs/API.md`.
 
 ### 0.8.380 — Dutch texts: one term per concept
 - Panel (`nl.json`): Dutch wording aligned with a new word list, `docs/woordenlijst-nl.md` (based on the suggestions in #434): stand-by, Snel laden, zonne-overschot, zonneverwachting, minimaal vermogen, max., Doelwaarde net, Opslaan, klimaatentiteit, Werkdagsensor, ct/kWh, procentpunt, Kosten per laadstart, programma's (not runs), prijsverschil, rendement, SOC, Afname/Teruglevering, flashgeheugen, Dynamische planning, and more.
 - A test checks the Dutch panel texts against the word list so the old words do not come back.
 - English texts and all keys stay the same.
 
-### 0.8.379 — Flexibel verbruik: een event en entiteiten per verbruiker
+### 0.8.379 — Flexible loads: an event and entities per load
 SPEC-zephyr-control Z3.
-- Event `zephyr_plan_changed` zodra de blokken van een flexibele verbruiker verschuiven, en als hij gewist of verlopen is; niet bij een nieuw plan dat ze gelijk laat.
-- Per flexibele verbruiker `sensor.zephyr_<verbruiker>_target_power` (het geplande vermogen in dit kwartier, met de blokken als attribuut) en `binary_sensor.zephyr_<verbruiker>_run_now`. Een automation of ZEPHYR Control kan daar alleen al op schakelen.
+- Event `zephyr_plan_changed` as soon as the blocks of a flexible load move, and when it is cleared or expired; not for a new plan that leaves them the same.
+- Per flexible load `sensor.zephyr_<load>_target_power` (the planned power in this quarter, with the blocks as an attribute) and `binary_sensor.zephyr_<load>_run_now`. An automation or ZEPHYR Control can switch on those alone.
 
-### 0.8.378 — Flexibel verbruik plannen (laadpaal, boiler, warmtepompbuffer)
+### 0.8.378 — Plan flexible loads (charge point, boiler, heat pump buffer)
 SPEC-zephyr-control Z2.
-- Nieuwe actie `zephyr.plan_flexible`: een hoeveelheid energie vóór een tijdstip, met een minimaal en maximaal vermogen (bijvoorbeeld een auto die om 07:00 11 kWh erbij moet hebben). ZEPHYR zet het in de goedkoopste kwartieren binnen de netruimte die het huis overlaat, en plant de accu's ermee: die voeden het niet en laden niet tegelijk boven de netgrens.
-- Het antwoord geeft de blokken, de kWh, de kosten en of het gehaald wordt. Het plan (`zephyr.get_plan`) heeft ze onder `flexible`; `zephyr.clear_flexible` haalt een aanvraag weg. Aanvragen blijven bewaard over een herstart.
-- Bedoeld voor ZEPHYR Control en eigen automations (zie `docs/API.md`).
+- New action `zephyr.plan_flexible`: an amount of energy before a time, with a minimum and maximum power (for example a car that needs 11 kWh more by 07:00). ZEPHYR puts it in the cheapest quarters within the grid room the house leaves, and plans the batteries with it: they do not feed it and do not charge at the same time above the grid limit.
+- The answer gives the blocks, the kWh, the cost and whether it is reached. The plan (`zephyr.get_plan`) has them under `flexible`; `zephyr.clear_flexible` removes a request. Requests are kept across a restart.
+- Meant for ZEPHYR Control and own automations (see `docs/API.md`).
 
-### 0.8.377 — Contract voor andere integraties (ZEPHYR Control)
-- Nieuwe actie `zephyr.get_api`: de versie van het contract van ZEPHYR met andere integraties (eerst ZEPHYR Control) en welke onderdelen er zijn.
-- Het contract staat in `docs/API.md`: welke acties, events en entiteiten andere integraties mogen gebruiken, en wanneer de versie verandert.
+### 0.8.377 — Contract for other integrations (ZEPHYR Control)
+- New action `zephyr.get_api`: the version of ZEPHYR's contract with other integrations (ZEPHYR Control first) and which parts exist.
+- The contract is in `docs/API.md`: which actions, events and entities other integrations may use, and when the version changes.
 
-### 0.8.376 — Groepszekering: standaard per fase, en een groep per set
-- Zonder ingevulde *Groep van de sets* geldt de standaardgroep van 16 A nu **per fase**, niet meer over alle sets samen. Sets op verschillende fasen zitten nooit op één groep: twee 2400 Pro's op L1 en L3 laden samen 4.800 W in plaats van 3.680 W. Sets met een onbekende fase tellen samen als één groep, zoals voorheen.
-- Per set kun je bij Sets een groep (A–D) kiezen. Sets in dezelfde groep delen de zekering; *Groep van de sets* is dan de zekering per groep (leeg: 16 A).
-- Ingevuld zonder groep per set blijft *Groep van de sets* gelden voor alle sets samen, zoals voorheen.
-- De planner rekent met dezelfde groepen.
+### 0.8.376 — Circuit fuse: per phase by default, and a circuit per set
+- Without a filled-in *Circuit of the sets*, the default circuit of 16 A now applies **per phase**, no longer to all sets together. Sets on different phases are never on one circuit: two 2400 Pros on L1 and L3 charge 4,800 W together instead of 3,680 W. Sets with an unknown phase count together as one circuit, as before.
+- Per set you can choose a circuit (A–D) under Sets. Sets in the same circuit share the fuse; *Circuit of the sets* is then the fuse per circuit (empty: 16 A).
+- Filled in without a circuit per set, *Circuit of the sets* applies to all sets together, as before.
+- The planner uses the same circuits.
 
 ### 0.8.375 — Settings and Now card: several inverters to curtail
 - Settings → Planner → Curtail: the box *Solar panels and inverters* lists the sets' own panels (fixed, *does not export*) and one card per inverter: name, role (*regulates finely* / *goes off when needed* / *blocks export*), kind (Limit % / On-off / Export limiter), entity and rated power; add, remove, save with one restart.
@@ -219,19 +219,19 @@ SPEC-zephyr-control Z2.
 - Now card: while curtailing, a block with the sets and each inverter that is held back (at x % / off).
 - The old switch / power limit / rated power fields and their texts are gone from the panel.
 
-### 0.8.374 — Afknijpen bij een negatieve prijs met meerdere omvormers
-- Instellingen → Afknijpen krijgt een lijst omvormers: met een vermogensbegrenzing (getal in %, met nominaal vermogen), met een schakelaar (aan/uit), of met een exportbegrenzer-schakelaar (aan = niet terugleveren, zoals de schakelaar van voorheen).
-- De grootste omvormer met een begrenzing regelt fijn op de slimme meter, zoals voorheen. Staat die op 0 % en levert het huis nog terug, dan zet ZEPHYR na een minuut de kleinste omvormer uit, en zo verder. Gaat het huis daarna halen terwijl de begrenzing op 100 % staat, dan gaat de kleinste die uit staat weer aan. Minimaal 5 minuten tussen twee wissels per omvormer.
-- Omvormers uitzetten mag alleen met de nieuwe knop *Omvormers mogen uit* (standaard uit); hoeveel omvormers er zijn maakt niet uit.
-- Zodra de prijs niet meer negatief is, zet ZEPHYR alles terug wat hij zelf heeft afgeknepen.
-- De schakelaar en de begrenzing van voorheen worden vanzelf de eerste omvormers in de lijst.
+### 0.8.374 — Curtailing at a negative price with more inverters
+- Settings → Curtailing gets a list of inverters: with a power limit (number in %, with the rated power), with a switch (on/off), or with an export limiter switch (on = no export, like the switch before).
+- The largest inverter with a limit fine-tunes on the smart meter, as before. When it is at 0 % and the house still exports, ZEPHYR switches off the smallest inverter after a minute, and so on. When the house then imports while the limit is at 100 %, the smallest one that is off goes back on. At least 5 minutes between two changes per inverter.
+- Switching inverters off is only allowed with the new option *Inverters may be switched off* (off by default); how many inverters there are does not matter.
+- As soon as the price is no longer negative, ZEPHYR puts back everything it curtailed itself.
+- The switch and the limit from before become the first inverters in the list by themselves.
 
-### 0.8.373 — Koelen naast stoken: koelgrens en een eigen dataset per stand
-- Een airco die kan koelen krijgt een **koelgrens** (standaard 22 °C, 18–28 °C). Boven die buitentemperatuur rekent ZEPHYR met koelgraaddagen, zoals onder de stookgrens met graaddagen.
-- ZEPHYR legt elk uur vast of de airco verwarmt of koelt (uit de klimaat-entiteit) en verdeelt het verbruik zo over de twee standen. Elke stand leert zijn eigen lijn, sluimer en uurprofiel.
-- De dagen per stand blijven bewaard, ook na het seizoen: na de zomer geldt meteen weer wat in de winter geleerd is, en andersom.
-- Bij de eerste start leest ZEPHYR eenmalig de statistieken van het afgelopen jaar (energieteller en buitentemperatuursensor), zodat koelen en stoken meteen een waarde hebben.
-- Een warmtepomp of airco zonder koelstand krijgt geen koelgrens.
+### 0.8.373 — Cooling next to heating: cooling limit and a data set per mode
+- An air conditioner that can cool gets a **cooling limit** (default 22 °C, 18–28 °C). Above that outdoor temperature ZEPHYR uses cooling degree days, like heating degree days below the heating limit.
+- Every hour ZEPHYR records whether the air conditioner heats or cools (from the climate entity) and splits the use over the two modes. Each mode learns its own line, standby and hourly profile.
+- The days per mode are kept, also after the season: after the summer what was learned in the winter applies again right away, and the other way round.
+- At the first start ZEPHYR reads the statistics of the past year once (energy counter and outdoor temperature sensor), so cooling and heating have a value right away.
+- A heat pump or air conditioner without a cooling mode gets no cooling limit.
 
 ### 0.8.372 — Savings: Yesterday before Today, Today by default
 - The period buttons read Yesterday, Today, This week, This month, This year; the tab opens on Today.
@@ -245,12 +245,12 @@ SPEC-zephyr-control Z2.
 ### 0.8.370 — Settings: chosen sensors under each other
 - A field with more sensors (meter counters, solar counters and power, …) lists the chosen sensors under each other, each with its name, the entity id below and a × to remove it. On a desktop the field is wider so a name fits on one line; on a phone it takes the full width.
 
-### 0.8.369 — Prijsbron: de sensor van je leverancier (Tibber …) is een geldige bron
-- De all-in sensor van een leverancier (Tibber, Zonneplan, Frank …) mag weer als prijsbron. ZEPHYR weigert of vervangt hem niet meer; de melding van de vorige versie verdwijnt bij de start.
-- De prijs van nu is de sensorprijs, all-in: er komt geen opslag, energiebelasting of btw meer bij.
-- Prijzen vooruit: bij Tibber de eigen prijzen van Tibber (actie `tibber.get_prices`); bij andere leveranciers, of als Tibber een dag nog niet heeft, de marktprijzen van EnergyZero met de tarieventabel van die leverancier.
-- Staat er bij Tarieven geen leverancier of *eigen tarieven*, dan telt de leverancier van de sensor. Een gekozen andere leverancier blijft staan.
-- In de diagnose per dag de afwijking tussen de sensor en EnergyZero + tarieventabel (`prices.supplier_check`), als controle.
+### 0.8.369 — Price source: your supplier's sensor (Tibber …) is a valid source
+- A supplier's all-in sensor (Tibber, Zonneplan, Frank …) may be the price source again. ZEPHYR no longer refuses or replaces it; the notification of the previous version disappears at the start.
+- The price now is the sensor price, all-in: no markup, energy tax or VAT is added.
+- Prices ahead: with Tibber, Tibber's own prices (action `tibber.get_prices`); with other suppliers, or when Tibber does not have a day yet, the market prices of EnergyZero with that supplier's tariff table.
+- When Tariffs has no supplier or *own tariffs*, the sensor's supplier counts. Another supplier that was chosen stays.
+- In diagnostics per day the difference between the sensor and EnergyZero + tariff table (`prices.supplier_check`), as a check.
 
 ### 0.8.368 — Settings and Plan: a clear price source
 - Settings → Sources → Prices: a supplier's all-in sensor (Tibber, Zonneplan …) stays in the list greyed out, with why it is no source. When ZEPHYR replaced such a sensor, a notice says so at the top of Prices and of Plan, with *Choose another source*.
@@ -258,61 +258,61 @@ SPEC-zephyr-control Z2.
 - A Nord Pool or ENTSO-e sensor with VAT or a margin: the notice explains how to make a bare sensor, and only then the option *This source is all-in already* shows.
 - The price sensor's help says to pick the bare market price; the supplier and its margin go under Tariffs.
 
-### 0.8.367 — Prijsbron: geen leveranciersensor, en een all-in Nord Pool-sensor zonder dubbele belasting
-- De all-in sensor van een leverancier (Tibber, Zonneplan, Frank …) is niet meer te kiezen als prijsbron, niet in het paneel en niet in de opties (`supplier_all_in`). ZEPHYR heeft de kale marktprijs nodig en rekent de prijs van je leverancier zelf uit.
-- Staat er al zo'n sensor ingesteld, dan kiest ZEPHYR vanzelf de beste gevonden marktbron (Nord Pool, ENTSO-e, EnergyZero), met een melding. Is er geen marktbron, dan alleen de melding: de toestand van de leveranciersensor gaat nooit als marktprijs naar de planner of de kosten.
-- Nieuwe instelling *Deze bron is al all-in* (`price_all_in`) voor een Nord Pool- of ENTSO-e-sensor met btw/opslag erin: ZEPHYR rekent hem met de tarieventabel terug naar de marktprijs. De inkoopprijs is dan precies de sensorprijs (€ 0,5232 blijft € 0,5232, niet € 0,76). Teruglevering en saldering volgen de tabel.
-- De status van de prijssensor meldt `no_prices` (geen prijzen in de sensor) en `supplier_all_in` als fout, en de vervanging (`replaced`), voor het paneel.
+### 0.8.367 — Price source: no supplier sensor, and an all-in Nord Pool sensor without double tax
+- A supplier's all-in sensor (Tibber, Zonneplan, Frank …) can no longer be chosen as the price source, not in the panel and not in the options (`supplier_all_in`). ZEPHYR needs the bare market price and works out your supplier's price itself.
+- When such a sensor is already set, ZEPHYR chooses the best market source found (Nord Pool, ENTSO-e, EnergyZero) by itself, with a notification. When there is no market source, only the notification: the state of the supplier sensor never goes to the planner or the costs as a market price.
+- New setting *This source is already all-in* (`price_all_in`) for a Nord Pool or ENTSO-e sensor with VAT/markup included: ZEPHYR converts it back to the market price with the tariff table. The purchase price is then exactly the sensor price (€ 0.5232 stays € 0.5232, not € 0.76). Export and net metering follow the table.
+- The status of the price sensor reports `no_prices` (no prices in the sensor) and `supplier_all_in` as an error, and the replacement (`replaced`), for the panel.
 
-### 0.8.366 — Diagnose: 3,5 dag beslislogboek, en de nieuwe velden van firmware 2.0.5+
-- **Langer terugkijken:** het beslislogboek beslaat nu 3,5 dag in plaats van 2, bij dezelfde omvang (±10 MB). Elke regel is kleiner geworden:
-  - de modus staat er alleen nog bij als die verandert;
-  - lege opdrachten vallen weg;
-  - de leeftijd van het rapport staat er alleen bij vanaf 3 s;
-  - vermogen en net staan niet meer dubbel in de reden.
+### 0.8.366 — Diagnostics: 3.5 days of decision log, and the new fields of firmware 2.0.5+
+- **Looking back longer:** the decision log now covers 3.5 days instead of 2, at the same size (about 10 MB). Every line got smaller:
+  - the mode is only there when it changes;
+  - empty commands are left out;
+  - the age of the report is only there from 3 s;
+  - power and grid are no longer in the reason twice.
 
-  De gebeurtenissen in het paneel vullen die waarden zelf weer aan.
-- **Nieuwe velden:** sets op firmware 2.0.5 en later melden velden waarvan de betekenis onbekend is: `chargeAvailPower`, `dischargeAvailPower`, `derateFlag`, `acReverse`, `offGridSurplus` en `reset`. ZEPHYR houdt die nu per set bij, samen met `gridReverse`, `smartMode` en de API-versie. De diagnose (`sets[n].new_fields`) toont per verandering wat de set op dat moment deed, en per waarde hoe lang die gold. ZEPHYR doet er verder niets mee.
+  The events in the panel fill those values in again themselves.
+- **New fields:** sets on firmware 2.0.5 and later report fields whose meaning is unknown: `chargeAvailPower`, `dischargeAvailPower`, `derateFlag`, `acReverse`, `offGridSurplus` and `reset`. ZEPHYR now keeps them per set, together with `gridReverse`, `smartMode` and the API version. Diagnostics (`sets[n].new_fields`) shows per change what the set was doing at that moment, and per value how long it held. ZEPHYR does nothing else with them.
 
-### 0.8.365 — "Niet uit de accu" met een snel apparaat: geen dip of piek meer
-Bij een apparaat op *niet uit de accu* trekt ZEPHYR het vermogen van de meter van dat apparaat af van de P1, zoals een Quooker met een stekkermeter of een cloudmeter. Die meter loopt niet gelijk met de P1. Bij het aangaan liep hij achter of gaf hij rare tussenwaarden, en bij het uitgaan liep hij voor. Daardoor zakte de accu even naar ±100 W als de Quooker aanging, en ging hij bij het uitgaan kort naar het maximum. Op het moment dat de Quooker echt stopte, ging er ±1,6 kW het net op.
+### 0.8.365 — "Not from the battery" with a fast device: no more dip or peak
+For a device on *not from the battery*, ZEPHYR subtracts the power from that device's meter from the P1, such as a Quooker with a plug meter or a cloud meter. That meter does not run in step with the P1. When switching on it lagged or gave odd values in between, and when switching off it ran ahead. So the battery dropped to about 100 W for a moment when the Quooker switched on, and went to the maximum briefly when it switched off. At the moment the Quooker really stopped, about 1.6 kW went to the grid.
 
-Nu volgt de aftrek wat de P1 laat zien:
-- **Bij het aangaan** trekt ZEPHYR niet meer af dan het verbruik van het huis gestegen is. Toont de P1 de sprong al wel en de meter nog niet, dan neemt ZEPHYR na 3 s de sprong van de P1, begrensd op het vermogen dat het apparaat de vorige keer had.
-- **Bij het uitgaan** houdt ZEPHYR de aftrek vast tot de P1 de daling ook laat zien, hooguit 60 s.
-- **Na 30 s** gaat het weer zoals voorheen.
+Now the deduction follows what the P1 shows:
+- **When switching on**, ZEPHYR deducts no more than the house load has risen. When the P1 already shows the jump and the meter does not yet, ZEPHYR takes the P1 jump after 3 s, capped at the power the device had last time.
+- **When switching off**, ZEPHYR holds the deduction until the P1 shows the drop too, at most 60 s.
+- **After 30 s** it works as before.
 
-De aftrek gaat nu vóór het filter dat korte pieken tegenhoudt, zodat dat filter en de regelaar hetzelfde zien.
+The deduction now comes before the filter that holds back short peaks, so that filter and the controller see the same.
 
-In het logboek staan het aan- en uitgaan met de basis en het tijdsverschil tussen meter en P1. Bij een beslissing staat ook de ruwe meterwaarde, als die anders was.
+The log has the switching on and off with the base and the time difference between meter and P1. A decision also has the raw meter value, when it was different.
 
 ### 0.8.364 — Savings: a tab Yesterday
 - The savings card has a tab *Yesterday* between *Today* and *Week*, with the full breakdown, like the other periods. Greyed out before the first full day. A day with fewer than 92 quarters in the log says the amounts are too low.
 
-### 0.8.363 — Wasmachine met uitgestelde start telt niet meer als "draait"
-Een wasmachine, vaatwasser of droger die op een uitgestelde start wacht, trekt 5–8 W voor het display en de klok. ZEPHYR zag dat als "draait". Bovendien plakte het die uren wachtstand vast aan de echte was, zodat er één run van uren ontstond en de geleerde duur niet meer klopte.
+### 0.8.363 — Washing machine with a delayed start no longer counts as "running"
+A washing machine, dishwasher or dryer waiting for a delayed start draws 5–8 W for the display and the clock. ZEPHYR saw that as "running". It also glued those hours of waiting to the real wash, so one run of hours came out and the learned duration was no longer right.
 
-Nu telt een apparaat van deze soorten pas als draaiend boven 25 W (of boven de eigen basis + 5 W als die hoger is). Daarnaast moet het minstens 60 s boven die drempel blijven, of één keer een verwarmingselement (≥ 1 000 W) laten zien. Een run eindigt pas na 5 minuten onder de drempel, zodat een pauze in een programma niet als einde telt.
+Now an appliance of these kinds only counts as running above 25 W (or above its own base + 5 W when that is higher). It must also stay above that threshold for at least 60 s, or show a heating element once (≥ 1,000 W). A run only ends after 5 minutes below the threshold, so a pause in a program does not count as the end.
 
-Trekt een apparaat met een geplande run al minstens 10 minuten 2 W tot de drempel, dan geeft het paneel `waiting` door: het apparaat wacht op de start. De geplande run blijft staan.
+When an appliance with a planned run has drawn 2 W up to the threshold for at least 10 minutes, the panel passes on `waiting`: the appliance is waiting for the start. The planned run stays.
 
-### 0.8.362 — Firmware 2.1.0: `gridReverse` 0 en geen rendement boven 100 %
-- **`gridReverse` 0:** sets op firmware 2.1.0 melden `gridReverse` 0. Dat is waarschijnlijk "niet ingesteld". Gebruik je het afknijpen bij een negatieve terugleverprijs, dan schreef ZEPHYR daar elke minuut "toegestaan" overheen. Nu geldt 0 als toegestaan, en ZEPHYR schrijft alleen nog over 0 heen als het export echt moet blokkeren. Neemt een set de waarde na drie pogingen nog niet over, dan wacht ZEPHYR een uur voor het opnieuw probeert. In de diagnose staat dat onder `grid_reverse_not_taken`.
-- **Geen rendement boven 100 %:** de 2400 Pro (2.0.4) en de 2400 AC+ (2.1.0) melden bij leveren minder vermogen van de packs dan aan de AC-kant. ZEPHYR leerde daardoor een leverrendement van ±101 %, en de planner rekende met leveren zonder verlies. Een geleerd rendement boven 100 % wordt nu niet meer gebruikt. ZEPHYR rekent dan met de standaardwaarde.
+### 0.8.362 — Firmware 2.1.0: `gridReverse` 0 and no efficiency above 100 %
+- **`gridReverse` 0:** sets on firmware 2.1.0 report `gridReverse` 0. That probably means "not set". If you use curtailing at a negative export price, ZEPHYR wrote "allowed" over it every minute. Now 0 counts as allowed, and ZEPHYR only writes over 0 when it really has to block export. When a set still does not take the value after three attempts, ZEPHYR waits an hour before it tries again. Diagnostics lists that under `grid_reverse_not_taken`.
+- **No efficiency above 100 %:** the 2400 Pro (2.0.4) and the 2400 AC+ (2.1.0) report less pack power than on the AC side when delivering. So ZEPHYR learned a delivery efficiency of about 101 %, and the planner counted delivering without loss. A learned efficiency above 100 % is no longer used. ZEPHYR then uses the default value.
 
 ### 0.8.361 — Accu card: empty in / full in
 - The Accu card on Plan shows *Empty in ±1 h 9 min · around 18:46* while delivering and *Full in …* while charging, at the power of now, to the lower limit plus buffer or the upper limit. Nothing while the battery stands still.
 
-### 0.8.360 — Een zonteller die elke dag op 0 begint is geen storing meer
-Sommige omvormers hebben alleen een teller voor vandaag, die 's nachts weer op 0 begint. ZEPHYR zag die daling als een storing: het kostenlogboek bleef de hele nacht op de oude stand wachten, en de werkelijke zonopbrengst per dag bleef leeg.
+### 0.8.360 — A solar counter that starts at 0 every day is no longer a fault
+Some inverters only have a counter for today, which starts at 0 again at night. ZEPHYR saw that drop as a fault: the cost log kept waiting for the old value all night, and the real solar yield per day stayed empty.
 
-Een daling van een teller wordt nu één meting vastgehouden, zoals HA's eigen statistiek dat doet:
-- Komt de teller daarna terug op de oude stand of hoger, dan was het een storing en telt er niets.
-- Blijft hij laag, of stijgt hij vanaf de nieuwe waarde, dan is het een reset en telt ZEPHYR vanaf die waarde verder.
+A drop of a counter is now held for one reading, as HA's own statistics do:
+- When the counter then comes back to the old value or higher, it was a fault and nothing counts.
+- When it stays low, or rises from the new value, it is a reset and ZEPHYR counts on from that value.
 
-Dit geldt voor het kostenlogboek, de zonopbrengst per uur en per dag, en het zonvermogen dat uit de teller wordt geschat. Een eenmalige 0 geeft daar ook geen vermogenspiek meer. Resets staan apart in de diagnose (`counter_resets`).
+This applies to the cost log, the solar yield per hour and per day, and the solar power estimated from the counter. A one-time 0 no longer gives a power peak there either. Resets are kept apart in diagnostics (`counter_resets`).
 
-ZEPHYR herkent ook een dagteller aan de naam, `last_reset` of `state_class: total`. Het paneel kan dan aanraden een totaalteller te kiezen.
+ZEPHYR also recognizes a daily counter by its name, `last_reset` or `state_class: total`. The panel can then advise choosing a total counter.
 
 ### 0.8.359 — Diagnostics: the relay "!" only for a real problem
 - Relays per day: a day is marked red with "!" only when the set switched its relay 100 times or more and far more than ZEPHYR asked. A few switches above the expectation no longer get a mark.
@@ -321,14 +321,14 @@ ZEPHYR herkent ook een dagteller aan de naam, `last_reset` of `state_class: tota
 - Settings → Large consumers: a fifth kind, *Quooker* (boiling-water tap), with its own heading and a short explanation. It may use the battery by default and has no outdoor-temperature forecast.
 - A charge point chosen for an existing consumer now also turns *Not from the battery* on, as for a new one.
 
-### 0.8.357 — EpexPredictor als extra prijsverwachting meten
-Er is een nieuwe optie bij de prijzen: **EpexPredictor meten**. [EpexPredictor](https://github.com/b3nn0/EpexPredictor) is een open-source voorspelling van de EPEX-prijs op basis van weer, wind en zon.
+### 0.8.357 — Measure EpexPredictor as an extra price forecast
+There is a new option with the prices: **Measure EpexPredictor**. [EpexPredictor](https://github.com/b3nn0/EpexPredictor) is an open-source forecast of the EPEX price based on weather, wind and solar.
 
-Staat de optie aan, dan vraagt ZEPHYR elke 6 uur de verwachting op bij de gratis openbare dienst en bewaart het één run per dag. ZEPHYR meet die met dezelfde maten als jeroen.nl en DynTarNL: gemiddelde fout, scheefheid, volgorde binnen de dag, de goedkoopste en duurste kwartieren, het niveau en de spreiding.
+With the option on, ZEPHYR asks the free public service for the forecast every 6 hours and keeps one run per day. ZEPHYR measures it with the same measures as jeroen.nl and DynTarNL: mean error, bias, order within the day, the cheapest and most expensive quarters, the level and the spread.
 
-Een nieuwe vergelijking (`compare_all`) zet alle bronnen naast elkaar, op de kwartieren die ze allemaal voorspelden. Na 14 dagen volgt een advies welke bron het beste werkt.
+A new comparison (`compare_all`) puts all sources side by side, on the quarters they all forecast. After 14 days it advises which source works best.
 
-De planner gebruikt EpexPredictor niet. Standaard staat de optie uit: de dienst is gratis, geeft geen garantie en vraagt om redelijk gebruik.
+The planner does not use EpexPredictor. The option is off by default: the service is free, gives no guarantee and asks for fair use.
 
 ### 0.8.356 — Large consumers named by their kind; charge point in Settings
 - Settings → Large consumers: a fourth kind, *Charge point*, with its own heading. A new charge point is not fed from the battery, and has no outdoor-temperature forecast.
@@ -336,19 +336,19 @@ De planner gebruikt EpexPredictor niet. Standaard staat de optie uit: de dienst 
 - A consumer without its own name is called by its kind, numbered within the kind (*Air conditioner 2*); *other* reads *Consumer*. The same names in Settings, on Stroom, in Diagnose and in the plan check.
 - Diagnose events say which kind was kept off the battery; the filter is *Off the battery*. The plan tooltip and the usage-profile legend no longer say "Airco".
 
-### 0.8.355 — Laadpaal als soort grote verbruiker
-Bij de grote verbruikers is er nu naast *Warmtepomp*, *Airco* en *Anders* ook de soort **Laadpaal**. Een nieuwe laadpaal staat standaard op *Niet uit de accu*; dat kun je uitzetten. Een laadpaal wordt nooit voorspeld op de buitentemperatuur.
+### 0.8.355 — Charge point as a kind of large consumer
+The large consumers now have the kind **Charge point** next to *Heat pump*, *Air con* and *Other*. A new charge point is on *Not from the battery* by default; you can turn that off. A charge point is never predicted from the outdoor temperature.
 
-Het paneel krijgt nu bij elke verbruiker de soort mee. Dat geldt voor de verbruikers die buiten de accu blijven, voor de gebeurtenissen *buiten de accu aan/uit* (welke verbruiker, welke soort) en voor Stroom. Zo kan het paneel een warmtepomp of laadpaal bij zijn naam noemen in plaats van *Airco*. In Stroom geldt een laadpaal uit deze lijst als de laadpaal van het huisplaatje.
+The panel now gets the kind with every consumer. That applies to the consumers kept outside the battery, to the events *outside the battery on/off* (which consumer, which kind) and to Power. So the panel can call a heat pump or charge point by its name instead of *Air con*. In Power, a charge point from this list counts as the charge point of the house picture.
 
-### 0.8.354 — Herstart van de set alleen bij een echte herstart, en de setgeschiedenis blijft bewaard
-- **`restart_rewrite`** kwam op een gewone dag ruim 130 keer voor. De sets tellen `messageId` van 0 tot 255 en beginnen daarna opnieuw bij 0. ZEPHYR zag elke keer dat de teller rondliep (om de paar minuten) als een herstart van de set. In de 3 minuten daarna telde een afwijkende limiet niet als tweede regelaar, en ZEPHYR schreef zijn limiet een extra keer. Een herstart is nu alleen:
-  - de set komt terug na een offline-periode van minstens 60 s;
-  - de eigen tijd van de set springt meer dan 60 s terug;
-  - `messageId` daalt met meer dan 1.000.
+### 0.8.354 — Restart of the set only at a real restart, and the set history is kept
+- **`restart_rewrite`** came up more than 130 times on an ordinary day. The sets count `messageId` from 0 to 255 and then start again at 0. ZEPHYR took every wrap of the counter (every few minutes) as a restart of the set. In the 3 minutes after it, a different limit did not count as a second controller, and ZEPHYR wrote its limit once more. A restart is now only:
+  - the set comes back after being offline for at least 60 s;
+  - the set's own clock jumps back more than 60 s;
+  - `messageId` drops by more than 1,000.
 
-  Een rapport dat nog een opdracht van ZEPHYR van de laatste 30 s toont, is nooit een herstart. In het logboek staat nu de reden met de waarden ervoor en erna. In de diagnose staat per set `restart_rewrite_24h`.
-- **Setgeschiedenis na een herstart van HA:** sinds 0.8.270 begon de geschiedenis per set (24 uur) na elke herstart opnieuw. Bij een drukke start las ZEPHYR het bewaarde bestand pas nadat het zijn eerste opslag al had klaargezet. HA gaf dan die nieuwe, lege opslag terug in plaats van het bestand, en de volgende opslag overschreef het. ZEPHYR slaat nu pas op nadat het bestand gelezen is. Dat geldt ook voor de tellers, tekortperiodes en kalibratieperiodes. De hoogste temperaturen per dag (14 dagen) worden nu ook bewaard. De diagnose toont onder `shadow_store` wat er bij het opstarten is teruggelezen.
+  A report that still shows a command of ZEPHYR from the last 30 s is never a restart. The log now has the reason with the values before and after. Diagnostics has `restart_rewrite_24h` per set.
+- **Set history after a restart of HA:** since 0.8.270 the history per set (24 hours) started over after every restart. During a busy start, ZEPHYR only read the saved file after it had already scheduled its first save. HA then returned that new, empty save instead of the file, and the next save overwrote it. ZEPHYR now saves only after the file has been read. That also applies to the counters, shortfall periods and calibration periods. The highest temperatures per day (14 days) are now kept too. Diagnostics shows under `shadow_store` what was read back at startup.
 
 ### 0.8.353 — Stroom in shadow mode: one scenario, no more doubled house use
 - In shadow mode the house picture, its tiles and the diagram on Stroom mixed the computed grid with the measured battery, so the house use could show the sum of both (e.g. 1,484 W instead of 736 W). Stroom now shows what really happens (measured grid and battery), with a line that says so. Plan → Now keeps showing what ZEPHYR would do.
@@ -356,10 +356,10 @@ Het paneel krijgt nu bij elke verbruiker de soort mee. Dat geldt voor de verbrui
 ### 0.8.352 — Settings: no P1 advice when it is followed already
 - Settings → Sources → Meter: the note that the P1 sensor only reports changes, with the advice to use the separate sensors for import and export, now shows only with *One sensor*. With two sensors that advice is already followed.
 
-### 0.8.351 — Voorkeursset in de verdeler
-Bij meer dan één set kies je bij de opties een **voorkeursset**. Als één set genoeg is, doet die set het werk: hij levert als eerste en laadt als eerste. Is hij leeg, vol of op zijn maximum, dan neemt de volgende set het over. Vraagt het huis meer dan hij kan, dan schakelt de volgende binnen enkele seconden bij. De voorkeursset doet dan zoveel als hij kan, de andere set krijgt minstens zijn kleinste vermogen. ZEPHYR wisselt niet van de voorkeursset naar een andere set omdat die voller of leger is. Komt de voorkeursset terug nadat hij leeg of vol was, dan neemt hij het pas over als hij weer genoeg ruimte heeft, zodat er niet bij elk procent een start nodig is. *Gelijk vermogen* en *Alle sets tegelijk* gaan voor op de voorkeur. Zonder voorkeursset blijft alles zoals het was.
+### 0.8.351 — Preferred set in the distributor
+With more than one set you choose a **preferred set** in the options. When one set is enough, that set does the work: it delivers first and charges first. When it is empty, full or at its maximum, the next set takes over. When the house asks more than it can do, the next set joins within a few seconds. The preferred set then does as much as it can, the other set gets at least its smallest power. ZEPHYR does not swap from the preferred set to another set because that one is fuller or emptier. When the preferred set comes back after being empty or full, it only takes over once it has enough room again, so not every percent needs a start. *Equal power* and *All sets at once* come before the preference. Without a preferred set everything stays as it was.
 
-Ook opgelost: wijzigingen van *Minimaal verschil om te wisselen*, *Alle sets tegelijk* en *Gelijk vermogen* in het paneel werkten pas na een herstart van ZEPHYR. Ze gelden nu meteen.
+Also fixed: changes of *Minimum difference to swap*, *All sets at once* and *Equal power* in the panel only worked after a restart of ZEPHYR. They now apply right away.
 
 ### 0.8.350 — Settings and Accu: preferred set, clearer distributor options
 - Settings → Battery and limits: a *Preferred set* choice above the options for more sets (None, or Set n · product). Only shown with more than one set, or when a value is set.
@@ -367,25 +367,25 @@ Ook opgelost: wijzigingen van *Minimaal verschil om te wisselen*, *Alle sets teg
 - Clearer texts with an example for every distributor option. *Switch between sets at* is now *Minimum difference to swap*; *All sets active* is now *Let all sets work together*.
 - Accu: with a preferred set, its card says *★ first* and the others *after*. With more sets, the top row shows the distributor's order for delivering and charging.
 
-### 0.8.349 — Kalibratie van de set vastleggen
-Als een set zelf kalibreert (socStatus 1), legt ZEPHYR die periode vast. Per periode bewaart het:
+### 0.8.349 — Record the calibration of the set
+When a set calibrates by itself (socStatus 1), ZEPHYR records that period. Per period it keeps:
 
-- begin, einde en duur;
-- de SoC aan het begin en aan het eind;
-- de grenzen van de set;
-- wat de set bij het begin deed (laden, leveren of standby);
-- de energie die tijdens de periode is geladen en geleverd;
-- per pack de SoC, de toestand, het vermogen en de celspanningen, aan het begin en aan het eind.
+- start, end and duration;
+- the SoC at the start and at the end;
+- the limits of the set;
+- what the set was doing at the start (charging, delivering or standby);
+- the energy charged and delivered during the period;
+- per pack the SoC, the state, the power and the cell voltages, at the start and at the end.
 
-Ook staat erbij hoe de periode eindigde: de set was klaar, ZEPHYR stopte na 2 uur met wachten, de set ging offline, of de periode eindigde terwijl HA uit stond. Per set blijven de laatste 20 periodes bewaard, ook na een herstart van HA. Een kalibratie die nog loopt, gaat na de herstart door met de oude begintijd. De periodes staan in de diagnose (`calibration_periods`) en in het logboek (`set_calibration_start` / `set_calibration_end`). Het paneel krijgt per set `calibration_stats`: aantal, mediaan en langste duur.
+It also records how the period ended: the set was done, ZEPHYR stopped waiting after 2 hours, the set went offline, or the period ended while HA was off. Per set the last 20 periods are kept, also after a restart of HA. A calibration that is still running continues after the restart with the old start time. The periods are in diagnostics (`calibration_periods`) and in the log (`set_calibration_start` / `set_calibration_end`). The panel gets `calibration_stats` per set: count, median and longest duration.
 
 ### 0.8.348 — Accu: a calibrating set is clear at a glance
 - When a set calibrates by itself (Zendure `socStatus` 1), its card says *Calibrating* instead of Standby, with a block under the charge bar: since when, a bar up to the latest time delivering resumes, and what it means (no delivering, charging allowed).
 - The top row gets a *Calibration* tile while any set calibrates. With more sets, the small set card shows one line.
 - *Batteries in the set* keeps one grey line: a battery may rest or show another state of charge while the set calibrates.
 
-### 0.8.347 — Geen reparatie over onleesbare prijzen bij het opstarten
-Bij een herstart heeft de prijssensor van HA's eigen Nord Pool al een waarde voordat ZEPHYR de prijzen per kwartier kan opvragen. Daardoor verscheen kort de reparatie "Prijzen van … niet leesbaar". ZEPHYR maakt die reparatie nu pas aan als de prijzen 10 minuten achter elkaar onleesbaar blijven. Worden ze in de tussentijd leesbaar, dan komt er geen melding.
+### 0.8.347 — No repair about unreadable prices at startup
+At a restart, the price sensor of HA's own Nord Pool already has a value before ZEPHYR can ask for the prices per quarter. So the repair "Prices of … not readable" showed up briefly. ZEPHYR now only creates that repair when the prices stay unreadable for 10 minutes in a row. When they become readable in the meantime, there is no notification.
 
 ### 0.8.346 — No deprecation warning for the device registry
 - The check for sets that also show up in another integration no longer uses the device registry as a mapping. Home Assistant warns about that since 2026.12 and stops supporting it in 2027.9.
@@ -579,7 +579,7 @@ New setting under Tariffs, only with Belgium and Flanders: *Shave the quarter pe
 - Diagnose: the button to start an own-use measurement is gone; with the current counters it measured too little in about two hours to be of use. What the planner uses and earlier results stay visible.
 
 ### 0.8.299 — Test with a real Nord Pool answer
-- A real answer of the action of HA's own Nord Pool (96 quarters) is now part of the tests. No change in behaviour.
+- A real answer of the action of HA's own Nord Pool integration (96 quarters) is now part of the tests. No change in behaviour.
 
 ### 0.8.298 — House picture: a shared meter's power at the unit that runs
 - Air conditioners on one meter: the power now shows at the unit that is on; a unit that is off shows 0 W. With all off, the standby stays at the first; with more than one on, the second says which unit it shares the meter with.
@@ -714,104 +714,104 @@ New setting under Tariffs, only with Belgium and Flanders: *Shave the quarter pe
 - The twin's closed days, resyncs and today's tally are saved with the shadow data: after a restart today continues with its content at 00:00 (`restarted: true`).
 - Restoring the shadow data no longer holds up the start of the integration.
 
-### 0.8.269 — Klein vermogen meten met één knop, en passief tellen
-- Nieuwe actie **`zephyr.measure_small_power`** (en websocket `zephyr/measure_small_power/start` en `/stop`, plus `zephyr/small_power` voor de stand). Alleen in de schaduwmodus. In ongeveer 10 minuten: leveren 150, 100, 75, 50 en 30 W, laden 100 en 50 W, elk 60 s, met 20 s op 0 W (RAM) ertussen en pas aan het eind één standby. Een reeks kost zo 1 flash-schrijfactie in plaats van 7.
-- ZEPHYR zet de modus tijdens de meting op Standby en daarna terug, ook na afbreken en na een herstart midden in de meting (de set gaat dan naar standby, de meting staat als afgebroken).
-- Controle vooraf, met per punt een reden (`refused`): schaduwmodus, fout van de set, SoC 30–80 %, geen zon op de set, huisverbruik ≥ 150 W, P1 werkt, geen andere regelaar in de laatste 5 min, geen andere test, flash in het laatste uur ≤ 7.
-- Afbreken bij een andere regelaar, P1-uitval, een sprong van meer dan 200 W in het huisverbruik binnen een stap, SoC buiten 25–85 %, een fout, of **Stop**. De stappen die klaar waren blijven bewaard.
-- Uitkomst in de diagnose (`control.small_power.runs`, de laatste 5): per stap gehaald, afwijking, spreiding, DC en rendement, en een **voorstel** per richting (de kleinste stap binnen ±10 W of ±10 %, spreiding < 10 W, rendement ≥ 80 %).
-- **Passief:** bij elke kleine limiet (1–150 W) die minstens 20 s staat, telt ZEPHYR of de set die haalt, wie de limiet ook schreef. Per set en per band (1–30, 30–60, 60–100, 100–150 W, laden en leveren apart): aantal, aandeel gehaald, mediaan gehaald ÷ gevraagd en een indicatief rendement. Bewaard over een herstart, de laatste 30 dagen. Diagnose `sets[n].small_power_passive`.
+### 0.8.269 — Measure small power with one button, and count passively
+- New action **`zephyr.measure_small_power`** (and websocket `zephyr/measure_small_power/start` and `/stop`, plus `zephyr/small_power` for the state). Only in shadow mode. In about 10 minutes: delivering 150, 100, 75, 50 and 30 W, charging 100 and 50 W, 60 s each, with 20 s at 0 W (RAM) in between and only one standby at the end. A series so costs 1 flash write instead of 7.
+- ZEPHYR sets the mode to Standby during the measurement and back afterwards, also after an abort and after a restart in the middle of the measurement (the set then goes to standby, the measurement shows as aborted).
+- Check beforehand, with a reason per point (`refused`): shadow mode, fault of the set, SoC 30–80 %, no solar on the set, house load ≥ 150 W, P1 works, no other controller in the last 5 min, no other test, flash in the last hour ≤ 7.
+- Abort at another controller, P1 loss, a jump of more than 200 W in the house load within a step, SoC outside 25–85 %, a fault, or **Stop**. The steps that were done are kept.
+- Result in diagnostics (`control.small_power.runs`, the last 5): per step reached, deviation, spread, DC and efficiency, and a **proposal** per direction (the smallest step within ±10 W or ±10 %, spread < 10 W, efficiency ≥ 80 %).
+- **Passive:** for every small limit (1–150 W) that stands for at least 20 s, ZEPHYR counts whether the set reaches it, whoever wrote the limit. Per set and per band (1–30, 30–60, 60–100, 100–150 W, charging and delivering apart): count, share reached, median reached ÷ asked and an indicative efficiency. Kept across a restart, the last 30 days. Diagnostics `sets[n].small_power_passive`.
 
-### 0.8.268 — Diagnose: kaart Klein vermogen
-OPDRACHT-meting-klein-vermogen §C (backend volgt: OPDRACHT-klein-vermogen-paneel-data).
-- In de schaduwmodus: uitleg en knop **Meting starten** (± 10 min, 1 flash-schrijfactie). Wordt de start geweigerd, dan alle redenen tegelijk, met wat je kunt doen.
-- Tijdens de meting: stap x van 7, gevraagd en gehaald vermogen, een aftelling per seconde voor de stap en het totaal, voortgangsbalk en **Stop**.
-- Na afloop: tabel per stap (gevraagd, gehaald, stabiel, rendement) en het voorstel ("leveren vanaf 30 W, laden vanaf 100 W"); bij afbreken de reden.
-- *Tijdens normaal gebruik*: per band hoe vaak een klein vermogen gevraagd werd en hoe vaak de set het haalde. Ook in live zichtbaar.
-- Zonder `zephyr/small_power` in de backend blijft de kaart weg.
+### 0.8.268 — Diagnostics: Small power card
+OPDRACHT-meting-klein-vermogen §C (backend follows: OPDRACHT-klein-vermogen-paneel-data).
+- In shadow mode: explanation and the button **Start measurement** (about 10 min, 1 flash write). When the start is refused, all reasons at once, with what you can do.
+- During the measurement: step x of 7, asked and reached power, a countdown per second for the step and the total, a progress bar and **Stop**.
+- Afterwards: a table per step (asked, reached, steady, efficiency) and the proposal ("delivering from 30 W, charging from 100 W"); on an abort the reason.
+- *During normal use*: per band how often a small power was asked and how often the set reached it. Also visible in live.
+- Without `zephyr/small_power` in the backend the card stays away.
 
-### 0.8.267 — Paneel: P1 stil vast, ruimte maken per dag, keuzelijst prijsverwachting
-- Diagnose: korte tekst voor de reden `p1_hold_fixed` ("P1 stil: vast").
-- Waarom dit plan: de voetregel *ruimte maken* staat per dag (vandaag en morgen apart), niet meer opgeteld over de getoonde dagen.
-- Instellingen → Prijzen → *Prijsvoorspelling*: sensoren van DynTarNL en jeroen.nl staan bovenaan de keuzelijst, met de bron erbij.
+### 0.8.267 — Panel: P1 quiet fixed, making room per day, price forecast list
+- Diagnostics: short text for the reason `p1_hold_fixed` ("P1 quiet: fixed").
+- Why this plan: the footer *making room* is per day (today and tomorrow apart), no longer added up over the days shown.
+- Settings → Prices → *Price forecast*: sensors of DynTarNL and jeroen.nl are at the top of the list, with the source.
 
-### 0.8.266 — Nu: P1 blijft naast de titel
-- In een smalle Nu-kaart (bijv. in schaduwmodus met "Berekend · gemeten …") viel het P1-blok onder de titel. Het blijft nu rechts; de titel breekt zo nodig over twee regels, en het vermogen ("744 W") blijft bij elkaar.
+### 0.8.266 — Now: P1 stays next to the title
+- In a narrow Now card (e.g. in shadow mode with "Calculated · measured …") the P1 block fell below the title. It now stays on the right; the title wraps over two lines when needed, and the power ("744 W") stays together.
 
-### 0.8.265 — Set bewerken: cycli vóór ZEPHYR
+### 0.8.265 — Edit set: cycles before ZEPHYR
 OPDRACHT-sensoren-pack-cycli §2 (backend #317).
-- Veld *Cycli vóór ZEPHYR* in *Set bewerken*, met uitleg: ZEPHYR telt vanaf de installatie; vul in wat de set al had (bijv. uit de Zendure-app) om het totaal te zien. Een andere integratie kan anders tellen. Leeg = 0, komma of punt mag, 0–100.000.
-- Het veld verschijnt alleen als de backend `cycles_before` kent; met een oudere backend verandert er niets.
+- Field *Cycles before ZEPHYR* in *Edit set*, with an explanation: ZEPHYR counts from the installation; fill in what the set already had (e.g. from the Zendure app) to see the total. Another integration may count differently. Empty = 0, comma or point allowed, 0–100,000.
+- The field only shows when the backend knows `cycles_before`; with an older backend nothing changes.
 
-### 0.8.264 — Sensoren per accupack en cycli per set
-- Per accupack, onder het apparaat van de set: **SOC** en **temperatuur** (hoogste celtemperatuur). Daarnaast laagste en hoogste celspanning en het celverschil, als diagnose en standaard uit. De naam heeft het nummer van de pack (*Pack 1 SOC*); het attribuut `serial_end` toont de laatste vier tekens van het serienummer.
-- Een pack houdt zijn entiteiten als de volgorde in het rapport verandert. Een pack die verdwijnt, wordt *niet beschikbaar*; een nieuwe pack krijgt nieuwe entiteiten.
-- **Cycli** per set: geleverd (accukant als de set dat meldt, anders AC) ÷ bruikbare capaciteit (capaciteit × (max-SOC − min-SOC)), vanaf de installatie van ZEPHYR. Plus **Cycli accu** voor de hele accu, gewogen naar de bruikbare capaciteit per set. De attributen `delivered_kwh`, `usable_kwh` en `offset` laten zien hoe de waarde berekend is.
-- Per set een startwaarde *cycli vóór ZEPHYR* (bijv. uit de Zendure-app), via `zephyr/sets/update` (`cycles_before`) en zichtbaar in `zephyr/sets`. Het veld in het paneel volgt.
-- Een andere integratie kan cycli anders tellen; kleine verschillen zijn normaal.
+### 0.8.264 — Sensors per battery pack and cycles per set
+- Per battery pack, under the device of the set: **SOC** and **temperature** (highest cell temperature). Next to that the lowest and highest cell voltage and the cell difference, as diagnostic and off by default. The name has the number of the pack (*Pack 1 SOC*); the attribute `serial_end` shows the last four characters of the serial number.
+- A pack keeps its entities when the order in the report changes. A pack that disappears becomes *unavailable*; a new pack gets new entities.
+- **Cycles** per set: delivered (battery side when the set reports it, else AC) ÷ usable capacity (capacity × (max SOC − min SOC)), from the installation of ZEPHYR. Plus **Battery cycles** for the whole battery, weighted by the usable capacity per set. The attributes `delivered_kwh`, `usable_kwh` and `offset` show how the value is calculated.
+- Per set a start value *cycles before ZEPHYR* (e.g. from the Zendure app), via `zephyr/sets/update` (`cycles_before`) and visible in `zephyr/sets`. The field in the panel follows.
+- Another integration may count cycles differently; small differences are normal.
 
-### 0.8.263 — Waarom dit plan: ruimte maken voor de zon en voor negatieve prijzen
+### 0.8.263 — Why this plan: making room for solar and for negative prices
 OPDRACHT-waarom-ruimte-maken §5 (backend #312).
-- Leverblokken die ruimte maken, zeggen waarom: "Ruimte maken voor de zon: vanaf 11:30 zou de accu vol zijn en past 2,4 kWh zon niet meer (die gaat dan het net op tegen € 0,03)", of voor negatieve prijzen met het venster, de laagste prijs en de ruimte die nodig is. Bij terugleveren: wat het nu oplevert tegen later, en wat het scheelt.
-- Voetregel per oorzaak: "Het plan maakt vóór 11:30 3,1 kWh ruimte voor de zon."
-- De hint over *Terugleveren uit de accu* (`export_would_gain`) is niet gebouwd; de backend levert dat getal niet.
+- Delivery blocks that make room say why: "Making room for solar: from 11:30 the battery would be full and 2.4 kWh of solar no longer fits (it then goes to the grid at € 0.03)", or for negative prices with the window, the lowest price and the room needed. When exporting: what it earns now against later, and what it saves.
+- Footer per cause: "The plan makes 3.1 kWh of room for solar before 11:30."
+- The hint about *Export from the battery* (`export_would_gain`) is not built; the backend does not deliver that number.
 
-### 0.8.262 — P1 stil bij een vast vermogen: niet meer naar 0 W
-- Bij laden uit het net of terugleveren volgens het plan (L en X) regelt ZEPHYR niet op de P1. Een P1-sensor die alleen meldt als de waarde verandert, bleef dan stil, en na 10 s ging de set naar 0 W (en ±2 min later weer aan).
-- Nu blijft het vaste vermogen staan tot de P1 60 s stil is (`p1_lost_after`), zolang het rapport van de set vers is, de set ongeveer zijn vermogen doet (50 W of 5 %) en de laatste P1 minstens 500 W onder de netgrens ligt.
-- Eerst één proefstap van 30 W richting minder netbelasting (minder laden of minder terugleveren). Meldt de meter zich, dan terug naar het vaste vermogen. Zo niet, dan blijft het vermogen staan tot 60 s (reden `p1_hold_fixed`) en daarna geldt de gewone regel.
-- In het logboek `p1_probe` met `fixed: true`. De proef telt mee in `p1_probe_24h` en `reports_on_change_only`. Nul op de meter en leveren aan het huis blijven zoals ze waren.
+### 0.8.262 — P1 quiet at a fixed power: no longer to 0 W
+- When charging from the grid or exporting by the plan (L and X), ZEPHYR does not regulate on the P1. A P1 sensor that only reports when the value changes then stayed quiet, and after 10 s the set went to 0 W (and back on about 2 min later).
+- Now the fixed power stays until the P1 has been quiet for 60 s (`p1_lost_after`), as long as the set's report is fresh, the set roughly does its power (50 W or 5 %) and the last P1 is at least 500 W below the grid limit.
+- First one trial step of 30 W towards less grid load (less charging or less exporting). When the meter reports, back to the fixed power. If not, the power stays until 60 s (reason `p1_hold_fixed`) and after that the normal rule applies.
+- In the log `p1_probe` with `fixed: true`. The trial counts in `p1_probe_24h` and `reports_on_change_only`. Zero on the meter and delivering to the house stay as they were.
 
-### 0.8.261 — Tekort van een set blijft bewaard over een herstart
-- De tekortperiodes per set (de set levert of laadt minder dan zijn eigen limiet, bijv. door warmte) gingen bij een herstart van HA verloren, net als `shortfall_24h`. Ze worden nu elke 5 minuten en bij het stoppen bewaard, en na de start teruggezet.
-- Een periode die nog liep bij het stoppen, komt terug als afgesloten op het moment van stoppen.
-- Bij herladen (een instelling opslaan) gaat de lopende periode gewoon door.
+### 0.8.261 — Shortfall of a set is kept across a restart
+- The shortfall periods per set (the set delivers or charges less than its own limit, e.g. from heat) were lost at a restart of HA, as was `shortfall_24h`. They are now saved every 5 minutes and when stopping, and restored after the start.
+- A period that was still running when stopping comes back as closed at the moment of stopping.
+- At a reload (saving a setting) the running period just continues.
 
-### 0.8.260 — Diagnose: waarom het plan bijgesteld werd; grote verbruikers verwacht tegen gemeten
-- *Uitvoering per dag*: achter "Plan bijgesteld" staat waardoor (nieuwe prijzen, instelling, zonverwachting, herstart, herberekening).
-- *Plan tegen werkelijkheid*: nieuw blok *Grote verbruikers: verwacht en gemeten* voor verbruikers op buitentemperatuur, met per verbruiker de totalen, het verschil en de gemiddelde afwijking per dag, en per dag verwacht, gemeten en graaddagen.
-- `plan_check` geeft de eigen namen van die verbruikers mee (`summary.consumer_names`).
+### 0.8.260 — Diagnostics: why the plan was adjusted; large consumers expected against measured
+- *Execution per day*: after "Plan adjusted" it says by what (new prices, setting, solar forecast, restart, recalculation).
+- *Plan against reality*: new block *Large consumers: expected and measured* for consumers on outdoor temperature, with per consumer the totals, the difference and the mean deviation per day, and per day expected, measured and degree days.
+- `plan_check` passes on the own names of those consumers (`summary.consumer_names`).
 
-### 0.8.259 — Waarom dit plan: ruimte maken voor de zon of een negatieve prijs
-- Een leverblok (aan het huis of aan het net) dat er is om ruimte te maken, krijgt een eigen reden in `why`. Het plan zelf verandert niet: dit is alleen uitleg.
-- Herkenning met een tegenrekening: het deel van het blok vóór de zon of de negatieve prijs wordt vervangen door vasthouden, alle latere acties blijven gelijk. Past daardoor binnen een dag minstens 0,1 kWh zon niet meer in de accu (teruggeleverd of afgeknepen), of kan er minder geladen worden bij een negatieve inkoopprijs, dan maakt het blok ruimte. Bij beide telt de grootste.
-- Nieuwe codes: `deliver_room_solar` en `export_room_solar` met `room_kwh`, `full_at`, `surplus_kwh`, `sell_then`, `solar_from`, `soc_end`; `deliver_room_negative` en `export_room_negative` met `room_kwh`, `neg_from`, `neg_to`, `buy_min`, `soc_end`. De terugleverblokken hebben ook `sell_now` en `gain` (€ tegenover vasthouden, na verlies en slijtage). De velden van `deliver`/`export` blijven erbij.
-- `why_notes`: per blok `make_room` met `reason` (`solar` of `negative`), `kwh`, `by` en `at`.
-- Diagnose: `make_room` met per dag het aantal blokken en de kWh, plus welke zonverwachting het plan gebruikte. De momentopnamen hebben `make_room_kwh`.
-- Met saldering (2026) komt dit vrijwel niet voor; het is voor het voorjaar van 2027.
+### 0.8.259 — Why this plan: making room for solar or a negative price
+- A delivery block (to the house or to the grid) that is there to make room gets its own reason in `why`. The plan itself does not change: this is only an explanation.
+- Recognition with a counter calculation: the part of the block before the solar or the negative price is replaced by holding, all later actions stay the same. When as a result at least 0.1 kWh of solar no longer fits in the battery within a day (exported or curtailed), or less can be charged at a negative purchase price, the block makes room. When both apply, the largest counts.
+- New codes: `deliver_room_solar` and `export_room_solar` with `room_kwh`, `full_at`, `surplus_kwh`, `sell_then`, `solar_from`, `soc_end`; `deliver_room_negative` and `export_room_negative` with `room_kwh`, `neg_from`, `neg_to`, `buy_min`, `soc_end`. The export blocks also have `sell_now` and `gain` (€ against holding, after loss and wear). The fields of `deliver`/`export` stay too.
+- `why_notes`: per block `make_room` with `reason` (`solar` or `negative`), `kwh`, `by` and `at`.
+- Diagnostics: `make_room` with per day the number of blocks and the kWh, plus which solar forecast the plan used. The snapshots have `make_room_kwh`.
+- With net metering (2026) this hardly ever happens; it is for the spring of 2027.
 
-### 0.8.258 — Grote verbruikers: soort, niet uit de accu, op buitentemperatuur
-OPDRACHT-verbruikers-temperatuur (paneel bij stap 1 en 2, backend 0.8.242 en 0.8.246).
-- Per verbruiker een **soort** (Warmtepomp, Airco, Anders); de lijst staat in die volgorde, met een kop per soort als er meer soorten zijn. Een nieuwe warmtepomp staat standaard op buitentemperatuur en mag uit de accu; een airco niet. Alleen een airco heeft een klimaat-entiteit.
-- **Niet uit de accu** als schakelaar, met wat het betekent per soort. **Meer tellers** per verbruiker (*+ teller toevoegen*), bijvoorbeeld verwarming en binnenunit van een warmtepomp.
-- **Op buitentemperatuur:** stookgrens (10–22 °C, standaard 16), eigen buitentemperatuursensor (leeg = de weerverwachting) en wat ZEPHYR geleerd heeft ("Leert nog: n van 10 koude dagen", of kWh per graaddag en sluimer, gisteren verwacht tegen gemeten, vandaag verwacht), en of het plan ermee rekent.
-- Eén keuze **Weerverwachting** onder de lijst (alleen als er een verbruiker op buitentemperatuur staat); standaard automatisch.
-- *+ Verbruiker toevoegen* in plaats van *+ Airco toevoegen*; de opmerking over de standen alleen als er een airco is.
-- `settings/get` geeft `weather` (gekozen en gebruikte weer-entiteit).
+### 0.8.258 — Large consumers: kind, not from the battery, on outdoor temperature
+OPDRACHT-verbruikers-temperatuur (panel for steps 1 and 2, backend 0.8.242 and 0.8.246).
+- Per consumer a **kind** (Heat pump, Air con, Other); the list is in that order, with a heading per kind when there are more kinds. A new heat pump is on outdoor temperature by default and may use the battery; an air conditioner may not. Only an air conditioner has a climate entity.
+- **Not from the battery** as a switch, with what it means per kind. **More counters** per consumer (*+ add counter*), for example heating and indoor unit of a heat pump.
+- **On outdoor temperature:** heating limit (10–22 °C, default 16), own outdoor temperature sensor (empty = the weather forecast) and what ZEPHYR has learned ("Still learning: n of 10 cold days", or kWh per degree day and standby, yesterday expected against measured, today expected), and whether the plan counts with it.
+- One choice **Weather forecast** below the list (only when a consumer is on outdoor temperature); automatic by default.
+- *+ Add consumer* instead of *+ Add air con*; the remark about the modes only when there is an air conditioner.
+- `settings/get` gives `weather` (chosen and used weather entity).
 
-### 0.8.257 — Plan tegen werkelijkheid: verwacht tegenover gemeten per verbruiker
-- *Plan tegen werkelijkheid* (`plan_check`, ook in de diagnose) heeft per dag `consumers`: per verbruiker op buitentemperatuur (`id`, `kind`) de verwachting voor die dag (de laatste voorspelling vóór het einde van de dag), wat de tellers maten, het verschil en de graaddagen. Het gemeten verbruik komt 's nachts binnen, dus vanaf de dag erna.
-- Het overzicht over meerdere dagen heeft `consumers`: per verbruiker het aantal dagen met beide waarden, de totalen, het verschil en de gemiddelde afwijking per dag.
-- De regel *gisteren x verwacht, y gemeten* in de instellingen stond al in `settings/get` (`learned.yesterday_expected`, `learned.yesterday_measured`).
+### 0.8.257 — Plan against reality: expected against measured per consumer
+- *Plan against reality* (`plan_check`, also in diagnostics) has `consumers` per day: per consumer on outdoor temperature (`id`, `kind`) the expectation for that day (the last forecast before the end of the day), what the counters measured, the difference and the degree days. The measured use comes in at night, so from the day after.
+- The overview over more days has `consumers`: per consumer the number of days with both values, the totals, the difference and the mean deviation per day.
+- The line *yesterday x expected, y measured* in the settings was already in `settings/get` (`learned.yesterday_expected`, `learned.yesterday_measured`).
 
-### 0.8.256 — Plan tegen werkelijkheid: waarom een kwartier veranderde
-- Elk plan weet nu waarom het berekend werd: `settings` (een instelling, de stand, het maximale vermogen of de vakantie veranderde), `prices` (nieuwe prijzen), `forecast` (een nieuwe zonneverwachting), `start` (het eerste plan na een (her)start) of `replan` (de gewone herberekening elk kwartier). Komen er twee verzoeken tegelijk, dan telt de sterkste reden.
-- Per kwartier onthoudt de planner de reden van het laatste plan dat de actie van dat kwartier veranderde. Het kostenlogboek krijgt die als `plan_changed_why`.
-- *Plan tegen werkelijkheid* (`plan_check`): per dag bij `plan_changed` nu ook `why` (aantal kwartieren per reden; `unknown` voor kwartieren van vóór deze versie). Het overzicht over meerdere dagen heeft `plan_changed_why`.
+### 0.8.256 — Plan against reality: why a quarter changed
+- Every plan now knows why it was calculated: `settings` (a setting, the mode, the maximum power or the vacation changed), `prices` (new prices), `forecast` (a new solar forecast), `start` (the first plan after a (re)start) or `replan` (the normal recalculation every quarter). When two requests come at once, the strongest reason counts.
+- Per quarter the planner remembers the reason of the last plan that changed the action of that quarter. The cost log gets it as `plan_changed_why`.
+- *Plan against reality* (`plan_check`): per day at `plan_changed` now also `why` (number of quarters per reason; `unknown` for quarters from before this version). The overview over more days has `plan_changed_why`.
 
-### 0.8.255 — Bronnen: ENTSO-e als prijssensor en DynTarNL als voorspelling in de teksten
-- *Prijssensor* noemt ENTSO-e naast Nord Pool (met de sensor *Average electricity price*, kaal: btw 0, geen prijssjabloon).
-- *Prijsvoorspelling* heet niet meer "(jeroen.nl)": kies een sensor van jeroen.nl of DynTarNL; met DynTarNL rekent de planner met die verwachting. Ook in de HA-opties.
-- De melding in Plan over morgen noemt de bron van de voorspelling (jeroen.nl of DynTarNL) in plaats van altijd jeroen.nl.
+### 0.8.255 — Sources: ENTSO-e as price sensor and DynTarNL as forecast in the texts
+- *Price sensor* names ENTSO-e next to Nord Pool (with the sensor *Average electricity price*, bare: VAT 0, no price template).
+- *Price forecast* is no longer called "(jeroen.nl)": choose a sensor of jeroen.nl or DynTarNL; with DynTarNL the planner uses that forecast. Also in the HA options.
+- The notice in Plan about tomorrow names the source of the forecast (jeroen.nl or DynTarNL) instead of always jeroen.nl.
 
 ### 0.8.254 — Plan: "Laden" with a full battery shows as holding, also with the set's own use
 - A full battery under L only tops up the set's own use (±10 Wh a quarter at 40 W). That was above the old threshold of 10 Wh, so the plan kept showing *Laden* for hours at 100 % (3-12, 06:15–08:00). Now L counts as H when it takes no more than 10 Wh plus 1.5 × the own use of the quarter: shown and carried out as holding, as before for a full battery without own use.
 
-### 0.8.253 — Diagnose: uitvoering per dag weer zichtbaar; plan bijgesteld; eigenverbruik uit beide
-OPDRACHT-herstart-standby-eigenverbruik-runs (§3.5, plan tegen werkelijkheid).
-- **Uitvoering per dag:** de backend geeft de acties met de letters van de planner (L, H, H0, N, X); het paneel zocht op namen en toonde daardoor alleen de datums. Nu staan Laden, Vasthouden, Leveren enz. er weer, met wat niet is uitgevoerd en waarom.
-- **Plan bijgesteld:** per dag "Plan bijgesteld: n kwartieren anders dan het dagplan (Vasthouden → Leveren 5, …)" (`plan_changed`).
-- **Eigenverbruik `both`:** "geschat uit 3 periodes (13 W) en 3 dagen (12 W)", met beide lijsten. Dagen die niet tellen staan grijs met de reden (eerste dag, uitschieter).
+### 0.8.253 — Diagnostics: execution per day visible again; plan adjusted; own use from both
+OPDRACHT-herstart-standby-eigenverbruik-runs (§3.5, plan against reality).
+- **Execution per day:** the backend gives the actions with the planner's letters (L, H, H0, N, X); the panel looked for names and so only showed the dates. Now Charging, Holding, Delivering etc. are there again, with what was not carried out and why.
+- **Plan adjusted:** per day "Plan adjusted: n quarters different from the day plan (Holding → Delivering 5, …)" (`plan_changed`).
+- **Own use `both`:** "estimated from 3 periods (13 W) and 3 days (12 W)", with both lists. Days that do not count are grey with the reason (first day, outlier).
 
 ### 0.8.252 — Off-grid socket: switch it from the panel
 OPDRACHT-offgrid-paneel-data (with the backend parts of OPDRACHT-offgrid-stopcontact).
@@ -838,14 +838,14 @@ OPDRACHT-tekort-paneel-data.
 - **Which was better:** whichever source the planner uses, ZEPHYR keeps one forecast run a day of each (after 06:00, before the day's prices are published). Diagnosis `planner.price_forecast.compare_sources`: on the quarters both forecast, per day ahead the mean error (€/kWh bare) of each, the bias, the share of quarters DynTarNL was closer, and over all `better`. Also `dyntarnl` with its own quality per day ahead. Only error figures in the diagnosis; jeroen.nl's forecast stays private.
 - Test fixture: a trimmed answer of DynTarNL (market prices only).
 
-### 0.8.248 — Accu: set levert minder dan gevraagd, op de setkaart
-OPDRACHT-set-vermogen-temperatuur (UI-deel).
-- Loopt er een tekortperiode, dan toont de setkaart een oranje vak: "Levert 2,0 kW van 2,4 kW, sinds 17:19", de vermoedelijke oorzaak (te warm met omvormer- en accutemperatuur, bijna leeg, of geen reden) en dat ZEPHYR niet meer vraagt dan de set haalt.
-- Zonder lopend tekort, maar wel in de afgelopen 24 uur: één regel met het aantal keren en de laatste periode (tijden, gemiddeld vermogen, oorzaak).
-- Leest het veld `shortfall` per set in `zephyr/sets` (zelfde vorm als in de diagnose; backend: OPDRACHT-tekort-paneel-data). Zonder dat veld blijft het weg.
+### 0.8.248 — Battery: set delivers less than asked, on the set card
+OPDRACHT-set-vermogen-temperatuur (UI part).
+- While a shortfall period runs, the set card shows an orange box: "Delivers 2.0 kW of 2.4 kW, since 17:19", the likely cause (too warm with inverter and battery temperature, nearly empty, or no reason) and that ZEPHYR no longer asks more than the set reaches.
+- Without a running shortfall, but with one in the last 24 hours: one line with the number of times and the last period (times, average power, cause).
+- Reads the field `shortfall` per set in `zephyr/sets` (same shape as in diagnostics; backend: OPDRACHT-tekort-paneel-data). Without that field it stays away.
 
-### 0.8.247 — Tarieven: bronregel onder de opslagen weer op één regel
-- De regel "uit de tabel · bron · gecontroleerd · gepubliceerd" onder de tariefvelden stond sinds de prijsbronkeuze met één woord per regel in een groot kader: de prijsbronlijst gebruikte dezelfde CSS-klasse. Die lijst heeft nu een eigen klasse.
+### 0.8.247 — Tariffs: source line under the markups on one line again
+- The line "from the table · source · checked · published" under the tariff fields showed one word per line in a large frame since the price source choice: the price source list used the same CSS class. That list now has its own class.
 
 ### 0.8.246 — Large consumers against the outdoor temperature: the planner uses the forecast; heat pump and other consumers (step 2)
 OPDRACHT-verbruikers-temperatuur, step 2. Only for a consumer with *Op buitentemperatuur* on and an active line (from 10 cold days); otherwise nothing changes.
@@ -857,9 +857,9 @@ OPDRACHT-verbruikers-temperatuur, step 2. Only for a consumer with *Op buitentem
 - Only the consumers with `not_from_battery` are excluded by the controller, counted apart in the cost log and kept out of the house profile; the correction of one that may run from the battery goes all to the house profile.
 - `zephyr/aircos/update` accepts the new fields; a field the panel does not send keeps its stored value (saving in an older panel does not switch anything off). Existing entries become `kind: airco`, `not_from_battery: true`: nothing changes.
 
-### 0.8.245 — Accu: off-grid-stopcontact op de setkaart (M6)
-- Meldt een set het off-grid-stopcontact (`gridOffMode`), dan staat op de setkaart een regel met Aan/Uit en het vermogen nu. Na een klik "Wacht op de set…"; neemt de set het niet over, dan een melding. Levert het stopcontact stroom, dan staat erbij dat de set niet in standby gaat. In schaduwmodus en zonder beheerdersrechten is het alleen te zien.
-- Gebruikt het veld `offgrid` in `zephyr/sets` en het commando `zephyr/sets/offgrid` (backend: OPDRACHT-offgrid-paneel-data). Zonder dat veld blijft de regel weg.
+### 0.8.245 — Battery: off-grid socket on the set card (M6)
+- When a set reports the off-grid socket (`gridOffMode`), the set card has a line with On/Off and the power now. After a click "Waiting for the set…"; when the set does not take it, a notice. When the socket delivers power, it says that the set does not go to standby. In shadow mode and without admin rights it is only shown.
+- Uses the field `offgrid` in `zephyr/sets` and the command `zephyr/sets/offgrid` (backend: OPDRACHT-offgrid-paneel-data). Without that field the line stays away.
 
 ### 0.8.244 — Versions from change notes: no more conflicts between pull requests
 - A pull request no longer changes the version in `manifest.json` or the CHANGELOG. It adds `changes/<branch>.md` (first line `### <title>`, without a version; see `changes/README.md`).
@@ -898,34 +898,34 @@ OPDRACHT-p1-stil-in-balans §2.5.
 - The log wrote the last stored probe again after every restart or reload (as `p1_probe alive`, also with an empty battery). The counter `p1_probe_24h` was right; the log was not. Now only probes this engine resolved are logged, each once.
 - A probe running at a reload is dropped without a result; the new setup starts without one.
 - Tests: an empty battery with a silent meter gets no probe; a P1 missing at the start and then back gives no probe; restored probes count but are not new.
-### 0.8.238 — Instellingen: prijsbron kiezen; HACS heet Marketplace (M6)
-- Bij Prijssensor toont ZEPHYR de gevonden prijsbronnen als lijst: label (kale prijs, met btw, met opslag, in centen, wijkt af, onbekend), kwartier of uur, en "Aanbevolen". Bronnen met btw, opslag of centen zijn niet te kiezen; een gekozen bron die niet kaal is krijgt een waarschuwing met "Gebruik …". Na een keuze klapt de lijst in tot de gekozen bron met "Andere bron kiezen". "Andere sensor…" laat elke sensor toe.
-- In teksten voor de gebruiker heet HACS nu Marketplace.
+### 0.8.238 — Settings: choose the price source; HACS is called Marketplace (M6)
+- At Price sensor ZEPHYR shows the price sources found as a list: label (bare price, with VAT, with markup, in cents, differs, unknown), quarter or hour, and "Recommended". Sources with VAT, markup or cents cannot be chosen; a chosen source that is not bare gets a warning with "Use …". After a choice the list folds to the chosen source with "Choose another source". "Other sensor…" allows any sensor.
+- In texts for the user HACS is now called Marketplace.
 
-### 0.8.236 — Waarom dit plan: the sun (M6)
+### 0.8.236 — Why this plan: the sun (M6)
 OPDRACHT-waarom-zon (backend 0.8.213).
-- Grid charging that stops earlier because the sun fills the battery later: "Niet verder: overdag vult de zon de accu (± 4,1 kWh)." (`limit: "solar"`, `solar_kwh_later`).
-- Per shown day with sun (`solar_day`): "Zon vr 4 dec ± 6,2 kWh — 4,1 kWh de accu in, 1,8 kWh direct naar het huis, 0,3 kWh naar het net." With little sun: "0,9 kWh direct naar het huis; niets over voor de accu."
+- Grid charging that stops earlier because the sun fills the battery later: "No further: during the day the sun fills the battery (about 4.1 kWh)." (`limit: "solar"`, `solar_kwh_later`).
+- Per shown day with sun (`solar_day`): "Sun Fri 4 Dec about 6.2 kWh — 4.1 kWh into the battery, 1.8 kWh straight to the house, 0.3 kWh to the grid." With little sun: "0.9 kWh straight to the house; nothing left for the battery."
 
 ### 0.8.235 — No personal names in the repository (M6)
 - Names of the owner and testers removed from code comments, tests and the CHANGELOG (dates and references to the opdrachten stay). No change in behaviour.
 
-### 0.8.234 — Savings: "Kosten vandaag" instead of "Betaald" (M6)
-- The bar with what you actually paid is called after the period: "Kosten vandaag", "Kosten deze week", "Kosten deze maand", "Kosten dit jaar".
+### 0.8.234 — Savings: "Cost today" instead of "Paid" (M6)
+- The bar with what you actually paid is named after the period: "Cost today", "Cost this week", "Cost this month", "Cost this year".
 
 ### 0.8.233 — Plan execution per day, quiet by small demand, curtailing in shadow (M6)
 OPDRACHT-ui-verzameld-3-12 §6, §7, §10.
-- **Diagnose, Plan tegen werkelijkheid:** "Uitvoering per dag" (last 7 days): per action the quarters, those not carried out and why ("Laden: 12 kwartieren, 3 niet uitgevoerd (vol 10 min, schakelen 2 min)"); days compared with the twin get "tegen de schaduw".
-- **Stroom, Regeling:** "Stil door kleine vraag (24 u): 1 u 12 min, 0,09 kWh van het net, 14×" (`idle_small_24h`).
-- **Plan, Nu:** in shadow mode "Zou nu afknijpen naar 45 % (schaduwmodus: schrijft niets)" (`curtail.writing`, `curtail.wanted`).
+- **Diagnostics, Plan against reality:** "Execution per day" (last 7 days): per action the quarters, those not carried out and why ("Charging: 12 quarters, 3 not carried out (full 10 min, switching 2 min)"); days compared with the twin get "against the shadow".
+- **Power, Control:** "Quiet by small demand (24 h): 1 h 12 min, 0.09 kWh from the grid, 14×" (`idle_small_24h`).
+- **Plan, Now:** in shadow mode "Would curtail to 45 % now (shadow mode: writes nothing)" (`curtail.writing`, `curtail.wanted`).
 - §10: the panel does not show `sensor.zephyr_reason`; `p1_probe` has a short name in the execution reasons.
 
 ### 0.8.232 — Distributor per set, merged runs, group fuse 16 A, buffer used (M6)
 OPDRACHT-ui-verzameld-3-12 §3, §4, §5, §8.
-- **Sets (more than one):** per set "gevraagd −420 W" with a dot (active / resting), "Start mislukt, even overgeslagen (4 min)" after a failed start, and "Starttijd: koud 8 s, wakker 3 s" (`distributor` in `zephyr/sets`). The old blocker text "live with more than one set comes in M7c" is gone.
-- **Apparaatprofielen:** a merged run gets "3 samengevoegd".
-- **Instellingen, Groep van de sets:** empty shows "Automatisch: 16 A (meer dan één set)".
-- **Waarom dit plan:** the note `buffer_used`: "Buffer gebruikt vanaf 18:00 — de accu levert 0,9 kWh uit de buffer (10 %): om 03:45 laadt hij goedkoper bij." (`hold_no_gain` and `hold_export` were there.)
+- **Sets (more than one):** per set "asked −420 W" with a dot (active / resting), "Start failed, skipped for a while (4 min)" after a failed start, and "Start time: cold 8 s, awake 3 s" (`distributor` in `zephyr/sets`). The old blocker text "live with more than one set comes in M7c" is gone.
+- **Appliance profiles:** a merged run gets "3 merged".
+- **Settings, Circuit of the sets:** empty shows "Automatic: 16 A (more than one set)".
+- **Why this plan:** the note `buffer_used`: "Buffer used from 18:00 — the battery delivers 0.9 kWh from the buffer (10 %): at 03:45 it recharges cheaper." (`hold_no_gain` and `hold_export` were there.)
 
 ### 0.8.231 — Airco measured use, own use of the set, P1 notice (M6)
 OPDRACHT-ui-verzameld-3-12 §1, §2, §9.
@@ -1168,7 +1168,7 @@ RAPPORT-scan-kapiteins #11.
 
 ### 0.8.193 — Panel slow again: live switch no longer written at every P1 reading
 Regression of 0.8.189 (scan #5), found by every tab of the panel opened slower.
-- The blocker said *… 42 s geleden*. The blockers are a state attribute of `switch.zephyr_control`, so while another system drove a set in shadow mode the switch state changed at every P1 reading: a recorder write and a state event to every open HA screen each second. Now the text has no seconds: *Set 1 wordt nog door een ander systeem gestuurd. Zet dat eerst uit; live kan 5 minuten nadat het stopte.*
+- The blocker said *… 42 s ago*. The blockers are a state attribute of `switch.zephyr_control`, so while another system drove a set in shadow mode the switch state changed at every P1 reading: a recorder write and a state event to every open HA screen each second. Now the text has no seconds: *Set 1 is still driven by another system. Turn that off first; live is possible 5 minutes after it stopped.*
 - The device registry (scan #6) is looked at when going live, every 10 minutes and when a device changes, no longer at every state write of the switch.
 - Test: the switch state is not written again while the blocker lasts.
 
@@ -1611,10 +1611,10 @@ OPDRACHT-zon-in-blokken, on `solar_kwh` per block (0.8.114).
 
 ### 0.8.120 — More air conditioners not from the battery (panel)
 OPDRACHT-meerdere-aircos step 6, after the backend of 0.8.116; mock approved 29-11.
-- **Instellingen → Correcties:** a card *Airco's niet uit de accu* replaces the counter and climate fields of airco 1. Per air conditioner a name, the energy counter, *Vermogen (W) of stroom (A)* (recognised from the unit; *Spanning (V)* only with a current meter, empty = 230 V; below it what ZEPHYR does with it, with the learned power factor), the climate entity and the floor (all floors), *verwijderen*, and *+ Airco toevoegen*. Suggested sensors first. Saved together through `zephyr/aircos/update` (one restart). The blocked modes stay one setting for all.
-- **Huis list:** the floor of an air conditioner is chosen in its card (the select there is greyed out).
-- **Plan, card Now:** with more than one *Airco's 1.580 W · niet uit de accu*, the running ones below it.
-- **Stroom:** each air conditioner already shows on its own floor; the total reads *Airco's niet uit de accu*. With one it stays *Airco*.
+- **Settings → Corrections:** a card *Air cons not from the battery* replaces the counter and climate fields of air con 1. Per air conditioner a name, the energy counter, *Power (W) or current (A)* (recognised from the unit; *Voltage (V)* only with a current meter, empty = 230 V; below it what ZEPHYR does with it, with the learned power factor), the climate entity and the floor (all floors), *Remove*, and *+ Add air con*. Suggested sensors first. Saved together through `zephyr/aircos/update` (one restart). The blocked modes stay one setting for all.
+- **House list:** the floor of an air conditioner is chosen in its card (the select there is greyed out).
+- **Plan, card Now:** with more than one *Air cons 1,580 W · not from the battery*, the running ones below it.
+- **Power:** each air conditioner already shows on its own floor; the total reads *Air cons not from the battery*. With one it stays *Air con*.
 
 ### 0.8.119 — Melding *buffer niet aangevuld* (B37)
 - When the buffer (*Planner → Buffer*) has been used and the plan refills it nowhere in the horizon (no moment where charging is cheaper than buying the shortfall later, and no solar surplus), for at least 30 minutes in Dynamic Forecasting, ZEPHYR raises a repair issue *Buffer niet aangevuld* with the buffer, what is in it now and the shortfall. It goes away by itself as soon as the buffer is full again or the plan refills it. The text points to a higher minimum SOC for whoever wants the buffer full at all times.
@@ -1895,9 +1895,9 @@ OPDRACHT-besparing-volledig.
   - Switching off by hand or a second controller (L4) turns the wish off; those stay off.
 - **Why live stopped, kept over restarts:** the last 20 switches between live and shadow with time and reason (`user`, `resumed`, `unload`, `second_controller` with the limits sent and reported, `not_resumed` with the blockers, `ha_restart`) in Store `zephyr.<entry>.live`. In diagnostics under `control.live.history` (with `wanted`), and as attributes `last_shadow_at`, `last_shadow_reason`, `wanted_live` and `resuming` of `switch.zephyr_control`.
 - Tests: resume after more than 10 minutes, the wish over a restart (both ways), the history over a restart, the reason for a second controller.
-### 0.8.73 — Installation device: *ZEPHYR Applicatie*
-- The installation device (the one HA lists under *Apparaten die niet tot een sub-item behoren*; that heading is HA's own) is now called **ZEPHYR Applicatie** (EN *ZEPHYR Application*, a translated device name) with type **Regeling en planner** (EN *Control and planner*; was *Installation*). Display names of its entities follow (*ZEPHYR Applicatie Modus*).
-- **Entity ids do not change:** existing ones stay as registered; a new installation still gets `zephyr_…` (the installation entities suggest `zephyr_<English name>` themselves, `InstallationIds`), not `zephyr_applicatie_…`.
+### 0.8.73 — Installation device: *ZEPHYR Application*
+- The installation device (the one HA lists under *Devices that don't belong to a sub-entry*; that heading is HA's own) is now called **ZEPHYR Application** (a translated device name; Dutch *ZEPHYR Applicatie*) with type **Control and planner** (was *Installation*). Display names of its entities follow (*ZEPHYR Application Mode*).
+- **Entity ids do not change:** existing ones stay as registered; a new installation still gets `zephyr_…` (the installation entities suggest `zephyr_<English name>` themselves, `InstallationIds`), not `zephyr_application_…`.
 - Tests: name, type and ids in English and Dutch (HA).
 
 ### 0.8.72 — Diagnose: tidier layout
@@ -1912,8 +1912,8 @@ OPDRACHT-besparing-volledig.
 - New websocket command `zephyr/battery_days` (core `battery_days.py`); the cell balance per pack stays in the pack cards and the summary.
 - Tests: `battery_days` (core: routes per local day, SoC range, efficiency with the change in storage, hourly backfill skipped), the command (HA), `dayBars` and the inverter in the summary (vitest).
 
-### 0.8.70 — Stroom: *Regeling* and *Nul op de meter* swapped
-- *Regeling · laatste 10 minuten* now comes before *Nul op de meter vandaag*: on a wide panel the regulation chart gets the wide column under the house picture (it was hard to read in the narrow one), *Nul op de meter* moves to the narrow column. On a phone *Regeling* comes first.
+### 0.8.70 — Power: *Control* and *Zero on the meter* swapped
+- *Regulation · last 10 minutes* now comes before *Zero on the meter today*: on a wide panel the regulation chart gets the wide column under the house picture (it was hard to read in the narrow one), *Zero on the meter* moves to the narrow column. On a phone *Control* comes first.
 
 ### 0.8.69 — Panel: card Nu without double figures, version in the header, spread vs. the mean
 - **Card *Nu*:** below the action the flows now, from one measurement and in the same words as on *Stroom* (*Accu 440 W → huis · Net 10 W → huis*). The separate *Net* line is gone (it came from a later reading than the control's sentence, so two grid figures could differ). The control's sentence shows only when it adds something (full/empty, blocked, P1 problem, temperature, calibrating …); problems in the warning colour. Sentences that repeat the action (*Levert … aan het huis*, *Laadt … uit zonne-overschot*, *Plan: …*) are hidden.
@@ -2273,9 +2273,9 @@ From the check before going live (26-11, `TOETS-live-basis.md`).
 - Plan timeline per quarter: `excluded` (kWh, expected), for the panel's chart (SPEC-ui-airco §2.2). Diagnostics: `planner.excluded_profile`, `control.excluded_load.energy_total_kwh`.
 - Tests: solar rule, blocked share, history hour, energy total; Home Assistant: first fill with climate history, refill when the air conditioner is added, live learning, cost log field.
 
-### 0.8.8 — Panel: air conditioner in the card *Nu* (SPEC-ui-airco §3.1, UI-A1)
-- **Card *Nu*:** while the air conditioner runs in an excluded mode a line *Airco 1,8 kW · niet uit de accu*; when the battery covers only part of it, also *(1,1 kW nu buiten de accu)*. In an allowed mode *Airco verwarmen · mag uit de accu*. A *schatting* chip with an explanation while the power estimate is starting or fading. No line without a running air conditioner.
-- **Settings:** the three air-conditioner fields move to a new group *Correcties* (they correct what the battery covers, they are not a source).
+### 0.8.8 — Panel: air conditioner in the card *Now* (SPEC-ui-airco §3.1, UI-A1)
+- **Card *Now*:** while the air conditioner runs in an excluded mode a line *Air con 1.8 kW · not from the battery*; when the battery covers only part of it, also *(1.1 kW outside the battery now)*. In an allowed mode *Air con heating · may use the battery*. An *estimate* chip with an explanation while the power estimate is starting or fading. No line without a running air conditioner.
+- **Settings:** the three air-conditioner fields move to a new group *Corrections* (they correct what the battery covers, they are not a source).
 - Websocket `zephyr/subscribe`: section `excluded` (active, power, part outside the battery, mode, action, estimate quality).
 - Removed a leftover conflict marker from the changelog.
 - Tests: snapshot with and without climate entity; frontend: the airco line in all states.
