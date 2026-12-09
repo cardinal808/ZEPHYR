@@ -303,7 +303,15 @@ EQUAL_MIN: Final = 20
 EQUAL_NONZERO: Final = 5
 """Of which this many above ``EQUAL_FLOOR``: two meters that are both 0 say nothing."""
 EQUAL_FLOOR: Final = 0.05
-"""A or kW·1000… : in the meter's own unit (A or W) a reading this small counts as 0."""
+"""For the tolerance only: below this two readings are compared absolutely, not relatively."""
+LOAD_FLOOR: Final = {POWER: 50.0, CURRENT: 0.3}
+"""A real load (OPDRACHT-gedeelde-meter-vals-positief): only a reading at least this high is evidence
+of one unit; equal at 0 or at a standby trickle (two idle plugs) proves nothing."""
+VARY: Final = 0.05
+"""The evidence must move: the highest load sample at least 5 % above the lowest (one outdoor unit
+moves both meters; two constant values do not count)."""
+OUTDOOR_KINDS: Final = ("airco", "heat_pump")
+"""Only these kinds can share an outdoor unit found by readings; any kind by the configuration."""
 EQUAL_TOLERANCE: Final = 0.005
 """Relative: equal within 0.5 %."""
 SAMPLE_EVERY: Final = 30.0
@@ -323,18 +331,35 @@ class PowerShare:
     difference that lasted ``DIFF_HOLD``. A lasting difference splits it at once."""
 
     def __init__(self) -> None:
-        self._samples: dict[tuple[str, str], list[tuple[float, bool]]] = {}
+        self._samples: dict[tuple[str, str], list[tuple[float, float | None]]] = {}
+        """Per pair: (time, the load reading when it was a real load, else None)."""
         self._last: dict[tuple[str, str], float] = {}
         self._diff_since: dict[tuple[str, str], float] = {}
         self.fixed: dict[tuple[str, str], str] = {}
         """Pairs known from the configuration (``same_entity``, ``same_device``)."""
 
-    def observe(self, now: float, readings: Mapping[str, float | None]) -> None:
+    def observe(
+        self,
+        now: float,
+        readings: Mapping[str, float | None],
+        floors: Mapping[str, float] | None = None,
+        kinds: Mapping[str, str] | None = None,
+    ) -> None:
+        """``floors``: per key the reading of a real load (``LOAD_FLOOR`` of its meter kind; 50 W when
+        not given). ``kinds``: per key the consumer kind; two different kinds are never paired."""
         keys = sorted(k for k, v in readings.items() if v is not None)
         for i, a in enumerate(keys):
             for b in keys[i + 1 :]:
                 pair = (a, b)
+                if kinds is not None and kinds.get(a) != kinds.get(b):
+                    continue
                 va, vb = float(readings[a] or 0.0), float(readings[b] or 0.0)
+                floor = min((floors or {}).get(a, LOAD_FLOOR[POWER]), (floors or {}).get(b, LOAD_FLOOR[POWER]))
+                if (va >= floor) != (vb >= floor):
+                    # One runs, the other is idle: not one unit, at once (no waiting for DIFF_HOLD).
+                    self._samples[pair] = []
+                    self._diff_since.pop(pair, None)
+                    continue
                 equal = abs(va - vb) <= EQUAL_TOLERANCE * max(abs(va), abs(vb), EQUAL_FLOOR)
                 if not equal:
                     since = self._diff_since.setdefault(pair, now)
@@ -345,14 +370,15 @@ class PowerShare:
                 if now - self._last.get(pair, -SAMPLE_EVERY) < SAMPLE_EVERY:
                     continue
                 self._last[pair] = now
-                nonzero = max(va, vb) > EQUAL_FLOOR
+                load = max(va, vb) if max(va, vb) >= floor else None
                 samples = [s for s in self._samples.get(pair, []) if now - s[0] <= EQUAL_WINDOW]
-                samples.append((now, nonzero))
+                samples.append((now, load))
                 self._samples[pair] = samples
 
     def _shared(self, pair: tuple[str, str]) -> bool:
         samples = self._samples.get(pair, [])
-        return len(samples) >= EQUAL_MIN and sum(1 for _, nz in samples if nz) >= EQUAL_NONZERO
+        loads = [v for _, v in samples if v is not None]
+        return len(samples) >= EQUAL_MIN and len(loads) >= EQUAL_NONZERO and max(loads) >= min(loads) * (1 + VARY)
 
     def pairs(self) -> dict[tuple[str, str], str]:
         """The pairs that are one unit, with how that was found."""
