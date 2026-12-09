@@ -118,3 +118,16 @@ def test_foreign_detail_of_the_latest_change() -> None:
     assert foreign_detail(changes, 1100.0 + 2000)["count_15m"] == 0
     assert foreign_detail(changes, 1100.0 + 2000)["wait_s"] == 0
     assert foreign_detail([], 0.0) == {}
+
+
+def test_an_aborted_run_proposes_from_the_steps_done() -> None:
+    """OPDRACHT-meting-klein-vermogen-sprong §3: 150/100/60 W passed, stopped at 50 W → from 60 W."""
+    from zephyr_core.small_power import partial_proposal
+
+    def step(power: int, ok: bool) -> dict:
+        return {"power": power, "samples": 20, "deviation_w": 2 if ok else 40, "stdev_w": 3, "efficiency": 0.9}
+
+    steps = [step(-150, True), step(-100, True), step(-60, True), {**step(-50, True), "jump": {"house_w": 900}}]
+    assert partial_proposal([s for s in steps if "jump" not in s]) == {"deliver": 60, "charge": None}
+    # A failed step stops the way down: from the step above it.
+    assert partial_proposal([step(-150, True), step(-100, False), step(-60, True)])["deliver"] == 150

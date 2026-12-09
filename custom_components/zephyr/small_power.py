@@ -26,12 +26,14 @@ from .core.small_power import (
     KEEP_DAYS,
     LOAD_JUMP_W,
     PAUSE_S,
+    REDO_MAX,
     STEPS,
     PassiveBands,
     SetCheck,
     abort_reason,
     foreign_detail,
     partial,
+    partial_proposal,
     preflight,
     proposal,
 )
@@ -335,21 +337,36 @@ class SmallPower:
         direction: int | None = None
         try:
             for index, (power, seconds) in enumerate(self.steps):
-                run["step"] = index + 1
-                run["asked_w"] = power
-                run["step_started"] = time.monotonic()
-                run["step_s"] = seconds
-                test: dict[str, Any] = {"power": power, "duration": seconds, "p1_before": self._house_p1(), "reports": []}
-                sign = 1 if power > 0 else -1
-                await self._send(power, ac_mode=direction != sign)
-                direction = sign
-                self.control._log_event("small_power_step", step=index + 1, power=power)
-                house: list[float] = []
-                reason = await self._wait(seconds, started_mono, house, test, time.monotonic())
-                summary = summarize(test)
-                if "jump" in test:
-                    summary["jump"] = test["jump"]
-                run["steps"].append(summary)
+                redo = 0
+                while True:
+                    run["step"] = index + 1
+                    run["asked_w"] = power
+                    run["step_started"] = time.monotonic()
+                    run["step_s"] = seconds
+                    test: dict[str, Any] = {"power": power, "duration": seconds, "p1_before": self._house_p1(), "reports": []}
+                    sign = 1 if power > 0 else -1
+                    await self._send(power, ac_mode=direction != sign)
+                    direction = sign
+                    self.control._log_event("small_power_step", step=index + 1, power=power, redo=redo)
+                    house: list[float] = []
+                    reason = await self._wait(seconds, started_mono, house, test, time.monotonic())
+                    summary = summarize(test)
+                    if "jump" in test:
+                        summary["jump"] = test["jump"]
+                    if reason == "load_jump" and redo < REDO_MAX:
+                        # The house load jumped (a dishwasher, a heated bed): do this step again after
+                        # the pause at 0 W instead of stopping the run; the attempt is kept apart.
+                        redo += 1
+                        run.setdefault("redone", []).append(summary)
+                        await self._send(0, ac_mode=False)
+                        run["asked_w"] = 0
+                        direction = None
+                        reason = await self._wait(self.pause_s, started_mono, [], None, time.monotonic())
+                        if reason is not None:
+                            break
+                        continue
+                    run["steps"].append(summary)
+                    break
                 if reason is not None:
                     break
                 following = self.steps[index + 1][0] if index + 1 < len(self.steps) else None
@@ -389,14 +406,18 @@ class SmallPower:
 
     @staticmethod
     def _finished(run: dict[str, Any]) -> dict[str, Any]:
-        keep = ("started", "finished", "models", "soc_start", "status", "reason", "steps", "mode_before")
+        keep = ("started", "finished", "models", "soc_start", "status", "reason", "steps", "mode_before", "redone")
         out = {k: run[k] for k in keep if k in run}
         if out.get("status") == "done":
             out["proposal"] = proposal(out.get("steps") or [])
         else:
-            # F.2: an aborted run proposes nothing; it says how far down it got and whether lower was tested.
-            out["proposal"] = None
+            # F.2 eased (OPDRACHT-meting-klein-vermogen-sprong §3): the steps done propose "from n W"
+            # when they passed one under the other; lower was not tested (``partial``).
             out["partial"] = partial(out.get("steps") or [])
+            found = partial_proposal([s for s in out.get("steps") or [] if "jump" not in s])
+            out["proposal"] = found if any(v is not None for v in found.values()) else None
+            if out["proposal"] is not None:
+                out["proposal_partial"] = True
         return out
 
     # --- views --------------------------------------------------------------------------

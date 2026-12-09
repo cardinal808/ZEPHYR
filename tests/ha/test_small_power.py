@@ -160,9 +160,13 @@ async def test_the_passive_count_is_kept(hass: HomeAssistant, fake_sets: FakeSet
 
 
 async def test_a_lasting_jump_in_the_house_load_aborts_and_is_recorded(hass: HomeAssistant, fake_sets: FakeSets) -> None:
-    """F.1: one odd P1 reading is no jump; two in a row are, and the run keeps what it saw."""
+    """F.1: one odd P1 reading is no jump; two in a row are, and the run keeps what it saw. (No
+    redo here, see the next test.)"""
     import asyncio
+    from unittest.mock import patch
 
+    patcher = patch("custom_components.zephyr.small_power.REDO_MAX", 0)
+    patcher.start()
     entry = await _install(hass, fake_sets)
     control = entry.runtime_data.control
     sp = control.small_power
@@ -185,3 +189,35 @@ async def test_a_lasting_jump_in_the_house_load_aborts_and_is_recorded(hass: Hom
     assert run["status"] == "aborted" and run["reason"] == "load_jump"
     jump = run["steps"][-1]["jump"]
     assert jump["house_w"] - jump["house_before_w"] > 200
+    patcher.stop()
+
+
+async def test_a_jump_redoes_the_step_and_the_run_finishes(hass: HomeAssistant, fake_sets: FakeSets) -> None:
+    """OPDRACHT-meting-klein-vermogen-sprong §2: a jump of 400 W redoes the step after the pause;
+    the run is done, the cut attempt kept apart under ``redone``."""
+    import asyncio
+
+    entry = await _install(hass, fake_sets)
+    sp = entry.runtime_data.control.small_power
+    sp.steps, sp.pause_s, sp.tick_s = ((-150, 3.0),), 0.05, 0.05
+    sp._settle_s = lambda: 0.2  # type: ignore[method-assign]
+    assert await sp.async_start() == []
+
+    async def p1(watts: int) -> None:
+        hass.states.async_set(P1, str(watts), {"device_class": "power", "unit_of_measurement": "W"})
+        await hass.async_block_till_done()
+        await asyncio.sleep(0.3)
+
+    for watts in (300, 302, 304, 705, 710):  # the dishwasher heats up
+        await p1(watts)
+    for watts in (711, 712, 713, 714, 715, 716, 717, 718, 719, 720, 721, 722):  # steady again
+        await p1(watts)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    for _ in range(40):
+        if sp.running is None:
+            break
+        await asyncio.sleep(0.1)
+    run = sp.runs[-1]
+    assert run["status"] == "done", run.get("reason")
+    assert len(run["redone"]) == 1 and run["redone"][0]["jump"]["house_w"] - run["redone"][0]["jump"]["house_before_w"] > 200
+    assert len(run["steps"]) == 1 and "jump" not in run["steps"][0]

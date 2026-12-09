@@ -563,14 +563,19 @@ export class ZephyrDiagnostics extends LitElement {
             p.charge !== null
               ? this.tr("sp.prop_charge", { w: p.charge })
               : this.tr("sp.prop_charge_none"),
-          ].join(", ") + "."
+          ].join(", ") +
+          (run.proposal_partial ? ` ${this.tr("sp.prop_partial")}` : ".")
         : null;
     return html`<h3>
         ${this.tr("sp.last", { when: this.when(run.end ?? run.start) })}
         ${
           run.status === "aborted"
             ? html`<span class="spbadge warn"
-                >${this.tr(`sp.aborted.${run.reason ?? "stop"}`)}</span
+                >${
+                  run.reason === "jump" && run.jump
+                    ? this.tr("sp.aborted_jump", run.jump)
+                    : this.tr(`sp.aborted.${run.reason ?? "stop"}`)
+                }</span
               >`
             : html`<span class="spbadge">${this.tr("sp.done")}</span>`
         }
@@ -602,6 +607,13 @@ export class ZephyrDiagnostics extends LitElement {
                 })}
               </tbody>
             </table>`
+          : nothing
+      }
+      ${
+        run.redone
+          ? html`<p class="muted small">
+              ${this.tr("sp.redone", { n: run.redone })}
+            </p>`
           : nothing
       }
       ${
