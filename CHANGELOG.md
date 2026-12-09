@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.8.420 — Small-power test: redo a step after a jump in the house load
+- A jump of more than 200 W in the house load (a dishwasher, a 3D-printer heatbed) no longer stops the whole test: the step is done again after the pause at 0 W, at most twice. Only then the test stops.
+- A stopped test still proposes from the steps that passed ("from 60 W, lower not tested").
+- The info text asks to run the test while the house load is steady, and the stop reason shows the jump (before → after W and when).
+
 ### 0.8.419 — Change notes and release texts in English only
 - From this release on, change notes and release texts are English only (#480). Older CHANGELOG entries stay as they are.
 - The pull-request check refuses a change note that reads as Dutch.
