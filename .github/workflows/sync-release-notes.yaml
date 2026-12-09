@@ -1,0 +1,57 @@
+name: Sync release notes
+
+# Run by hand (Actions → Sync release notes → Run workflow). Gives every existing release the
+# title and notes of its CHANGELOG section, as release.yaml does for a new version; only
+# releases that differ are edited. Used after older entries were translated to English (#480),
+# and whenever an older section is corrected. Dry run by default: it lists what it would change.
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Edit the releases (off: only list what would change)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Releases against the CHANGELOG
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APPLY: ${{ inputs.apply }}
+        run: |
+          changed=0
+          missing=0
+          python3 tools/release_notes.py > sections.jsonl
+          while IFS= read -r line; do
+            version=$(jq -r .version <<<"$line")
+            tag="v${version}"
+            if ! current=$(gh release view "$tag" --json name,body 2>/dev/null); then
+              missing=$((missing + 1))
+              continue
+            fi
+            title=$(jq -r .title <<<"$line")
+            jq -r .notes <<<"$line" > notes.md
+            if [ "$(jq -r .name <<<"$current")" = "$title" ] && [ "$(jq -r .body <<<"$current" | sed -e 's/[[:space:]]*$//')" = "$(sed -e 's/[[:space:]]*$//' notes.md)" ]; then
+              continue
+            fi
+            changed=$((changed + 1))
+            echo "$tag: $title"
+            if [ "$APPLY" = "true" ]; then
+              gh release edit "$tag" --title "$title" --notes-file notes.md > /dev/null
+            fi
+          done < sections.jsonl
+          if [ "$APPLY" = "true" ]; then verb="edited"; else verb="would be edited (dry run)"; fi
+          echo "$changed release(s) $verb; $missing version(s) without a release." | tee -a "$GITHUB_STEP_SUMMARY"
