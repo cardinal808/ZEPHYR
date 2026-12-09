@@ -154,7 +154,13 @@ export interface ShortfallPeriod {
   inv_temp_max_c: number | null;
   pack_temp_max_c: number | null;
   cause:
-    "heat" | "low_soc" | "pack_low" | "pack_imbalance" | "stuck" | "unknown";
+    | "heat"
+    | "low_soc"
+    | "near_full"
+    | "pack_low"
+    | "pack_imbalance"
+    | "stuck"
+    | "unknown";
   /** The emptiest and fullest pack at the start (pack_low, pack_imbalance). */
   pack_soc_min?: number | null;
   pack_soc_max?: number | null;

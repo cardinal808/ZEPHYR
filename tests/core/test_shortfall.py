@@ -21,12 +21,12 @@ def test_delivering_less_than_the_limit_starts_after_a_minute_with_heat() -> Non
         watch.update(_s(t, 2400.0))  # the block starts at 20 °C
     for t in range(100, 300, 2):
         w = 2400.0 - (t - 100) * 1.5  # down to ±2 100 W in 3 min
-        watch.update(_s(t, w, inv=33.0))
+        watch.update(_s(t, w, inv=36.0))
         if watch.started is not None:
             started_at = t
     assert watch.period is not None
     assert 230 <= started_at <= 250  # short from t≈182 (gap 120 W), +60 s
-    assert watch.period.cause == "heat"  # 13 °C above the start of the block
+    assert watch.period.cause == "heat"  # 16 °C above the start of the block, and at least 35 °C
     direction, cap = watch.cap()  # type: ignore[misc]
     assert direction == -1 and cap < 2400.0
 
@@ -125,3 +125,48 @@ def test_the_periods_survive_a_restart() -> None:
     assert again.count_24h(5.0 + 86_400.0) == 0
     again.restore([{"direction": "x"}, "nonsense"], 5.0, 10_600.0)  # bad items are skipped
     assert len(again.periods) == 2
+
+
+# OPDRACHT-tekort-oorzaak-warmte-of-bijna-vol: 24 → 34 °C while charging at 87 % is no heat.
+
+
+def _period(direction: int, soc: float, inv_from: float, inv_to: float) -> str:
+    watch = ShortfallWatch()
+    for t in range(0, 40, 2):
+        watch.update(_s(t, 800.0 * direction, direction=direction, limit=800.0, soc=soc, inv=inv_from))
+    for t in range(40, 300, 2):
+        watch.update(_s(t, 560.0 * direction, direction=direction, limit=800.0, soc=soc, inv=inv_to))
+    assert watch.period is not None
+    return watch.period.cause
+
+
+def test_charging_near_full_is_near_full_not_heat() -> None:
+    assert _period(1, 87.0, 24.0, 34.0) == "near_full"
+
+
+def test_a_hot_set_is_heat() -> None:
+    assert _period(1, 50.0, 40.0, 45.0) == "heat"
+    assert _period(1, 50.0, 25.0, 36.0) == "heat"  # ≥ 35 °C and 11 °C warmer
+
+
+def test_warmer_but_not_warm_is_no_heat() -> None:
+    assert _period(1, 50.0, 24.0, 34.0) not in ("heat", "near_full")
+
+
+def test_near_full_only_while_charging() -> None:
+    assert _period(-1, 87.0, 24.0, 26.0) != "near_full"
+
+
+def test_the_packs_at_the_start_survive_a_restart() -> None:
+    watch = ShortfallWatch()
+    for t in range(0, 40, 2):
+        watch.update(_s(t, 800.0, direction=1, limit=800.0, soc=60.0))
+    for t in range(40, 300, 2):
+        sample = _s(t, 560.0, direction=1, limit=800.0, soc=60.0)
+        sample.packs = ({"soc": 70}, {"soc": 50})
+        watch.update(sample)
+    assert watch.period is not None and watch.period.packs_start
+    again = ShortfallWatch()
+    again.restore(watch.export(300.0, 1_000_000.0), 10.0, 1_000_000.0)
+    restored = (list(again.periods) or [again.period])[-1]
+    assert restored is not None and [x["soc"] for x in restored.packs_start] == [70, 50]

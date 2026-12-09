@@ -50,6 +50,12 @@ SOC_MARGIN: Final = 3.0
 CHARGE_TAPER_SOC: Final = 90.0
 HOT_C: Final = 40.0
 WARMER_C: Final = 10.0
+WARM_FLOOR_C: Final = (35.0, 30.0)
+"""(inverter, pack): "warmer than at the start of the block" counts as heat only from these up. An
+inverter going from 24 to 34 °C at 800 W is normal, not heat that limits the set
+(OPDRACHT-tekort-oorzaak-warmte-of-bijna-vol)."""
+NEAR_FULL_MARGIN: Final = 15.0
+"""Charging within this many points of the upper limit: the set slows down near full (``near_full``)."""
 LOW_SOC: Final = 20.0
 PACK_SPREAD: Final = 10.0
 """Points between the fullest and emptiest pack from which the set balances them (``pack_imbalance``)."""
@@ -162,9 +168,11 @@ def _cause(p: Period) -> str:
     (OPDRACHT-vast-melding-lage-pack). ``pack_low``: one pack of a tower near empty (delivering) or
     full (charging) while the set's mean SOC is not; the battery management limits to it.
     ``pack_imbalance``: the packs ``PACK_SPREAD`` points or more apart; the set evens them out."""
-    for now, block in zip(p.temp_max, p.block_temp, strict=True):
-        if now is not None and (now >= HOT_C or (block is not None and now - block >= WARMER_C)):
+    for now, block, floor in zip(p.temp_max, p.block_temp, WARM_FLOOR_C, strict=True):
+        if now is not None and (now >= HOT_C or (block is not None and now >= floor and now - block >= WARMER_C)):
             return "heat"
+    if p.direction > 0 and p.soc_start >= (p.max_soc if p.max_soc is not None else 100.0) - NEAR_FULL_MARGIN:
+        return "near_full"  # from the set's SOC, also when the packs' SOC is missing
     if p.soc_start < LOW_SOC:
         return "low_soc"
     socs = _pack_socs(p)
@@ -178,8 +186,8 @@ def _cause(p: Period) -> str:
     return "stuck" if p.stuck else "unknown"
 
 
-CAUSES: Final = ("heat", "low_soc", "pack_low", "pack_imbalance", "stuck", "unknown")
-QUIET_CAUSES: Final = ("heat", "low_soc", "pack_low", "pack_imbalance")
+CAUSES: Final = ("heat", "low_soc", "near_full", "pack_low", "pack_imbalance", "stuck", "unknown")
+QUIET_CAUSES: Final = ("heat", "low_soc", "near_full", "pack_low", "pack_imbalance")
 """A known cause: a restart does not help, so no notification in HA (the panel shows it). Only a set
 that seems stuck without one gets the notification (restart it)."""
 
@@ -329,7 +337,9 @@ class ShortfallWatch:
             end_at = p.end_at if p.end_at is not None else now
             if now - end_at > DAY_S * 7:
                 continue
-            item = {k: v for k, v in asdict(p).items() if k not in ("start_at", "end_at", "cap_w", "packs_start", "stuck_at")}
+            # The packs at the start are kept too: the cause (pack_low, pack_imbalance) and the panel's
+            # text use them (before, they were empty after a restart).
+            item = {k: v for k, v in asdict(p).items() if k not in ("start_at", "end_at", "cap_w", "stuck_at")}
             item["start_wall"] = round(wall - (now - p.start_at), 1)
             item["end_wall"] = round(wall - (now - end_at), 1)
             if p.end is None:
@@ -362,6 +372,8 @@ class ShortfallWatch:
                     stuck=bool(item.get("stuck", False)),
                     asked_w=item.get("asked_w"),
                     from_standby=bool(item.get("from_standby", False)),
+                    packs_start=[dict(x) for x in item.get("packs_start") or [] if isinstance(x, dict)],
+                    max_soc=item.get("max_soc"),
                 )
             except (KeyError, TypeError, ValueError):
                 continue

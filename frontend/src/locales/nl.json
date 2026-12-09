@@ -396,7 +396,9 @@
       "cause_pack_low": "Beperkt: één accu is bijna leeg of vol ({min}–{max} %); de set past zich aan die accu aan. Herstarten helpt niet.",
       "cause_pack_imbalance": "Beperkt: de accu's lopen uiteen ({min}–{max} %); de set balanceert ze. Herstarten helpt niet.",
       "short_pack_low": "één accu bijna leeg/vol",
-      "short_pack_imbalance": "accu's balanceren"
+      "short_pack_imbalance": "accu's balanceren",
+      "cause_near_full": "Accu bijna vol: de set remt het laden zelf af. Herstarten helpt niet.",
+      "short_near_full": "bijna vol"
     },
     "cycles_before": "Cycli vóór ZEPHYR",
     "cycles_before_help": "ZEPHYR telt vanaf de installatie. Vul hier in wat de set al had (bijv. uit de Zendure-app), als je het totaal wilt zien. Een andere integratie kan cycli anders tellen; kleine verschillen zijn normaal. Leeg = 0.",
