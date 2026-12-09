@@ -864,7 +864,7 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
             control.set_force_charge(on)
             control._log_event("force_charge_on" if on else "force_charge_off", reason=reason)
         self._save(1)
-        self.async_request("force_charge")
+        self.async_request("settings")  # a plan-run reason (CHANGE_REASONS); "force_charge" raised
         for listener in list(self._listeners):
             listener()
 

@@ -1317,6 +1317,24 @@ async def test_force_charging_fills_up_on_the_cheapest_quarters(
     assert [e for e in control.log if e.get("event") == "force_charge_off" and e.get("reason") == "full"]
 
 
+async def test_force_charging_replans_while_another_run_is_asked(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """Turning *Force charging* on while a plan run was already asked raised a ValueError (an unknown
+    plan-run reason), so the plan kept charging nothing until the next quarter."""
+    _set_prices(hass)
+    entry = await _setup(hass, fake_sets, freezer, (1, 0), price_entity=PRICE)
+    await _tick(hass, freezer, 70)
+    planner = entry.runtime_data.planner
+    assert planner.outcome is not None
+    before = planner.outcome.calculated_at
+    planner._reason = "replan"  # a run asked, not started yet
+    await hass.services.async_call("switch", "turn_on", {"entity_id": "switch.zephyr_force_charge"}, blocking=True)
+    await hass.async_block_till_done()
+    assert planner.outcome is not None and planner.outcome.calculated_at != before or planner.run_reason == "settings"
+    assert planner.run_reason == "settings" and planner.outcome.battery is not None and planner.outcome.battery.max_soc == 100.0
+
+
 async def test_another_forecast_sensor_chosen_in_the_settings_is_kept(
     hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
 ) -> None:
