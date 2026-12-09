@@ -499,7 +499,10 @@
       "BRU": "Brussels",
       "sensor": "Sensor (jeroen.nl)",
       "dyntarnl": "DynTarNL",
-      "epex": "EpexPredictor"
+      "epex": "EpexPredictor",
+      "ha": "As Home Assistant",
+      "nl": "Nederlands",
+      "en": "English"
     },
     "fields": {
       "min_soc": {
@@ -956,6 +959,11 @@
         "label": "Notifications in Home Assistant",
         "help": "On: ZEPHYR puts a notification in HA (the bell) when a set seems stuck. Off: only in the panel.",
         "more": "This is about ZEPHYR's notifications in HA's notification list. Repairs (Settings → System → Repairs) always stay: they need you to act. Everything stays visible in the panel."
+      },
+      "ui_language": {
+        "label": "Language",
+        "help": "The language of the panel and of the texts ZEPHYR makes itself, the same for everyone.",
+        "more": "As Home Assistant follows the language of your HA profile. Home Assistant translates entity names, the options under Configure and repairs itself; those always follow the language of your profile. Date and number formats stay those of Home Assistant."
       }
     },
     "restarting": "ZEPHYR is restarting with the new settings…",

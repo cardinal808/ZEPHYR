@@ -49,6 +49,7 @@ from .core.engine import mode_options
 from .core.forecast_plan import ACTION_KEYS, PlanOutcome, reason
 from .core.packs import PackHistory, cell_delta_mv, cell_status, judged
 from .core.plan_view import past_action
+from .language import text_language
 from .prices import price_state
 from .solar_counters import looks_daily, solar_counter_entities
 
@@ -870,7 +871,7 @@ def settings_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, An
     supplier = options.get(CONF_TARIFF_SUPPLIER, TARIFF_OWN)
     fixed_label = (
         "Vast of variabel contract (eigen bedragen)"
-        if hass.config.language.startswith("nl")
+        if text_language(hass, options).startswith("nl")
         else "Fixed or variable contract (own amounts)"
     )
     suppliers: list[dict[str, Any]] = [{"value": TARIFF_OWN, "label": None}, {"value": TARIFF_FIXED, "label": fixed_label}]

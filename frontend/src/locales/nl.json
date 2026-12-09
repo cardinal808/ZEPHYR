@@ -499,7 +499,10 @@
       "BRU": "Brussel",
       "sensor": "Sensor (jeroen.nl)",
       "dyntarnl": "DynTarNL",
-      "epex": "EpexPredictor"
+      "epex": "EpexPredictor",
+      "ha": "Zoals Home Assistant",
+      "nl": "Nederlands",
+      "en": "English"
     },
     "fields": {
       "min_soc": {
@@ -956,6 +959,11 @@
         "label": "Meldingen in Home Assistant",
         "help": "Aan: ZEPHYR zet een melding in HA (de bel) als een set vast lijkt te zitten. Uit: alleen in het paneel.",
         "more": "Dit gaat over de meldingen van ZEPHYR in de meldingenlijst van HA. Reparaties (Instellingen → Systeem → Reparaties) blijven altijd: daar moet je iets aan doen. In het paneel blijft alles zichtbaar."
+      },
+      "ui_language": {
+        "label": "Taal",
+        "help": "De taal van het paneel en van de teksten die ZEPHYR zelf maakt, voor iedereen gelijk.",
+        "more": "Zoals Home Assistant volgt de taal van je HA-profiel. Namen van entiteiten, de opties onder Configureren en reparaties vertaalt Home Assistant zelf; die volgen altijd de taal van je profiel. Datum- en getalnotatie blijven die van Home Assistant."
       }
     },
     "restarting": "ZEPHYR start opnieuw met de nieuwe instellingen…",

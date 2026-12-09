@@ -99,6 +99,7 @@ from .const import (
     CONF_TARIFF_OFFPEAK_FROM,
     CONF_TARIFF_REGION,
     CONF_TARIFF_SUPPLIER,
+    CONF_UI_LANGUAGE,
     CONF_VACATION_AWAY,
     CONF_WORKDAY_ENTITY,
     CURTAIL_MODES,
@@ -120,6 +121,8 @@ from .const import (
     TARIFF_FIXED,
     TARIFF_OWN,
     TARIFF_REGIONS,
+    UI_LANGUAGE_HA,
+    UI_LANGUAGES,
 )
 from .core.settings import Settings
 
@@ -344,6 +347,8 @@ FIELDS: Final[tuple[Field, ...]] = (
     Field(CONF_VACATION_AWAY, "vacation", "bool", False, reload=True),
     # OPDRACHT-vast-melding-lage-pack: ZEPHYR's notifications in HA (not the repairs). Live.
     Field(CONF_HA_NOTIFICATIONS, "general", "bool", True),
+    # OPDRACHT-taal-instelling: one language for the whole ZEPHYR (texts it makes itself, the panel). Live.
+    Field(CONF_UI_LANGUAGE, "general", "select", UI_LANGUAGE_HA, options=UI_LANGUAGES),
     Field(CONF_LIVE_OFF_AFTER_RESTART, "testing", "bool", False),
 )
 

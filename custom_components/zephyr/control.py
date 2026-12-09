@@ -126,6 +126,7 @@ from .core.stroom import ZERO_REASONS, RegulationLog, ZeroScore
 from .core.test_summary import IdleSmall, summarize
 from .core.zensdk import GRID_OFF_OFF, GRID_OFF_ON, offgrid_command, power_command, standby_command
 from .handover import Handover, park, take
+from .language import text_language
 from .log_file import FLUSH_EVERY, MAX_LINES, LogFile
 from .solar_counters import solar_counter_entities, solar_counter_total
 from .writer import HOUR, SetWriter
@@ -1344,7 +1345,7 @@ class ZephyrControl:
             "w": round(measured),
             "asked": round(p.asked_w or p.limit_w),
         }
-        if self.hass.config.language.startswith("nl"):
+        if text_language(self.hass, self.entry.options).startswith("nl"):
             title = "ZEPHYR: set lijkt vast te zitten"
             text = (
                 "{name} {verb} al {min} min {w} W terwijl ZEPHYR {asked} W vraagt. De set lijkt vast te zitten. "
