@@ -78,7 +78,7 @@ class ReportsMixin(CostRecorderBase):
     ) -> dict[str, Any]:
         """Work out the days from ``first`` up to the cost log again from hourly statistics (replaces an earlier run)."""
         from .core.backfill import PRICE_ENERGYZERO, SOURCE_HOURLY, backfill_days, series_to_hours
-        from .planner_runner import hourly_statistics
+        from .planner_const import hourly_statistics
 
         tz = dt_util.get_default_time_zone()
         since = self.measured_since

@@ -18,18 +18,15 @@ import asyncio
 import dataclasses
 import time
 from collections import deque
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, date, datetime, timedelta
-from functools import partial
 from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, State, callback
-from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event, async_track_time_change
 from homeassistant.helpers.storage import Store
-from homeassistant.helpers.sun import is_up
 from homeassistant.util import dt as dt_util
 
 from .const import (
@@ -57,19 +54,15 @@ from .const import (
     DOMAIN,
     LOGGER,
 )
-from .core.aircos import aircos_from_options, meter_groups, not_from_battery
+from .core.aircos import aircos_from_options, not_from_battery
 from .core.calibration import DEFAULT_INTERVAL_DAYS, REST_MAX, Calibration
-from .core.energy_counters import band_etas, effective_eta
 from .core.engine import Mode
 from .core.forecast_plan import (
-    DEFAULT_LOAD_KWH_PER_HOUR,
     QUARTER,
-    BatteryInput,
     HorizonSlot,
     PlanOutcome,
     PlanState,
     build_horizon,
-    grid_limits_for,
     horizon_markets,
     make_plan,
     market_slots,
@@ -81,20 +74,22 @@ from .core.forecast_plan import (
     reason,
     remember,
     slot_cost,
-    solar_per_quarter,
     with_appliances,
 )
-from .core.load_profile import WEEKEND, WORKDAY, HourEnergy, LoadProfile, blocked_share, day_type_of, profile_from_history
-from .core.plan_check import expectations, record_fields
+from .core.load_profile import WEEKEND, WORKDAY, LoadProfile
+from .core.plan_check import expectations
 from .core.plan_execution import IDLE_KWH, stronger
 from .core.plan_view import local_midnight, plan_view
-from .core.plan_why import explain, room_days
+from .core.plan_why import explain
 from .core.planner import Action, PlannerSettings
 from .core.price_forecast import MODE_USE
 from .core.price_window import PriceSlot
-from .core.tariff_table import billed_market
-from .core.vacation import base_load
 from .curtail import planner_curtails
+from .planner_const import MIN_FILL_HOURS
+from .planner_diag import DiagnosticsMixin
+from .planner_inputs import InputsMixin
+from .planner_learning import LearningMixin
+from .planner_runner_base import PlanRunnerBase
 from .prices import price_state
 from .solar_recorder import solar_entities
 
@@ -107,14 +102,8 @@ SNAPSHOTS = 120
 """≥ 24 hours of snapshots every 15 minutes (§4)."""
 FIRST_RUN_DELAY = 5.0
 """s after startup, so the sets have reported."""
-LEARN_FROM_DAYS = 28
-"""First fill of the profile: this many days of the recorder's hourly statistics, else of the cost log."""
 FILL_BELOW_HOURS = 48
-MIN_VACATION_COUNT = 1
-"""Hours of vacation use per day type and hour before the planner trusts them over the standby use."""
 """Fill from the recorder while fewer hours than this have been learned."""
-MIN_FILL_HOURS = 24
-"""A fill from the recorder replaces the profile only with at least this many hours."""
 FILL_RETRY = timedelta(hours=24)
 """OPDRACHT-snelle-opstart §2: with the same inputs a fill is tried again only after this long."""
 PLUG_HISTORY_WAIT = 900.0
@@ -141,23 +130,6 @@ def planner_settings(options: Mapping[str, Any]) -> PlannerSettings:
     )
 
 
-def day_type(local: datetime, workdays: Mapping[date, bool] | None = None) -> str:
-    return day_type_of(local, workdays)
-
-
-def house_kwh(record: Mapping[str, Any], solar_known: bool) -> float | None:
-    """House consumption of a closed cost quarter; without a solar counter only when there is no solar at all."""
-    value = record.get("house_kwh")
-    if value is not None:
-        return float(value)
-    if solar_known:
-        return None
-    try:
-        return float(record["import_kwh"]) - float(record["export_kwh"]) - float(record["charge_kwh"]) + float(record["discharge_kwh"])
-    except (KeyError, TypeError, ValueError):
-        return None
-
-
 FORCE_CHARGE_PENALTY: Final = 50.0
 """€ when the horizon never reaches a full battery while *Force charging* is on: more than any gain."""
 FORCE_CHARGE_FULL: Final = 99.5
@@ -166,7 +138,7 @@ FORCE_CHARGE_FOR: Final = timedelta(hours=48)
 """Off after this at the latest (a set that never reports 100 %)."""
 
 
-class PlanRunner:
+class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
     def __init__(self, hass: HomeAssistant, entry_id: str, options: Mapping[str, Any], runtime: ZephyrRuntime) -> None:
         self._markets_by_start: dict[datetime, float] = {}
         self.hass = hass
@@ -539,139 +511,6 @@ class PlanRunner:
 
     # --- calculating ---------------------------------------------------------------
 
-    def _battery(self) -> BatteryInput | None:
-        totals = self.runtime.totals()
-        control = self.runtime.control
-        if totals.capacity_kwh is None or totals.soc is None or control is None or totals.sets_online == 0:
-            return None
-        settings = control.engine.settings
-        charge_kw, deliver_kw = control.power_limits_kw()
-        peak = control.engine.peak
-        limits = grid_limits_for(
-            settings.main_fuse,
-            settings.fuse_margin,
-            control.three_phases,
-            settings.max_grid_import,
-            peak_kw=peak.target_kw() if peak.enabled else None,
-        )
-        energy = self.runtime.energy
-        counters = list(energy.counters.sets.values()) if energy is not None else []
-        return BatteryInput(
-            capacity_kwh=totals.capacity_kwh,
-            soc=totals.soc,
-            min_soc=settings.min_soc,
-            max_soc=100.0 if self.calibration.active(dt_util.utcnow()) or self.force_charge else settings.max_soc,
-            charge_kw=charge_kw,
-            deliver_kw=deliver_kw,
-            buffer=self.buffer,
-            grid_limits=limits,
-            drain_kw=self.runtime.costs.self_use_w()[0] / 1000 if self.runtime.costs is not None else 0.0,
-            eta_in=effective_eta(counters, "in"),
-            eta_out=effective_eta(counters, "out"),
-            eta_in_bands=band_etas(counters, "in"),
-            eta_out_bands=band_etas(counters, "out"),
-            sets=max(totals.sets_online, 1),
-            # OPDRACHT-capaciteitstarief §4: a new monthly peak costs, and a reserve for peaks.
-            peak_kw=peak.target_kw() if peak.enabled else None,
-            peak_eur_per_kw=control.peak_tariff()["eur_per_kw_month"] if peak.enabled else 0.0,
-            peak_reserve_kwh=control.peak_reserve_kwh(
-                totals.capacity_kwh * max(settings.max_soc - settings.min_soc, 0.0) / 100, max(totals.sets_online, 1)
-            )[0],
-        )
-
-    def _solar(self) -> tuple[Callable[[datetime], float], str]:
-        solar = self.runtime.solar
-        forecast = solar_per_quarter(solar.forecast_periods() if solar is not None else [])
-        if forecast:
-            return lambda t: forecast.get(t, 0.0), "forecast"
-        if solar is not None and solar.energy_entities:
-            yesterday: dict[date, dict[int, float]] = {}
-
-            def from_yesterday(t: datetime) -> float:
-                local = dt_util.as_local(t)
-                day = local.date() - timedelta(days=1)
-                if day not in yesterday:
-                    yesterday[day] = solar.history.production_per_hour(day.isoformat())
-                return yesterday[day].get(local.hour, 0.0) * QUARTER.total_seconds() / 3600
-
-            return from_yesterday, "yesterday"
-        return lambda t: 0.0, "none"
-
-    def _on_vacation(self, moment: datetime) -> bool:
-        vacation = self.runtime.vacation
-        return vacation is not None and vacation.active_at(moment)
-
-    def _vacation_load(self, local: datetime) -> float:
-        """kWh per hour while away (B42): the learned vacation use, else the standby use of the normal profile."""
-        kind, hour = day_type(local, self.workdays), local.hour
-        if self.vacation_profile.counts[kind][hour] >= MIN_VACATION_COUNT:
-            return self.vacation_profile.values[kind][hour]
-        night = [self.profile.expected(k, h) for k in (WORKDAY, WEEKEND) for h in range(6)] if self.profile.mean_count else []
-        return base_load(night, DEFAULT_LOAD_KWH_PER_HOUR)
-
-    def _load(self, start: datetime, ahead: float) -> float:
-        hours = QUARTER.total_seconds() / 3600
-        if self._on_vacation(start):
-            return self._vacation_load(dt_util.as_local(start)) * hours
-        if self.profile.mean_count == 0:
-            return DEFAULT_LOAD_KWH_PER_HOUR * hours
-        local = dt_util.as_local(start)
-        house = self.profile.forecast(day_type(local, self.workdays), local.hour, ahead, local.date().isoformat()) * hours
-        return max(house + self._temperature_part(local)[0], 0.0)
-
-    def _excluded(self, start: datetime, ahead: float) -> float:
-        """Expected use of the excluded load (B41) in this quarter."""
-        if self.excluded_profile.mean_count == 0 or self._on_vacation(start):
-            return 0.0  # B42: the air conditioner is off while away
-        local = dt_util.as_local(start)
-        base = self.excluded_profile.forecast(day_type(local, self.workdays), local.hour, ahead) * QUARTER.total_seconds() / 3600
-        return max(base + self._temperature_part(local)[1], 0.0)
-
-    def _temperature_part(self, local: datetime) -> tuple[float, float]:
-        """OPDRACHT-verbruikers-temperatuur step 2: kWh to add in this quarter for the outdoor
-        temperature, (house part, excluded part). The correction of the day is split by the share
-        of the consumers' use that the excluded profile holds (the rest is in the house profile)."""
-        use = self.runtime.temperature_use
-        if use is None or not use.enabled:
-            return 0.0, 0.0
-        corr = use.corrections(local.date().isoformat())
-        if corr is None:
-            return 0.0, 0.0
-        q = QUARTER.total_seconds() / 3600
-        quarter = corr["hours"][local.hour] * q
-        free = corr.get("house_hours", [0.0] * 24)[local.hour] * q  # may run from the battery: all in the house
-        share = 0.0
-        if self.excluded_profile.mean_count and corr["baseline_kwh"] > 0:
-            kind = day_type(local, self.workdays)
-            excluded_day = sum(self.excluded_profile.expected(kind, h) for h in range(24))
-            share = min(max(excluded_day / corr["baseline_kwh"], 0.0), 1.0)
-        return quarter * (1 - share) + free, quarter * share
-
-    def _buy(self, start: datetime, market: float) -> float:
-        tariffs = self.runtime.tariffs
-        assert tariffs is not None
-        rates = tariffs.tariffs_for(dt_util.as_local(start).date())
-        return rates.buy(billed_market(start, market, rates.resolution_minutes, self._markets_by_start.get), start)
-
-    def _sell(self, start: datetime, market: float, daylight: bool) -> float:
-        tariffs = self.runtime.tariffs
-        assert tariffs is not None
-        rates = tariffs.tariffs_for(dt_util.as_local(start).date())
-        return rates.sell(billed_market(start, market, rates.resolution_minutes, self._markets_by_start.get), start, daylight)[0]
-
-    def _remember_markets(self, pairs: Iterable[tuple[datetime, float]]) -> None:
-        """Quarter prices by start, so an hourly supplier's quarter gets the hour's average (P4)."""
-        self._markets_by_start = {start: price for start, price in pairs}
-
-    def _daylight(self, moment: datetime) -> bool:
-        return is_up(self.hass, moment)
-
-    def _note_known(self, source: list[PriceSlot], now: datetime) -> None:
-        for day in {dt_util.as_local(s.start).date() for s in source}:
-            self.known_at.setdefault(day, now)
-        for day in sorted(self.known_at)[:-3]:
-            del self.known_at[day]
-
     def view(self) -> dict[str, Any]:
         """Prices and plan of today and tomorrow for the panel (SPEC-ui §3.2)."""
         assert self.price_entity is not None
@@ -999,216 +838,7 @@ class PlanRunner:
         for key in [k for k in self.ahead if k < today.isoformat()]:
             del self.ahead[key]
 
-    # --- the cost log and learning ------------------------------------------------------
-
-    def quarter_closed(self, start: datetime, record: Mapping[str, Any], solar_known: bool) -> dict[str, Any]:
-        """Learn from a closed cost quarter; return the plan fields for its record (B38)."""
-        appliances = self.runtime.appliances
-        self._learn_quarter(start, record, solar_known, appliances.take_energy() if appliances is not None else 0.0)
-        self._save(30)
-        key = dt_util.as_utc(start).isoformat()
-        fields = record_fields(self.ahead.get(dt_util.as_local(start).date().isoformat(), {}).get(key))
-        planned = self.by_quarter.get(key)
-        if planned is not None:
-            fields.update({"plan_action": planned[0], "plan_start_action": planned[0], "plan_cost": planned[1]})
-            if key in self.changed_by:
-                fields["plan_changed_why"] = self.changed_by[key]  # why the last plan that changed it ran
-            if len(planned) > 2 and planned[2] is not None:
-                fields["plan_soc"] = planned[2]  # what the plan valid at the start expected at the end
-        return fields
-
-    def _plugs(self) -> list[str]:
-        appliances = self.runtime.appliances
-        return appliances.plug_entities if appliances is not None else []
-
-    def _learn_quarter(self, start: datetime, record: Mapping[str, Any], solar_known: bool, appliance_kwh: float = 0.0) -> None:
-        local = dt_util.as_local(start)
-        hour_start = local.replace(minute=0, second=0, microsecond=0).isoformat()
-        if self.hour.get("start") != hour_start:
-            self.hour = {"start": hour_start, "kwh": 0.0, "quarters": 0, "excluded_kwh": 0.0, "vacation": False}
-        vacation = self.runtime.vacation
-        if record.get("vacation") or (vacation is not None and vacation.was(start)):
-            self.hour["vacation"] = True
-        kwh = house_kwh(record, solar_known) if record.get("complete") else None
-        if kwh is not None:
-            excluded = float(record.get("excluded_kwh") or 0.0)
-            # B41: the house without the excluded load; that load is learned apart.
-            # B36: without the appliances on plugs too; their planned runs come on top.
-            self.hour["kwh"] += max(kwh - excluded - appliance_kwh, 0.0)
-            self.hour["excluded_kwh"] = self.hour.get("excluded_kwh", 0.0) + excluded
-            self.hour["appliance_kwh"] = self.hour.get("appliance_kwh", 0.0) + min(appliance_kwh, max(kwh - excluded, 0.0))
-            self.hour["quarters"] += 1
-        if local.minute == 45:
-            if self.hour["quarters"] == 4 and self.hour.get("vacation"):
-                # B42: away hours go into the vacation profile only (house and air conditioner together).
-                total = self.hour["kwh"] + self.hour.get("excluded_kwh", 0.0) + self.hour.get("appliance_kwh", 0.0)
-                self.vacation_profile.learn(day_type(local, self.workdays), local.hour, total)
-            elif self.hour["quarters"] == 4:
-                self.profile.learn(day_type(local, self.workdays), local.hour, self.hour["kwh"], local.date().isoformat())
-                self._check_profile()
-                if self.excluded_entity:
-                    self.excluded_profile.learn(day_type(local, self.workdays), local.hour, self.hour.get("excluded_kwh", 0.0))
-            self.hour = {}
-
-    def _battery_entity(self) -> str:
-        registry = er.async_get(self.hass)
-        found = registry.async_get_entity_id("sensor", DOMAIN, f"{self.entry_id}_power")
-        return found or "sensor.zephyr_power"
-
-    async def _check_days(self, days: list[date]) -> None:
-        """Ask the Workday integration (action ``workday.check_date``) about days not known yet."""
-        if not self.workday_entity:
-            return
-        for day in days:
-            if day in self.workdays:
-                continue
-            try:
-                response = await self.hass.services.async_call(
-                    "workday",
-                    "check_date",
-                    {"entity_id": self.workday_entity, "check_date": day},
-                    blocking=True,
-                    return_response=True,
-                )
-            except Exception as err:  # Workday missing or not loaded: the weekday rule stays
-                LOGGER.debug("Workday check for %s failed: %s", day, err)
-                return
-            answer = (response or {}).get(self.workday_entity)
-            if isinstance(answer, Mapping) and "workday" in answer:
-                self.workdays[day] = bool(answer["workday"])
-        for old in [d for d in self.workdays if d < dt_util.now().date() - timedelta(days=LEARN_FROM_DAYS + 2)]:
-            del self.workdays[old]
-
-    async def _learn_from_recorder(self) -> int:
-        """First fill from the recorder's hourly statistics (§2.3): house = import − export + solar − battery.
-
-        Uses the cost log's DSMR counters, the solar counter and the mean of ZEPHYR's battery
-        power. Only complete hours (every counter and the battery known) count. Returns the
-        number of hours learned; the profile is replaced only from ``MIN_FILL_HOURS`` on.
-        """
-        costs = self.runtime.costs
-        if costs is None or not costs.import_counters:
-            self._fill_reason = "no_counters"
-            return 0
-        if "recorder" not in self.hass.config.components:
-            self._fill_reason = "no_recorder"
-            return 0
-        battery = self._battery_entity()
-        solar = costs.solar_entities
-        excluded = self.excluded_entity
-        appliances = self.runtime.appliances
-        # §4: not waiting for the plugs' history; the background fill runs once more after it.
-        self._fill_waits_for_plugs = appliances is not None and appliances.history_pending
-        runs = appliances.run_energy_per_hour() if appliances is not None else {}
-        ids = [
-            *costs.import_counters,
-            *costs.export_counters,
-            battery,
-            *solar,
-            *dict.fromkeys(a.energy_entity for a in self.aircos),
-        ]
-        end = dt_util.now().replace(minute=0, second=0, microsecond=0)
-        start = end - timedelta(days=LEARN_FROM_DAYS)
-        stats = await hourly_statistics(self.hass, start, end, ids)
-        await self._check_days([start.date() + timedelta(days=d) for d in range(LEARN_FROM_DAYS + 1)])
-        modes: dict[str, list[tuple[datetime, str | None]] | None] = {}
-        for airco in self.aircos:
-            modes[airco.id] = await climate_history(self.hass, start, end, airco.climate_entity) if airco.climate_entity else None
-
-        def by_hour(entity: str, field: str) -> dict[float, float]:
-            out: dict[float, float] = {}
-            for row in stats.get(entity, []):
-                value = row.get(field)
-                begin = row.get("start")
-                if value is None or begin is None:
-                    continue
-                key = begin.timestamp() if isinstance(begin, datetime) else float(begin)
-                out[key] = float(value)
-            return out
-
-        imports = [by_hour(e, "change") for e in costs.import_counters]
-        exports = [by_hour(e, "change") for e in costs.export_counters]
-        solar_parts = [by_hour(e, "change") for e in solar]
-        battery_rows = by_hour(battery, "mean")
-        if not battery_rows:
-            # §5: without the battery's history no hour is complete; say so instead of nothing.
-            self._fill_reason = "no_battery_history"
-            LOGGER.debug("Recorder has no hourly statistics of the battery power: no consumption profile from it")
-            return 0
-        groups = meter_groups(self.aircos)
-        excluded_rows = {g.key: by_hour(g.energy_entity, "change") for g in groups}
-        hours: list[HourEnergy] = []
-        for key, mean_w in battery_rows.items():
-            parts = [rows.get(key) for rows in imports + exports]
-            suns = [rows.get(key) for rows in solar_parts]
-            sun = None if any(s is None for s in suns) else sum(s for s in suns if s is not None)
-            if any(p is None for p in parts) or sun is None:
-                continue
-            begin = dt_util.utc_from_timestamp(key)
-            vacation = self.runtime.vacation
-            if vacation is not None and vacation.was(begin):
-                continue  # B42: not into the normal profile
-            aside = 0.0
-            used_all = [(g, excluded_rows[g.key].get(key)) for g in groups]
-            if any(used is None for _, used in used_all):
-                continue  # the house without the excluded loads is unknown for this hour
-            for group, used in used_all:
-                # A shared meter runs excluded while any of its climates does (at most the whole hour).
-                histories = [modes.get(a.id) for a in group.members]
-                if any(h is None for h in histories):
-                    share = 1.0
-                else:
-                    end_h = begin + timedelta(hours=1)
-                    # OPDRACHT-airco-standen: each member with its own modes.
-                    share = min(
-                        1.0,
-                        sum(
-                            blocked_share(h, begin, end_h, a.excluded_modes)
-                            for a, h in zip(group.members, histories, strict=True)
-                            if h is not None
-                        ),
-                    )
-                aside += max(used or 0.0, 0.0) * share
-            n = len(imports)
-            hours.append(
-                HourEnergy(
-                    start=dt_util.as_local(begin),
-                    import_kwh=sum(p for p in parts[:n] if p is not None),
-                    export_kwh=sum(p for p in parts[n:] if p is not None),
-                    solar_kwh=sun,
-                    battery_kwh=mean_w / 1000,
-                    excluded_kwh=aside,
-                    # B36: the plugs' use in real runs (known from the recorder's raw history);
-                    # pulses of something else on a plug (a boiling-water tap) stay in the house.
-                    appliance_kwh=runs.get(begin, 0.0),
-                )
-            )
-        if len(hours) < MIN_FILL_HOURS:
-            self._fill_reason = "too_few_hours"
-            LOGGER.debug("Recorder gave %s complete hours for the consumption profile: too few", len(hours))
-            return len(hours)
-        self.profile = profile_from_history(hours, workdays=self.workdays)
-        if excluded:
-            self.excluded_profile = profile_from_history(hours, excluded=True, workdays=self.workdays)
-        self.hour = {}
-        self.profile_source = f"recorder ({len(hours)} h)"
-        LOGGER.debug("Consumption profile filled from %s recorder hours", len(hours))
-        self._save(10)
-        return len(hours)
-
-    async def _learn_from_history(self) -> None:
-        costs = self.runtime.costs
-        if costs is None:
-            return
-        today = dt_util.now().date()
-        records = await costs.async_records(today - timedelta(days=LEARN_FROM_DAYS), today)
-        solar_known = bool(costs.solar_entities)
-        for record in records:
-            self._learn_quarter(datetime.fromisoformat(record["start"]), record, solar_known)
-        if records:
-            self.profile_source = "cost log"
-            LOGGER.debug("Consumption profile filled from %s cost quarters", len(records))
-            self._save(10)
+    # --- calibration rest and force charging -------------------------------------------
 
     def _rest_slots(self, slots: Sequence[HorizonSlot]) -> int:
         """Slots that start inside the calibration rest (scan #9): the engine does not deliver then."""
@@ -1301,57 +931,6 @@ class PlanRunner:
             "profile_fill": self.profile_fill,
         }
 
-    def diagnostics(self) -> dict[str, Any]:
-        outcome = self.outcome
-        return {
-            "settings": {
-                "wear_cost": self.settings.wear_cost,
-                "grid_charge_cost": self.settings.grid_charge_cost,
-                "charge_start_cost": self.settings.charge_start_cost,
-                "allow_export": self.settings.allow_export,
-                "load_margin": self.settings.load_margin,
-                "buffer": self.buffer,
-                "buffer_alert": self.buffer_alert,
-                "steps": self.settings.steps,
-            },
-            "inputs": self.inputs,
-            # OPDRACHT-snelle-opstart §5; without the entities of the inputs (B18).
-            "profile_fill": {k: v for k, v in self.profile_fill.items() if k != "inputs"}
-            | {"running": self._fill_task is not None and not self._fill_task.done()},
-            "outcome": None if outcome is None else outcome.summary(),
-            "blocks": [] if outcome is None else [b.as_dict() for b in outcome.blocks],
-            "why_notes": [] if outcome is None else outcome.why_notes,
-            # OPDRACHT-waarom-ruimte-maken: per day the blocks that make room, and the solar forecast behind them.
-            "make_room": None
-            if outcome is None
-            else {"days": room_days(outcome, dt_util.get_default_time_zone()), "solar_source": self.inputs.get("solar_source")},
-            "timeline": [] if outcome is None else self._private_timeline(outcome.timeline()),
-            "snapshots": list(self.snapshots),
-            "profile": self.profile.as_dict(),
-            "profile_check": {
-                "too_low": self.profile.too_low,
-                "days": self.profile.low_days(),
-                "day_steering": round(self.profile.day_steering(dt_util.now().date().isoformat()), 3),
-                "steering": round(self.profile.steering(), 3),
-            },
-            "excluded_profile": None if not self.excluded_entity else self.excluded_profile.as_dict(),
-            "appliance_plugs": self._plugs(),
-            "calibration": self.calibration.view(dt_util.utcnow()),
-            "force_charge_since": None if self.force_charge_since is None else self.force_charge_since.isoformat(),
-            "vacation_profile": self.vacation_profile.as_dict() if self.vacation_profile.mean_count else None,
-            "vacation": None if self.runtime.vacation is None else self.runtime.vacation.diagnostics(),
-            "planned_quarters": self.by_quarter,
-            "price_forecast": self.price_forecast.diagnostics(self._actual_market),
-        }
-
-    def _private_timeline(self, timeline: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        """Forecast prices stay private (jeroen.nl terms): no prices on forecast quarters in the diagnostics."""
-        ext = self.price_forecast.last
-        if ext is None or not ext.used or self.price_forecast.mode != MODE_USE:
-            return timeline
-        first = ext.used[0].start.isoformat()
-        return [{**q, "buy": None, "sell": None} if str(q.get("start", "")) >= first else q for q in timeline]
-
     def _tax_parts(self) -> tuple[float, float]:
         """(energy tax excl. VAT, VAT rate) of today, for the forecast checks."""
         tariffs = self.runtime.tariffs
@@ -1390,37 +969,6 @@ def _price_key(state: State | None) -> tuple[Any, ...]:
         first = (items[0].get("start") or items[0].get("time")) if items and isinstance(items[0], Mapping) else None
         key += [len(items), str(first)]
     return tuple(key)
-
-
-async def climate_history(hass: HomeAssistant, start: datetime, end: datetime, entity: str) -> list[tuple[datetime, str | None]]:
-    """``hvac_mode`` changes of a climate entity from the recorder, oldest first (with the state at ``start``)."""
-    from homeassistant.components.recorder.history import state_changes_during_period
-    from homeassistant.helpers.recorder import get_instance
-
-    result = await get_instance(hass).async_add_executor_job(
-        partial(state_changes_during_period, hass, start, end, entity, no_attributes=True, include_start_time_state=True)
-    )
-    return [
-        (state.last_changed, None if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN) else state.state) for state in result.get(entity, [])
-    ]
-
-
-async def hourly_statistics(hass: HomeAssistant, start: datetime, end: datetime, ids: list[str]) -> dict[str, list[dict[str, Any]]]:
-    """Hourly statistics (change for counters, mean for power) from the recorder."""
-    from homeassistant.components.recorder.statistics import statistics_during_period
-    from homeassistant.helpers.recorder import get_instance
-
-    result = await get_instance(hass).async_add_executor_job(
-        statistics_during_period,
-        hass,
-        start,
-        end,
-        set(ids),
-        "hour",
-        {"energy": "kWh", "power": "W"},
-        {"change", "mean"},
-    )
-    return {key: [dict(row) for row in rows] for key, rows in result.items()}
 
 
 def _slots_from_store(data: Any) -> list[PriceSlot]:

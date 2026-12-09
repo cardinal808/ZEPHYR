@@ -1,0 +1,241 @@
+"""Planner: the cost log and learning the load profile (quarter closed, recorder, history).
+
+Part of ``PlanRunner`` (planner_runner.py), split off without a change in behaviour (audit §4).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from datetime import date, datetime, timedelta
+from typing import TYPE_CHECKING, Any
+
+from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
+
+from .const import (
+    DOMAIN,
+    LOGGER,
+)
+from .core.aircos import meter_groups
+from .core.load_profile import HourEnergy, blocked_share, profile_from_history
+from .core.plan_check import record_fields
+
+if TYPE_CHECKING:
+    pass
+
+from . import planner_const
+from .planner_const import LEARN_FROM_DAYS, MIN_FILL_HOURS, day_type, house_kwh
+from .planner_runner_base import PlanRunnerBase
+
+
+class LearningMixin(PlanRunnerBase):
+    def quarter_closed(self, start: datetime, record: Mapping[str, Any], solar_known: bool) -> dict[str, Any]:
+        """Learn from a closed cost quarter; return the plan fields for its record (B38)."""
+        appliances = self.runtime.appliances
+        self._learn_quarter(start, record, solar_known, appliances.take_energy() if appliances is not None else 0.0)
+        self._save(30)
+        key = dt_util.as_utc(start).isoformat()
+        fields = record_fields(self.ahead.get(dt_util.as_local(start).date().isoformat(), {}).get(key))
+        planned = self.by_quarter.get(key)
+        if planned is not None:
+            fields.update({"plan_action": planned[0], "plan_start_action": planned[0], "plan_cost": planned[1]})
+            if key in self.changed_by:
+                fields["plan_changed_why"] = self.changed_by[key]  # why the last plan that changed it ran
+            if len(planned) > 2 and planned[2] is not None:
+                fields["plan_soc"] = planned[2]  # what the plan valid at the start expected at the end
+        return fields
+
+    def _plugs(self) -> list[str]:
+        appliances = self.runtime.appliances
+        return appliances.plug_entities if appliances is not None else []
+
+    def _learn_quarter(self, start: datetime, record: Mapping[str, Any], solar_known: bool, appliance_kwh: float = 0.0) -> None:
+        local = dt_util.as_local(start)
+        hour_start = local.replace(minute=0, second=0, microsecond=0).isoformat()
+        if self.hour.get("start") != hour_start:
+            self.hour = {"start": hour_start, "kwh": 0.0, "quarters": 0, "excluded_kwh": 0.0, "vacation": False}
+        vacation = self.runtime.vacation
+        if record.get("vacation") or (vacation is not None and vacation.was(start)):
+            self.hour["vacation"] = True
+        kwh = house_kwh(record, solar_known) if record.get("complete") else None
+        if kwh is not None:
+            excluded = float(record.get("excluded_kwh") or 0.0)
+            # B41: the house without the excluded load; that load is learned apart.
+            # B36: without the appliances on plugs too; their planned runs come on top.
+            self.hour["kwh"] += max(kwh - excluded - appliance_kwh, 0.0)
+            self.hour["excluded_kwh"] = self.hour.get("excluded_kwh", 0.0) + excluded
+            self.hour["appliance_kwh"] = self.hour.get("appliance_kwh", 0.0) + min(appliance_kwh, max(kwh - excluded, 0.0))
+            self.hour["quarters"] += 1
+        if local.minute == 45:
+            if self.hour["quarters"] == 4 and self.hour.get("vacation"):
+                # B42: away hours go into the vacation profile only (house and air conditioner together).
+                total = self.hour["kwh"] + self.hour.get("excluded_kwh", 0.0) + self.hour.get("appliance_kwh", 0.0)
+                self.vacation_profile.learn(day_type(local, self.workdays), local.hour, total)
+            elif self.hour["quarters"] == 4:
+                self.profile.learn(day_type(local, self.workdays), local.hour, self.hour["kwh"], local.date().isoformat())
+                self._check_profile()
+                if self.excluded_entity:
+                    self.excluded_profile.learn(day_type(local, self.workdays), local.hour, self.hour.get("excluded_kwh", 0.0))
+            self.hour = {}
+
+    def _battery_entity(self) -> str:
+        registry = er.async_get(self.hass)
+        found = registry.async_get_entity_id("sensor", DOMAIN, f"{self.entry_id}_power")
+        return found or "sensor.zephyr_power"
+
+    async def _check_days(self, days: list[date]) -> None:
+        """Ask the Workday integration (action ``workday.check_date``) about days not known yet."""
+        if not self.workday_entity:
+            return
+        for day in days:
+            if day in self.workdays:
+                continue
+            try:
+                response = await self.hass.services.async_call(
+                    "workday",
+                    "check_date",
+                    {"entity_id": self.workday_entity, "check_date": day},
+                    blocking=True,
+                    return_response=True,
+                )
+            except Exception as err:  # Workday missing or not loaded: the weekday rule stays
+                LOGGER.debug("Workday check for %s failed: %s", day, err)
+                return
+            answer = (response or {}).get(self.workday_entity)
+            if isinstance(answer, Mapping) and "workday" in answer:
+                self.workdays[day] = bool(answer["workday"])
+        for old in [d for d in self.workdays if d < dt_util.now().date() - timedelta(days=LEARN_FROM_DAYS + 2)]:
+            del self.workdays[old]
+
+    async def _learn_from_recorder(self) -> int:
+        """First fill from the recorder's hourly statistics (§2.3): house = import − export + solar − battery.
+
+        Uses the cost log's DSMR counters, the solar counter and the mean of ZEPHYR's battery
+        power. Only complete hours (every counter and the battery known) count. Returns the
+        number of hours learned; the profile is replaced only from ``MIN_FILL_HOURS`` on.
+        """
+        costs = self.runtime.costs
+        if costs is None or not costs.import_counters:
+            self._fill_reason = "no_counters"
+            return 0
+        if "recorder" not in self.hass.config.components:
+            self._fill_reason = "no_recorder"
+            return 0
+        battery = self._battery_entity()
+        solar = costs.solar_entities
+        excluded = self.excluded_entity
+        appliances = self.runtime.appliances
+        # §4: not waiting for the plugs' history; the background fill runs once more after it.
+        self._fill_waits_for_plugs = appliances is not None and appliances.history_pending
+        runs = appliances.run_energy_per_hour() if appliances is not None else {}
+        ids = [
+            *costs.import_counters,
+            *costs.export_counters,
+            battery,
+            *solar,
+            *dict.fromkeys(a.energy_entity for a in self.aircos),
+        ]
+        end = dt_util.now().replace(minute=0, second=0, microsecond=0)
+        start = end - timedelta(days=LEARN_FROM_DAYS)
+        stats = await planner_const.hourly_statistics(self.hass, start, end, ids)  # looked up here: tests replace it
+        await self._check_days([start.date() + timedelta(days=d) for d in range(LEARN_FROM_DAYS + 1)])
+        modes: dict[str, list[tuple[datetime, str | None]] | None] = {}
+        for airco in self.aircos:
+            modes[airco.id] = (
+                await planner_const.climate_history(self.hass, start, end, airco.climate_entity) if airco.climate_entity else None
+            )
+
+        def by_hour(entity: str, field: str) -> dict[float, float]:
+            out: dict[float, float] = {}
+            for row in stats.get(entity, []):
+                value = row.get(field)
+                begin = row.get("start")
+                if value is None or begin is None:
+                    continue
+                key = begin.timestamp() if isinstance(begin, datetime) else float(begin)
+                out[key] = float(value)
+            return out
+
+        imports = [by_hour(e, "change") for e in costs.import_counters]
+        exports = [by_hour(e, "change") for e in costs.export_counters]
+        solar_parts = [by_hour(e, "change") for e in solar]
+        battery_rows = by_hour(battery, "mean")
+        if not battery_rows:
+            # §5: without the battery's history no hour is complete; say so instead of nothing.
+            self._fill_reason = "no_battery_history"
+            LOGGER.debug("Recorder has no hourly statistics of the battery power: no consumption profile from it")
+            return 0
+        groups = meter_groups(self.aircos)
+        excluded_rows = {g.key: by_hour(g.energy_entity, "change") for g in groups}
+        hours: list[HourEnergy] = []
+        for key, mean_w in battery_rows.items():
+            parts = [rows.get(key) for rows in imports + exports]
+            suns = [rows.get(key) for rows in solar_parts]
+            sun = None if any(s is None for s in suns) else sum(s for s in suns if s is not None)
+            if any(p is None for p in parts) or sun is None:
+                continue
+            begin = dt_util.utc_from_timestamp(key)
+            vacation = self.runtime.vacation
+            if vacation is not None and vacation.was(begin):
+                continue  # B42: not into the normal profile
+            aside = 0.0
+            used_all = [(g, excluded_rows[g.key].get(key)) for g in groups]
+            if any(used is None for _, used in used_all):
+                continue  # the house without the excluded loads is unknown for this hour
+            for group, used in used_all:
+                # A shared meter runs excluded while any of its climates does (at most the whole hour).
+                histories = [modes.get(a.id) for a in group.members]
+                if any(h is None for h in histories):
+                    share = 1.0
+                else:
+                    end_h = begin + timedelta(hours=1)
+                    # OPDRACHT-airco-standen: each member with its own modes.
+                    share = min(
+                        1.0,
+                        sum(
+                            blocked_share(h, begin, end_h, a.excluded_modes)
+                            for a, h in zip(group.members, histories, strict=True)
+                            if h is not None
+                        ),
+                    )
+                aside += max(used or 0.0, 0.0) * share
+            n = len(imports)
+            hours.append(
+                HourEnergy(
+                    start=dt_util.as_local(begin),
+                    import_kwh=sum(p for p in parts[:n] if p is not None),
+                    export_kwh=sum(p for p in parts[n:] if p is not None),
+                    solar_kwh=sun,
+                    battery_kwh=mean_w / 1000,
+                    excluded_kwh=aside,
+                    # B36: the plugs' use in real runs (known from the recorder's raw history);
+                    # pulses of something else on a plug (a boiling-water tap) stay in the house.
+                    appliance_kwh=runs.get(begin, 0.0),
+                )
+            )
+        if len(hours) < MIN_FILL_HOURS:
+            self._fill_reason = "too_few_hours"
+            LOGGER.debug("Recorder gave %s complete hours for the consumption profile: too few", len(hours))
+            return len(hours)
+        self.profile = profile_from_history(hours, workdays=self.workdays)
+        if excluded:
+            self.excluded_profile = profile_from_history(hours, excluded=True, workdays=self.workdays)
+        self.hour = {}
+        self.profile_source = f"recorder ({len(hours)} h)"
+        LOGGER.debug("Consumption profile filled from %s recorder hours", len(hours))
+        self._save(10)
+        return len(hours)
+
+    async def _learn_from_history(self) -> None:
+        costs = self.runtime.costs
+        if costs is None:
+            return
+        today = dt_util.now().date()
+        records = await costs.async_records(today - timedelta(days=LEARN_FROM_DAYS), today)
+        solar_known = bool(costs.solar_entities)
+        for record in records:
+            self._learn_quarter(datetime.fromisoformat(record["start"]), record, solar_known)
+        if records:
+            self.profile_source = "cost log"
+            LOGGER.debug("Consumption profile filled from %s cost quarters", len(records))
+            self._save(10)

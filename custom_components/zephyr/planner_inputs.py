@@ -1,0 +1,167 @@
+"""Planner: the inputs of a plan (battery, solar, load, prices) per quarter.
+
+Part of ``PlanRunner`` (planner_runner.py), split off without a change in behaviour (audit §4).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterable
+from datetime import date, datetime, timedelta
+from typing import TYPE_CHECKING
+
+from homeassistant.helpers.sun import is_up
+from homeassistant.util import dt as dt_util
+
+from .core.energy_counters import band_etas, effective_eta
+from .core.forecast_plan import (
+    DEFAULT_LOAD_KWH_PER_HOUR,
+    QUARTER,
+    BatteryInput,
+    grid_limits_for,
+    solar_per_quarter,
+)
+from .core.load_profile import WEEKEND, WORKDAY
+from .core.price_window import PriceSlot
+from .core.tariff_table import billed_market
+from .core.vacation import base_load
+
+if TYPE_CHECKING:
+    pass
+
+from .planner_const import MIN_VACATION_COUNT, day_type
+from .planner_runner_base import PlanRunnerBase
+
+
+class InputsMixin(PlanRunnerBase):
+    def _battery(self) -> BatteryInput | None:
+        totals = self.runtime.totals()
+        control = self.runtime.control
+        if totals.capacity_kwh is None or totals.soc is None or control is None or totals.sets_online == 0:
+            return None
+        settings = control.engine.settings
+        charge_kw, deliver_kw = control.power_limits_kw()
+        peak = control.engine.peak
+        limits = grid_limits_for(
+            settings.main_fuse,
+            settings.fuse_margin,
+            control.three_phases,
+            settings.max_grid_import,
+            peak_kw=peak.target_kw() if peak.enabled else None,
+        )
+        energy = self.runtime.energy
+        counters = list(energy.counters.sets.values()) if energy is not None else []
+        return BatteryInput(
+            capacity_kwh=totals.capacity_kwh,
+            soc=totals.soc,
+            min_soc=settings.min_soc,
+            max_soc=100.0 if self.calibration.active(dt_util.utcnow()) or self.force_charge else settings.max_soc,
+            charge_kw=charge_kw,
+            deliver_kw=deliver_kw,
+            buffer=self.buffer,
+            grid_limits=limits,
+            drain_kw=self.runtime.costs.self_use_w()[0] / 1000 if self.runtime.costs is not None else 0.0,
+            eta_in=effective_eta(counters, "in"),
+            eta_out=effective_eta(counters, "out"),
+            eta_in_bands=band_etas(counters, "in"),
+            eta_out_bands=band_etas(counters, "out"),
+            sets=max(totals.sets_online, 1),
+            # OPDRACHT-capaciteitstarief §4: a new monthly peak costs, and a reserve for peaks.
+            peak_kw=peak.target_kw() if peak.enabled else None,
+            peak_eur_per_kw=control.peak_tariff()["eur_per_kw_month"] if peak.enabled else 0.0,
+            peak_reserve_kwh=control.peak_reserve_kwh(
+                totals.capacity_kwh * max(settings.max_soc - settings.min_soc, 0.0) / 100, max(totals.sets_online, 1)
+            )[0],
+        )
+
+    def _solar(self) -> tuple[Callable[[datetime], float], str]:
+        solar = self.runtime.solar
+        forecast = solar_per_quarter(solar.forecast_periods() if solar is not None else [])
+        if forecast:
+            return lambda t: forecast.get(t, 0.0), "forecast"
+        if solar is not None and solar.energy_entities:
+            yesterday: dict[date, dict[int, float]] = {}
+
+            def from_yesterday(t: datetime) -> float:
+                local = dt_util.as_local(t)
+                day = local.date() - timedelta(days=1)
+                if day not in yesterday:
+                    yesterday[day] = solar.history.production_per_hour(day.isoformat())
+                return yesterday[day].get(local.hour, 0.0) * QUARTER.total_seconds() / 3600
+
+            return from_yesterday, "yesterday"
+        return lambda t: 0.0, "none"
+
+    def _on_vacation(self, moment: datetime) -> bool:
+        vacation = self.runtime.vacation
+        return vacation is not None and vacation.active_at(moment)
+
+    def _vacation_load(self, local: datetime) -> float:
+        """kWh per hour while away (B42): the learned vacation use, else the standby use of the normal profile."""
+        kind, hour = day_type(local, self.workdays), local.hour
+        if self.vacation_profile.counts[kind][hour] >= MIN_VACATION_COUNT:
+            return self.vacation_profile.values[kind][hour]
+        night = [self.profile.expected(k, h) for k in (WORKDAY, WEEKEND) for h in range(6)] if self.profile.mean_count else []
+        return base_load(night, DEFAULT_LOAD_KWH_PER_HOUR)
+
+    def _load(self, start: datetime, ahead: float) -> float:
+        hours = QUARTER.total_seconds() / 3600
+        if self._on_vacation(start):
+            return self._vacation_load(dt_util.as_local(start)) * hours
+        if self.profile.mean_count == 0:
+            return DEFAULT_LOAD_KWH_PER_HOUR * hours
+        local = dt_util.as_local(start)
+        house = self.profile.forecast(day_type(local, self.workdays), local.hour, ahead, local.date().isoformat()) * hours
+        return max(house + self._temperature_part(local)[0], 0.0)
+
+    def _excluded(self, start: datetime, ahead: float) -> float:
+        """Expected use of the excluded load (B41) in this quarter."""
+        if self.excluded_profile.mean_count == 0 or self._on_vacation(start):
+            return 0.0  # B42: the air conditioner is off while away
+        local = dt_util.as_local(start)
+        base = self.excluded_profile.forecast(day_type(local, self.workdays), local.hour, ahead) * QUARTER.total_seconds() / 3600
+        return max(base + self._temperature_part(local)[1], 0.0)
+
+    def _temperature_part(self, local: datetime) -> tuple[float, float]:
+        """OPDRACHT-verbruikers-temperatuur step 2: kWh to add in this quarter for the outdoor
+        temperature, (house part, excluded part). The correction of the day is split by the share
+        of the consumers' use that the excluded profile holds (the rest is in the house profile)."""
+        use = self.runtime.temperature_use
+        if use is None or not use.enabled:
+            return 0.0, 0.0
+        corr = use.corrections(local.date().isoformat())
+        if corr is None:
+            return 0.0, 0.0
+        q = QUARTER.total_seconds() / 3600
+        quarter = corr["hours"][local.hour] * q
+        free = corr.get("house_hours", [0.0] * 24)[local.hour] * q  # may run from the battery: all in the house
+        share = 0.0
+        if self.excluded_profile.mean_count and corr["baseline_kwh"] > 0:
+            kind = day_type(local, self.workdays)
+            excluded_day = sum(self.excluded_profile.expected(kind, h) for h in range(24))
+            share = min(max(excluded_day / corr["baseline_kwh"], 0.0), 1.0)
+        return quarter * (1 - share) + free, quarter * share
+
+    def _buy(self, start: datetime, market: float) -> float:
+        tariffs = self.runtime.tariffs
+        assert tariffs is not None
+        rates = tariffs.tariffs_for(dt_util.as_local(start).date())
+        return rates.buy(billed_market(start, market, rates.resolution_minutes, self._markets_by_start.get), start)
+
+    def _sell(self, start: datetime, market: float, daylight: bool) -> float:
+        tariffs = self.runtime.tariffs
+        assert tariffs is not None
+        rates = tariffs.tariffs_for(dt_util.as_local(start).date())
+        return rates.sell(billed_market(start, market, rates.resolution_minutes, self._markets_by_start.get), start, daylight)[0]
+
+    def _remember_markets(self, pairs: Iterable[tuple[datetime, float]]) -> None:
+        """Quarter prices by start, so an hourly supplier's quarter gets the hour's average (P4)."""
+        self._markets_by_start = {start: price for start, price in pairs}
+
+    def _daylight(self, moment: datetime) -> bool:
+        return is_up(self.hass, moment)
+
+    def _note_known(self, source: list[PriceSlot], now: datetime) -> None:
+        for day in {dt_util.as_local(s.start).date() for s in source}:
+            self.known_at.setdefault(day, now)
+        for day in sorted(self.known_at)[:-3]:
+            del self.known_at[day]
