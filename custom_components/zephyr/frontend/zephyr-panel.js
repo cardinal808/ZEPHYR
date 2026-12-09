@@ -1499,7 +1499,9 @@ var rt = {
 			rp_err_no_statistics: "Home Assistant heeft geen statistiek van deze tellers voor die dag.",
 			rp_err_estimate_solar_only: "Schatten kan alleen voor zon.",
 			rp_err_bad_date: "Ongeldige datum.",
-			rp_err_no_connection: "Geen verbinding met Home Assistant."
+			rp_err_no_connection: "Geen verbinding met Home Assistant.",
+			rp_pick: "Kies een dag",
+			rp_other: "Andere datum…"
 		},
 		flow: {
 			title: "Nu",
@@ -2886,7 +2888,9 @@ var rt = {
 			rp_err_no_statistics: "Home Assistant has no statistics of these counters for that day.",
 			rp_err_estimate_solar_only: "Estimating is only possible for solar.",
 			rp_err_bad_date: "Invalid date.",
-			rp_err_no_connection: "No connection with Home Assistant."
+			rp_err_no_connection: "No connection with Home Assistant.",
+			rp_pick: "Pick a day",
+			rp_other: "Another date…"
 		},
 		flow: {
 			title: "Now",
@@ -17143,7 +17147,7 @@ var Q = class extends w {
 			date: "",
 			counters: "solar",
 			mode: "statistics"
-		}, this.repairAsk = !1, this.repairBusy = !1, this.repairResult = null, this.form = Ya.storedForm(), this.busy = !1, this.result = null, this.batteryOnly = !1, this.billYear = !1;
+		}, this.repairOther = !1, this.repairAsk = !1, this.repairBusy = !1, this.repairResult = null, this.form = Ya.storedForm(), this.busy = !1, this.result = null, this.batteryOnly = !1, this.billYear = !1;
 	}
 	tr(e, t = {}) {
 		return F(this.uiLang, e, t);
@@ -17615,6 +17619,14 @@ var Q = class extends w {
 		};
 		return Object.keys(e.after_kwh ?? {}).map((n) => `${t[n] ?? n} ${D(e.before_kwh?.[n] ?? 0, this.locale, 1)} → ${D(e.after_kwh?.[n] ?? 0, this.locale, 1)} kWh`).join(", ");
 	}
+	repairDays() {
+		let e = [], t = /* @__PURE__ */ new Date();
+		for (let n = 0; n <= 30; n++) {
+			let r = new Date(t.getFullYear(), t.getMonth(), t.getDate() - n);
+			e.push(`${r.getFullYear()}-${String(r.getMonth() + 1).padStart(2, "0")}-${String(r.getDate()).padStart(2, "0")}`);
+		}
+		return e;
+	}
 	renderRepair(e) {
 		let t = this.repairForm, n = this.repairResult, r = e.suspect_solar_days ?? [], i = !!t.date && (t.mode !== "estimate" || t.counters === "solar");
 		return b`<section class="card repair" aria-labelledby="sv-rp">
@@ -17638,17 +17650,41 @@ var Q = class extends w {
       <div class="form">
         <label class="field" for="rp-date">
           <span>${this.tr("savings.rp_date")}</span>
-          <input
+          <select
             id="rp-date"
-            type="date"
-            .value=${t.date}
             @change=${(e) => {
+			let n = e.target.value;
+			this.repairOther = n === "other", this.repairForm = {
+				...t,
+				date: n === "other" ? "" : n
+			}, this.repairAsk = !1;
+		}}
+          >
+            <option value="" ?selected=${!t.date && !this.repairOther}>
+              ${this.tr("savings.rp_pick")}
+            </option>
+            ${this.repairDays().map((e) => b`<option
+                  value=${e}
+                  ?selected=${e === t.date && !this.repairOther}
+                >
+                  ${this.date(`${e}T12:00:00Z`)}
+                </option>`)}
+            <option value="other" ?selected=${this.repairOther}>
+              ${this.tr("savings.rp_other")}
+            </option>
+          </select>
+          ${this.repairOther ? b`<input
+                  type="date"
+                  lang=${this.locale}
+                  aria-label=${this.tr("savings.rp_date")}
+                  .value=${t.date}
+                  @change=${(e) => {
 			this.repairForm = {
 				...t,
 				date: e.target.value
 			}, this.repairAsk = !1;
 		}}
-          />
+                />` : C}
         </label>
         <label class="field" for="rp-counters">
           <span>${this.tr("savings.rp_counters")}</span>
@@ -18394,7 +18430,8 @@ var Q = class extends w {
       height: 18px;
       margin: 0;
     }
-    .field input {
+    .field input,
+    .field select {
       min-height: 40px;
       padding: 0 10px;
       border: 1px solid var(--z-border);
@@ -18403,6 +18440,23 @@ var Q = class extends w {
       color: var(--z-text);
       font: inherit;
       font-weight: 400;
+    }
+    .field select {
+      appearance: none;
+      padding-right: 32px;
+      background-image:
+        linear-gradient(45deg, transparent 50%, var(--z-muted) 50%),
+        linear-gradient(135deg, var(--z-muted) 50%, transparent 50%);
+      background-position:
+        calc(100% - 18px) 50%,
+        calc(100% - 13px) 50%;
+      background-size: 5px 5px;
+      background-repeat: no-repeat;
+      cursor: pointer;
+    }
+    .field input[type="date"] {
+      margin-top: 6px;
+      color-scheme: dark;
     }
     .small {
       font-size: 12px;
@@ -18580,7 +18634,7 @@ var Q = class extends w {
   `;
 	}
 };
-R([T({ attribute: !1 })], Q.prototype, "view", void 0), R([T({ attribute: !1 })], Q.prototype, "uiLang", void 0), R([T()], Q.prototype, "locale", void 0), R([T()], Q.prototype, "timeZone", void 0), R([T({ type: Boolean })], Q.prototype, "admin", void 0), R([T({ attribute: !1 })], Q.prototype, "states", void 0), R([T({ attribute: !1 })], Q.prototype, "backfill", void 0), R([T({ attribute: !1 })], Q.prototype, "repair", void 0), R([E()], Q.prototype, "period", void 0), R([E()], Q.prototype, "repairForm", void 0), R([E()], Q.prototype, "repairAsk", void 0), R([E()], Q.prototype, "repairBusy", void 0), R([E()], Q.prototype, "repairResult", void 0), R([E()], Q.prototype, "form", void 0), R([E()], Q.prototype, "busy", void 0), R([E()], Q.prototype, "result", void 0), R([E()], Q.prototype, "batteryOnly", void 0), R([E()], Q.prototype, "billYear", void 0), Q = Ya = R([r("zephyr-savings")], Q);
+R([T({ attribute: !1 })], Q.prototype, "view", void 0), R([T({ attribute: !1 })], Q.prototype, "uiLang", void 0), R([T()], Q.prototype, "locale", void 0), R([T()], Q.prototype, "timeZone", void 0), R([T({ type: Boolean })], Q.prototype, "admin", void 0), R([T({ attribute: !1 })], Q.prototype, "states", void 0), R([T({ attribute: !1 })], Q.prototype, "backfill", void 0), R([T({ attribute: !1 })], Q.prototype, "repair", void 0), R([E()], Q.prototype, "period", void 0), R([E()], Q.prototype, "repairForm", void 0), R([E()], Q.prototype, "repairOther", void 0), R([E()], Q.prototype, "repairAsk", void 0), R([E()], Q.prototype, "repairBusy", void 0), R([E()], Q.prototype, "repairResult", void 0), R([E()], Q.prototype, "form", void 0), R([E()], Q.prototype, "busy", void 0), R([E()], Q.prototype, "result", void 0), R([E()], Q.prototype, "batteryOnly", void 0), R([E()], Q.prototype, "billYear", void 0), Q = Ya = R([r("zephyr-savings")], Q);
 // src/zephyr-panel.ts
 var Qa = "/zephyr_static", $a = [
 	[

@@ -200,6 +200,8 @@ export class ZephyrSavings extends LitElement {
     counters: "solar",
     mode: "statistics",
   };
+  /** *Another date…* chosen: a date field under the list. */
+  @state() private repairOther = false;
   /** The repair waits for a second click (it changes the stored log). */
   @state() private repairAsk = false;
   @state() private repairBusy = false;
@@ -871,6 +873,19 @@ export class ZephyrSavings extends LitElement {
   }
 
   /** OPDRACHT-teller-dag-corrigeren: a day with an impossible counter rebuilt, after a confirmation. */
+  /** The days to pick from: yesterday back to 30 days ago (newest first), as local dates. */
+  private repairDays(): string[] {
+    const out: string[] = [];
+    const now = new Date();
+    for (let i = 0; i <= 30; i++) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+      out.push(
+        `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`,
+      );
+    }
+    return out;
+  }
+
   private renderRepair(view: SavingsView): TemplateResult {
     const f = this.repairForm;
     const r = this.repairResult;
@@ -897,18 +912,48 @@ export class ZephyrSavings extends LitElement {
       <div class="form">
         <label class="field" for="rp-date">
           <span>${this.tr("savings.rp_date")}</span>
-          <input
+          <select
             id="rp-date"
-            type="date"
-            .value=${f.date}
             @change=${(e: Event) => {
-              this.repairForm = {
-                ...f,
-                date: (e.target as HTMLInputElement).value,
-              };
+              const v = (e.target as HTMLSelectElement).value;
+              this.repairOther = v === "other";
+              this.repairForm = { ...f, date: v === "other" ? "" : v };
               this.repairAsk = false;
             }}
-          />
+          >
+            <option value="" ?selected=${!f.date && !this.repairOther}>
+              ${this.tr("savings.rp_pick")}
+            </option>
+            ${this.repairDays().map(
+              (d) =>
+                html`<option
+                  value=${d}
+                  ?selected=${d === f.date && !this.repairOther}
+                >
+                  ${this.date(`${d}T12:00:00Z`)}
+                </option>`,
+            )}
+            <option value="other" ?selected=${this.repairOther}>
+              ${this.tr("savings.rp_other")}
+            </option>
+          </select>
+          ${
+            this.repairOther
+              ? html`<input
+                  type="date"
+                  lang=${this.locale}
+                  aria-label=${this.tr("savings.rp_date")}
+                  .value=${f.date}
+                  @change=${(e: Event) => {
+                    this.repairForm = {
+                      ...f,
+                      date: (e.target as HTMLInputElement).value,
+                    };
+                    this.repairAsk = false;
+                  }}
+                />`
+              : nothing
+          }
         </label>
         <label class="field" for="rp-counters">
           <span>${this.tr("savings.rp_counters")}</span>
@@ -1758,7 +1803,8 @@ export class ZephyrSavings extends LitElement {
       height: 18px;
       margin: 0;
     }
-    .field input {
+    .field input,
+    .field select {
       min-height: 40px;
       padding: 0 10px;
       border: 1px solid var(--z-border);
@@ -1767,6 +1813,23 @@ export class ZephyrSavings extends LitElement {
       color: var(--z-text);
       font: inherit;
       font-weight: 400;
+    }
+    .field select {
+      appearance: none;
+      padding-right: 32px;
+      background-image:
+        linear-gradient(45deg, transparent 50%, var(--z-muted) 50%),
+        linear-gradient(135deg, var(--z-muted) 50%, transparent 50%);
+      background-position:
+        calc(100% - 18px) 50%,
+        calc(100% - 13px) 50%;
+      background-size: 5px 5px;
+      background-repeat: no-repeat;
+      cursor: pointer;
+    }
+    .field input[type="date"] {
+      margin-top: 6px;
+      color-scheme: dark;
     }
     .small {
       font-size: 12px;
