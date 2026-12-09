@@ -11,13 +11,30 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from apply_changes import apply, parse  # noqa: E402
+from apply_changes import apply, check_language, dutch_share, parse  # noqa: E402
 
 
 def test_every_note_in_the_repository_is_valid() -> None:
     for path in (ROOT / "changes").glob("*.md"):
         if path.name.lower() != "readme.md":
-            parse(path.read_text(encoding="utf-8"))
+            text = path.read_text(encoding="utf-8")
+            parse(text)
+            check_language(text)  # #480: English only
+
+
+def test_a_dutch_note_is_refused_an_english_one_with_a_dutch_label_not() -> None:
+    dutch = (
+        "### Laden forceren\n- Nieuwe schakelaar: de planner laadt de accu tot 100 % op de goedkoopste kwartieren, "
+        "ook als het niet loont.\n"
+    )
+    with pytest.raises(ValueError):
+        check_language(dutch)
+    english = (
+        "### Force charging\n- New switch *Force charging* (*Laden forceren*): the planner fills the battery to 100 % "
+        "on the cheapest quarters (`switch.zephyr_force_charge`, OPDRACHT-laden-forceren).\n"
+    )
+    check_language(english)
+    assert dutch_share(english) == 0.0
 
 
 def test_a_note_without_heading_or_with_a_version_is_refused() -> None:
