@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.439 — Code: websocket commands split per screen
+- `websocket_api.py` (2,260 lines) is split per screen without a change in behaviour: `ws_now.py` (Now and plan), `ws_sets.py`, `ws_settings.py` (settings, price sources, aircos, curtailing), `ws_views.py` (events, savings, plan against reality, Power, house picture), `ws_tools.py` (appliances, measurements, cost export) and `ws_common.py`. `websocket_api.py` registers the commands and keeps the names other modules import (audit §4).
+- No change in behaviour.
+
 ### 0.8.438 — Code: cost log split into parts
 - `cost_recorder.py` (1,830 lines) is split without a change in behaviour: filling missed quarters (`cost_fill.py`), prices (`cost_prices.py`), own counters and corrections (`cost_corrections.py`) and reading, export and reports (`cost_reports.py`). Shared constants are in `cost_const.py`, and the declarations for the type checker are in `cost_recorder_base.py` (audit §4).
 - No change in behaviour.
