@@ -1380,7 +1380,9 @@ var Be = {
 			rp_err_no_statistics: "Home Assistant heeft geen statistiek van deze tellers voor die dag.",
 			rp_err_estimate_solar_only: "Schatten kan alleen voor zon.",
 			rp_err_bad_date: "Ongeldige datum.",
-			rp_err_no_connection: "Geen verbinding met Home Assistant."
+			rp_err_no_connection: "Geen verbinding met Home Assistant.",
+			rp_pick: "Kies een dag",
+			rp_other: "Andere datum…"
 		},
 		flow: {
 			title: "Nu",
@@ -2767,7 +2769,9 @@ var Be = {
 			rp_err_no_statistics: "Home Assistant has no statistics of these counters for that day.",
 			rp_err_estimate_solar_only: "Estimating is only possible for solar.",
 			rp_err_bad_date: "Invalid date.",
-			rp_err_no_connection: "No connection with Home Assistant."
+			rp_err_no_connection: "No connection with Home Assistant.",
+			rp_pick: "Pick a day",
+			rp_other: "Another date…"
 		},
 		flow: {
 			title: "Now",
