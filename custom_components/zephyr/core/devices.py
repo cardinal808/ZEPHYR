@@ -54,10 +54,6 @@ class DayEnergy:
             return None
         return last[1]
 
-    def keep_only(self, ids: set[str]) -> None:
-        self.kwh = {k: v for k, v in self.kwh.items() if k in ids}
-        self._last = {k: v for k, v in self._last.items() if k in ids}
-
     def _roll(self, today: date) -> None:
         if self.day != today:
             self.day, self.kwh = today, {}

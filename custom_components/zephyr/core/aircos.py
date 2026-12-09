@@ -16,6 +16,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Final
 
+from .degree_days import DEFAULT_COOLING_LIMIT_C
+
 DEFAULT_MODES: Final = ("heat",)
 """A new air conditioner, and the shared list before it was per air conditioner."""
 FIRST_ID: Final = "airco"
@@ -50,7 +52,7 @@ class AircoConfig:
     temperature: bool = False
     """OPDRACHT-verbruikers-temperatuur: forecast its use from the outdoor temperature (default off)."""
     heating_limit_c: float = 16.0
-    cooling_limit_c: float = 22.0
+    cooling_limit_c: float = DEFAULT_COOLING_LIMIT_C
     """OPDRACHT-airco-koelgrens: above this it cools (only with a climate entity that can cool)."""
     outdoor_entity: str | None = None
     """An outdoor temperature sensor; None: the weather forecast entity (also for learning)."""

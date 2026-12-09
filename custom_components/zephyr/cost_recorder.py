@@ -9,6 +9,7 @@ without limit. Also in shadow mode: then it shows the costs of the current syste
 
 from __future__ import annotations
 
+import asyncio
 import time
 from collections import deque
 from collections.abc import Callable, Iterable, Mapping
@@ -180,6 +181,7 @@ class CostRecorder:
         self.open_start: datetime | None = None
         self.open_market: float | None = None
         self.last_closed: datetime | None = None
+        self._close_lock = asyncio.Lock()
         """Start of the last closed quarter: quarters after it up to the next close were missed."""
         self._gap_log: list[dict[str, Any]] = []
         self.counter_glitches: deque[dict[str, Any]] = deque(maxlen=20)
@@ -353,7 +355,16 @@ class CostRecorder:
         return total
 
     async def async_close(self, boundary: datetime) -> dict[str, Any] | None:
-        """Close the quarter that ends at ``boundary`` and open the next one."""
+        """Close the quarter that ends at ``boundary`` and open the next one. One close at a time,
+        and a quarter that is already closed is not closed again: after a long gap filling the
+        missed quarters can outlast the next boundary (audit #9)."""
+        async with self._close_lock:
+            start = boundary - timedelta(seconds=QUARTER_SECONDS)
+            if self.last_closed is not None and start <= self.last_closed:
+                return None
+            return await self._close(boundary)
+
+    async def _close(self, boundary: datetime) -> dict[str, Any] | None:
         mono = time.monotonic()
         measured = self.meter.take(mono)
         start = boundary - timedelta(seconds=QUARTER_SECONDS)

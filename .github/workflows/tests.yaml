@@ -62,7 +62,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Install
-        run: pip install -r requirements_test.txt pytest-homeassistant-custom-component
+        run: pip install -r requirements_test_ha.txt
       - name: Mypy (strict)
         run: mypy custom_components/zephyr
       - name: Pytest (Home Assistant)

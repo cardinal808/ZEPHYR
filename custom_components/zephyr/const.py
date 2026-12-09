@@ -117,7 +117,6 @@ CONF_SOLAR_START_WINDOW: Final = "solar_start_window"
 CONF_SOLAR_STOP_DELAY: Final = "solar_stop_delay"
 CONF_SOLAR_MIN_ON: Final = "solar_min_on"
 """Minutes in the options; seconds in ``Settings`` (OPDRACHT-zonneladen-instelbaar)."""
-SOLAR_KEYS: Final = (CONF_SOLAR_START_POWER, CONF_SOLAR_START_WINDOW, CONF_SOLAR_STOP_DELAY, CONF_SOLAR_MIN_ON)
 
 # Tariffs (B38, P4): energy tax and VAT come from the central table; the margins are the
 # user's own values, €/kWh excl. VAT, empty = the table's value for the chosen supplier.

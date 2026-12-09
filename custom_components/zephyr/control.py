@@ -207,6 +207,8 @@ def _group_kind(group: MeterGroup) -> str:
     return group.members[0].kind if group.members else "airco"
 
 
+LIMIT_TOLERANCE_W: Final = 20
+"""A reported limit within this many W of a written one is the same command (rounding of the set; audit #17)."""
 STOP_ZERO_REASONS = frozenset(
     {ReasonCode.PLAN_CHARGE, ReasonCode.PLAN_EXPORT, ReasonCode.FAST_CHARGE, ReasonCode.FAST_DISCHARGE, ReasonCode.RECHARGE_MIN}
 )
@@ -2268,7 +2270,8 @@ class ZephyrControl:
                 continue
             limits_sent = "inputLimit" in sent and "outputLimit" in sent
             mismatch = limits_sent and (
-                abs(report.input_limit - sent["inputLimit"]) > 20 or abs(report.output_limit - sent["outputLimit"]) > 20
+                abs(report.input_limit - sent["inputLimit"]) > LIMIT_TOLERANCE_W
+                or abs(report.output_limit - sent["outputLimit"]) > LIMIT_TOLERANCE_W
             )
             restart = self._restart_at(key, report, now)
             if (
@@ -2326,7 +2329,11 @@ class ZephyrControl:
                 and not settling
             )
             before = writer.limits_before
-            still_old = before is not None and abs(report.input_limit - before[0]) <= 20 and abs(report.output_limit - before[1]) <= 20
+            still_old = (
+                before is not None
+                and abs(report.input_limit - before[0]) <= LIMIT_TOLERANCE_W
+                and abs(report.output_limit - before[1]) <= LIMIT_TOLERANCE_W
+            )
             earlier = catching_up
             if settling and not (mismatch and not still_old and not earlier):
                 # Right after an own write the set may still be applying it. Only a value ZEPHYR
@@ -2406,7 +2413,7 @@ class ZephyrControl:
             self._shadow_limits[key] = seen
             if before is None or before[0] == seen[0]:
                 continue
-            if abs(seen[1] - before[1]) <= 20 and abs(seen[2] - before[2]) <= 20:
+            if abs(seen[1] - before[1]) <= LIMIT_TOLERANCE_W and abs(seen[2] - before[2]) <= LIMIT_TOLERANCE_W:
                 continue
             if report.calibrating or report.bypass or report.fault:
                 continue  # the set changes its own limits
@@ -2526,7 +2533,7 @@ class ZephyrControl:
 
 def _matches_earlier(lim_in: int, lim_out: int, recent: Iterable[tuple[float, int, int]], now: float, within: float) -> bool:
     """True when (in, out) equals, within 20 W, a command sent in the last ``within`` seconds."""
-    return any(now - at <= within and abs(lim_in - a) <= 20 and abs(lim_out - b) <= 20 for at, a, b in recent)
+    return any(now - at <= within and abs(lim_in - a) <= LIMIT_TOLERANCE_W and abs(lim_out - b) <= LIMIT_TOLERANCE_W for at, a, b in recent)
 
 
 def _limits(options: Mapping[str, Any]) -> dict[str, Any]:

@@ -653,10 +653,6 @@ class ZephyrEngine:
             return None
         return {"battery_real_at_p1": round(self._twin_real_at_p1), "p1_age_s": round(now - self._twin_p1_at, 1)}
 
-    def _twin_power(self, now: float) -> float:
-        assert self._twins is not None
-        return sum(t.advance(now) for t in self._twins.values())
-
     # --- inputs ---------------------------------------------------------
 
     def update_settings(self, settings: Settings) -> None:
