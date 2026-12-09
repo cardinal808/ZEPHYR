@@ -6,8 +6,8 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from custom_components.zephyr.core.cost_repair import estimate_quarters, hourly_totals, quarters_from_statistics, remove_jumps
-from custom_components.zephyr.core.solar_history import SolarHistory
+from zephyr_core.cost_repair import estimate_quarters, hourly_totals, quarters_from_statistics, remove_jumps
+from zephyr_core.solar_history import SolarHistory
 
 Q = timedelta(minutes=15)
 T0 = datetime(2026, 11, 25, 10, 0, tzinfo=UTC)
