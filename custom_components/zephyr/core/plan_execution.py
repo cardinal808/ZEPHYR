@@ -41,9 +41,12 @@ CHANGE_REASONS: Final = ("settings", "prices", "forecast", "start", "replan")
 
 
 def stronger(a: str | None, b: str) -> str:
-    """The stronger of two plan-run reasons (``CHANGE_REASONS`` order)."""
+    """The stronger of two plan-run reasons (``CHANGE_REASONS`` order). An unknown reason counts as
+    the weakest: it may never stop a plan run (a ValueError here kept *Force charging* out of the plan)."""
     if a is None or a not in CHANGE_REASONS:
         return b
+    if b not in CHANGE_REASONS:
+        return a
     return a if CHANGE_REASONS.index(a) <= CHANGE_REASONS.index(b) else b
 
 
