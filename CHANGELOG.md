@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### 0.8.431 — Clean-up from the code audit
+- The cost log closes one quarter at a time and never closes a quarter twice, also when filling a long gap takes longer than a quarter.
+- Dead code removed; the 20 W limit tolerance and the 22 °C cooling limit are named constants used everywhere.
+- A test keeps the reason codes, their log texts, the Home Assistant translations and the panel texts in step.
+- CI pins the Home Assistant test package (`requirements_test_ha.txt`).
+- No change in behaviour.
+
 ### 0.8.430 — CHANGELOG: older Dutch entries translated to English
 - The 76 CHANGELOG entries that were written in Dutch (0.8.8 to 0.8.418) are now in English, so the whole CHANGELOG is in one language. The content is unchanged; panel labels use the English names of the panel.
 - No change in behaviour.
