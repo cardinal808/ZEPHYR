@@ -139,6 +139,8 @@ export interface PlanView {
   price_forecast?: PriceForecast | null;
   /** Notes on the whole plan (0.8.207); missing with an older backend. */
   why_notes?: WhyNote[];
+  /** OPDRACHT-ui-laden-forceren: since when charging to full is forced; null = off; absent = older backend. */
+  force_charge?: string | null;
 }
 
 export interface ForecastSlot {

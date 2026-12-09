@@ -171,7 +171,13 @@
     "fc_info_band": "Vlak: de band van laag tot hoog. Ongeveer 8 van de 10 prijzen vallen erbinnen.",
     "fc_info_careful": "De planner rekent voorzichtig met de lage kant van de verwachting.",
     "fc_old": "Verwachting van {when}: {h} uur oud bij het eerste verwachte kwartier.",
-    "fc_anchor": "Bijgesteld met {d} op de laatste echte prijzen, aflopend over 24 uur."
+    "fc_anchor": "Bijgesteld met {d} op de laatste echte prijzen, aflopend over 24 uur.",
+    "force": "Laden forceren",
+    "force_title": "Accu vol laden?",
+    "force_more": "Laadt de accu vol op de goedkoopste kwartieren van de bekende prijzen, ook als het niet loont. Gaat vanzelf uit als de accu vol is.",
+    "force_on": "Laden geforceerd sinds {time} – tot vol.",
+    "force_stop": "Stoppen",
+    "force_link": "Toch vol laden"
   },
   "blocks": {
     "title": "Blokken",

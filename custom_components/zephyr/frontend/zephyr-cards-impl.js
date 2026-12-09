@@ -730,7 +730,13 @@ var Be = {
 			fc_info_band: "Vlak: de band van laag tot hoog. Ongeveer 8 van de 10 prijzen vallen erbinnen.",
 			fc_info_careful: "De planner rekent voorzichtig met de lage kant van de verwachting.",
 			fc_old: "Verwachting van {when}: {h} uur oud bij het eerste verwachte kwartier.",
-			fc_anchor: "Bijgesteld met {d} op de laatste echte prijzen, aflopend over 24 uur."
+			fc_anchor: "Bijgesteld met {d} op de laatste echte prijzen, aflopend over 24 uur.",
+			force: "Laden forceren",
+			force_title: "Accu vol laden?",
+			force_more: "Laadt de accu vol op de goedkoopste kwartieren van de bekende prijzen, ook als het niet loont. Gaat vanzelf uit als de accu vol is.",
+			force_on: "Laden geforceerd sinds {time} – tot vol.",
+			force_stop: "Stoppen",
+			force_link: "Toch vol laden"
 		},
 		blocks: {
 			title: "Blokken",
@@ -2082,7 +2088,13 @@ var Be = {
 			fc_info_band: "Area: the band from low to high. About 8 in 10 prices fall inside it.",
 			fc_info_careful: "The planner is careful and uses the low side of the forecast.",
 			fc_old: "Forecast of {when}: {h} hours old at the first forecast quarter.",
-			fc_anchor: "Adjusted by {d} to the last known prices, fading over 24 hours."
+			fc_anchor: "Adjusted by {d} to the last known prices, fading over 24 hours.",
+			force: "Force charging",
+			force_title: "Fill the battery?",
+			force_more: "Charges the battery full on the cheapest quarters of the known prices, also when it does not pay. Switches off by itself when the battery is full.",
+			force_on: "Charging forced since {time} – until full.",
+			force_stop: "Stop",
+			force_link: "Fill it anyway"
 		},
 		blocks: {
 			title: "Blocks",
@@ -3836,7 +3848,20 @@ var J = class extends k {
 	}
 	notes(e, t) {
 		let n = [];
-		if (e.state === "no_prices" && n.push(C`<p class="note warn">${this.tr("plan.no_prices")}</p>`), e.state === "price_reserve" && n.push(C`<p class="note">${this.tr("plan.reserve")}</p>`), !t && this.period !== "today") {
+		if (e.force_charge && n.push(C`<p class="note forced">
+          ${this.tr("plan.force_on", { time: B(e.force_charge, this.locale, this.timeZone) })}
+          <button
+            type="button"
+            class="link"
+            @click=${() => this.dispatchEvent(new CustomEvent("zephyr-force-charge", {
+			detail: !1,
+			bubbles: !0,
+			composed: !0
+		}))}
+          >
+            ${this.tr("plan.force_stop")}
+          </button>
+        </p>`), e.state === "no_prices" && n.push(C`<p class="note warn">${this.tr("plan.no_prices")}</p>`), e.state === "price_reserve" && n.push(C`<p class="note">${this.tr("plan.reserve")}</p>`), !t && this.period !== "today") {
 			let t = e.price_forecast, r = t?.mode === "use" && t.slots.length ? "plan.indicative_forecast" : "plan.indicative";
 			n.push(C`<p class="note">
           ${this.tr(r, { name: t?.source?.name ?? "jeroen.nl" })}
@@ -4371,6 +4396,9 @@ var J = class extends k {
         background: var(--z-info-bg);
         font-size: 14px;
         line-height: 1.5;
+      }
+      .note.forced {
+        border-color: color-mix(in srgb, var(--z-charge) 50%, transparent);
       }
       .note.warn {
         background: var(--z-warn-bg);
