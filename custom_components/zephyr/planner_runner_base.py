@@ -59,6 +59,8 @@ class PlanRunnerBase:
         raise NotImplementedError
 
     force_charge_since: datetime | None
+    force_charge_at: datetime | None
+    used_settings: PlannerSettings | None
     hass: HomeAssistant
     inputs: dict[str, Any]
     known_at: dict[date, datetime]
