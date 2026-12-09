@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.428 — Planner and cost log use one efficiency; *Why this plan* names the real reason for no grid charging
+- The planner and the energy balance in the cost log now use the efficiency measured over all sets (T4), and the same default until there is enough data: 92 % charging and 88 % delivering, as the twin and the counters already did. Before, the planner used 93 % / 93 % that was never measured, so grid charging looked about 7 % better than the twin measured it. The efficiency per power band still refines it.
+- *Why this plan*, no charging from the grid: the reason is now what the plan saw. *The battery is (nearly) full*, *what is in the battery already covers the dear quarters*, *the gap is too small*, or *it would bring at most € x*. Before, a full battery with a big price gap was explained as a gap that is too small. The gain counts only the free room, and the energy already stored covers the dearest quarters first.
+
 ### 0.8.427 — Diagnostics without entity ids
 - Entity ids can be personal (a room or device name), and diagnostics are often posted in public issues. Every entity id in the diagnostics is now replaced by its domain, a number and the integration it comes from, for example `sensor#3 (homewizard)`. The same entity keeps the same number throughout the file, so relations stay visible. ZEPHYR's own entities stay as they are.
 - The attribute `blocks` of a flexible load's target power is no longer written to the recorder (it changes with every plan).
