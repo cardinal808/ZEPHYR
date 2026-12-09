@@ -101,7 +101,7 @@ from .core.aircos import (
 )
 from .core.calibration import SetCalibration
 from .core.device_table import min_power_floor, min_power_of
-from .core.engine import Mode, SetView, StepResult, ZephyrEngine, fuse_groups, within_groups
+from .core.engine import Mode, ReasonCode, SetView, StepResult, ZephyrEngine, fuse_groups, within_groups
 from .core.excluded_load import ExcludedLoad, ExcludedLoads, exclusion_for_controller, power_limit
 from .core.grid_guard import NOMINAL_V, PhaseReading, headroom
 from .core.grid_history import GridHistory
@@ -205,6 +205,12 @@ def compact_params(params: dict[str, Any] | None, setpoint: int | None, p1: int 
 def _group_kind(group: MeterGroup) -> str:
     """The consumer kind of a meter group (of its first member; one meter, one kind)."""
     return group.members[0].kind if group.members else "airco"
+
+
+STOP_ZERO_REASONS = frozenset(
+    {ReasonCode.PLAN_CHARGE, ReasonCode.PLAN_EXPORT, ReasonCode.FAST_CHARGE, ReasonCode.FAST_DISCHARGE, ReasonCode.RECHARGE_MIN}
+)
+"""Fixed grid charging or export: at a stop of HA without a restart these go to 0 W (audit #7)."""
 
 
 class ZephyrControl:
@@ -1562,8 +1568,19 @@ class ZephyrControl:
             # Home Assistant stops (restart or shutdown): the sets keep their last command and
             # ZEPHYR takes over again after the start (B35, B47). 0 W would open the relay and
             # draw from the grid meanwhile; at a power cut there is no time to send it anyway.
-            LOGGER.info("Home Assistant stops: the sets keep their last command")
             reason = "ha_restart" if self.hass.exit_code == RESTART_EXIT_CODE else "ha_stop"
+            code = self.result.reason.code if self.result is not None else None
+            if reason == "ha_stop" and code in STOP_ZERO_REASONS:
+                # Audit #7: a stop without a restart may last hours. A fixed grid charge or export
+                # would run on until full or empty, in dear quarters and past the grid limit: 0 W
+                # in RAM. The battery feeds nothing in these states, so the relay costs nothing;
+                # delivering to the house (zero on the meter) keeps its command as before.
+                LOGGER.warning("Home Assistant stops (no restart) during %s: the sets go to 0 W", code)
+                await asyncio.gather(
+                    *(self._write_now(key, power_command(0, include_ac_mode=False), "power") for key in self.writers if self._online(key))
+                )
+            else:
+                LOGGER.info("Home Assistant stops: the sets keep their last command")
             self.live_history.append({"time": dt_util.utcnow().isoformat(timespec="seconds"), "event": "restart", "reason": reason})
         await self._save_zero()
         await self._save_aircos()
