@@ -124,7 +124,7 @@ class CurtailManager:
 
     def sell_now(self, now: datetime | None = None) -> float | None:
         """Export price of the current quarter (€/kWh), as the cost log applies it."""
-        from .cost_recorder import market_price, quarter_floor
+        from .cost_const import market_price, quarter_floor
 
         now = now or dt_util.utcnow()
         start = quarter_floor(now)
