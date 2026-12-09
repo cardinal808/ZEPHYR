@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### 0.8.449 — An appliance that is also a large consumer counts once
+- The same device under *Appliances* and *Large consumers* (the same meter entity, or an entity of the same HA device) is now counted once. *Power* shows one row: the appliance, with the consumer's battery choice. *Other house use* stays right.
+- Is the large consumer *not from the battery*? Then its plug's use is no longer also taken out of the house profile, so the house profile is no longer too low. Its runs are left out of the learned excluded load. A planned run counts as load the battery does not feed, and it is no longer counted twice in the plan.
+- *Settings → Large consumers* shows a notice at such a consumer: choose one of the two.
+- README: what each list is for.
+
 ### 0.8.448 — Repair a day of the cost log
 - New action `zephyr.repair_day` (`date`, `counters`: solar, grid or all, `mode`: statistics or estimate) and a card in *Savings*: rebuild the counter values of one day and calculate the savings again from that day. Always with a confirmation in the panel.
 - `statistics`: the quarters come from Home Assistant's long-term statistics of the counters (5-minute rows, else the hour spread over its quarters); a quarter above the counter's limit counts as a jump and gets its neighbours. `estimate` (solar only): the same quarters of the days around it.
