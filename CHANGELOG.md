@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.418 — Sturing houdt de buffer van het plan vast
+- Met een buffer leverde de accu in de planning toch door tot de ondergrens. Daarna laadde het plan steeds een paar minuten bij en leverde dat meteen weer uit. Nu houdt de sturing de buffer vast, behalve in kwartieren waarin het plan hem mag gebruiken.
+- Op de buffer staat als reden *Plan: houdt de buffer vast*, niet meer *Accu leeg*. Elke set stopt op zijn eigen grens (minimum + buffer), met 1 % speling.
+
 ### 0.8.417 — Eigenverbruik in rust per model
 - Zolang ZEPHYR het eigenverbruik van een set nog niet gemeten of geleerd heeft, rekenen de planner en de tweeling nu met wat het model in rust gebruikt: ±35 W voor de SolarFlow 4000 Mix, ±8 W voor de 2400-serie. Eerst was dat 0 W. Een gemeten of geleerde waarde gaat altijd voor.
 - In de Diagnose staat dan bij het eigenverbruik dat het de waarde van het model is.
