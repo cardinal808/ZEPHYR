@@ -352,6 +352,12 @@ export const SOLAR_CHARGE_KEYS = [
 ] as const;
 
 /** The changes to save: hidden fields are left out (they are not used, so they never block saving). */
+/** Fields without a control of their own: chosen in a list (forecast sources, solar sensors). */
+export const CHOSEN_IN_A_LIST: readonly string[] = [
+  "price_forecast_entity",
+  "solar_shed_entities",
+];
+
 export function draftToSave(
   draft: Record<string, unknown>,
   visible: (key: string) => boolean,
@@ -778,12 +784,8 @@ export class ZephyrSettings extends LitElement {
   private async saveDraft(): Promise<void> {
     const changes: Record<string, unknown> = {};
     const reset: string[] = [];
-    const visible = (key: string) => {
-      const f = this.fieldByKey(key);
-      return !f || this.visible(f);
-    };
     for (const [key, value] of Object.entries(
-      draftToSave(this.draft, visible),
+      draftToSave(this.draft, (key) => this.savable(key)),
     )) {
       if (value === RESET) reset.push(key);
       else changes[key] = value;
@@ -2280,10 +2282,7 @@ export class ZephyrSettings extends LitElement {
 
   private renderBar(): TemplateResult | typeof nothing {
     const n = Object.keys(
-      draftToSave(this.draft, (key) => {
-        const f = this.fieldByKey(key);
-        return !f || this.visible(f);
-      }),
+      draftToSave(this.draft, (key) => this.savable(key)),
     ).length;
     const base = this.errors.base;
     if (!n && !base) return nothing;
@@ -2344,6 +2343,13 @@ export class ZephyrSettings extends LitElement {
     return this.view?.groups
       .flatMap((g) => g.fields)
       .find((x) => x.key === key);
+  }
+
+  /** A change in the draft that is saved: a visible field, or one chosen in a list instead of its
+   * own control (OPDRACHT-prijsverwachting-bron-blijft-niet-staan: the forecast sensor was dropped). */
+  private savable(key: string): boolean {
+    const f = this.fieldByKey(key);
+    return !f || this.visible(f) || CHOSEN_IN_A_LIST.includes(key);
   }
 
   private visible(f: SettingField): boolean {
@@ -3196,7 +3202,15 @@ export class ZephyrSettings extends LitElement {
     // Collapsed to the chosen source with "Andere bron kiezen", as for the price sensor.
     const open = this.fcOpen || (!chosen && source !== "off");
     const shownList = open ? v.candidates : chosen ? [chosen] : [];
+    // The saved sensor is no candidate (no forecast in it): say so above the list.
+    const unusable =
+      !chosen && source === "sensor" && entity
+        ? html`<p class="note">
+            ${this.tr("settings.fc_current_unusable", { entity })}
+          </p>`
+        : nothing;
     return html`<li class="srcwide">
+      ${unusable}
       <div class="srclist" role="radiogroup" aria-label=${this.label(f.key)}>
         ${shownList.map((c) => {
           const sel = on(c);

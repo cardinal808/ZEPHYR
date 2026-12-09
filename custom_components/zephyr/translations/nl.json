@@ -509,7 +509,7 @@
     },
     "price_forecast_format": {
       "title": "Prijsvoorspelling van {entity} is niet te lezen",
-      "description": "De sensor {entity} heeft een waarde, maar ZEPHYR vindt geen voorspelde kwartieren in het attribuut prices (start, end, market, forecast). De planner werkt zonder voorspelling. Controleer de sensor van ha-jeroen-nl, of maak de prijsvoorspelling leeg in de opties van ZEPHYR."
+      "description": "De sensor {entity} heeft een waarde, maar ZEPHYR vindt er geen voorspelde kwartieren in (attribuut prices met start, end, market, forecast). De planner werkt zonder voorspelling. Kies in ZEPHYR → Instellingen → Bronnen → Prijzen de sensor met de voorspelling (bijv. {suggestion}), of zet de bron op Uit."
     },
     "profile_too_low": {
       "title": "Verbruiksprofiel lijkt te laag",
