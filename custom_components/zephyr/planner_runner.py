@@ -665,7 +665,7 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
             extra = await self.hass.async_add_executor_job(
                 plan_appliances, slots, battery, now, settings, list(appliances.planned), appliances.planning_profiles(), prev_action
             )
-            slots = with_appliances(slots, extra)
+            slots = with_appliances(slots, extra, appliances.excluded_run_energy())
             appliances.published()
         flexible = self.runtime.flexible
         if flexible is not None and flexible.requests:

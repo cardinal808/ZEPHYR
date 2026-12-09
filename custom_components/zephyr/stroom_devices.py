@@ -307,26 +307,38 @@ class StroomDevices:
         now = dt_util.now()
         epoch, midnight = time.time(), dt_util.start_of_local_day().timestamp()
         out: list[dict[str, Any]] = []
+        control = self.runtime.control
+        # OPDRACHT-apparaat-en-grote-verbruiker-dubbel: an appliance that is also a large consumer
+        # is one row (the plug's), with the consumer's battery choice.
+        doubles = self.runtime.appliances.doubles() if self.runtime.appliances is not None else {}
+        doubled = {consumer.id for consumer in doubles.values()}
         for device_id, name, kind, _entity in self.plugs():
             power = self.energy.power(device_id, epoch)
-            out.append(
-                {
-                    "id": device_id,
-                    "name": name,
-                    "kind": kind,
-                    "floor": self.floor_of(device_id, kind),
-                    "shown": device_id not in self.hidden,
-                    "power_w": None if power is None else round(power),
-                    "today_kwh": round(self.energy.today(device_id, epoch, now.date(), midnight), 3),
-                }
-            )
+            row: dict[str, Any] = {
+                "id": device_id,
+                "name": name,
+                "kind": kind,
+                "floor": self.floor_of(device_id, kind),
+                "shown": device_id not in self.hidden,
+                "power_w": None if power is None else round(power),
+                "today_kwh": round(self.energy.today(device_id, epoch, now.date(), midnight), 3),
+            }
+            consumer = doubles.get(device_id)
+            if consumer is not None:
+                row["also_consumer"] = consumer.id
+                row["from_battery"] = not consumer.not_from_battery
+                load = control.excluded.loads.get(consumer.id) if control is not None and control.excluded is not None else None
+                if load is not None:
+                    row["excluded_w"] = round(load.power(time.monotonic()))
+            out.append(row)
         day = now.date().isoformat()
-        control = self.runtime.control
         # A shared meter over all large consumers: an air conditioner without blocked modes is an
         # ordinary consumer, but still shares its meter (OPDRACHT-airco-standen, shared meter).
         shared = shared_with(control.consumers) if control is not None else {}
         power_shared = control.power_shared_with() if control is not None else {}
         for consumer in self.ordinary():
+            if consumer.id in doubled:
+                continue
             # OPDRACHT-verbruikers-temperatuur: a heat pump the battery may feed is an ordinary consumer.
             kwh = [self.counters.today(e, day) for e in consumer.energy_entities]
             powers = [self.counters.power(e, epoch) for e in consumer.energy_entities]
@@ -356,6 +368,8 @@ class StroomDevices:
         if control is not None and control.excluded is not None:
             now_m = time.monotonic()
             for airco in control.aircos:
+                if airco.id in doubled:
+                    continue
                 load = control.excluded.loads[airco.id]
                 used = None if aircos_today_kwh is None else aircos_today_kwh.get(airco.id, 0.0)
                 aside = None if aircos_excluded_kwh is None else aircos_excluded_kwh.get(airco.id, 0.0)

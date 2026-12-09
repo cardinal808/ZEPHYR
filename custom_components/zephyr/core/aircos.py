@@ -12,7 +12,7 @@ Pure Python, no Home Assistant.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Final
 
@@ -425,4 +425,24 @@ def configured_power_pairs(groups: list[MeterGroup], device_of: Mapping[str, str
                 out[pair] = SAME_ENTITY  # type: ignore[index]
             elif (device := device_of.get(a.power_entity or "")) is not None and device == device_of.get(b.power_entity or ""):
                 out[pair] = SAME_DEVICE  # type: ignore[index]
+    return out
+
+
+def appliance_doubles(
+    plugs: Mapping[str, str], consumers: Sequence[AircoConfig], device_of: Mapping[str, str] | None = None
+) -> dict[str, AircoConfig]:
+    """OPDRACHT-apparaat-en-grote-verbruiker-dubbel: per appliance (id → its plug's power entity)
+    the large consumer measuring the same thing: the same entity as one of its meters, or an
+    entity of the same HA device (``device_of``: entity → device id). The first match counts."""
+    devices = device_of or {}
+    out: dict[str, AircoConfig] = {}
+    for appliance_id, plug in plugs.items():
+        if not plug:
+            continue
+        device = devices.get(plug)
+        for consumer in consumers:
+            entities = {e for e in (consumer.power_entity, *consumer.energy_entities) if e}
+            if plug in entities or (device is not None and any(devices.get(e) == device for e in entities)):
+                out[appliance_id] = consumer
+                break
     return out

@@ -189,6 +189,13 @@ class HourEnergy:
     """Use of a load the battery may not feed in that hour (B41); not part of ``house_kwh``."""
     appliance_kwh: float = 0.0
     """Use of the planned appliances' plugs (B36): planned runs come on top, so not part of ``house_kwh``."""
+    double_kwh: float = 0.0
+    """Runs of appliances that are also an excluded large consumer: in ``excluded_kwh``, but planned
+    runs come on top, so not part of the learned excluded load (OPDRACHT-apparaat-en-grote-verbruiker-dubbel)."""
+
+    @property
+    def excluded_only_kwh(self) -> float:
+        return max(self.excluded_kwh - self.double_kwh, 0.0)
 
     @property
     def house_kwh(self) -> float:
@@ -210,7 +217,7 @@ def profile_from_history(hours: Iterable[HourEnergy], excluded: bool = False, wo
     """
     profile = LoadProfile()
     for hour in sorted(hours, key=lambda h: h.start):
-        profile.learn(day_type_of(hour.start, workdays), hour.start.hour, hour.excluded_kwh if excluded else hour.house_kwh)
+        profile.learn(day_type_of(hour.start, workdays), hour.start.hour, hour.excluded_only_kwh if excluded else hour.house_kwh)
     profile.recent.clear()  # steering is for the live hours only
     return profile
 

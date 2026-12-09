@@ -1888,6 +1888,12 @@ export class ZephyrSettings extends LitElement {
       lines.push(
         html`<span class="warnline">${this.tr("aircos.measures_more")}</span>`,
       );
+    if (saved?.also_appliance)
+      lines.push(
+        html`<span class="warnline"
+          >${this.tr("aircos.also_appliance", { name: saved.also_appliance })}</span
+        >`,
+      );
     return lines.length ? html`${lines}` : nothing;
   }
 

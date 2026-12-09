@@ -9,12 +9,14 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import time
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
@@ -33,6 +35,7 @@ from .const import (
     LOGGER,
     SUBENTRY_APPLIANCE,
 )
+from .core.aircos import AircoConfig, appliance_doubles
 from .core.appliances import (
     CONFIRM_S,
     DAYPARTS,
@@ -56,6 +59,7 @@ from .core.appliances import (
     learned_profile,
     merge_runs,
     parts_from_window,
+    quarter_energy,
     run_threshold,
     standard_window,
     starting,
@@ -193,6 +197,8 @@ class ApplianceManager:
         self._on_change: Callable[[], None] | None = None
         self.revision = 0
         self._energy_kwh = 0.0
+        self._double_kwh = 0.0
+        self._doubles: tuple[float, dict[str, AircoConfig]] | None = None
         self._history: asyncio.Task[None] | None = None
         self._starting: set[str] = set()
         self._running: dict[str, bool | None] = {}
@@ -362,20 +368,43 @@ class ApplianceManager:
             if was != appliance.running:
                 self._changed(replan=False)
 
-    @staticmethod
-    def _apart(appliance: Appliance) -> bool:
+    def doubles(self) -> dict[str, AircoConfig]:
+        """OPDRACHT-apparaat-en-grote-verbruiker-dubbel: per appliance id the large consumer that
+        measures the same (same entity or same HA device). Kept for a minute."""
+        now = time.monotonic()
+        if self._doubles is not None and now - self._doubles[0] < 60:
+            return self._doubles[1]
+        control = self.entry.runtime_data.control
+        consumers = list(control.consumers) if control is not None else []
+        plugs = {a.id: a.power_entity for a in self.appliances.values() if a.power_entity}
+        registry = er.async_get(self.hass)
+        entities = {*plugs.values(), *(e for c in consumers for e in (c.power_entity, *c.energy_entities) if e)}
+        device_of = {e: entry.device_id for e in entities if (entry := registry.async_get(e)) is not None and entry.device_id}
+        found = appliance_doubles(plugs, consumers, device_of)
+        self._doubles = (now, found)
+        return found
+
+    def excluded_double(self, appliance: Appliance) -> bool:
+        """Also a large consumer the battery does not feed: its use is in ``excluded_kwh`` already."""
+        consumer = self.doubles().get(appliance.id)
+        return consumer is not None and consumer.not_from_battery
+
+    def _apart(self, appliance: Appliance) -> bool:
         """Its use is learned apart from the house (B36): a plug on a dishwasher, washer or dryer.
 
         Not an appliance of kind *other*: those are often always on (router, fridge, TV), are not
         planned as runs, and their use belongs in the house profile. Taking it out made a tester's
-        profile half the real use (OPDRACHT-tweeling-soc-profiel §1.2)."""
-        return bool(appliance.power_entity) and appliance.kind != OTHER
+        profile half the real use (OPDRACHT-tweeling-soc-profiel §1.2). Not one that is also a
+        large consumer *not from the battery*: its use is in the excluded load already."""
+        return bool(appliance.power_entity) and appliance.kind != OTHER and not self.excluded_double(appliance)
 
     def _integrate(self, appliance: Appliance, until: datetime) -> None:
         if appliance.power_w is not None and appliance.power_since is not None and until > appliance.power_since:
             kwh = appliance.meter.add(appliance.power_since, until, appliance.power_w)
             if self._apart(appliance):
                 self._energy_kwh += kwh
+            elif appliance.kind != OTHER and self.excluded_double(appliance):
+                self._double_kwh += kwh
         appliance.power_since = until
 
     async def async_history_ready(self, timeout: float = 30.0) -> None:
@@ -388,6 +417,11 @@ class ApplianceManager:
         """kWh of the known runs (plugs only) per hour in UTC, for the planner's fill from the recorder."""
         return hourly_energy(run for a in self.appliances.values() if self._apart(a) for run in a.runs)
 
+    def double_energy_per_hour(self) -> dict[datetime, float]:
+        """kWh of the known runs of appliances that are also an excluded large consumer, per hour
+        in UTC: left out of the learned excluded profile, as the planned runs come on top."""
+        return hourly_energy(run for a in self.appliances.values() if a.kind != OTHER and self.excluded_double(a) for run in a.runs)
+
     @property
     def plug_entities(self) -> list[str]:
         """Power sensors of the plugs whose use is left out of the house profile, sorted."""
@@ -399,6 +433,12 @@ class ApplianceManager:
         for appliance in self.appliances.values():
             self._integrate(appliance, now)
         energy, self._energy_kwh = self._energy_kwh, 0.0
+        return energy
+
+    def take_double_energy(self) -> float:
+        """kWh the appliances that are also an excluded large consumer used since the last call
+        (after ``take_energy``, which integrates up to now)."""
+        energy, self._double_kwh = self._double_kwh, 0.0
         return energy
 
     @callback
@@ -624,6 +664,19 @@ class ApplianceManager:
         on a schedule is not counted twice.
         """
         return {a.id: a.profile() if a.power_entity else [w * NO_PLUG_SHARE for w in a.profile()] for a in self.appliances.values()}
+
+    def excluded_run_energy(self) -> dict[datetime, float]:
+        """kWh per quarter of the placed runs of appliances that are also an excluded large
+        consumer: in the plan they belong to the load the battery does not feed."""
+        profiles = self.planning_profiles()
+        out: dict[datetime, float] = {}
+        for run in self.planned:
+            appliance = self.appliances.get(run.appliance)
+            if appliance is None or run.start is None or not self.excluded_double(appliance):
+                continue
+            for quarter, kwh in quarter_energy(profiles.get(run.appliance) or [], run.start).items():
+                out[quarter] = out.get(quarter, 0.0) + kwh
+        return out
 
     def runs_of(self, appliance_id: str) -> list[PlannedRun]:
         return [p for p in self.planned if p.appliance == appliance_id]

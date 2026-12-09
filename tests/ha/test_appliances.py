@@ -584,3 +584,48 @@ async def test_reconfigure_changes_the_name(hass: HomeAssistant, fake_sets: Fake
     await hass.async_block_till_done()
     entry = hass.config_entries.async_get_entry(entry.entry_id)
     assert entry.subentries[subentry.subentry_id].title == "Was" and entry.subentries[subentry.subentry_id].data["name"] == "Was"
+
+
+async def test_an_appliance_that_is_also_a_large_consumer_counts_once(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: Any
+) -> None:
+    """OPDRACHT-apparaat-en-grote-verbruiker-dubbel: the dishwasher in both lists, on the same plug,
+    and *not from the battery*: one row in Stroom, a notice in Settings, its use left out of the
+    house profile once (as excluded load, not also as a plug)."""
+    client = await hass_ws_client(hass)
+    _set_prices(hass)
+    energy = {"device_class": "energy", "unit_of_measurement": "kWh", "state_class": "total_increasing"}
+    hass.states.async_set(PLUG, "0", {"unit_of_measurement": "W", "device_class": "power"})
+    hass.states.async_set("sensor.dish_kwh", "5.0", energy)
+    hass.states.async_set("sensor.boiler_kwh", "5.0", energy)
+    entry = await _setup(hass, fake_sets, freezer, (9, 0), price_entity=PRICE)
+    await _add(hass, entry, "Vaatwasser", "dishwasher", power_entity=PLUG, window_from="08:00:00", window_until="20:00:00")
+    consumers = [
+        {"name": "Vaatwasser", "kind": "other", "energy_entity": "sensor.dish_kwh", "power_entity": PLUG, "not_from_battery": True},
+        {"name": "Boiler", "kind": "other", "energy_entity": "sensor.boiler_kwh", "not_from_battery": True},
+    ]
+    await client.send_json_auto_id({"type": "zephyr/aircos/update", "aircos": consumers})
+    assert (await client.receive_json())["result"]["ok"]
+    await hass.async_block_till_done()
+    manager = entry.runtime_data.appliances
+    washer = next(iter(manager.appliances.values()))
+    dish_id = next(c.id for c in entry.runtime_data.control.consumers if c.name == "Vaatwasser")
+    assert {a: c.id for a, c in manager.doubles().items()} == {washer.id: dish_id}
+    assert manager.plug_entities == []  # learned in the excluded load, not also as a plug
+
+    await client.send_json_auto_id({"type": "zephyr/settings/get"})
+    aircos = {a["name"]: a for a in (await client.receive_json())["result"]["aircos"]}
+    assert aircos["Vaatwasser"]["also_appliance"] == "Vaatwasser"
+    assert aircos["Boiler"]["also_appliance"] is None
+
+    await client.send_json_auto_id({"type": "zephyr/stroom"})
+    devices = (await client.receive_json())["result"]["devices"]
+    assert [d["id"] for d in devices].count(dish_id) == 0
+    row = next(d for d in devices if d["id"] == washer.id)
+    assert row["also_consumer"] == dish_id and row["from_battery"] is False
+
+    # A run on the plug goes into the doubled energy, not into the plugs' energy for the house.
+    hass.states.async_set(PLUG, "2000", {"unit_of_measurement": "W", "device_class": "power"})
+    await _tick(hass, freezer, 660)  # a run counts after 10 min; the planner takes the energy at 9:15
+    assert manager.take_energy() == 0.0
+    assert manager.take_double_energy() > 0.1
