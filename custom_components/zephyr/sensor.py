@@ -49,6 +49,7 @@ from .entity import (
     ZephyrTotalEntity,
     installation_device,
 )
+from .language import text_language
 from .planner_runner import PlanRunner
 
 StateValue = float | int | str | None
@@ -433,7 +434,12 @@ class ZephyrControlSensorDescription(SensorEntityDescription):
 
 
 def _language(control: ZephyrControl) -> str:
-    return str(control.hass.config.language or "en")
+    return text_language(control.hass, control.entry.options)
+
+
+def _runner_language(runner: Any) -> str:
+    entry = runner.hass.config_entries.async_get_entry(runner.entry_id)
+    return text_language(runner.hass, entry.options if entry is not None else {})
 
 
 CONTROL_SENSORS: tuple[ZephyrControlSensorDescription, ...] = (
@@ -517,9 +523,10 @@ class ZephyrControlSensor(ZephyrControlEntity, SensorEntity):
         super()._handle_update()
 
     def _fingerprint(self) -> object:
-        # The reason: a new state only when the code changes, not with every number in its text.
+        # The reason: a new state only when the code changes, not with every number in its text;
+        # and when the language of the text changes (OPDRACHT-taal-instelling).
         if self.entity_description.key == "reason":
-            return self.state
+            return (self.state, _language(self._control))
         return super()._fingerprint()
 
     @property
@@ -752,7 +759,7 @@ PLAN_SENSORS: tuple[ZephyrPlanSensorDescription, ...] = (
     ),
     ZephyrPlanSensorDescription(
         key="plan_reason",
-        value_fn=lambda r, o: reason(o, str(r.hass.config.language or "en"), dt_util.get_default_time_zone())[:255],
+        value_fn=lambda r, o: reason(o, _runner_language(r), dt_util.get_default_time_zone())[:255],
     ),
     ZephyrPlanSensorDescription(
         key="planned_grid_charge",

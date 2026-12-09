@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+### 0.8.439 — Code: websocket commands split per screen
+- `websocket_api.py` (2,260 lines) is split per screen without a change in behaviour: `ws_now.py` (Now and plan), `ws_sets.py`, `ws_settings.py` (settings, price sources, aircos, curtailing), `ws_views.py` (events, savings, plan against reality, Power, house picture), `ws_tools.py` (appliances, measurements, cost export) and `ws_common.py`. `websocket_api.py` registers the commands and keeps the names other modules import (audit §4).
+- No change in behaviour.
+
+### 0.8.438 — Code: cost log split into parts
+- `cost_recorder.py` (1,830 lines) is split without a change in behaviour: filling missed quarters (`cost_fill.py`), prices (`cost_prices.py`), own counters and corrections (`cost_corrections.py`) and reading, export and reports (`cost_reports.py`). Shared constants are in `cost_const.py`, and the declarations for the type checker are in `cost_recorder_base.py` (audit §4).
+- No change in behaviour.
+
+### 0.8.437 — Code: control split into parts
+- `control.py` (2,600 lines) is split into parts without a change in behaviour: the leftover command after a restart, the off-grid socket, the live history, the measurements and direct writes, and the checks while live each have their own module (`control_*.py`). Shared constants are in `control_const.py`, and the declarations the parts share for the type checker are in `control_base.py` (audit §4).
+- No change in behaviour.
+
+### 0.8.436 — Backtest: how to treat tomorrow's unknown prices
+- `tools/backtest.py --indicative copy|half|none`: before 13:00 the planner sees today's pattern as tomorrow (`copy`, as now), that pattern with half its spread (`half`), or no tomorrow at all (`none`). To decide whether indicative prices should steer the plan (audit #12). No change in the integration.
+
+### 0.8.435 — Setting *Language* for ZEPHYR's own texts
+- New setting under Settings → General: *Language* (`ui_language`): *As Home Assistant* (default), *Nederlands* or *English*. One choice for the whole ZEPHYR, applied live.
+- The texts ZEPHYR makes itself follow it: the text of the reason (`sensor.zephyr_reason`, attribute `text`), the plan reason (`sensor.zephyr_plan_reason`) and ZEPHYR's own notifications in Home Assistant. The panel follows it too (panel part in a separate change).
+- Entity names, state translations, the options under *Configure* and repairs stay with Home Assistant and the language of your profile.
+
 ### 0.8.434 — Plan: *Force charging* button
 - Under *Why*: *Fill the battery?* with a *Force charging* button (turns on `switch.zephyr_force_charge`), with a short explanation.
 - While it is on, the plan shows *Charging forced since HH:MM – until full* with *Stop*.
