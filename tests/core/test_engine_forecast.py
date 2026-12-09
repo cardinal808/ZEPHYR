@@ -171,3 +171,65 @@ def test_a_waiting_surplus_gives_its_reason() -> None:
     assert r.reason.code is ReasonCode.CHARGING_SOLAR_SKIPPED
     assert 100 <= r.reason.params["surplus"] <= 140
     assert "zonne-overschot" in r.reason.text("nl")
+
+
+# OPDRACHT-buffer-motor-levert-uit-buffer: N delivered the buffer the plan keeps.
+
+
+def _held(plan: Plan, soc: int, buffer: float, grid: float = 600.0, key: str = "a"):  # type: ignore[no-untyped-def]
+    e = _engine()
+    view = _view(electricLevel=soc)
+    r = None
+    for t in range(0, 20, 2):
+        e.p1_reported(t, grid)
+        r = e.step(t, [view], plan_action=plan, hold_buffer=buffer)
+    return e, r
+
+
+def test_n_keeps_the_buffer() -> None:
+    _e, r = _held(Plan.DELIVER, soc=13, buffer=10.0)  # minimum 10 + buffer 10 = 20 %
+    assert r.setpoint == 0 and r.reason.code is ReasonCode.PLAN_BUFFER_HOLD
+    assert "buffer" in r.reason.text("nl")
+
+
+def test_n_delivers_above_the_buffer_and_when_the_quarter_may_use_it() -> None:
+    _e, r = _held(Plan.DELIVER, soc=40, buffer=10.0)
+    assert r.setpoint < 0 and r.reason.code is ReasonCode.DELIVERING
+    _e, r = _held(Plan.DELIVER, soc=13, buffer=0.0)  # reserve_free: the runner passes 0
+    assert r.setpoint < 0
+
+
+def test_x_does_not_export_the_buffer() -> None:
+    _e, r = _held(Plan.EXPORT, soc=15, buffer=10.0)
+    assert r.reason.code is not ReasonCode.PLAN_EXPORT and r.setpoint >= 0
+
+
+def test_buffer_hysteresis_one_point() -> None:
+    e = _engine()
+    held = []
+    for t, soc in enumerate((19, 20, 20, 21, 20)):
+        e.p1_reported(t * 2, 600)
+        e.step(t * 2, [_view(electricLevel=soc)], plan_action=Plan.DELIVER, hold_buffer=10.0)
+        held.append(e._sets["a"].buffer_held)
+    assert held == [True, True, True, False, True]  # free again from 21 (floor 20 + 1)
+
+
+def test_hold_and_charge_ignore_the_buffer() -> None:
+    _e, r = _held(Plan.HOLD, soc=13, buffer=10.0)
+    assert r.reason.code is ReasonCode.PLAN_HOLD
+
+
+def test_each_set_stops_at_its_own_buffer() -> None:
+    e = _engine()
+    low = _view(electricLevel=15)
+    high_data = load_fixture("deliver_760")
+    high_data["properties"].update(electricLevel=50)
+    high = SetView("b", 2, parse_report(high_data), True)
+    for t in range(0, 20, 2):
+        e.p1_reported(t, 600)
+        e.step(t, [low, high], plan_action=Plan.DELIVER, hold_buffer=10.0)
+    assert e._sets["a"].buffer_held and not e._sets["b"].buffer_held
+    _charge, deliver, _why = e._limits(low, False)
+    assert deliver == 0
+    _charge, deliver, _why = e._limits(high, False)
+    assert deliver > 0

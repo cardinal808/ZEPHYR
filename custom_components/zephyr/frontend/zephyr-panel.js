@@ -1340,6 +1340,7 @@ var rt = {
 				peak_shaving: "kwartierpiek",
 				peak_exceeded: "piek overschreden",
 				plan_hold_export: "vasthouden",
+				plan_buffer_hold: "buffer vasthouden",
 				reserve_charge: "reserve"
 			},
 			exec_changed: "Plan bijgesteld: {n} kwartieren anders dan het dagplan",
@@ -2680,6 +2681,7 @@ var rt = {
 				peak_shaving: "quarter peak",
 				peak_exceeded: "peak exceeded",
 				plan_hold_export: "holding",
+				plan_buffer_hold: "keeping the buffer",
 				reserve_charge: "reserve"
 			},
 			exec_changed: "Plan adjusted: {n} quarters different from the day plan",

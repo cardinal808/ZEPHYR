@@ -1348,3 +1348,23 @@ async def test_another_forecast_sensor_chosen_in_the_settings_is_kept(
     await _tick(hass, freezer, 70)
     assert hass.config_entries.async_get_entry(entry.entry_id).options["price_forecast_entity"] == JEROEN
     assert ir.async_get(hass).async_get_issue(DOMAIN, "price_forecast_format") is None
+
+
+async def test_the_engine_keeps_the_plans_buffer(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
+    """OPDRACHT-buffer-motor-levert-uit-buffer: in an N quarter that does not use the buffer, the
+    runner passes it on; in a quarter that may use it (or without a buffer), 0."""
+    _set_prices(hass)
+    entry = await _setup(hass, fake_sets, freezer, (1, 0), price_entity=PRICE, plan_buffer=15)
+    await _tick(hass, freezer, 70)
+    planner = entry.runtime_data.planner
+    outcome = planner.outcome
+    assert outcome is not None and outcome.battery is not None and outcome.battery.buffer == 15
+    for slot, action, step in zip(outcome.slots, outcome.plan.actions, outcome.plan.steps, strict=False):
+        at = slot.start + timedelta(minutes=1)
+        expected = 15.0 if action.value in ("N", "X") and step.buffer_used <= 1e-6 else 0.0
+        assert planner.hold_buffer_at(at) == expected
+    entry2 = hass.config_entries.async_get_entry(entry.entry_id)
+    hass.config_entries.async_update_entry(entry2, options={**entry2.options, "plan_buffer": 0})
+    await hass.async_block_till_done()
+    await _tick(hass, freezer, 70)
+    assert entry.runtime_data.planner.hold_buffer_at(dt_util.utcnow()) == 0.0

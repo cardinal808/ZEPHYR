@@ -1942,10 +1942,12 @@ class ZephyrControl:
         views = self._views()
         plan_action = None
         plan_idle = False
+        hold_buffer = 0.0
         planner = self.runtime.planner
         if self.engine.mode is Mode.FORECAST and planner is not None:
             plan_action = planner.action_at(dt_util.utcnow())
             plan_idle = plan_action is not None and planner.idle_at(dt_util.utcnow())
+            hold_buffer = planner.hold_buffer_at(dt_util.utcnow())
         self._sample_power_share(now)
         excluded = self.excluded.power(now) if self.excluded is not None else 0.0
         if self.excluded is not None:
@@ -1963,6 +1965,7 @@ class ZephyrControl:
             export_blocked=curtail.export_blocked if curtail is not None else None,
             phases=self._phases(),
             report_age=self._report_age(now),
+            hold_buffer=hold_buffer,
         )
         self._log_probe()
         if not self.shadow:
