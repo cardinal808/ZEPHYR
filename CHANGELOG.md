@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.8.421 — Shortfall: "nearly full" instead of "heat"
+- A set that charges less than asked at 85 % or more is now *nearly full* (the set slows down charging itself), not *heat*. No notification in Home Assistant, a restart does not help.
+- "Warmer than at the start" only counts as heat when the set is really warm: inverter from 35 °C, pack from 30 °C. An inverter going from 24 to 34 °C while charging is normal.
+- The packs' SOC at the start of a shortfall is kept over a restart.
+
 ### 0.8.420 — Small-power test: redo a step after a jump in the house load
 - A jump of more than 200 W in the house load (a dishwasher, a 3D-printer heatbed) no longer stops the whole test: the step is done again after the pause at 0 W, at most twice. Only then the test stops.
 - A stopped test still proposes from the steps that passed ("from 60 W, lower not tested").
