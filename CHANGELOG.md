@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.440 — Code: planner runner split into parts
+- `planner_runner.py` (1,430 lines) is split without a change in behaviour: the inputs of a plan (`planner_inputs.py`), learning from the cost log and the recorder (`planner_learning.py`) and the diagnostics (`planner_diag.py`). Shared helpers are in `planner_const.py`, and the declarations for the type checker are in `planner_runner_base.py` (audit §4).
+- No change in behaviour.
+
 ### 0.8.439 — Code: websocket commands split per screen
 - `websocket_api.py` (2,260 lines) is split per screen without a change in behaviour: `ws_now.py` (Now and plan), `ws_sets.py`, `ws_settings.py` (settings, price sources, aircos, curtailing), `ws_views.py` (events, savings, plan against reality, Power, house picture), `ws_tools.py` (appliances, measurements, cost export) and `ws_common.py`. `websocket_api.py` registers the commands and keeps the names other modules import (audit §4).
 - No change in behaviour.
