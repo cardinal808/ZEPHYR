@@ -24,6 +24,7 @@ from .const import (
     HVAC_MODE_CHOICES,
 )
 from .core.degree_days import DEFAULT_COOLING_LIMIT_C
+from .language import text_language
 from .solar_counters import looks_daily, solar_counter_entities
 
 if TYPE_CHECKING:
@@ -167,7 +168,7 @@ def settings_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, An
     supplier = options.get(CONF_TARIFF_SUPPLIER, TARIFF_OWN)
     fixed_label = (
         "Vast of variabel contract (eigen bedragen)"
-        if hass.config.language.startswith("nl")
+        if text_language(hass, options).startswith("nl")
         else "Fixed or variable contract (own amounts)"
     )
     suppliers: list[dict[str, Any]] = [{"value": TARIFF_OWN, "label": None}, {"value": TARIFF_FIXED, "label": fixed_label}]

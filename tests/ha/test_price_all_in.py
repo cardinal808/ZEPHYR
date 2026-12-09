@@ -21,7 +21,7 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClien
 from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
 from custom_components.zephyr.const import DOMAIN
-from custom_components.zephyr.cost_recorder import market_price
+from custom_components.zephyr.cost_const import market_price
 from custom_components.zephyr.price_sources import ISSUE_SUPPLIER
 from custom_components.zephyr.prices import price_state
 

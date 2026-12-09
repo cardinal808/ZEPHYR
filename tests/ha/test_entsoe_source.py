@@ -12,7 +12,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.zephyr.cost_recorder import market_price
+from custom_components.zephyr.cost_const import market_price
 from custom_components.zephyr.prices import price_state
 
 ATTRS = json.loads((Path(__file__).resolve().parents[1] / "fixtures" / "prices" / "entsoe_average_sensor.json").read_text())

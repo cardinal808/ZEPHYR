@@ -118,6 +118,7 @@ from .const import (
     CONF_TARIFF_OFFPEAK_FROM,
     CONF_TARIFF_REGION,
     CONF_TARIFF_SUPPLIER,
+    CONF_UI_LANGUAGE,
     CONF_VACATION_AWAY,
     CONF_WORKDAY_ENTITY,
     CURTAIL_MODES,
@@ -143,6 +144,7 @@ from .const import (
     TARIFF_FIXED,
     TARIFF_OWN,
     TARIFF_REGIONS,
+    UI_LANGUAGES,
 )
 from .core.appliances import DISHWASHER, WASHER
 from .core.appliances import KINDS as APPLIANCE_KINDS
@@ -152,6 +154,7 @@ from .core.device_table import model_info, set_capacity
 from .core.models import SetReport
 from .core.price_forecast import source_from_entity
 from .core.settings import Settings
+from .language import text_language_option
 
 HOST_SCHEMA = vol.Schema({vol.Required(CONF_HOST): str})
 
@@ -897,6 +900,9 @@ class ZephyrOptionsFlow(OptionsFlow):
                 vol.Required(CONF_ALL_SETS_ACTIVE, default=options.get(CONF_ALL_SETS_ACTIVE, False)): bool,
                 vol.Required(CONF_EQUAL_POWER, default=options.get(CONF_EQUAL_POWER, False)): bool,
                 vol.Required(CONF_HA_NOTIFICATIONS, default=options.get(CONF_HA_NOTIFICATIONS, True)): bool,
+                vol.Required(CONF_UI_LANGUAGE, default=text_language_option(options)): selector.SelectSelector(
+                    selector.SelectSelectorConfig(options=list(UI_LANGUAGES), translation_key="ui_language")
+                ),
                 vol.Required(
                     CONF_SWITCH_COUNT_THRESHOLD, default=options.get(CONF_SWITCH_COUNT_THRESHOLD, defaults.switch_count_threshold)
                 ): _box(5, 200, 1, "W"),

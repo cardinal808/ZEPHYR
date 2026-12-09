@@ -453,7 +453,7 @@ async def test_calibration_raises_the_limit_and_rests_at_full(
 
 def test_report_equal_to_an_earlier_own_command_is_not_foreign() -> None:
     # 28-11: ZEPHYR sent A, then B a few seconds later; the set, slow, still showed A.
-    from custom_components.zephyr.control import _matches_earlier
+    from custom_components.zephyr.control_const import _matches_earlier
 
     recent = [(100.0, 0, 800), (105.0, 0, 1200)]
     assert _matches_earlier(0, 810, recent, 115.0, 30.0)
@@ -526,7 +526,7 @@ async def test_own_use_measurement_standby_against_awake(
     hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: WebSocketGenerator
 ) -> None:
     """SPEC-meerdere-sets V16: one button in shadow mode; standby and awake at 0 W, each a phase."""
-    from custom_components.zephyr import control as control_module
+    from custom_components.zephyr import control_measure as control_module
 
     entry = await _install_with_p1(hass, fake_sets, "standby")
     client = await hass_ws_client(hass)
@@ -569,7 +569,7 @@ async def test_own_use_measurement_standby_against_awake(
 async def test_own_use_measurement_stops_when_going_live(
     hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: WebSocketGenerator
 ) -> None:
-    from custom_components.zephyr import control as control_module
+    from custom_components.zephyr import control_measure as control_module
 
     entry = await _install_with_p1(hass, fake_sets)
     client = await hass_ws_client(hass)
