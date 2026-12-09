@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.432 — Price forecast list: being fetched, no forecast
+- The line under a forecast source now reads *being fetched…* until the first fetch since the start, *no forecast, known prices only* when a source gives no forecast quarters, and *fetching failed* only for a real error. *Not fetched yet* is gone.
+
 ### 0.8.431 — Clean-up from the code audit
 - The cost log closes one quarter at a time and never closes a quarter twice, also when filling a long gap takes longer than a quarter.
 - Dead code removed; the 20 W limit tolerance and the 22 °C cooling limit are named constants used everywhere.
