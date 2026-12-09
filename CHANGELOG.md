@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.414 — SolarFlow 4000 Mix AC+ gezien
+- De 4000 Mix AC+ is in een diagnose gezien met de verwachte naam en wordt goed herkend (4 kW, 8 kWh ingebouwd). In de README staat hij nu samen met de 3000 Mix AC+ als ondersteund, in gebruik gezien in de schaduwmodus.
+
 ### 0.8.413 — Alle bronnen van de prijsvoorspelling in de lijst
 - EpexPredictor wordt nu altijd elke 6 uur opgehaald, zodat de lijst laat zien hoe ver hij vooruit kijkt. Alleen met *EpexPredictor meten* aan (of als gekozen bron) bewaart ZEPHYR zijn runs voor de vergelijking.
 - Tot de eerste ophaalbeurt na een start staat een bron als *wordt opgehaald*. Een antwoord zonder voorspelde kwartieren geeft een eigen fout in plaats van *nog niet opgehaald*.
