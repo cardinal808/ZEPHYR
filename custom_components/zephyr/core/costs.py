@@ -326,21 +326,45 @@ def counter_is_reset(previous: float, current: float) -> bool:
     return 0 < current < previous and current < max(COUNTER_RESET_KWH, previous * COUNTER_RESET_SHARE)
 
 
-def counter_delta(previous: float | None, current: float | None, quarters: int = 1) -> float | None:
+def counter_delta(
+    previous: float | None, current: float | None, quarters: int = 1, max_kwh: float = MAX_COUNTER_QUARTER_KWH
+) -> float | None:
     """Energy between two counter readings; None when it cannot be told.
 
     * A real reset (new meter: the new reading is small) counts from 0.
     * Any other drop (briefly 0, a step back by rounding or a restart of the inverter) is a
       glitch: None, and the old reading stays the basis (``counter_keeps_basis``). Before,
       5 559 kWh → 0 → 5 559 kWh counted the whole reading as one quarter (28-11).
-    * More than ``MAX_COUNTER_QUARTER_KWH`` per quarter is a jump: None.
+    * More than ``max_kwh`` per quarter (``MAX_COUNTER_QUARTER_KWH`` unless the caller knows a
+      tighter limit, OPDRACHT-teller-dag-corrigeren) is a jump: None.
     """
     if previous is None or current is None:
         return None
     if current >= previous:
         delta = current - previous
-        return None if delta > MAX_COUNTER_QUARTER_KWH * max(quarters, 1) else delta
+        return None if delta > max_kwh * max(quarters, 1) else delta
     return current if counter_is_reset(previous, current) else None
+
+
+SOLAR_CAP_FACTOR: Final = 1.5
+"""OPDRACHT-teller-dag-corrigeren: a solar counter may add at most this × the highest quarter of the
+last ``PEAK_DAYS`` days (at least ``SOLAR_CAP_MIN_KWH``)."""
+SOLAR_CAP_MIN_KWH: Final = 0.5
+PEAK_DAYS: Final = 30
+PEAK_MIN_DAYS: Final = 3
+"""Days with a measured quarter before the solar limit is used; until then ``MAX_COUNTER_QUARTER_KWH``."""
+
+
+def solar_quarter_cap(peaks: Mapping[str, float]) -> float:
+    """kWh a solar counter may add in one quarter, from the highest quarter per day (``peaks``)."""
+    if len(peaks) < PEAK_MIN_DAYS:
+        return MAX_COUNTER_QUARTER_KWH
+    return max(SOLAR_CAP_MIN_KWH, SOLAR_CAP_FACTOR * max(peaks.values()))
+
+
+def grid_quarter_cap(main_fuse_a: float, phases: int) -> float:
+    """kWh the grid can carry in one quarter: main fuse × phases × 230 V × 0.25 h."""
+    return max(main_fuse_a, 1.0) * max(phases, 1) * 230.0 * 0.25 / 1000.0
 
 
 COUNTER_EPS_KWH: Final = 0.0005
@@ -364,7 +388,9 @@ class CounterStep:
     drop it went on from)."""
 
 
-def counter_step(basis: float | None, dropped: float | None, reading: float | None, quarters: int = 1) -> CounterStep:
+def counter_step(
+    basis: float | None, dropped: float | None, reading: float | None, quarters: int = 1, max_kwh: float = MAX_COUNTER_QUARTER_KWH
+) -> CounterStep:
     """One reading of a ``total_increasing`` counter, the way HA's statistics take it
     (OPDRACHT-zonteller-dagreset): a drop is held one reading. Back at the old reading or above:
     it was a glitch, counted from the old reading. Still low, or rising from the low value: a
@@ -377,7 +403,7 @@ def counter_step(basis: float | None, dropped: float | None, reading: float | No
         return CounterStep(None, reading, None, "start")
     if dropped is not None:
         if reading >= basis - COUNTER_EPS_KWH:
-            return CounterStep(counter_delta(basis, max(reading, basis), quarters), reading, None, "glitch")
+            return CounterStep(counter_delta(basis, max(reading, basis), quarters, max_kwh), reading, None, "glitch")
         if reading >= dropped - COUNTER_EPS_KWH:
             # Still low: it went on from the low value. A big drop is a reset (a counter of today);
             # a small one a step back (rounding, a restart of the inverter), counted on the same way.
@@ -385,7 +411,7 @@ def counter_step(basis: float | None, dropped: float | None, reading: float | No
             return CounterStep(max(0.0, reading - dropped), reading, None, kind)
         return CounterStep(None, basis, reading, "pending")
     if reading >= basis - COUNTER_EPS_KWH:
-        delta = counter_delta(basis, max(reading, basis), quarters)
+        delta = counter_delta(basis, max(reading, basis), quarters, max_kwh)
         return CounterStep(delta, reading, None, "ok" if delta is not None else "jump")
     if counter_is_reset(basis, reading):
         return CounterStep(reading, reading, None, "reset")

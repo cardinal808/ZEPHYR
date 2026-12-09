@@ -29,6 +29,9 @@ if TYPE_CHECKING:
 
 from .cost_recorder_base import CostRecorderBase
 
+SUSPECT_FACTOR = 1.5
+"""A day with more solar than this × the highest of the 30 days before is suspect."""
+
 
 class ReportsMixin(CostRecorderBase):
     def period(self, name: str) -> tuple[date, date]:
@@ -410,3 +413,15 @@ class ReportsMixin(CostRecorderBase):
             for day, total in sorted(self.days.items())[-7:]
         }
         return {"hours": hours, "days": {d: v for d, v in days.items() if v}}
+
+    def suspect_solar_days(self) -> list[dict[str, Any]]:
+        """OPDRACHT-teller-dag-corrigeren §3: days of the last 30 whose solar is more than 1.5 × the
+        highest of the 30 days before (at least 3 such days known): a counter jump, not sun."""
+        solar = {day: float(v.get("solar_kwh") or 0.0) for day, v in self.days.items() if v.get("solar_kwh") is not None}
+        days = sorted(solar)
+        out: list[dict[str, Any]] = []
+        for i, day in enumerate(days[-30:], start=max(len(days) - 30, 0)):
+            before = [solar[d] for d in days[max(i - 30, 0) : i] if solar[d] > 0]
+            if len(before) >= 3 and solar[day] > SUSPECT_FACTOR * max(before):
+                out.append({"date": day, "kwh": round(solar[day], 1), "highest_before_kwh": round(max(before), 1)})
+        return out

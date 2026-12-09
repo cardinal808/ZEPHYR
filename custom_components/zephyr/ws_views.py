@@ -245,6 +245,8 @@ def savings_view(entry: ZephyrConfigEntry) -> dict[str, Any]:
         y_period = period(summarize(stored, yesterday, yesterday, costs.tariffs.tariffs_for(yesterday)))
         y_period["short"] = y_totals.get("quarters", 0) < 92
     return {
+        # OPDRACHT-teller-dag-corrigeren §3: days whose solar cannot be right (a counter jump).
+        "suspect_solar_days": costs.suspect_solar_days(),
         "periods": {
             "today": period(costs.summary("today")),
             "yesterday": y_period,

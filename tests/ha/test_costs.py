@@ -791,3 +791,42 @@ async def test_a_solar_counter_of_today_is_no_glitch(hass: HomeAssistant, fake_s
     assert [r["reading"] for r in diag["costs"]["counter_resets"]] == [0.0]
     values = [r["solar_ext_kwh"] for r in costs.current[-6:]]
     assert values[1:] == [pytest.approx(v) for v in (0.0, 0.0, 0.0, 0.05, 0.07)]
+
+
+async def test_solar_jump_above_the_learned_peak_is_not_counted(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """OPDRACHT-teller-dag-corrigeren §1: with a highest quarter of 1.2 kWh in the last days, a step
+    of 3 kWh is a jump (not counted, the quarter is filled), and a night gap adds nothing."""
+    solar = "sensor.solar_total"
+    hass.states.async_set(solar, "500.0", ENERGY)
+    entry = await _setup(hass, fake_sets, freezer, solar_energy_entities=[solar])
+    costs = entry.runtime_data.costs
+    costs.quarter_peaks.update({"2026-11-22": {"solar": 1.0}, "2026-11-23": {"solar": 1.2}, "2026-11-24": {"solar": 0.8}})
+    assert costs.quarter_cap("solar") == pytest.approx(1.8)
+    await _run(hass, freezer, 10)
+    hass.states.async_set(solar, "503.0", ENERGY)  # 3 kWh in one quarter
+    await _run(hass, freezer, 900)
+    assert costs.current[-1]["solar_ext_kwh"] is None or costs.current[-1]["solar_ext_kwh"] < 1.8
+    assert any(g["reading"] == 503.0 for g in costs.counter_glitches)
+    # A gap over the night: whatever the counter says, no daylight quarters, no energy.
+    since = datetime(2026, 11, 25, 23, 0, tzinfo=dt_util.get_default_time_zone()).astimezone(dt_util.UTC)
+    costs.counters[solar] = [since.isoformat(), 503.0]
+    hass.states.async_set(solar, "642.0", ENERGY)  # +139 kWh
+    assert costs._counter_since([solar], since + timedelta(hours=6), since) is None
+
+
+async def test_a_day_with_impossible_solar_is_flagged(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
+    """OPDRACHT-teller-dag-corrigeren §3: 139 kWh after days of 5–9 kWh is suspect; a sunny 12 kWh is not."""
+    entry = await _setup(hass, fake_sets, freezer)
+    costs = entry.runtime_data.costs
+    costs.days.update(
+        {
+            "2026-11-20": {"solar_kwh": 5.0},
+            "2026-11-21": {"solar_kwh": 9.0},
+            "2026-11-22": {"solar_kwh": 7.0},
+            "2026-11-23": {"solar_kwh": 12.0},
+            "2026-11-24": {"solar_kwh": 139.0},
+        }
+    )
+    assert [d["date"] for d in costs.suspect_solar_days()] == ["2026-11-24"]

@@ -31,6 +31,8 @@ from .const import (
     LOGGER,
 )
 from .core.costs import (
+    MAX_COUNTER_QUARTER_KWH,
+    PEAK_DAYS,
     QUARTER_SECONDS,
     Pools,
     QuarterInput,
@@ -39,6 +41,8 @@ from .core.costs import (
     add_to_day,
     counter_step,
     evaluate,
+    grid_quarter_cap,
+    solar_quarter_cap,
     summarize,
 )
 from .core.quarter_fill import (
@@ -130,6 +134,8 @@ class CostRecorder(FillMixin, PricesMixin, CorrectionsMixin, ReportsMixin, CostR
         self.days: dict[str, dict[str, Any]] = {}
         self.pools = Pools()
         self.counters: dict[str, list[Any]] = {}
+        self.quarter_peaks: dict[str, dict[str, float]] = {}
+        """Highest measured quarter per local day and group (``solar``/``grid``), for ``quarter_cap``."""
         """entity → [boundary (ISO UTC), kWh]: the reading at the last quarter boundary."""
         self._corrections_log: list[dict[str, Any]] = []
         self._gap_here = False
@@ -199,6 +205,8 @@ class CostRecorder(FillMixin, PricesMixin, CorrectionsMixin, ReportsMixin, CostR
             mean = week.as_dict().get("mean_buy_price")
             self.pools.grid_value = self.pools.grid_kwh * float(mean or 0.0)
         self.counters = dict(data.get("counters") or {})
+        peaks = data.get("quarter_peaks")
+        self.quarter_peaks = {str(k): dict(v) for k, v in peaks.items() if isinstance(v, dict)} if isinstance(peaks, dict) else {}
         self.months = list(data.get("months") or [])
         self.backfill_entities = dict(data.get("backfill_entities") or {})
         self.price_check = dict(data.get("price_check") or {})
@@ -298,6 +306,8 @@ class CostRecorder(FillMixin, PricesMixin, CorrectionsMixin, ReportsMixin, CostR
         (noted, not counted); still low or rising from the low value it was a reset, such as a
         counter of today that starts at 0 every night (OPDRACHT-zonteller-dagreset).
         """
+        group = self._counter_group(entities)
+        cap = self.quarter_cap(group)
         total: float | None = 0.0
         for entity in entities:
             reading = _counter_kwh(self.hass.states.get(entity))
@@ -305,7 +315,7 @@ class CostRecorder(FillMixin, PricesMixin, CorrectionsMixin, ReportsMixin, CostR
             follows = stored is not None and stored[0] == previous.isoformat()
             basis = stored[1] if stored is not None and follows else None
             dropped = stored[2] if stored is not None and follows and len(stored) > 2 else None
-            step = counter_step(basis, dropped, reading)
+            step = counter_step(basis, dropped, reading, max_kwh=cap)
             if step.kind in ("glitch", "step_back") and dropped is not None and basis is not None:
                 self._note_counter_glitch(entity, boundary, basis, dropped)
             elif step.kind == "jump" and basis is not None and reading is not None:
@@ -317,7 +327,33 @@ class CostRecorder(FillMixin, PricesMixin, CorrectionsMixin, ReportsMixin, CostR
             else:
                 self.counters[entity] = [boundary.isoformat(), step.basis, *([step.dropped] if step.dropped is not None else [])]
             total = None if total is None or step.delta is None else total + step.delta
+        if total is not None:
+            self._note_peak(group, boundary, total)
         return total
+
+    def _counter_group(self, entities: Iterable[str]) -> str:
+        """``solar`` for the solar counters, else ``grid`` (the P1 counters)."""
+        return "solar" if list(entities) == list(self.solar_entities) and self.solar_entities else "grid"
+
+    def quarter_cap(self, group: str) -> float:
+        """OPDRACHT-teller-dag-corrigeren §1: the most a counter may add in one quarter. Solar: 1.5 ×
+        the highest quarter of the last 30 days (25 kWh until 3 days are known). Grid: what the main
+        fuse can carry (main fuse × phases × 230 V × 0.25 h)."""
+        if group == "solar":
+            return solar_quarter_cap({day: peaks.get("solar", 0.0) for day, peaks in self.quarter_peaks.items() if peaks.get("solar")})
+        control = self.runtime.control
+        if control is None:
+            return MAX_COUNTER_QUARTER_KWH
+        return min(MAX_COUNTER_QUARTER_KWH, grid_quarter_cap(control.engine.settings.main_fuse, 3 if control.three_phases else 1))
+
+    def _note_peak(self, group: str, boundary: datetime, kwh: float) -> None:
+        """Keep the highest measured quarter per local day (``PEAK_DAYS`` days) for ``quarter_cap``."""
+        day = dt_util.as_local(boundary - timedelta(seconds=QUARTER_SECONDS)).date().isoformat()
+        peaks = self.quarter_peaks.setdefault(day, {})
+        if kwh > peaks.get(group, 0.0):
+            peaks[group] = round(kwh, 4)
+        for old in sorted(self.quarter_peaks)[:-PEAK_DAYS]:
+            del self.quarter_peaks[old]
 
     async def async_close(self, boundary: datetime) -> dict[str, Any] | None:
         """Close the quarter that ends at ``boundary`` and open the next one. One close at a time,
@@ -596,6 +632,7 @@ class CostRecorder(FillMixin, PricesMixin, CorrectionsMixin, ReportsMixin, CostR
             "backfill_entities": self.backfill_entities,
             "price_check": self.price_check,
             "self_use_previous": self._self_use_previous,
+            "quarter_peaks": self.quarter_peaks,
         }
 
     def _find_last_closed(self, stored: Any) -> datetime | None:
