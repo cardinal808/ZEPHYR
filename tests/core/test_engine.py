@@ -45,6 +45,33 @@ def test_soc_limits_are_aligned_once() -> None:
     assert not [c for c in e.step(2, [_view()]).commands if c.kind == "soc_limits"]
 
 
+def test_soc_limits_not_reported_are_written_again() -> None:
+    """Audit #1: SOC limits the set does not report after LIMITS_RETRY_S are written again, at
+    most LIMITS_TRIES times in a row, then after LIMITS_PAUSE_S; reported limits end it."""
+    from zephyr_core.engine import LIMITS_PAUSE_S, LIMITS_RETRY_S, LIMITS_TRIES
+
+    e = ZephyrEngine(Settings(min_soc=10, max_soc=95))
+
+    def limits_at(t: float, view: SetView | None = None) -> bool:
+        e.p1_reported(t, 0)
+        return any(c.kind == "soc_limits" for c in e.step(t, [view or _view()]).commands)
+
+    assert limits_at(0)
+    assert not limits_at(LIMITS_RETRY_S - 1)
+    t = 0.0
+    for _ in range(LIMITS_TRIES - 1):
+        t += LIMITS_RETRY_S
+        assert limits_at(t)
+    assert not limits_at(t + LIMITS_RETRY_S)
+    assert not limits_at(t + LIMITS_PAUSE_S - 1)
+    assert limits_at(t + LIMITS_PAUSE_S)
+    reported = copy.deepcopy(load_fixture("deliver_760"))
+    reported["properties"].update(minSoc=100, socSet=950)
+    done = SetView("a", 1, parse_report(reported), True)
+    assert not limits_at(t + LIMITS_PAUSE_S + LIMITS_RETRY_S, done)
+    assert not limits_at(t + 2 * LIMITS_PAUSE_S, done)
+
+
 def test_offline_set_gets_no_commands() -> None:
     e = ZephyrEngine()
     e.p1_reported(0, 500)
