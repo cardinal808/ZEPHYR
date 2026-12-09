@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { draftToSave, fieldVisible, type SettingField } from "../src/settings";
+import {
+  CHOSEN_IN_A_LIST,
+  draftToSave,
+  fieldVisible,
+  type SettingField,
+} from "../src/settings";
 
 const field = (
   key: string,
@@ -57,5 +62,23 @@ describe("draftToSave", () => {
       p1_source: "single",
       p1_entity: "sensor.p1",
     });
+  });
+});
+
+describe("a forecast sensor chosen in the list", () => {
+  it("is saved although its field is hidden (OPDRACHT-prijsverwachting-bron-blijft-niet-staan)", () => {
+    const hidden = new Set(["price_forecast_entity"]);
+    const savable = (key: string) =>
+      !hidden.has(key) || CHOSEN_IN_A_LIST.includes(key);
+    const draft = {
+      price_forecast_source: "sensor",
+      price_forecast_entity: "sensor.b",
+    };
+    expect(draftToSave(draft, savable)).toEqual(draft);
+    expect(draftToSave({ price_forecast_entity: "sensor.b" }, savable)).toEqual(
+      {
+        price_forecast_entity: "sensor.b",
+      },
+    );
   });
 });

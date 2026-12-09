@@ -1314,3 +1314,37 @@ async def test_force_charging_fills_up_on_the_cheapest_quarters(
     assert hass.states.get("switch.zephyr_force_charge").state == "off"
     assert not control.force_charge
     assert [e for e in control.log if e.get("event") == "force_charge_off" and e.get("reason") == "full"]
+
+
+async def test_another_forecast_sensor_chosen_in_the_settings_is_kept(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """OPDRACHT-prijsverwachting-bron-blijft-niet-staan: source sensor with A (no forecast in it) →
+    choose B → B saved, the issue for A cleared and its text points at B."""
+    _set_prices(hass)
+    hass.states.async_set("sensor.jeroen_nl_electricity_market_price", "0.30", {"unit_of_measurement": "€/kWh"})
+    first = dt_util.start_of_local_day(dt_util.now().date() + timedelta(days=2)).astimezone(dt_util.UTC)
+    _jeroen(hass, first, 96, dt_util.utcnow())
+    entry = await _setup(
+        hass,
+        fake_sets,
+        freezer,
+        (9, 0),
+        price_entity=PRICE,
+        price_forecast_source="sensor",
+        price_forecast_entity="sensor.jeroen_nl_electricity_market_price",
+    )
+    await _tick(hass, freezer, 70)
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, "price_forecast_format")
+    assert issue is not None and issue.translation_placeholders["suggestion"] == JEROEN
+    # What the panel now sends (the field is hidden there, chosen in the list): the settings' apply.
+    from custom_components.zephyr.settings_schema import apply_changes
+
+    entry = hass.config_entries.async_get_entry(entry.entry_id)
+    result = apply_changes(dict(entry.options), {"price_forecast_entity": JEROEN})
+    assert not result.errors
+    hass.config_entries.async_update_entry(entry, options=result.options)
+    await hass.async_block_till_done()
+    await _tick(hass, freezer, 70)
+    assert hass.config_entries.async_get_entry(entry.entry_id).options["price_forecast_entity"] == JEROEN
+    assert ir.async_get(hass).async_get_issue(DOMAIN, "price_forecast_format") is None
