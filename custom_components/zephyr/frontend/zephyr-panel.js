@@ -1074,7 +1074,9 @@ var rt = {
 				cause_pack_low: "Beperkt: één accu is bijna leeg of vol ({min}–{max} %); de set past zich aan die accu aan. Herstarten helpt niet.",
 				cause_pack_imbalance: "Beperkt: de accu's lopen uiteen ({min}–{max} %); de set balanceert ze. Herstarten helpt niet.",
 				short_pack_low: "één accu bijna leeg/vol",
-				short_pack_imbalance: "accu's balanceren"
+				short_pack_imbalance: "accu's balanceren",
+				cause_near_full: "Accu bijna vol: de set remt het laden zelf af. Herstarten helpt niet.",
+				short_near_full: "bijna vol"
 			},
 			cycles_before: "Cycli vóór ZEPHYR",
 			cycles_before_help: "ZEPHYR telt vanaf de installatie. Vul hier in wat de set al had (bijv. uit de Zendure-app), als je het totaal wilt zien. Een andere integratie kan cycli anders tellen; kleine verschillen zijn normaal. Leeg = 0.",
@@ -2418,7 +2420,9 @@ var rt = {
 				cause_pack_low: "Limited: one battery is nearly empty or full ({min}–{max} %); the set follows that battery. A restart does not help.",
 				cause_pack_imbalance: "Limited: the batteries are apart ({min}–{max} %); the set balances them. A restart does not help.",
 				short_pack_low: "one battery nearly empty/full",
-				short_pack_imbalance: "balancing batteries"
+				short_pack_imbalance: "balancing batteries",
+				cause_near_full: "Battery nearly full: the set slows down charging itself. A restart does not help.",
+				short_near_full: "nearly full"
 			},
 			cycles_before: "Cycles before ZEPHYR",
 			cycles_before_help: "ZEPHYR counts from its installation. Fill in what the set already had (e.g. from the Zendure app) if you want to see the total. Another integration may count cycles differently; small differences are normal. Empty = 0.",

@@ -396,7 +396,9 @@
       "cause_pack_low": "Limited: one battery is nearly empty or full ({min}–{max} %); the set follows that battery. A restart does not help.",
       "cause_pack_imbalance": "Limited: the batteries are apart ({min}–{max} %); the set balances them. A restart does not help.",
       "short_pack_low": "one battery nearly empty/full",
-      "short_pack_imbalance": "balancing batteries"
+      "short_pack_imbalance": "balancing batteries",
+      "cause_near_full": "Battery nearly full: the set slows down charging itself. A restart does not help.",
+      "short_near_full": "nearly full"
     },
     "cycles_before": "Cycles before ZEPHYR",
     "cycles_before_help": "ZEPHYR counts from its installation. Fill in what the set already had (e.g. from the Zendure app) if you want to see the total. Another integration may count cycles differently; small differences are normal. Empty = 0.",
