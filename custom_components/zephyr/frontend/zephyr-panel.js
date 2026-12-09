@@ -1954,7 +1954,9 @@ var rt = {
 			pause_short: "pauze op 0 W",
 			aborted_jump: "afgebroken: verbruik sprong ({before} → {after} W na {at} s)",
 			prop_partial: "(lager niet getest).",
-			redone: "{n}× een stap opnieuw gedaan na een sprong in het verbruik."
+			redone: "{n}× een stap opnieuw gedaan na een sprong in het verbruik.",
+			per_set: "per set: {values}",
+			not_started: "set {n} start niet bij {w} W"
 		},
 		card: {
 			now: "Nu",
@@ -3302,7 +3304,9 @@ var rt = {
 			pause_short: "pause at 0 W",
 			aborted_jump: "aborted: use jumped ({before} → {after} W at {at} s)",
 			prop_partial: "(lower not tested).",
-			redone: "{n}× a step done again after a jump in the house load."
+			redone: "{n}× a step done again after a jump in the house load.",
+			per_set: "per set: {values}",
+			not_started: "set {n} does not start at {w} W"
 		},
 		card: {
 			now: "Now",
@@ -14882,8 +14886,13 @@ function Pa(e, t) {
 }
 function Fa(e) {
 	if (e.ac_w === null) return null;
-	let t = Math.abs(e.asked_w), n = Math.abs(Math.abs(e.ac_w) - t);
-	return (n <= 10 || n <= t * .1) && (e.stdev_w === null || e.stdev_w < 10);
+	if (e.not_started?.length) return !1;
+	let t = Math.abs(e.asked_w), n = (e, n) => {
+		if (e === null) return !1;
+		let r = Math.abs(Math.abs(e) - t);
+		return (r <= 10 || r <= t * .1) && (n === null || n < 10);
+	};
+	return e.sets?.length ? e.sets.every((e) => n(e.ac_w, e.stdev_w)) : n(e.ac_w, e.stdev_w);
 }
 var Ia = [
 	"1-30",
@@ -14934,7 +14943,16 @@ function za(e) {
 			stdev_w: e.stdev_w ?? null,
 			within_10w_s: e.within_10w_s ?? null,
 			dc_w: e.dc_w ?? null,
-			efficiency: e.efficiency ?? null
+			efficiency: e.efficiency ?? null,
+			...Array.isArray(e.sets) && e.sets.length ? { sets: e.sets.map((e) => ({
+				set: Number(e.set) || 0,
+				ac_w: typeof e.ac_w == "number" ? e.ac_w : null,
+				deviation_w: e.deviation_w ?? null,
+				stdev_w: e.stdev_w ?? null,
+				efficiency: e.efficiency ?? null,
+				started: e.started !== !1
+			})) } : {},
+			...Array.isArray(e.not_started) && e.not_started.length ? { not_started: e.not_started.map(Number) } : {}
 		})),
 		proposal: e.proposal ? {
 			deliver: e.proposal.deliver ?? null,
@@ -15289,12 +15307,22 @@ var Ba = 5, Va = 3, Z = class extends w {
               </thead>
               <tbody>
                 ${e.steps.map((e) => {
-			let n = Fa(e);
+			let n = Fa(e), r = e.sets?.length ? e.sets.map((e) => t(e.ac_w)).join(" · ") : null;
 			return b`<tr>
                     <th scope="row">${this.spAsked(e.asked_w)}</th>
-                    <td>${t(e.ac_w)}</td>
+                    <td>
+                      ${t(e.ac_w)}${r ? b`<div class="muted small">
+                              ${this.tr("sp.per_set", { values: r })}
+                            </div>` : C}
+                    </td>
                     <td class=${n === !1 ? "warnc" : ""}>
                       ${n === null ? "–" : this.tr(n ? "sp.yes" : "sp.no")}
+                      ${e.not_started?.length ? b`<div class="small">
+                              ${e.not_started.map((t) => this.tr("sp.not_started", {
+				n: t,
+				w: Math.abs(e.asked_w)
+			})).join(", ")}
+                            </div>` : C}
                     </td>
                     <td>
                       ${e.efficiency === null ? "–" : j(e.efficiency * 100, this.locale)}
