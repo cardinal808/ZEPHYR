@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.8.435 — Setting *Language* for ZEPHYR's own texts
+- New setting under Settings → General: *Language* (`ui_language`): *As Home Assistant* (default), *Nederlands* or *English*. One choice for the whole ZEPHYR, applied live.
+- The texts ZEPHYR makes itself follow it: the text of the reason (`sensor.zephyr_reason`, attribute `text`), the plan reason (`sensor.zephyr_plan_reason`) and ZEPHYR's own notifications in Home Assistant. The panel follows it too (panel part in a separate change).
+- Entity names, state translations, the options under *Configure* and repairs stay with Home Assistant and the language of your profile.
+
 ### 0.8.434 — Plan: *Force charging* button
 - Under *Why*: *Fill the battery?* with a *Force charging* button (turns on `switch.zephyr_force_charge`), with a short explanation.
 - While it is on, the plan shows *Charging forced since HH:MM – until full* with *Stop*.
