@@ -27,6 +27,7 @@ from datetime import datetime
 from typing import Any, Final
 
 from .aircos import EV, FIRST_ID, KINDS
+from .degree_days import DEFAULT_COOLING_LIMIT_C
 
 BY_CONTROL: Final = "zephyr_control"
 """Marker on a large consumer that ZEPHYR Control registered."""
@@ -115,7 +116,7 @@ def register(raw_items: Any, energy: str | None, climate: str | None, req: LoadR
         "excluded_modes": [],
         "temperature": False,
         "heating_limit_c": 16.0,
-        "cooling_limit_c": 22.0,
+        "cooling_limit_c": DEFAULT_COOLING_LIMIT_C,
         "energy_entities": [req.energy_entity],
         "by": BY_CONTROL,
     }

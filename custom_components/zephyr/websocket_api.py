@@ -43,6 +43,7 @@ from .const import (
     PHASES,
     SET_NAME_MAX,
 )
+from .core.degree_days import DEFAULT_COOLING_LIMIT_C
 from .core.device_table import pack_info
 from .core.engine import mode_options
 from .core.forecast_plan import ACTION_KEYS, PlanOutcome, reason
@@ -1855,7 +1856,7 @@ def ws_aircos_update(hass: HomeAssistant, connection: ActiveConnection, msg: dic
         entity_keys = ("energy_entity", "power_entity", "voltage_entity", "climate_entity", "floor", "outdoor_entity")
         item = {"id": ident, "name": raw.get("name", "")} | {key: raw.get(key) or None for key in entity_keys}
         item["heating_limit_c"] = float(raw.get("heating_limit_c", 16.0))
-        item["cooling_limit_c"] = float(raw.get("cooling_limit_c", 22.0))
+        item["cooling_limit_c"] = float(raw.get("cooling_limit_c", DEFAULT_COOLING_LIMIT_C))
         item["kind"] = raw.get("kind", "airco")
         # A charge point is never forecast on the outdoor temperature (OPDRACHT-ui-verbruiker-naam-per-soort).
         item["temperature"] = bool(raw.get("temperature")) and item["kind"] not in ("ev", "quooker")

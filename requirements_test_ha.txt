@@ -1,0 +1,4 @@
+# Home Assistant test environment for tests/ha and mypy (audit #18): pinned, so a new HA
+# release does not turn CI red on an unrelated pull request. Raise it on purpose.
+-r requirements_test.txt
+pytest-homeassistant-custom-component==0.13.316

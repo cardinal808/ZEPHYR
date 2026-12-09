@@ -17,9 +17,6 @@ from typing import Any, Final
 from . import plan_execution
 from .forecast_plan import PlanOutcome, slot_cost, slot_export_kwh, slot_import_kwh
 
-AHEAD_KEYS: Final = ("load", "excluded", "solar", "import", "export", "cost", "soc")
-"""Expected values per quarter; ``soc`` in %, ``cost`` in € (grid only, no wear), the rest kWh."""
-
 DAY_PAIRS: Final = (
     ("ahead_load_kwh", "ahead_actual_load_kwh"),
     ("ahead_solar_kwh", "ahead_actual_solar_kwh"),

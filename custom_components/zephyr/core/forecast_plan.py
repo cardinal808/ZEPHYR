@@ -510,12 +510,6 @@ class PlanOutcome:
         out["reason"] = "no_cheap_moment"
         return out
 
-    def step_at(self, start: datetime) -> tuple[Action, Step, HorizonSlot] | None:
-        for slot, action, st in zip(self.slots, self.plan.actions, self.plan.steps, strict=False):
-            if slot.start == start:
-                return action, st, slot
-        return None
-
     def timeline(self) -> list[dict[str, Any]]:
         """Per quarter: price, action, solar, consumption, battery (kW, + charging), SOC, grid (kW, + import)."""
         out: list[dict[str, Any]] = []
