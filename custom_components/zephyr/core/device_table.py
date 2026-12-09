@@ -96,9 +96,9 @@ MODELS: Final[dict[str, ModelInfo]] = {
             "solarFlow2400Pro", "SolarFlow 2400 Pro", 2400, 2400, startup_s=10.0, min_power=(100, 100), min_floor=(30, 50)
         ),  # start measured
         _model("solarFlow4000AC+", "SolarFlow 4000 AC+", 2400, 2400),
-        # OPDRACHT-model-solarflow-mix: the Mix series. 3000 Mix AC+ seen in a diagnostics (8-12-2026,
-        # 8 kWh built in, 3 kW AC both ways). The 4000 Mix names are assumed from the 3000's
-        # (4 kW AC); to check when a diagnostics of one comes in.
+        # OPDRACHT-model-solarflow-mix: the Mix series, 8 kWh built in. 3000 Mix AC+ seen in a
+        # diagnostics (8-12-2026, 3 kW AC both ways), 4000 Mix AC+ too (9-12-2026, API version 4,
+        # 4 kW AC). The 4000 Mix Pro name is assumed from those; to check when a diagnostics comes in.
         _model("solarFlow3000MixAC+", "SolarFlow 3000 Mix AC+", 3000, 3000),
         _model("solarFlow4000MixAC+", "SolarFlow 4000 Mix AC+", 4000, 4000),
         _model("solarFlow4000MixPro", "SolarFlow 4000 Mix Pro", 4000, 4000),
