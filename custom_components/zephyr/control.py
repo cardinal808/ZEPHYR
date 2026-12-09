@@ -1101,8 +1101,7 @@ class ZephyrControl:
             self.hass.async_create_task(self._stop_leftover(key, report.input_limit, report.output_limit, watch["reason"]))
 
     async def _stop_leftover(self, key: str, charge: int, deliver: int, reason: str) -> None:
-        self.engine.counters_record(key, "power", time.monotonic())
-        await self.writers[key].send_now(power_command(0, include_ac_mode=False))
+        await self._write_now(key, power_command(0, include_ac_mode=False), "power")
         what = f"charging {charge} W" if charge > 0 else f"delivering {deliver} W"
         LOGGER.warning("After the restart set %s still ran its last command (%s) in shadow mode: 0 W", key, what)
         self._log_event("leftover_stopped", set=key, charge=charge, deliver=deliver, reason=reason)
@@ -1235,6 +1234,7 @@ class ZephyrControl:
             try:
                 self.engine.twin_self_use_w = float(costs.self_use_w()[0] or 0.0)
             except Exception:  # never let a missing estimate stop the controller
+                LOGGER.debug("Twin: own use not available", exc_info=True)
                 self.engine.twin_self_use_w = 0.0
         summary = self.engine.twin_summary() or {}
         for item in summary.get("sets") or []:
@@ -1376,12 +1376,11 @@ class ZephyrControl:
     async def _offgrid_write(self, key: str) -> None:
         state = self.offgrid[key]
         props = offgrid_command(state["wanted"] == GRID_OFF_ON)
-        ok = await self.writers[key].send_now(props)
+        # In flash, probably: counted as such (B33), and within the flash limit.
+        ok = await self._write_now(key, props, "offgrid", flash=True)
         state["tries"] += 1
         state["writes"] += 1
         state["last_write"] = {"at": dt_util.utcnow().isoformat(timespec="seconds"), "value": state["wanted"], "sent": ok}
-        if ok:
-            self._count_written(key, ["offgrid"])  # in flash, probably: counted as such (B33)
         self._log_event("offgrid", set=self.runtime.coordinators[key].number, mode=state["pending"], written=ok, attempt=state["tries"])
         async_call_later(self.hass, self.OFFGRID_CHECK_S, partial(self._offgrid_check, key))
 
@@ -1546,10 +1545,7 @@ class ZephyrControl:
 
     async def _all_to_zero(self) -> None:
         keys = [key for key in self.writers if self._online(key) and not self._busy_itself(key)]
-        now = time.monotonic()
-        for key in keys:
-            self.engine.counters_record(key, "power", now)
-        await asyncio.gather(*(self.writers[key].send_now(power_command(0, include_ac_mode=False)) for key in keys))
+        await asyncio.gather(*(self._write_now(key, power_command(0, include_ac_mode=False), "power") for key in keys))
 
     def _busy_itself(self, key: str) -> bool:
         """The set calibrates itself or is in bypass: ZEPHYR leaves it alone (SPEC-basis §8)."""
@@ -1693,15 +1689,16 @@ class ZephyrControl:
         self._test_seen = {}
         try:
             if power != 0:
-                for key, writer in self.writers.items():
+                for key in self.writers:
                     data = self.runtime.coordinators[key].data
                     if not self._online(key) or data is None or data.report is None:
                         continue
                     r = data.report
-                    await writer.send_now(
-                        power_command(power, include_ac_mode=True, charge_max=r.charge_max_limit, deliver_max=r.inverse_max_power)
+                    await self._write_now(
+                        key,
+                        power_command(power, include_ac_mode=True, charge_max=r.charge_max_limit, deliver_max=r.inverse_max_power),
+                        "power",
                     )
-                    self.engine.counters_record(key, "power", time.monotonic())
                 self._log_event("test", power=power)
                 steps = max(1, math.ceil(duration / 2))
                 for _ in range(steps):  # counted, not clocked: robust against clock jumps
@@ -1710,10 +1707,9 @@ class ZephyrControl:
         except asyncio.CancelledError:
             pass
         finally:
-            for key, writer in self.writers.items():
+            for key in self.writers:
                 if self._online(key):
-                    await writer.send_now(standby_command())
-                    self.engine.counters_record(key, "test", time.monotonic())
+                    await self._write_now(key, standby_command(), "test", flash=True)
             self._log_event("test_end")
             if self.test is not None:
                 self.test["finished"] = dt_util.utcnow().isoformat(timespec="seconds")
@@ -1827,11 +1823,12 @@ class ZephyrControl:
         try:
             for phase in PHASES:
                 measurement.phase = phase
-                for key, writer in self.writers.items():
+                for key in self.writers:
                     if self._online(key):
-                        command = standby_command() if phase == "standby" else power_command(0, include_ac_mode=False)
-                        await writer.send_now(command)
-                        self.engine.counters_record(key, "standby" if phase == "standby" else "power", time.monotonic())
+                        if phase == "standby":
+                            await self._write_now(key, standby_command(), "standby", flash=True)
+                        else:
+                            await self._write_now(key, power_command(0, include_ac_mode=False), "power")
                 await _sleep(30)  # let the set settle in the new state before counting
                 measurement.phase_start = time.monotonic()
                 measurement.starts = self._self_use_snapshots(measurement.phase_start)
@@ -1845,9 +1842,9 @@ class ZephyrControl:
                         return
                     if phase == "awake" and time.monotonic() - last_refresh >= 50:
                         # Keep it awake: the same 0 W in RAM now and then.
-                        for key, writer in self.writers.items():
+                        for key in self.writers:
                             if self._online(key):
-                                await writer.send_now(power_command(0, include_ac_mode=False))
+                                await self._write_now(key, power_command(0, include_ac_mode=False), "power")
                         last_refresh = time.monotonic()
                 ends = self._self_use_snapshots(time.monotonic())
                 for key, start in measurement.starts.items():
@@ -1857,12 +1854,9 @@ class ZephyrControl:
         except asyncio.CancelledError:
             measurement.stopped = measurement.stopped or "restart"
         finally:
-            for key, writer in self.writers.items():
+            for key in self.writers:
                 if self._online(key):
-                    try:
-                        await writer.send_now(standby_command())
-                    except Exception:
-                        LOGGER.debug("Own-use measurement: standby after it failed", exc_info=True)
+                    await self._write_now(key, standby_command(), "standby", flash=True)
             summary = measurement.summary()
             if summary["complete"] or self.self_use_last is None:
                 self.self_use_last = summary
@@ -1925,6 +1919,37 @@ class ZephyrControl:
     def log_packs(self, number: int, details: dict[str, list[Any]]) -> None:
         """A pack added to or removed from a set: a log line with the count and the capacity."""
         self._log_event("packs", set=number, **details)
+
+    async def _write_now(self, key: str, props: Mapping[str, int], kind: str, *, flash: bool = False) -> bool:
+        """Write now, outside the engine (measurements, the test, off-grid, leaving live; audit #2).
+
+        A flash write past the flash limit is not sent: a standby becomes 0 W in RAM (the
+        engine's safety net), another flash write is refused. A write counts once the set
+        accepted it; a failure or a refusal is logged and goes to the decision log (audit #15).
+        """
+        writer = self.writers.get(key)
+        if writer is None:
+            return False
+        number = self.runtime.coordinators[key].number
+        if flash and not self.engine.flash_ok(key, time.monotonic()):
+            if props.get("smartMode") == 0 and "inputLimit" in props and "outputLimit" in props:
+                props, kind = power_command(0, include_ac_mode=False), "power"
+                LOGGER.warning("Set %s: flash limit reached, 0 W in RAM instead of standby", number)
+                self._log_event("flash_limit", set=number, kind="standby", sent="ram_zero")
+            else:
+                LOGGER.warning("Set %s: flash limit reached, %s not written", number, kind)
+                self._log_event("flash_limit", set=number, kind=kind, sent=None)
+                return False
+        try:
+            ok = await writer.send_now(props)
+        except Exception as err:  # a direct write must never break a measurement's clean-up
+            LOGGER.warning("Set %s: %s write failed: %s", number, kind, err)
+            ok = False
+        if ok:
+            self.engine.counters_record(key, kind, time.monotonic())
+        else:
+            self._log_event("write_failed", set=number, kind=kind)
+        return ok
 
     def _log_event(self, event: str, **extra: Any) -> None:
         self.log_file.add({"time": dt_util.utcnow().isoformat(timespec="seconds"), "event": event, **extra})

@@ -259,22 +259,20 @@ class SmallPower:
 
     async def _send(self, watts: int, *, ac_mode: bool) -> None:
         control = self.control
-        for key, writer in control.writers.items():
+        for key in control.writers:
             data = control.runtime.coordinators[key].data
             if not control._online(key) or data is None or data.report is None:
                 continue
             r = data.report
-            await writer.send_now(
-                power_command(watts, include_ac_mode=ac_mode, charge_max=r.charge_max_limit, deliver_max=r.inverse_max_power)
+            await control._write_now(
+                key, power_command(watts, include_ac_mode=ac_mode, charge_max=r.charge_max_limit, deliver_max=r.inverse_max_power), "power"
             )
-            control.engine.counters_record(key, "power", time.monotonic())
 
     async def _standby_all(self) -> None:
         control = self.control
-        for key, writer in control.writers.items():
+        for key in control.writers:
             if control._online(key):
-                await writer.send_now(standby_command())
-                control.engine.counters_record(key, "test", time.monotonic())
+                await control._write_now(key, standby_command(), "test", flash=True)
 
     def _check(self, started_mono: float, house: list[float]) -> str | None:
         control = self.control
@@ -406,7 +404,7 @@ class SmallPower:
                 await self._send(0, ac_mode=False)
                 await self._standby_all()  # the one flash write of the series
             except Exception:
-                LOGGER.debug("Small-power measurement: stopping the sets failed", exc_info=True)
+                LOGGER.warning("Small-power measurement: stopping the sets failed", exc_info=True)
             run["status"] = "done" if reason is None else "aborted"
             if reason is not None:
                 run["reason"] = reason
