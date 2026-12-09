@@ -392,6 +392,7 @@ class ReportsMixin(CostRecorderBase):
             "price_check": self.price_check,
             "prices_replaced": list(self.prices_replaced),
             "history_filled": self.repaired,
+            "repairs": list(self.repairs),
             "last_closed": None if self.last_closed is None else self.last_closed.isoformat(),
             "plan_check": self.plan_check(7),
             "against_meter": self.against_meter(),

@@ -871,6 +871,19 @@
         "nl": "Nederlands",
         "en": "English"
       }
+    },
+    "repair_counters": {
+      "options": {
+        "solar": "Zon",
+        "grid": "Net (P1)",
+        "all": "Zon en net"
+      }
+    },
+    "repair_mode": {
+      "options": {
+        "statistics": "Uit de statistiek",
+        "estimate": "Schatten"
+      }
     }
   },
   "exceptions": {
@@ -942,6 +955,9 @@
     },
     "meter_taken": {
       "message": "Deze energieteller hoort al bij een andere aangemelde verbruiker."
+    },
+    "repair_day": {
+      "message": "De dag kon niet hersteld worden: {reason}."
     }
   },
   "services": {
@@ -1138,6 +1154,24 @@
     "get_appliances": {
       "name": "Apparaten opvragen",
       "description": "De geplande apparaten van ZEPHYR met id, soort en profiel (voor andere integraties)."
+    },
+    "repair_day": {
+      "name": "Een dag van het kostenlogboek herstellen",
+      "description": "Bouwt de tellerwaarden van één dag opnieuw op (een tellersprong, onmogelijke zon) en rekent de besparing vanaf die dag opnieuw.",
+      "fields": {
+        "date": {
+          "name": "Datum",
+          "description": "De dag die hersteld wordt."
+        },
+        "counters": {
+          "name": "Tellers",
+          "description": "Welke tellers: zon, net (P1) of beide."
+        },
+        "mode": {
+          "name": "Methode",
+          "description": "Uit de langetermijnstatistiek van Home Assistant, of (alleen zon) geschat uit de dagen eromheen."
+        }
+      }
     }
   },
   "device": {

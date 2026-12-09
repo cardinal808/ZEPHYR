@@ -179,6 +179,12 @@ class SolarHistory:
         counter.setdefault(str(hour), round(kwh, 4))
         self._prune(day)
 
+    def set_repair(self, day: str, hours: Mapping[int, float] | None) -> None:
+        """OPDRACHT-teller-dag-corrigeren: the production of ``day`` per hour (all 24) from a
+        repair, or None: unknown (the day was estimated, not measured)."""
+        entry = self.days.setdefault(day, {})
+        entry["repair"] = {"unknown": True} if hours is None else {"hours": {str(h): round(float(hours.get(h, 0.0)), 4) for h in range(24)}}
+
     def _prune(self, newest: str) -> None:
         limit = (dt.date.fromisoformat(newest) - dt.timedelta(days=KEEP_DAYS)).isoformat()
         for day in [d for d in self.days if d < limit]:
@@ -195,6 +201,10 @@ class SolarHistory:
         from 0, when that is a plausible hour; else 0 (a total of several counters of which one
         started again).
         """
+        repair = self.days.get(day, {}).get("repair")
+        if isinstance(repair, Mapping):
+            # Repaired by zephyr.repair_day: the rebuilt hours, or unknown after an estimate.
+            return {} if repair.get("unknown") else {int(h): float(v) for h, v in (repair.get("hours") or {}).items()}
         readings = {int(h): v for h, v in self.days.get(day, {}).get("counter", {}).items()}
         next_day = (dt.date.fromisoformat(day) + dt.timedelta(days=1)).isoformat()
         midnight = self.days.get(next_day, {}).get("counter", {}).get("0")

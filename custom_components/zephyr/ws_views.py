@@ -583,3 +583,34 @@ async def ws_savings_backfill(hass: HomeAssistant, connection: ActiveConnection,
     connection.send_result(
         msg["id"], {"ok": True, **result, "warnings": warnings, "capped_by_soc": bool(entities["soc_entity"] and capacity)}
     )
+
+
+@websocket_command(
+    {
+        vol.Required("type"): "zephyr/savings/repair_day",
+        vol.Required("date"): str,
+        vol.Optional("counters", default="solar"): vol.In(("solar", "grid", "all")),
+        vol.Optional("mode", default="statistics"): vol.In(("statistics", "estimate")),
+    }
+)
+@require_admin
+@async_response
+async def ws_savings_repair_day(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """Rebuild one day of the cost log (OPDRACHT-teller-dag-corrigeren); the panel asks first."""
+    from datetime import date as _date
+
+    entry = _entry(hass)
+    if entry is None or entry.runtime_data.costs is None:
+        connection.send_error(msg["id"], "not_loaded", "ZEPHYR is not loaded")
+        return
+    try:
+        day = _date.fromisoformat(msg["date"])
+    except ValueError:
+        connection.send_result(msg["id"], {"ok": False, "error": "bad_date"})
+        return
+    try:
+        result = await entry.runtime_data.costs.async_repair_day(day, msg["counters"], msg["mode"])
+    except ValueError as err:
+        connection.send_result(msg["id"], {"ok": False, "error": str(err)})
+        return
+    connection.send_result(msg["id"], {"ok": True, **result})

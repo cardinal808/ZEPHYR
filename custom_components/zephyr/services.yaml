@@ -28,6 +28,29 @@ export_costs:
       required: false
       selector:
         date:
+repair_day:
+  fields:
+    date:
+      required: true
+      selector:
+        date:
+    counters:
+      default: solar
+      selector:
+        select:
+          options:
+            - solar
+            - grid
+            - all
+          translation_key: repair_counters
+    mode:
+      default: statistics
+      selector:
+        select:
+          options:
+            - statistics
+            - estimate
+          translation_key: repair_mode
 recalculate:
 reset_profile:
   fields:

@@ -10,6 +10,7 @@ from unittest.mock import patch
 import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
@@ -830,3 +831,73 @@ async def test_a_day_with_impossible_solar_is_flagged(hass: HomeAssistant, fake_
         }
     )
     assert [d["date"] for d in costs.suspect_solar_days()] == ["2026-11-24"]
+
+
+async def _day_with_a_jump(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory):  # type: ignore[no-untyped-def]
+    """Three closed quarters of 25-11 with solar, the middle one with a jump of 139 kWh."""
+    solar = "sensor.solar_total"
+    hass.states.async_set(solar, "500.0", ENERGY)
+    entry = await _setup(hass, fake_sets, freezer, solar_energy_entities=[solar])
+    costs = entry.runtime_data.costs
+    await _run(hass, freezer, 10)
+    for step in range(3):
+        hass.states.async_set(solar, str(500.0 + 0.3 * (step + 1)), ENERGY)
+        await _run(hass, freezer, 900)
+    mine = [r for r in costs.current if r["start"].startswith("2026-11-25") and r.get("complete")]
+    assert len(mine) >= 3
+    for record in costs.current:
+        record["daylight"] = True  # the test location has night at 12:00 in Amsterdam
+    jump = mine[1]
+    extra = 139.0 - float(jump.get("solar_ext_kwh") or 0.0)
+    jump["solar_ext_kwh"] = 139.0
+    jump["solar_kwh"] = float(jump.get("solar_kwh") or 0.0) + extra
+    costs.days["2026-11-25"]["solar_kwh"] = float(costs.days["2026-11-25"].get("solar_kwh") or 0.0) + extra
+    return entry, costs, solar, mine
+
+
+async def test_repair_day_rebuilds_the_day_from_the_statistics(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """OPDRACHT-teller-dag-corrigeren §2: the quarters from HA's statistics, the day and its savings again."""
+    entry, costs, solar, mine = await _day_with_a_jump(hass, fake_sets, freezer)
+    starts = [dt_util.as_utc(datetime.fromisoformat(r["start"])) for r in costs.current if r["start"].startswith("2026-11-25")]
+    five = {solar: [(q + timedelta(minutes=5 * j), 0.1) for q in starts for j in range(3)]}
+    with patch.object(type(costs), "_statistic_rows", return_value=(five, {})):
+        result = await hass.services.async_call(
+            DOMAIN, "repair_day", {"date": "2026-11-25", "counters": "solar"}, blocking=True, return_response=True
+        )
+    assert result["after_kwh"]["solar_ext_kwh"] == pytest.approx(0.3 * len(starts), rel=0.01)
+    assert result["before_kwh"]["solar_ext_kwh"] > 139
+    fixed = next(r for r in costs.current if r["start"] == mine[1]["start"])
+    assert fixed["solar_ext_kwh"] == pytest.approx(0.3)
+    assert "repair_statistics" in fixed["fill_causes"]
+    assert costs.days["2026-11-25"]["solar_kwh"] < 10
+    assert not costs.suspect_solar_days()
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    assert diagnostics["costs"]["repairs"][-1]["date"] == "2026-11-25"
+
+
+async def test_repair_day_estimates_solar_from_the_days_around(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """``estimate``: the same quarter of the day before; grid cannot be estimated."""
+    _entry, costs, _solar, mine = await _day_with_a_jump(hass, fake_sets, freezer)
+    day_before = []
+    for record in [r for r in costs.current if r["start"].startswith("2026-11-25")]:
+        copy = dict(record)
+        copy["start"] = (datetime.fromisoformat(record["start"]) - timedelta(days=1)).isoformat()
+        copy["solar_ext_kwh"] = 0.5
+        day_before.append(copy)
+    costs.current[:0] = day_before
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            DOMAIN, "repair_day", {"date": "2026-11-25", "counters": "grid", "mode": "estimate"}, blocking=True, return_response=True
+        )
+    await hass.services.async_call(
+        DOMAIN, "repair_day", {"date": "2026-11-25", "counters": "solar", "mode": "estimate"}, blocking=True, return_response=True
+    )
+    fixed = next(r for r in costs.current if r["start"] == mine[1]["start"])
+    assert fixed["solar_ext_kwh"] == pytest.approx(0.5)
+    assert "repair_estimate" in fixed["fill_causes"]
+    if costs.runtime.solar is not None:
+        assert costs.runtime.solar.history.production_per_hour("2026-11-25") == {}

@@ -143,6 +143,15 @@ TEST_COMMAND_SCHEMA = vol.Schema(
 SERVICE_EXPORT_COSTS = "export_costs"
 EXPORT_COSTS_SCHEMA = vol.Schema({vol.Optional("start"): cv.date, vol.Optional("end"): cv.date})
 
+SERVICE_REPAIR_DAY = "repair_day"
+REPAIR_DAY_SCHEMA = vol.Schema(
+    {
+        vol.Required("date"): cv.date,
+        vol.Optional("counters", default="solar"): vol.In(("solar", "grid", "all")),
+        vol.Optional("mode", default="statistics"): vol.In(("statistics", "estimate")),
+    }
+)
+
 SERVICE_RECALCULATE = "recalculate"
 PLAN_FLEXIBLE_SCHEMA = vol.Schema(
     {
@@ -260,6 +269,25 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     hass.services.async_register(
         DOMAIN, SERVICE_EXPORT_COSTS, export_costs, schema=EXPORT_COSTS_SCHEMA, supports_response=SupportsResponse.OPTIONAL
+    )
+
+    async def repair_day(call: ServiceCall) -> ServiceResponse:
+        """Rebuild the counter values of one day in the cost log (OPDRACHT-teller-dag-corrigeren)."""
+        entries = [e for e in hass.config_entries.async_loaded_entries(DOMAIN) if e.runtime_data.costs is not None]
+        if not entries:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="not_loaded")
+        costs = entries[0].runtime_data.costs
+        assert costs is not None
+        try:
+            result: ServiceResponse = await costs.async_repair_day(call.data["date"], call.data["counters"], call.data["mode"])
+        except ValueError as err:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="repair_day", translation_placeholders={"reason": str(err)}
+            ) from err
+        return result
+
+    hass.services.async_register(
+        DOMAIN, SERVICE_REPAIR_DAY, repair_day, schema=REPAIR_DAY_SCHEMA, supports_response=SupportsResponse.OPTIONAL
     )
 
     async def recalculate(call: ServiceCall) -> None:

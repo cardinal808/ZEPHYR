@@ -117,6 +117,32 @@ export interface SavingsView {
   defaults?: { solar_entity: string | null; price_entity: string | null };
   /** Expected bill of the month and the year so far (0.8.133). */
   bill?: Bill;
+  /** Days whose solar cannot be right (a counter jump; OPDRACHT-teller-dag-corrigeren). */
+  suspect_solar_days?: SuspectDay[];
+}
+
+export interface SuspectDay {
+  date: string;
+  kwh: number;
+  highest_before_kwh: number;
+}
+
+export type RepairCounters = "solar" | "grid" | "all";
+export type RepairMode = "statistics" | "estimate";
+
+export interface RepairRequest {
+  date: string;
+  counters: RepairCounters;
+  mode: RepairMode;
+}
+
+export interface RepairResult {
+  ok: boolean;
+  error?: string;
+  date?: string;
+  before_kwh?: Record<string, number>;
+  after_kwh?: Record<string, number>;
+  jumps?: number;
 }
 
 type States = Record<string, { attributes?: Record<string, unknown> }>;
@@ -164,7 +190,20 @@ export class ZephyrSavings extends LitElement {
     req: BackfillRequest | null,
   ) => Promise<BackfillResult>;
 
+  @property({ attribute: false }) repair?: (
+    req: RepairRequest,
+  ) => Promise<RepairResult>;
+
   @state() private period: SavingsPeriod = "today";
+  @state() private repairForm: RepairRequest = {
+    date: "",
+    counters: "solar",
+    mode: "statistics",
+  };
+  /** The repair waits for a second click (it changes the stored log). */
+  @state() private repairAsk = false;
+  @state() private repairBusy = false;
+  @state() private repairResult: RepairResult | null = null;
   /** The last choice is kept in this browser, so a second run needs no picking again. */
   @state() private form: Partial<BackfillRequest> = ZephyrSavings.storedForm();
   @state() private busy = false;
@@ -189,7 +228,9 @@ export class ZephyrSavings extends LitElement {
       (this.period === "yesterday"
         ? view.periods.yesterday
         : view.periods[this.period]) ?? view.periods.today;
+    const suspect = this.admin && (view.suspect_solar_days ?? []).length > 0;
     return html`<div class="layout">
+      ${suspect ? this.renderRepair(view) : nothing}
       ${view.bill ? this.renderBill(view.bill) : nothing}
       <section class="card hero" aria-labelledby="sv-title">
         <div class="head">
@@ -247,6 +288,7 @@ export class ZephyrSavings extends LitElement {
         </ul>
       </section>
       ${this.admin && view.can_backfill ? this.renderBackfill(view) : nothing}
+      ${this.admin && this.repair && !suspect ? this.renderRepair(view) : nothing}
     </div>`;
   }
 
@@ -784,6 +826,184 @@ export class ZephyrSavings extends LitElement {
                   : this.tr(`savings.bf_err_${r.error}`, {
                       entities: (r.entities ?? []).join(", "),
                     })
+              }
+            </p>`
+          : nothing
+      }
+    </section>`;
+  }
+
+  private async runRepair(): Promise<void> {
+    if (!this.repair || this.repairBusy) return;
+    this.repairBusy = true;
+    this.repairResult = null;
+    try {
+      this.repairResult = await this.repair(this.repairForm);
+    } catch (err) {
+      this.repairResult = {
+        ok: false,
+        error: (err as { message?: string })?.message ?? String(err),
+      };
+    } finally {
+      this.repairBusy = false;
+      this.repairAsk = false;
+    }
+  }
+
+  private askRepair(date: string): void {
+    this.repairForm = { ...this.repairForm, date };
+    this.repairResult = null;
+    this.repairAsk = true;
+  }
+
+  private repairTotals(r: RepairResult): string {
+    const names: Record<string, string> = {
+      solar_ext_kwh: this.tr("savings.rp_c_solar"),
+      import_kwh: this.tr("savings.rp_import"),
+      export_kwh: this.tr("savings.rp_export"),
+    };
+    return Object.keys(r.after_kwh ?? {})
+      .map(
+        (k) =>
+          `${names[k] ?? k} ${number(r.before_kwh?.[k] ?? 0, this.locale, 1)} → ${number(r.after_kwh?.[k] ?? 0, this.locale, 1)} kWh`,
+      )
+      .join(", ");
+  }
+
+  /** OPDRACHT-teller-dag-corrigeren: a day with an impossible counter rebuilt, after a confirmation. */
+  private renderRepair(view: SavingsView): TemplateResult {
+    const f = this.repairForm;
+    const r = this.repairResult;
+    const suspect = view.suspect_solar_days ?? [];
+    const ready =
+      Boolean(f.date) && !(f.mode === "estimate" && f.counters !== "solar");
+    return html`<section class="card repair" aria-labelledby="sv-rp">
+      <h2 id="sv-rp">${this.tr("savings.rp_title")}</h2>
+      ${suspect.map(
+        (d) =>
+          html`<p class="warn">
+            ${this.tr("savings.rp_suspect", { date: this.date(`${d.date}T12:00:00Z`), kwh: number(d.kwh, this.locale, 1), highest: number(d.highest_before_kwh, this.locale, 1) })}
+            <button
+              type="button"
+              class="ghost"
+              ?disabled=${this.repairBusy}
+              @click=${() => this.askRepair(d.date)}
+            >
+              ${this.tr("savings.rp_button")}
+            </button>
+          </p>`,
+      )}
+      <p class="muted">${this.tr("savings.rp_intro")}</p>
+      <div class="form">
+        <label class="field" for="rp-date">
+          <span>${this.tr("savings.rp_date")}</span>
+          <input
+            id="rp-date"
+            type="date"
+            .value=${f.date}
+            @change=${(e: Event) => {
+              this.repairForm = {
+                ...f,
+                date: (e.target as HTMLInputElement).value,
+              };
+              this.repairAsk = false;
+            }}
+          />
+        </label>
+        <label class="field" for="rp-counters">
+          <span>${this.tr("savings.rp_counters")}</span>
+          <select
+            id="rp-counters"
+            .value=${f.counters}
+            @change=${(e: Event) => {
+              const counters = (e.target as HTMLSelectElement)
+                .value as RepairCounters;
+              this.repairForm = {
+                ...f,
+                counters,
+                mode: counters === "solar" ? f.mode : "statistics",
+              };
+              this.repairAsk = false;
+            }}
+          >
+            ${(["solar", "grid", "all"] as const).map(
+              (c) =>
+                html`<option value=${c} ?selected=${c === f.counters}>
+                  ${this.tr(`savings.rp_c_${c}`)}
+                </option>`,
+            )}
+          </select>
+        </label>
+        <label class="field" for="rp-mode">
+          <span>${this.tr("savings.rp_mode")}</span>
+          <select
+            id="rp-mode"
+            .value=${f.mode}
+            @change=${(e: Event) => {
+              this.repairForm = {
+                ...f,
+                mode: (e.target as HTMLSelectElement).value as RepairMode,
+              };
+              this.repairAsk = false;
+            }}
+          >
+            <option value="statistics" ?selected=${f.mode === "statistics"}>
+              ${this.tr("savings.rp_m_statistics")}
+            </option>
+            <option
+              value="estimate"
+              ?selected=${f.mode === "estimate"}
+              ?disabled=${f.counters !== "solar"}
+            >
+              ${this.tr("savings.rp_m_estimate")}
+            </option>
+          </select>
+        </label>
+      </div>
+      ${
+        this.repairAsk && f.date
+          ? html`<p class="warn" role="alert">
+                ${this.tr(`savings.rp_confirm_${f.mode}`, { date: this.date(`${f.date}T12:00:00Z`) })}
+              </p>
+              <div class="buttons">
+                <button
+                  type="button"
+                  class="primary"
+                  ?disabled=${this.repairBusy}
+                  @click=${() => void this.runRepair()}
+                >
+                  ${this.tr(this.repairBusy ? "savings.rp_busy" : "savings.rp_yes")}
+                </button>
+                <button
+                  type="button"
+                  class="ghost"
+                  ?disabled=${this.repairBusy}
+                  @click=${() => (this.repairAsk = false)}
+                >
+                  ${this.tr("savings.rp_cancel")}
+                </button>
+              </div>`
+          : html`<div class="buttons">
+              <button
+                type="button"
+                class="primary"
+                ?disabled=${!ready || this.repairBusy}
+                @click=${() => this.askRepair(f.date)}
+              >
+                ${this.tr("savings.rp_button")}
+              </button>
+            </div>`
+      }
+      ${
+        r
+          ? html`<p class=${r.ok ? "result" : "result bad"} role="status">
+              ${
+                r.ok
+                  ? this.tr("savings.rp_done", {
+                      date: this.date(`${r.date}T12:00:00Z`),
+                      totals: this.repairTotals(r),
+                    })
+                  : this.tr(`savings.rp_err_${r.error}`)
               }
             </p>`
           : nothing
@@ -1488,8 +1708,16 @@ export class ZephyrSavings extends LitElement {
           transparent 2px 4px
         );
     }
-    .backfill {
+    .backfill,
+    .repair {
       grid-column: 1 / -1;
+    }
+    .repair .warn {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      margin-bottom: 8px;
     }
     .form {
       display: grid;

@@ -64,7 +64,13 @@ import type { AppliancesView, PlanOptions } from "./appliances";
 import "./stroom";
 import type { StroomView } from "./stroom";
 import type { PlanCheckView } from "./diag";
-import type { BackfillRequest, BackfillResult, SavingsView } from "./savings";
+import type {
+  BackfillRequest,
+  BackfillResult,
+  RepairRequest,
+  RepairResult,
+  SavingsView,
+} from "./savings";
 import type { ExportResult, SelfUseAction } from "./diagnostics";
 import { selfUseShown, type SelfUseView } from "./self-use";
 import {
@@ -523,6 +529,16 @@ export class ZephyrPanel extends LitElement {
         ? { type: "zephyr/savings/backfill", ...req }
         : { type: "zephyr/savings/backfill", clear: true },
     );
+    if (result.ok) await this.loadSavings();
+    return result;
+  };
+
+  private repairDay = async (req: RepairRequest): Promise<RepairResult> => {
+    if (!this.hass) return { ok: false, error: "no_connection" };
+    const result = await this.hass.callWS<RepairResult>({
+      type: "zephyr/savings/repair_day",
+      ...req,
+    });
     if (result.ok) await this.loadSavings();
     return result;
   };
@@ -1269,6 +1285,7 @@ export class ZephyrPanel extends LitElement {
         ?admin=${this.admin}
         .states=${this.hass?.states}
         .backfill=${this.backfillSavings}
+        .repair=${this.repairDay}
         @zephyr-open-settings=${(e: CustomEvent<string>) => {
           this.openGroup = e.detail;
           this.show("settings");
