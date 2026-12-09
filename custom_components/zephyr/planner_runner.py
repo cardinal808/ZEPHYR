@@ -59,6 +59,7 @@ from .core.calibration import DEFAULT_INTERVAL_DAYS, REST_MAX, Calibration
 from .core.engine import Mode
 from .core.forecast_plan import (
     QUARTER,
+    BatteryInput,
     HorizonSlot,
     PlanOutcome,
     PlanState,
@@ -136,6 +137,19 @@ FORCE_CHARGE_FULL: Final = 99.5
 """% of the sets together at which *Force charging* is done."""
 FORCE_CHARGE_FOR: Final = timedelta(hours=48)
 """Off after this at the latest (a set that never reports 100 %)."""
+
+
+def _forecast_compare(without: PlanOutcome, with_forecast: PlanOutcome) -> dict[str, Any]:
+    """§3.4: what the plan would do with the indicative price forecast (diagnostics only)."""
+    return {
+        "action_without": without.action.value,
+        "action_with": with_forecast.action.value,
+        "first_action_differs": with_forecast.action is not without.action,
+        "expected_cost_without": round(without.expected_cost, 3),
+        "expected_cost_with": round(with_forecast.expected_cost, 3),
+        "grid_charge_kwh_without": round(without.planned_grid_charge_kwh, 3),
+        "grid_charge_kwh_with": round(with_forecast.planned_grid_charge_kwh, 3),
+    }
 
 
 class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
@@ -560,20 +574,12 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         return view
 
     async def async_calculate(self) -> PlanOutcome | None:
+        """One plan (audit §4: in steps): prices, battery and horizon; planned and flexible loads;
+        the plan; with an indicative forecast what it would change; publish."""
         assert self.price_entity is not None
         now = dt_util.utcnow()
         tz = dt_util.get_default_time_zone()
-        state = price_state(self.hass, self.price_entity)
-        source = market_slots(state.attributes) if state is not None else []
-        self._check_format(state, bool(source))
-        self._note_known(source, now)
-        reserve = remember(self.reserve, source, now)
-        if [(s.start, s.price) for s in reserve] != [(s.start, s.price) for s in self.reserve]:
-            self.reserve = reserve
-            self._save(10)
-        prices = merge_reserve(source, self.reserve)
-        await self._check_days([dt_util.as_local(now).date() + timedelta(days=d) for d in range(3)])
-        from_reserve = price_at(source, quarter_floor(now)) is None and price_at(prices, quarter_floor(now)) is not None
+        source, prices, from_reserve = await self._prices_now(now)
         markets = horizon_markets(prices, now, tz)
         self._remember_markets((p.start, p.price) for p in prices)
         previous = self.outcome
@@ -614,6 +620,43 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
             no_deliver_slots=self._rest_slots(slots),
         )
         began = time.perf_counter()
+        slots = await self._with_loads(slots, battery, settings, prev_action, now)
+        outcome = await self.hass.async_add_executor_job(make_plan, slots, battery, now, settings, prev_action)
+        explain(outcome, settings, dt_util.get_default_time_zone(), indicative=with_forecast and self.price_forecast.mode == MODE_USE)
+        outcome.duration_s = time.perf_counter() - began
+        self.price_forecast.compare = None
+        if with_forecast and self.price_forecast.mode != MODE_USE:
+            # Indicative (§3.4): the plan's actions stay without the forecast; what it would do with it
+            # goes to the diagnostics only.
+            assert extension is not None
+            other = await self.hass.async_add_executor_job(make_plan, horizon(extension.markets), battery, now, settings, prev_action)
+            self.price_forecast.compare = _forecast_compare(outcome, other)
+        if from_reserve:
+            outcome.state = PlanState.PRICE_RESERVE
+        inputs = self._plan_inputs(now, source, from_reserve, solar_source, tariffs, battery, prev_action)
+        self._publish(outcome, inputs)
+        return outcome
+
+    async def _prices_now(self, now: datetime) -> tuple[list[Any], list[Any], bool]:
+        """The prices of the sensor, completed from the kept reserve; whether now comes from the reserve."""
+        assert self.price_entity is not None
+        state = price_state(self.hass, self.price_entity)
+        source = market_slots(state.attributes) if state is not None else []
+        self._check_format(state, bool(source))
+        self._note_known(source, now)
+        reserve = remember(self.reserve, source, now)
+        if [(s.start, s.price) for s in reserve] != [(s.start, s.price) for s in self.reserve]:
+            self.reserve = reserve
+            self._save(10)
+        prices = merge_reserve(source, self.reserve)
+        await self._check_days([dt_util.as_local(now).date() + timedelta(days=d) for d in range(3)])
+        from_reserve = price_at(source, quarter_floor(now)) is None and price_at(prices, quarter_floor(now)) is not None
+        return source, prices, from_reserve
+
+    async def _with_loads(
+        self, slots: list[Any], battery: BatteryInput, settings: PlannerSettings, prev_action: Action, now: datetime
+    ) -> list[Any]:
+        """The horizon with the planned appliances (B36) and the flexible loads (Z2) placed in it."""
         # OPDRACHT-zephyr-api-appliance-plan §2: what a preview of a planned run is placed on.
         self._appliance_inputs = (slots, battery, settings, prev_action)
         appliances = self.runtime.appliances
@@ -632,66 +675,55 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
 
             slots, flex_plans = place_all(slots, flexible.active(now), battery.grid_limits, now, flexible.plans)
             flexible.published(flex_plans, now)
-        outcome = await self.hass.async_add_executor_job(make_plan, slots, battery, now, settings, prev_action)
-        explain(outcome, settings, dt_util.get_default_time_zone(), indicative=with_forecast and self.price_forecast.mode == MODE_USE)
-        outcome.duration_s = time.perf_counter() - began
-        self.price_forecast.compare = None
-        if with_forecast and self.price_forecast.mode != MODE_USE:
-            # Indicative (§3.4): the plan's actions stay without the forecast; what it would do with it
-            # goes to the diagnostics only.
-            assert extension is not None
-            other = await self.hass.async_add_executor_job(make_plan, horizon(extension.markets), battery, now, settings, prev_action)
-            self.price_forecast.compare = {
-                "action_without": outcome.action.value,
-                "action_with": other.action.value,
-                "first_action_differs": other.action is not outcome.action,
-                "expected_cost_without": round(outcome.expected_cost, 3),
-                "expected_cost_with": round(other.expected_cost, 3),
-                "grid_charge_kwh_without": round(outcome.planned_grid_charge_kwh, 3),
-                "grid_charge_kwh_with": round(other.planned_grid_charge_kwh, 3),
-            }
-        if from_reserve:
-            outcome.state = PlanState.PRICE_RESERVE
-        self._publish(
-            outcome,
-            {
-                "price_entity": self.price_entity,
-                "price_slots": len(source),
-                "reserve_slots": len(self.reserve),
-                "price_source": "reserve" if from_reserve else "source",
-                "solar_source": solar_source,
-                "solar_entities": solar_entities(self.hass, self.runtime.solar.forecast_entity) if self.runtime.solar is not None else [],
-                # OPDRACHT-solcast-andere-dag-nl-namen §4: kWh per day the forecast holds.
-                "solar_days": self.runtime.solar.forecast_days() if self.runtime.solar is not None else {},
-                "solar_forecast_source": self.runtime.solar.source if self.runtime.solar is not None else None,
-                "tariffs": tariffs.tariffs_for(dt_util.as_local(now).date()).source,
-                "battery": {
-                    "capacity_kwh": battery.capacity_kwh,
-                    "soc": battery.soc,
-                    "min_soc": battery.min_soc,
-                    "max_soc": battery.max_soc,
-                    "buffer": battery.buffer,
-                    "usable_kwh": round(battery.battery().capacity_kwh, 3),
-                    "energy_now_kwh": round(battery.energy_now, 3),
-                    "charge_kw": battery.charge_kw,
-                    "deliver_kw": battery.deliver_kw,
-                    # Netgrens B.6: grid charging only in the room under these (kW, share of the house).
-                    "grid_limits": [[round(g.kw, 3), round(g.house_share, 3)] for g in battery.grid_limits],
-                    # OPDRACHT-herstart-standby §3.2.3: the set's own use in every quarter.
-                    "self_use_w": round(battery.drain_kw * 1000, 1),
-                    "eta_in": battery.eta_in,
-                    "eta_out": battery.eta_out,
-                },
-                "profile_hours_learned": self.profile.mean_count,
-                "profile_source": self.profile_source,
-                "vacation": self._on_vacation(now),
-                "day_types": {
-                    d.isoformat(): (WORKDAY if w else WEEKEND) for d, w in sorted(self.workdays.items()) if d >= dt_util.now().date()
-                },
-                "previous_action": prev_action.value,
+        return slots
+
+    def _plan_inputs(
+        self,
+        now: datetime,
+        source: list[Any],
+        from_reserve: bool,
+        solar_source: str,
+        tariffs: Any,
+        battery: BatteryInput,
+        prev_action: Action,
+    ) -> dict[str, Any]:
+        """What the plan was made from (diagnostics, ``planner.inputs``)."""
+        return {
+            "price_entity": self.price_entity,
+            "price_slots": len(source),
+            "reserve_slots": len(self.reserve),
+            "price_source": "reserve" if from_reserve else "source",
+            "solar_source": solar_source,
+            "solar_entities": solar_entities(self.hass, self.runtime.solar.forecast_entity) if self.runtime.solar is not None else [],
+            # OPDRACHT-solcast-andere-dag-nl-namen §4: kWh per day the forecast holds.
+            "solar_days": self.runtime.solar.forecast_days() if self.runtime.solar is not None else {},
+            "solar_forecast_source": self.runtime.solar.source if self.runtime.solar is not None else None,
+            "tariffs": tariffs.tariffs_for(dt_util.as_local(now).date()).source,
+            "battery": {
+                "capacity_kwh": battery.capacity_kwh,
+                "soc": battery.soc,
+                "min_soc": battery.min_soc,
+                "max_soc": battery.max_soc,
+                "buffer": battery.buffer,
+                "usable_kwh": round(battery.battery().capacity_kwh, 3),
+                "energy_now_kwh": round(battery.energy_now, 3),
+                "charge_kw": battery.charge_kw,
+                "deliver_kw": battery.deliver_kw,
+                # Netgrens B.6: grid charging only in the room under these (kW, share of the house).
+                "grid_limits": [[round(g.kw, 3), round(g.house_share, 3)] for g in battery.grid_limits],
+                # OPDRACHT-herstart-standby §3.2.3: the set's own use in every quarter.
+                "self_use_w": round(battery.drain_kw * 1000, 1),
+                "eta_in": battery.eta_in,
+                "eta_out": battery.eta_out,
             },
-        )
-        return outcome
+            "profile_hours_learned": self.profile.mean_count,
+            "profile_source": self.profile_source,
+            "vacation": self._on_vacation(now),
+            "day_types": {
+                d.isoformat(): (WORKDAY if w else WEEKEND) for d, w in sorted(self.workdays.items()) if d >= dt_util.now().date()
+            },
+            "previous_action": prev_action.value,
+        }
 
     def _check_format(self, state: State | None, parsed: bool) -> None:
         """A price sensor with a value but no readable slots is an error, not an empty list (§2.1, PT5)."""
