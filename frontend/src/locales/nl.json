@@ -1978,7 +1978,8 @@
       "spring": "voorjaar",
       "summer": "zomer",
       "autumn": "najaar"
-    }
+    },
+    "also_appliance": "{name} staat ook bij Apparaten, op dezelfde meter. ZEPHYR telt hem één keer, maar kies er één: Apparaten om hem te plannen (uitgesteld starten, kosten per programma), Grote verbruikers om hem niet uit de accu te laten draaien."
   },
   "bill": {
     "title": "Energierekening · {period}",

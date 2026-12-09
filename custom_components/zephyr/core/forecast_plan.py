@@ -709,14 +709,22 @@ def _action_reason(outcome: PlanOutcome, language: str, tz: tzinfo, text: Callab
 # --- planned appliances (B36) -----------------------------------------------------------
 
 
-def with_appliances(slots: Sequence[HorizonSlot], extra: Mapping[datetime, float]) -> list[HorizonSlot]:
-    """The horizon with the planned runs added to the expected use."""
+def with_appliances(
+    slots: Sequence[HorizonSlot], extra: Mapping[datetime, float], excluded: Mapping[datetime, float] | None = None
+) -> list[HorizonSlot]:
+    """The horizon with the planned runs added to the expected use. ``excluded``: the part of
+    ``extra`` of appliances that are also a large consumer the battery does not feed
+    (OPDRACHT-apparaat-en-grote-verbruiker-dubbel): added to the excluded load instead."""
     if not extra:
         return list(slots)
+    aside = excluded or {}
     out = []
     for slot in slots:
         kwh = extra.get(slot.start, 0.0)
-        out.append(replace(slot, load_kwh=slot.load_kwh + kwh, appliance_kwh=kwh) if kwh else slot)
+        apart = min(aside.get(slot.start, 0.0), kwh)
+        if kwh:
+            slot = replace(slot, load_kwh=slot.load_kwh + kwh - apart, excluded_kwh=slot.excluded_kwh + apart, appliance_kwh=kwh)
+        out.append(slot)
     return out
 
 

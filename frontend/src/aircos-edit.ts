@@ -35,6 +35,8 @@ export interface AircoSetting {
   excluded_modes?: string[];
   /** OPDRACHT-airco-buitenunit-stroom: ids whose power meter reports the same outdoor unit. */
   power_shared_with?: string[];
+  /** OPDRACHT-apparaat-en-grote-verbruiker-dubbel: the appliance (name) on the same meter. */
+  also_appliance?: string | null;
 }
 
 /** The climate modes an airco can be kept off the battery in, in display order. */

@@ -55,6 +55,9 @@ def _aircos_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> list[dict[str
     house = entry.runtime_data.house
     temperature = entry.runtime_data.temperature_use
     now = time.monotonic()
+    manager = entry.runtime_data.appliances
+    # OPDRACHT-apparaat-en-grote-verbruiker-dubbel: the appliance measuring the same thing.
+    also = {consumer.id: manager.appliances[a].name for a, consumer in manager.doubles().items()} if manager is not None else {}
     out = []
     for airco in aircos:
         load = control.excluded.loads.get(airco.id) if control is not None and control.excluded is not None else None
@@ -75,6 +78,7 @@ def _aircos_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> list[dict[str
                 # OPDRACHT-airco-buitenunit-stroom: the meter reports the outdoor unit of these too.
                 "power_shared_with": (control.power_shared_with() if control is not None else {}).get(airco.id, {}).get("with", []),
                 "meter_warning": warnings.get(airco.id),
+                "also_appliance": also.get(airco.id),
                 "suggestions": _airco_suggestions(hass, [airco.energy_entity, airco.climate_entity or ""]),
             }
         )

@@ -32,7 +32,9 @@ class LearningMixin(PlanRunnerBase):
     def quarter_closed(self, start: datetime, record: Mapping[str, Any], solar_known: bool) -> dict[str, Any]:
         """Learn from a closed cost quarter; return the plan fields for its record (B38)."""
         appliances = self.runtime.appliances
-        self._learn_quarter(start, record, solar_known, appliances.take_energy() if appliances is not None else 0.0)
+        energy = appliances.take_energy() if appliances is not None else 0.0
+        double = appliances.take_double_energy() if appliances is not None else 0.0
+        self._learn_quarter(start, record, solar_known, energy, double)
         self._save(30)
         key = dt_util.as_utc(start).isoformat()
         fields = record_fields(self.ahead.get(dt_util.as_local(start).date().isoformat(), {}).get(key))
@@ -49,7 +51,9 @@ class LearningMixin(PlanRunnerBase):
         appliances = self.runtime.appliances
         return appliances.plug_entities if appliances is not None else []
 
-    def _learn_quarter(self, start: datetime, record: Mapping[str, Any], solar_known: bool, appliance_kwh: float = 0.0) -> None:
+    def _learn_quarter(
+        self, start: datetime, record: Mapping[str, Any], solar_known: bool, appliance_kwh: float = 0.0, double_kwh: float = 0.0
+    ) -> None:
         local = dt_util.as_local(start)
         hour_start = local.replace(minute=0, second=0, microsecond=0).isoformat()
         if self.hour.get("start") != hour_start:
@@ -64,6 +68,8 @@ class LearningMixin(PlanRunnerBase):
             # B36: without the appliances on plugs too; their planned runs come on top.
             self.hour["kwh"] += max(kwh - excluded - appliance_kwh, 0.0)
             self.hour["excluded_kwh"] = self.hour.get("excluded_kwh", 0.0) + excluded
+            # An appliance that is also an excluded large consumer: its runs are planned on top.
+            self.hour["double_kwh"] = self.hour.get("double_kwh", 0.0) + min(double_kwh, excluded)
             self.hour["appliance_kwh"] = self.hour.get("appliance_kwh", 0.0) + min(appliance_kwh, max(kwh - excluded, 0.0))
             self.hour["quarters"] += 1
         if local.minute == 45:
@@ -75,7 +81,8 @@ class LearningMixin(PlanRunnerBase):
                 self.profile.learn(day_type(local, self.workdays), local.hour, self.hour["kwh"], local.date().isoformat())
                 self._check_profile()
                 if self.excluded_entity:
-                    self.excluded_profile.learn(day_type(local, self.workdays), local.hour, self.hour.get("excluded_kwh", 0.0))
+                    aside = self.hour.get("excluded_kwh", 0.0) - self.hour.get("double_kwh", 0.0)
+                    self.excluded_profile.learn(day_type(local, self.workdays), local.hour, max(aside, 0.0))
             self.hour = {}
 
     def _battery_entity(self) -> str:
@@ -128,6 +135,7 @@ class LearningMixin(PlanRunnerBase):
         # §4: not waiting for the plugs' history; the background fill runs once more after it.
         self._fill_waits_for_plugs = appliances is not None and appliances.history_pending
         runs = appliances.run_energy_per_hour() if appliances is not None else {}
+        doubles = appliances.double_energy_per_hour() if appliances is not None else {}
         ids = [
             *costs.import_counters,
             *costs.export_counters,
@@ -211,6 +219,7 @@ class LearningMixin(PlanRunnerBase):
                     # B36: the plugs' use in real runs (known from the recorder's raw history);
                     # pulses of something else on a plug (a boiling-water tap) stay in the house.
                     appliance_kwh=runs.get(begin, 0.0),
+                    double_kwh=min(doubles.get(begin, 0.0), aside),
                 )
             )
         if len(hours) < MIN_FILL_HOURS:

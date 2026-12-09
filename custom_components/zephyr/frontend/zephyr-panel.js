@@ -1854,7 +1854,8 @@ var rt = {
 				spring: "voorjaar",
 				summer: "zomer",
 				autumn: "najaar"
-			}
+			},
+			also_appliance: "{name} staat ook bij Apparaten, op dezelfde meter. ZEPHYR telt hem één keer, maar kies er één: Apparaten om hem te plannen (uitgesteld starten, kosten per programma), Grote verbruikers om hem niet uit de accu te laten draaien."
 		},
 		bill: {
 			title: "Energierekening · {period}",
@@ -3214,7 +3215,8 @@ var rt = {
 				spring: "spring",
 				summer: "summer",
 				autumn: "autumn"
-			}
+			},
+			also_appliance: "{name} is also under Appliances, on the same meter. ZEPHYR counts it once, but choose one: Appliances to plan it (delayed start, cost per run), Large consumers to keep it off the battery."
 		},
 		bill: {
 			title: "Energy bill · {period}",
@@ -11944,7 +11946,9 @@ var X = class extends w {
 			}).format(e) }) : this.tr("aircos.kind_current_new")}</span
         >`);
 		} else t.power_entity || i.push(b`<span class="hint">${this.tr("aircos.kind_none")}</span>`);
-		return r?.meter_measures_more && r.power_entity === t.power_entity && i.push(b`<span class="warnline">${this.tr("aircos.measures_more")}</span>`), i.length ? b`${i}` : C;
+		return r?.meter_measures_more && r.power_entity === t.power_entity && i.push(b`<span class="warnline">${this.tr("aircos.measures_more")}</span>`), r?.also_appliance && i.push(b`<span class="warnline"
+          >${this.tr("aircos.also_appliance", { name: r.also_appliance })}</span
+        >`), i.length ? b`${i}` : C;
 	}
 	renderAircos(e) {
 		let t = this.aircoList(), n = t.length > 1, r = this.view?.house_picture, i = !r?.custom && r?.style === "alt", a = !r?.custom && r?.style === "schema", o = i ? [

@@ -1735,7 +1735,8 @@ var Be = {
 				spring: "voorjaar",
 				summer: "zomer",
 				autumn: "najaar"
-			}
+			},
+			also_appliance: "{name} staat ook bij Apparaten, op dezelfde meter. ZEPHYR telt hem één keer, maar kies er één: Apparaten om hem te plannen (uitgesteld starten, kosten per programma), Grote verbruikers om hem niet uit de accu te laten draaien."
 		},
 		bill: {
 			title: "Energierekening · {period}",
@@ -3095,7 +3096,8 @@ var Be = {
 				spring: "spring",
 				summer: "summer",
 				autumn: "autumn"
-			}
+			},
+			also_appliance: "{name} is also under Appliances, on the same meter. ZEPHYR counts it once, but choose one: Appliances to plan it (delayed start, cost per run), Large consumers to keep it off the battery."
 		},
 		bill: {
 			title: "Energy bill · {period}",
