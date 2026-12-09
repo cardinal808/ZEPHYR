@@ -2068,6 +2068,14 @@ class ZephyrEngine:
                 if now - t <= 86_400:
                     self._probes.append((t, str(item[1])))
 
+    def flash_ok(self, key: str, now: float) -> bool:
+        """Another flash write for this set stays within the flash limits (PLAN-M4b §2.7)."""
+        state = self._sets.get(key)
+        if state is None:
+            return True
+        s = self.settings
+        return state.counters.flash_count(now, 3600) < s.flash_limit_hour and state.counters.flash_count(now, 86400) < s.flash_limit_day
+
     def counters_record(self, key: str, kind: str, now: float) -> None:
         """Count a write made outside the engine (live writes, the write test)."""
         self._sets.setdefault(key, _SetState(adopt=self._adopt_new)).counters.record(kind, now, self.day_of(now))
