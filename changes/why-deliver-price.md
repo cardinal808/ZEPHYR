@@ -1,0 +1,3 @@
+### Why this plan: a delivery block shows the price where the battery delivers
+- A delivery block runs on after the battery is empty, into cheaper hours. Its text compared the block average with what the charge cost, so it could say "costs more than €0.36" at an average of €0.34. It now compares the price of the quarters where the battery really delivers. Within a cent of the charge cost it says that the battery uses its last charge and the gain is small.
+- When the battery is empty inside the block, the text says from when; after that the house runs on the grid. The block average in the heading stays.

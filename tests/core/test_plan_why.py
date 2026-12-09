@@ -285,3 +285,15 @@ def test_energy_in_the_battery_covers_the_dear_quarters() -> None:
     )
     note = next((n for n in plan.why_notes if n["code"] == "no_grid_charge"), None)
     assert note is None or note["cause"] in ("full", "covered")
+
+
+def test_deliver_block_compares_the_price_where_the_battery_delivers() -> None:
+    """OPDRACHT-waarom-leveren-prijs-blok: an N block runs on after the battery is empty; its why gives
+    the price of the delivered quarters (not the block average) and when it runs empty."""
+    day = [0.20] * 6 + [0.30] * 11 + [0.45] * 2 + [0.31] * 5
+    small = BatteryInput(capacity_kwh=2.0, soc=10.0, min_soc=10.0, max_soc=100.0, charge_kw=2.4, deliver_kw=2.4)
+    outcome = _plan(day, small, load=0.6)
+    evening = next(b for b in outcome.blocks if b.action is Action.DELIVER and b.why and b.why.get("empty_from") and b.start.hour >= 16)
+    assert evening.why is not None
+    assert evening.why["value_later"] > evening.price  # delivered at the peak, the block average is lower
+    assert evening.why["empty_from"] > evening.start.isoformat()
