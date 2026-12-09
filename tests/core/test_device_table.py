@@ -128,3 +128,11 @@ def test_solarflow_mix() -> None:
     assert built_in is not None and built_in.capacity_kwh == 8.0
     assert pack_info("solarFlow4000AC+", 70, "BO1AEXAMPLE0001").capacity_kwh == 8.0
     assert pack_info("solarFlow800Plus", 70, "BO1AEXAMPLE0001").name == "AB1000S"
+
+
+def test_own_use_at_rest_per_model() -> None:
+    from zephyr_core.device_table import model_info
+
+    assert model_info("solarFlow4000MixAC+").standby_w == 35.0  # type: ignore[union-attr]
+    assert model_info("solarFlow2400AC+").standby_w == 8.0  # type: ignore[union-attr]
+    assert model_info("solarFlow800Plus").standby_w is None  # type: ignore[union-attr]

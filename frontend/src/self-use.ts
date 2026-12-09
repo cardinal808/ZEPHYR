@@ -67,7 +67,7 @@ export interface SelfUseView {
   estimate_reason?: string | null;
   /** What the planner and the balance use, and where it comes from. */
   used_w?: number;
-  source?: "measured" | "estimated" | "none";
+  source?: "measured" | "estimated" | "model" | "none";
 }
 
 export const SELF_USE_MINUTES = [30, 60, 120] as const;

@@ -63,3 +63,22 @@ async def test_unknown_model_keeps_100_w(hass: HomeAssistant, fake_sets: FakeSet
     control.refresh_min_power()
     assert control.engine.settings.min_power == 100
     assert control.min_power_view()["model"]["source"] == "default"
+
+
+async def test_own_use_from_the_model_until_measured_or_learned(hass: HomeAssistant, fake_sets: FakeSets) -> None:
+    """OPDRACHT-model-solarflow-mix: a 4000 Mix uses ±35 W at rest. Until ZEPHYR measured or learned
+    the set's own use, the planner and the twin start from the model's value; a learned value wins."""
+    entry = await _install_with_p1(hass, fake_sets)
+    costs = entry.runtime_data.costs
+    assert costs is not None
+    coordinators = list(entry.runtime_data.coordinators.values())
+    for coordinator in coordinators:
+        coordinator.product = "solarFlow4000MixAC+"
+    costs.self_use = {}
+    assert costs.self_use_w() == (35.0 * len(coordinators), "model")
+    costs.self_use = {"estimated_w": 12.0}
+    assert costs.self_use_w() == (12.0, "estimated")
+    for coordinator in coordinators:
+        coordinator.product = "solarFlow800Plus"  # no known value: 0 as before
+    costs.self_use = {}
+    assert costs.self_use_w() == (0.0, "none")

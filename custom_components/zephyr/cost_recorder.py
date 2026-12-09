@@ -1741,7 +1741,21 @@ class CostRecorder:
         estimated = self.self_use.get("estimated_w")
         if estimated is not None:
             return float(estimated), "estimated"
+        model = self.model_standby_w()
+        if model > 0:
+            return min(model, MAX_W), "model"  # until measured or learned: what the model is known to use
         return 0.0, "none"
+
+    def model_standby_w(self) -> float:
+        """The own use at rest of the sets' models (W, summed; 0 for a model without a known value)."""
+        from .core.device_table import model_info
+
+        total = 0.0
+        for coordinator in self.runtime.coordinators.values():
+            info = model_info(coordinator.product or "")
+            if info is not None and info.standby_w:
+                total += info.standby_w
+        return total
 
     async def async_price_check(self, days: int = 2) -> dict[str, Any]:
         """Quarter prices of the last days against EnergyZero's hour prices (diagnostics)."""

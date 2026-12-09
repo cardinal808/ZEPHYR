@@ -1851,7 +1851,8 @@
     "how_both": "geschat uit {p} periodes ({a} W) en {d} dagen ({dw} W)",
     "not_counted": "telt niet",
     "not_counted_first_day": "telt niet: eerste dag",
-    "not_counted_outlier": "telt niet: uitschieter"
+    "not_counted_outlier": "telt niet: uitschieter",
+    "how_model": "wat dit model in rust gebruikt, tot ZEPHYR het zelf gemeten of geleerd heeft"
   },
   "aircos": {
     "title": "Grote verbruikers",
