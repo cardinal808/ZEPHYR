@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.436 — Backtest: how to treat tomorrow's unknown prices
+- `tools/backtest.py --indicative copy|half|none`: before 13:00 the planner sees today's pattern as tomorrow (`copy`, as now), that pattern with half its spread (`half`), or no tomorrow at all (`none`). To decide whether indicative prices should steer the plan (audit #12). No change in the integration.
+
 ### 0.8.435 — Setting *Language* for ZEPHYR's own texts
 - New setting under Settings → General: *Language* (`ui_language`): *As Home Assistant* (default), *Nederlands* or *English*. One choice for the whole ZEPHYR, applied live.
 - The texts ZEPHYR makes itself follow it: the text of the reason (`sensor.zephyr_reason`, attribute `text`), the plan reason (`sensor.zephyr_plan_reason`) and ZEPHYR's own notifications in Home Assistant. The panel follows it too (panel part in a separate change).
