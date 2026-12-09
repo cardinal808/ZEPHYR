@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.8.415 — Gekozen sensor voor de prijsvoorspelling blijft staan
+- Een sensor gekozen in de lijst *Bron prijsvoorspelling* werd niet opgeslagen: het verborgen veld van die sensor viel bij het opslaan weg, zodat de oude sensor bleef staan. Dat is opgelost.
+- Staat er een sensor ingesteld zonder voorspelling, dan zegt de lijst dat nu bovenaan (*Nu ingesteld: … niet bruikbaar*).
+- De melding *prijsvoorspelling niet te lezen* noemt een sensor die wel een voorspelling heeft.
+
 ### 0.8.414 — SolarFlow 4000 Mix AC+ gezien
 - De 4000 Mix AC+ is in een diagnose gezien met de verwachte naam en wordt goed herkend (4 kW, 8 kWh ingebouwd). In de README staat hij nu samen met de 3000 Mix AC+ als ondersteund, in gebruik gezien in de schaduwmodus.
 
