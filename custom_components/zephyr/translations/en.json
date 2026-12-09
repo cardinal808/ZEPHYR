@@ -509,7 +509,7 @@
     },
     "price_forecast_format": {
       "title": "Price forecast of {entity} cannot be read",
-      "description": "The sensor {entity} has a value, but ZEPHYR finds no forecast quarters in its attribute prices (start, end, market, forecast). The planner works without the forecast. Check the sensor of ha-jeroen-nl, or clear the price forecast in the ZEPHYR options."
+      "description": "The sensor {entity} has a value, but ZEPHYR finds no forecast quarters in it (attribute prices with start, end, market, forecast). The planner works without a forecast. In ZEPHYR → Settings → Sources → Prices choose the sensor with the forecast (e.g. {suggestion}), or set the source to Off."
     },
     "profile_too_low": {
       "title": "Consumption profile looks too low",

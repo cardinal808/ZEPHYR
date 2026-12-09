@@ -379,7 +379,11 @@ class PriceForecastSource:
                 is_fixable=False,
                 severity=ir.IssueSeverity.WARNING,
                 translation_key=ISSUE_FORMAT,
-                translation_placeholders={"entity": self.entity or _SOURCE_NAMES.get(uses, uses)},
+                translation_placeholders={
+                    "entity": self.entity or _SOURCE_NAMES.get(uses, uses),
+                    # OPDRACHT-prijsverwachting-bron-blijft-niet-staan §3: point at a sensor that has one.
+                    "suggestion": next((e for e in self._forecast_sensors() if e != self.entity), "—"),
+                },
             )
         else:
             ir.async_delete_issue(self.hass, DOMAIN, ISSUE_FORMAT)
@@ -732,6 +736,17 @@ class PriceForecastSource:
             )
             out["better"], out["choice"] = choice["better"], choice
         return out
+
+    def _forecast_sensors(self) -> list[str]:
+        """Sensors whose attributes hold a readable forecast (DynTarNL's left out: its own choice)."""
+        out = []
+        for state in self.hass.states.async_all("sensor"):
+            if self._dyntarnl_sensor(state.entity_id):
+                continue
+            forecast = parse_forecast(state.state, state.attributes)
+            if forecast.readable and forecast.slots:
+                out.append(state.entity_id)
+        return sorted(out)
 
     def candidates(self, actual: Callable[[datetime], float | None]) -> dict[str, Any]:
         """What can be chosen as the price forecast, with how far ahead it reaches and its measured

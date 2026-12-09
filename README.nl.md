@@ -64,8 +64,8 @@ ZEPHYR herkent een set aan het veld `product` in de lokale zenSDK-melding en een
 | SolarFlow 2400 AC | **Getest**, live (één gebruiker, vier AB3000X) |
 | SolarFlow 800 Plus | **Getest** |
 | SolarFlow 1600 AC+ | **Getest** |
-| SolarFlow 3000 Mix AC+ | **Ondersteund**: in de tabellen (3 kW beide kanten op, 8 kWh ingebouwd), nog niet live getest |
-| SolarFlow 800, 800 Pro, 4000 AC+, 4000 Mix AC+, 4000 Mix Pro | In de tabellen, nog niet getest |
+| SolarFlow 3000 Mix AC+, 4000 Mix AC+ | **Ondersteund**: in de tabellen en in gebruik gezien in de schaduwmodus (3 kW en 4 kW beide kanten op, 8 kWh ingebouwd), nog niet live getest |
+| SolarFlow 800, 800 Pro, 4000 AC+, 4000 Mix Pro | In de tabellen, nog niet getest |
 | SolarFlow 800 AC+, 800 Pro 2 | Lokale API verwacht, nog niet in de tabellen: uitlezen werkt, de capaciteit vul je zelf in |
 | SolarFlow Hub 1200/2000, Hyper 2000, Ace 1500, AIO 2400, SuperBase | **Niet ondersteund** (geen lokale zenSDK-API) |
 

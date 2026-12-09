@@ -1221,7 +1221,8 @@
     "fc_error_mean": "gem. fout € {e}",
     "fc_off": "Uit",
     "fc_epex_note": "Gratis publieke voorspelling, geen garantie; ZEPHYR haalt hem elke 6 uur op.",
-    "fc_none_found": "Installeer ha-jeroen-nl (met eigen API-sleutel) of DynTarNL uit de Marketplace."
+    "fc_none_found": "Installeer ha-jeroen-nl (met eigen API-sleutel) of DynTarNL uit de Marketplace.",
+    "fc_current_unusable": "Nu ingesteld: {entity} (niet bruikbaar: geen voorspelling). Kies hieronder een bron."
   },
   "airco": {
     "blocked": "{name} {kw} · niet uit de accu",

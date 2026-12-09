@@ -128,6 +128,10 @@ def test_solarflow_mix() -> None:
     assert built_in is not None and built_in.capacity_kwh == 8.0
     assert pack_info("solarFlow4000AC+", 70, "BO1AEXAMPLE0001").capacity_kwh == 8.0
     assert pack_info("solarFlow800Plus", 70, "BO1AEXAMPLE0001").name == "AB1000S"
+    # 9-12: the 4000 Mix AC+ seen in a diagnostics with this product name.
+    seen = model_info("solarFlow4000MixAC+")
+    assert seen is not None and (seen.max_charge_power, seen.max_deliver_power) == (4000, 4000)
+    assert pack_info("solarFlow4000MixAC+", 70, "BO1AEXAMPLE0001").capacity_kwh == 8.0
 
 
 def test_own_use_at_rest_per_model() -> None:

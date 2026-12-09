@@ -1221,7 +1221,8 @@
     "fc_error_mean": "mean error € {e}",
     "fc_off": "Off",
     "fc_epex_note": "Free public forecast, no guarantee; ZEPHYR fetches it every 6 hours.",
-    "fc_none_found": "Install ha-jeroen-nl (with your own API key) or DynTarNL from the Marketplace."
+    "fc_none_found": "Install ha-jeroen-nl (with your own API key) or DynTarNL from the Marketplace.",
+    "fc_current_unusable": "Set now: {entity} (not usable: no forecast). Choose a source below."
   },
   "airco": {
     "blocked": "{name} {kw} · not from the battery",
