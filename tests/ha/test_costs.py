@@ -164,7 +164,7 @@ async def test_savings_before_the_cost_log_from_hourly_statistics(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """26-11 (choice 2): days before the cost log are worked out again per hour, with the same method."""
-    from custom_components.zephyr import planner_runner
+    from custom_components.zephyr import planner_const
 
     charge, discharge = "sensor.set_energy_in", "sensor.set_energy_out"
     calls: list[tuple[datetime, datetime, list[str]]] = []
@@ -189,7 +189,7 @@ async def test_savings_before_the_cost_log_from_hourly_statistics(
             t += timedelta(hours=1)
         return rows
 
-    monkeypatch.setattr(planner_runner, "hourly_statistics", fake_stats)
+    monkeypatch.setattr(planner_const, "hourly_statistics", fake_stats)
     for entity in (*IMPORT, *EXPORT, charge, discharge):
         hass.states.async_set(entity, "100.0", ENERGY)
     client = await hass_ws_client(hass)
@@ -242,7 +242,7 @@ async def test_backfill_with_energyzero_prices(
     aioclient_mock: AiohttpClientMocker,
 ) -> None:
     """A price sensor without statistics (the tester's Nord Pool): prices per hour from EnergyZero instead."""
-    from custom_components.zephyr import planner_runner
+    from custom_components.zephyr import planner_const
 
     charge, discharge = "sensor.set_energy_in", "sensor.set_energy_out"
 
@@ -269,7 +269,7 @@ async def test_backfill_with_energyzero_prices(
     second = {"fromDate": "2026-11-23T23:00:00.000Z", "tillDate": "2026-11-24T22:59:59.000Z", **query}
     aioclient_mock.get(url, params=first, json=day_prices("2026-11-23"))
     aioclient_mock.get(url, params=second, status=500)
-    monkeypatch.setattr(planner_runner, "hourly_statistics", fake_stats)
+    monkeypatch.setattr(planner_const, "hourly_statistics", fake_stats)
     for entity in (*IMPORT, *EXPORT, charge, discharge):
         hass.states.async_set(entity, "100.0", ENERGY)
     client = await hass_ws_client(hass)

@@ -16,6 +16,7 @@ from pytest_homeassistant_custom_component.common import async_fire_time_changed
 from custom_components.zephyr.const import DOMAIN
 from custom_components.zephyr.core.forecast_plan import local_midnight
 from custom_components.zephyr.diagnostics import async_get_config_entry_diagnostics
+from custom_components.zephyr.planner_runner import FILL_BELOW_HOURS
 
 from .conftest import FakeSets
 from .test_shadow import P1, _install_with_p1
@@ -225,7 +226,7 @@ async def test_profile_first_fill_from_the_recorder(
     hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """With meter counters the profile starts from the recorder's hourly statistics, not from a few night hours."""
-    from custom_components.zephyr import planner_runner
+    from custom_components.zephyr import planner_const
 
     imp, exp, solar = "sensor.meter_import", "sensor.meter_export", "sensor.solar_energy"
     asked: list[list[str]] = []
@@ -245,7 +246,7 @@ async def test_profile_first_fill_from_the_recorder(
             t += timedelta(hours=1)
         return rows
 
-    monkeypatch.setattr(planner_runner, "hourly_statistics", fake_stats)
+    monkeypatch.setattr(planner_const, "hourly_statistics", fake_stats)
     hass.config.components.add("recorder")
     _set_prices(hass)
     entry = await _setup(
@@ -303,11 +304,11 @@ async def test_setup_does_not_wait_for_a_slow_recorder(
     """OPDRACHT-snelle-opstart §1: the fill runs in the background; the setup is done before it."""
     import asyncio
 
-    from custom_components.zephyr import planner_runner
+    from custom_components.zephyr import planner_const
 
     asked: list[list[str]] = []
     gate = asyncio.Event()
-    monkeypatch.setattr(planner_runner, "hourly_statistics", _fake_stats_factory(asked, gate=gate))
+    monkeypatch.setattr(planner_const, "hourly_statistics", _fake_stats_factory(asked, gate=gate))
     hass.config.components.add("recorder")
     _set_prices(hass)
     entry = await _setup(hass, fake_sets, freezer, (7, 30), price_entity=PRICE, **COUNTERS)
@@ -327,10 +328,10 @@ async def test_no_battery_history_is_not_tried_again_at_every_reload(
     hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """§2, §5: without the battery's statistics the fill says why, and the same inputs wait 24 h."""
-    from custom_components.zephyr import planner_runner
+    from custom_components.zephyr import planner_const
 
     asked: list[list[str]] = []
-    monkeypatch.setattr(planner_runner, "hourly_statistics", _fake_stats_factory(asked, battery=False))
+    monkeypatch.setattr(planner_const, "hourly_statistics", _fake_stats_factory(asked, battery=False))
     hass.config.components.add("recorder")
     _set_prices(hass)
     entry = await _setup(hass, fake_sets, freezer, (7, 30), price_entity=PRICE, **COUNTERS)
@@ -355,15 +356,15 @@ async def test_full_profile_is_not_filled_at_a_reload(
     hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Regression: a stored profile of ≥ 48 hours is kept; a reload does not ask the recorder."""
-    from custom_components.zephyr import planner_runner
+    from custom_components.zephyr import planner_const
 
     asked: list[list[str]] = []
-    monkeypatch.setattr(planner_runner, "hourly_statistics", _fake_stats_factory(asked))
+    monkeypatch.setattr(planner_const, "hourly_statistics", _fake_stats_factory(asked))
     hass.config.components.add("recorder")
     _set_prices(hass)
     entry = await _setup(hass, fake_sets, freezer, (7, 30), price_entity=PRICE, **COUNTERS)
     await hass.async_block_till_done(wait_background_tasks=True)
-    assert len(asked) == 1 and entry.runtime_data.planner.profile.mean_count >= planner_runner.FILL_BELOW_HOURS
+    assert len(asked) == 1 and entry.runtime_data.planner.profile.mean_count >= FILL_BELOW_HOURS
     freezer.tick(timedelta(hours=25))
     await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done(wait_background_tasks=True)
@@ -412,7 +413,7 @@ async def test_b41_profile_without_the_air_conditioner(
     hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """B41: the first fill takes the air conditioner out of the house while it was heating; it is learned apart."""
-    from custom_components.zephyr import planner_runner
+    from custom_components.zephyr import planner_const
 
     imp, exp, airco, climate = "sensor.meter_import", "sensor.meter_export", "sensor.airco_energy", "climate.airco"
 
@@ -433,8 +434,8 @@ async def test_b41_profile_without_the_air_conditioner(
         assert entity == climate
         return [(start, "heat")]
 
-    monkeypatch.setattr(planner_runner, "hourly_statistics", fake_stats)
-    monkeypatch.setattr(planner_runner, "climate_history", fake_climate)
+    monkeypatch.setattr(planner_const, "hourly_statistics", fake_stats)
+    monkeypatch.setattr(planner_const, "climate_history", fake_climate)
     hass.config.components.add("recorder")
     _set_prices(hass)
     entry = await _setup(
@@ -480,7 +481,7 @@ async def test_b41_existing_profile_is_filled_again_when_the_air_conditioner_is_
     hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A profile learned with the air conditioner in it (64 h) is replaced once the counter is set."""
-    from custom_components.zephyr import planner_runner
+    from custom_components.zephyr import planner_const
 
     imp, exp, airco = "sensor.meter_import", "sensor.meter_export", "sensor.airco_energy"
 
@@ -497,7 +498,7 @@ async def test_b41_existing_profile_is_filled_again_when_the_air_conditioner_is_
             t += timedelta(hours=1)
         return rows
 
-    monkeypatch.setattr(planner_runner, "hourly_statistics", fake_stats)
+    monkeypatch.setattr(planner_const, "hourly_statistics", fake_stats)
     hass.config.components.add("recorder")
     _set_prices(hass)
     options = {"price_entity": PRICE, "cost_import_counters": [imp], "cost_export_counters": [exp]}
@@ -519,7 +520,7 @@ async def test_actions_recalculate_get_plan_and_reset_profile(
 ) -> None:
     from homeassistant.exceptions import ServiceValidationError
 
-    from custom_components.zephyr import planner_runner
+    from custom_components.zephyr import planner_const
 
     imp, exp = "sensor.meter_import", "sensor.meter_export"
 
@@ -534,7 +535,7 @@ async def test_actions_recalculate_get_plan_and_reset_profile(
             t += timedelta(hours=1)
         return rows
 
-    monkeypatch.setattr(planner_runner, "hourly_statistics", fake_stats)
+    monkeypatch.setattr(planner_const, "hourly_statistics", fake_stats)
     hass.config.components.add("recorder")
     _set_prices(hass)
     entry = await _setup(hass, fake_sets, freezer, (7, 30), price_entity=PRICE, cost_import_counters=[imp], cost_export_counters=[exp])
