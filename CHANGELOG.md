@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.442 — Code: closing a cost quarter in steps
+- Closing a quarter in the cost log (213 lines in one function) is now a series of short steps: what was measured, the quarters HA missed, what is still missing, the record, the air conditioners, and storing it. The state of one close lives in one small object (audit §4).
+- No change in behaviour.
+
 ### 0.8.441 — Panel follows the setting *Language*
 - The panel now uses the language chosen under Settings → General → *Language*; with *As Home Assistant* it follows Home Assistant as before. Before, the setting was saved but the panel kept the language of Home Assistant.
 - `zephyr/subscribe` carries the choice (`ui_language`). Dashboard cards still follow Home Assistant.
