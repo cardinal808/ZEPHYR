@@ -1,8 +1,11 @@
 """Sends commands to the sets in live mode (PLAN-M4b §2.1).
 
-Per set a queue of length one: a new command replaces one that is still waiting
-(the newest wins), while a write is in flight the next one waits for it. A
-failed write is not retried; the next control step sends the current setpoint.
+Per set a short queue: a new command replaces the power or standby commands still
+waiting (the newest wins), while a write is in flight the next one waits for it. A
+waiting setting (SOC limits, ``gridReverse``) is never replaced: it cannot share a
+command with a power setpoint (``smartMode`` 0 against 1), so it is written first and
+the power command after it (audit #1). A failed write is not retried here; the next
+control step sends the current setpoint, and the engine checks the SOC limits again.
 """
 
 from __future__ import annotations
@@ -20,6 +23,12 @@ from .coordinator import SetCoordinator
 from .core.client import ZendureError
 
 HOUR = 3600.0
+SETTING_KEYS = frozenset({"minSoc", "socSet", "gridReverse"})
+"""A command with one of these is a setting a later power command does not replace."""
+
+
+def _is_setting(props: Mapping[str, int]) -> bool:
+    return not SETTING_KEYS.isdisjoint(props)
 
 
 @dataclass(slots=True)
@@ -54,7 +63,7 @@ class SetWriter:
         self.hass = hass
         self.coordinator = coordinator
         self.stats = WriteStats()
-        self._pending: dict[str, int] | None = None
+        self._queue: list[tuple[dict[str, int], list[str]]] = []
         self.last_props: dict[str, int] | None = None
         """The last command written successfully, and when (for checks against the reports)."""
         self.last_at: float | None = None
@@ -75,35 +84,42 @@ class SetWriter:
         these is still catching up with ZEPHYR, not following another controller."""
         self._task: asyncio.Task[None] | None = None
         self._on_done = on_done
-        self._pending_kinds: list[str] = []
         self.on_written: Callable[[list[str]], None] | None = None
         """Called with the command's kinds once the set accepted a queued command (counters)."""
         self.on_superseded: Callable[[list[str]], None] | None = None
         """Called with the kinds of a queued command a newer one replaced before it was sent."""
 
     def send(self, props: Mapping[str, int], kinds: Sequence[str] = ()) -> None:
-        """Queue a command; replaces a waiting one."""
-        self._drop_pending()
-        self._pending, self._pending_kinds = dict(props), list(kinds)
+        """Queue a command; replaces the waiting power and standby commands, not a waiting setting."""
+        self._drop_pending(keep_settings=True)
+        self._queue.append((dict(props), list(kinds)))
         if self._task is None or self._task.done():
             self._task = self.hass.async_create_background_task(self._run(), f"zephyr write set {self.coordinator.number}")
+
+    @property
+    def pending(self) -> list[dict[str, int]]:
+        """The commands still waiting (tests, diagnostics)."""
+        return [props for props, _ in self._queue]
 
     async def send_now(self, props: Mapping[str, int]) -> bool:
         """Write and wait (shutdown, leaving live mode, test command). Returns success."""
         if self._task is not None and not self._task.done():
-            self._drop_pending()
+            self._drop_pending(keep_settings=False)
             await asyncio.wait([self._task])
         return await self._write(dict(props))
 
-    def _drop_pending(self) -> None:
-        if self._pending is not None and self._pending_kinds and self.on_superseded is not None:
-            self.on_superseded(self._pending_kinds)
-        self._pending, self._pending_kinds = None, []
+    def _drop_pending(self, keep_settings: bool) -> None:
+        kept: list[tuple[dict[str, int], list[str]]] = []
+        for props, kinds in self._queue:
+            if keep_settings and _is_setting(props):
+                kept.append((props, kinds))
+            elif kinds and self.on_superseded is not None:
+                self.on_superseded(kinds)
+        self._queue = kept
 
     async def _run(self) -> None:
-        while self._pending is not None:
-            props, kinds = self._pending, self._pending_kinds
-            self._pending, self._pending_kinds = None, []
+        while self._queue:
+            props, kinds = self._queue.pop(0)
             if await self._write(props) and kinds and self.on_written is not None:
                 self.on_written(kinds)
 

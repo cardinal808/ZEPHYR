@@ -37,7 +37,7 @@ from .core.small_power import (
     preflight,
     proposal,
 )
-from .core.test_summary import summarize
+from .core.test_summary import SETTLED_S, summarize
 from .core.zensdk import power_command, standby_command
 
 if TYPE_CHECKING:
@@ -62,6 +62,10 @@ class SmallPower:
         # Times, adjustable in tests: a step, the pause between steps, and how often to look.
         self.steps: tuple[tuple[int, float], ...] = STEPS
         self.pause_s = PAUSE_S
+        self.settled_s = SETTLED_S
+        """The settled part at the end of a step (tests make it short)."""
+        self._cold = True
+        """The step running starts the sets cold (standby, 0 W or a change of direction)."""
         self.tick_s = 2.0
 
     # --- life cycle ---------------------------------------------------------------------
@@ -177,9 +181,21 @@ class SmallPower:
         return p1 - at_p1  # P1 + what the sets deliver − what they charge
 
     def _settle_s(self) -> float:
-        """The start of a step the P1 still shows the step before: a meter interval plus the report lag."""
+        """The start of a step the P1 still shows the step before: a meter interval plus the report
+        lag, plus the longest start time of the sets (OPDRACHT-meting-klein-vermogen-meerdere-sets §1):
+        learned cold after standby, 0 W or a change of direction, else awake; the model's until learned.
+        Until the sets run, P1 and the reports disagree and the house load looks like it jumps."""
         engine = self.control.engine
-        return float(engine._p1_interval or 1.0) + float(engine.settings.report_lag)
+        base = float(engine._p1_interval or 1.0) + float(engine.settings.report_lag)
+        starts = []
+        for key in self.control.runtime.coordinators:
+            if not self.control._online(key):
+                continue
+            learned = engine.distributor.learned_start(key)
+            t = learned["cold_s"] if self._cold else learned["awake_s"]
+            if t is not None:
+                starts.append(float(t))
+        return base + max(starts, default=0.0)
 
     def _busy(self) -> bool:
         control = self.control
@@ -243,22 +259,20 @@ class SmallPower:
 
     async def _send(self, watts: int, *, ac_mode: bool) -> None:
         control = self.control
-        for key, writer in control.writers.items():
+        for key in control.writers:
             data = control.runtime.coordinators[key].data
             if not control._online(key) or data is None or data.report is None:
                 continue
             r = data.report
-            await writer.send_now(
-                power_command(watts, include_ac_mode=ac_mode, charge_max=r.charge_max_limit, deliver_max=r.inverse_max_power)
+            await control._write_now(
+                key, power_command(watts, include_ac_mode=ac_mode, charge_max=r.charge_max_limit, deliver_max=r.inverse_max_power), "power"
             )
-            control.engine.counters_record(key, "power", time.monotonic())
 
     async def _standby_all(self) -> None:
         control = self.control
-        for key, writer in control.writers.items():
+        for key in control.writers:
             if control._online(key):
-                await writer.send_now(standby_command())
-                control.engine.counters_record(key, "test", time.monotonic())
+                await control._write_now(key, standby_command(), "test", flash=True)
 
     def _check(self, started_mono: float, house: list[float]) -> str | None:
         control = self.control
@@ -342,14 +356,17 @@ class SmallPower:
                     run["step"] = index + 1
                     run["asked_w"] = power
                     run["step_started"] = time.monotonic()
-                    run["step_s"] = seconds
-                    test: dict[str, Any] = {"power": power, "duration": seconds, "p1_before": self._house_p1(), "reports": []}
                     sign = 1 if power > 0 else -1
+                    self._cold = direction != sign
+                    # The settled part (the last SETTLED_S) must start after the sets run.
+                    step_s = max(seconds, self._settle_s() + self.settled_s)
+                    run["step_s"] = step_s
+                    test: dict[str, Any] = {"power": power, "duration": step_s, "p1_before": self._house_p1(), "reports": []}
                     await self._send(power, ac_mode=direction != sign)
                     direction = sign
                     self.control._log_event("small_power_step", step=index + 1, power=power, redo=redo)
                     house: list[float] = []
-                    reason = await self._wait(seconds, started_mono, house, test, time.monotonic())
+                    reason = await self._wait(step_s, started_mono, house, test, time.monotonic())
                     summary = summarize(test)
                     if "jump" in test:
                         summary["jump"] = test["jump"]
@@ -387,7 +404,7 @@ class SmallPower:
                 await self._send(0, ac_mode=False)
                 await self._standby_all()  # the one flash write of the series
             except Exception:
-                LOGGER.debug("Small-power measurement: stopping the sets failed", exc_info=True)
+                LOGGER.warning("Small-power measurement: stopping the sets failed", exc_info=True)
             run["status"] = "done" if reason is None else "aborted"
             if reason is not None:
                 run["reason"] = reason

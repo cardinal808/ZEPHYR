@@ -20,7 +20,7 @@ from datetime import timedelta, tzinfo
 from typing import Any, Final
 
 from .forecast_plan import Block, PlanOutcome, excluded_import_kwh
-from .planner import Action, PlannerSettings, Step, solar_surplus, step
+from .planner import Action, PlannerSettings, Step, refill_cost, solar_surplus, step
 
 EPS_KWH: Final = 0.01
 SOLAR_BLOCK_KWH: Final = 0.1
@@ -229,7 +229,16 @@ def _notes(
         if before is not None and before.buy > b.price:
             notes.append({"code": "earlier_dearer", "before": b.start.isoformat(), "price": _money(before.buy)})
     else:
-        notes.append({"code": "no_grid_charge", "best_gain": _money(_best_gain(slots, settings, eta_in, eta_out))})
+        gain_eur, pair, cause = _best_gain_eur(slots, settings, eta_in, eta_out, bat)
+        note: dict[str, Any] = {
+            "code": "no_grid_charge",
+            "best_gain": _money(_best_gain(slots, settings, eta_in, eta_out)),
+            "best_gain_eur": round(gain_eur, 2),
+            "cause": cause,
+        }
+        if pair is not None:
+            note.update(pair)
+        notes.append(note)
     used = [i for i, st in enumerate(steps) if st.buffer_used > 1e-6]
     if used:
         # 2-12: the buffer is used on an expensive stretch and refilled cheaply afterwards.
@@ -432,9 +441,62 @@ def _best_gain(slots: list[Any], settings: PlannerSettings, eta_in: float, eta_o
         if s.indicative:
             continue
         if cheapest is not None:
-            best = max(best, s.buy - (cheapest / (eta_in * eta_out) + settings.wear_cost + settings.grid_charge_cost))
+            best = max(best, s.buy - refill_cost(cheapest, settings, eta_in * eta_out))
         cheapest = s.buy if cheapest is None else min(cheapest, s.buy)
     return best if best > -1e9 else 0.0
+
+
+def _best_gain_eur(
+    slots: list[Any], settings: PlannerSettings, eta_in: float, eta_out: float, bat: Any
+) -> tuple[float, dict[str, Any] | None, str]:
+    """OPDRACHT-plan-waarom-geen-netladen-winst: the best gain of grid charging as an amount. Charge
+    on the cheapest quarter before, and use it on the later quarters that pay, only as much as the
+    house takes there (no export); minus one charge start. Also the pair with the best gain per kWh,
+    so the user can check it. Negative: it never pays.
+
+    Audit #5: what is in the battery now covers the dearest of those quarters first, and only the
+    free room can be charged; the third value says why there is no gain: ``full`` (no room),
+    ``covered`` (the battery already covers the paying quarters), ``spread`` (no quarter pays
+    after loss and costs) or ``small`` (it pays, but less than a charge start)."""
+    usable = max(bat.max_soc - bat.min_soc, 0.0) / 100 * bat.capacity_kwh
+    stored = min(max(bat.soc - bat.min_soc, 0.0) / 100 * bat.capacity_kwh, usable)
+    room = max(usable - stored, 0.0) * eta_out
+    in_battery = stored * eta_out
+    best_pair: dict[str, Any] | None = None
+    best_per_kwh = -1e9
+    cheapest: Any = None
+    paying: list[tuple[float, float]] = []  # (gain per kWh, house kWh)
+    for s in slots:
+        if s.indicative:
+            continue
+        if cheapest is not None:
+            per_kwh = s.buy - refill_cost(cheapest.buy, settings, eta_in * eta_out)
+            if per_kwh > best_per_kwh:
+                best_per_kwh = per_kwh
+                best_pair = {
+                    "charge_at": cheapest.start.isoformat(),
+                    "charge_price": _money(cheapest.buy),
+                    "use_at": s.start.isoformat(),
+                    "use_price": _money(s.buy),
+                }
+            if per_kwh > 0:
+                paying.append((per_kwh, max(0.0, s.load_kwh)))
+        if cheapest is None or s.buy < cheapest.buy:
+            cheapest = s
+    if not paying:
+        return (min(0.0, best_per_kwh) if best_per_kwh > -1e9 else 0.0) - settings.charge_start_cost, best_pair, "spread"
+    gain, covered, left = 0.0, in_battery, room
+    for per_kwh, kwh in sorted(paying, reverse=True):  # the dearest quarters first
+        from_battery = min(kwh, covered)
+        covered -= from_battery
+        take = min(kwh - from_battery, left)
+        gain += per_kwh * take
+        left -= take
+        if left <= 0:
+            break
+    if gain <= 0:
+        return -settings.charge_start_cost, best_pair, "full" if room < 0.05 else "covered"
+    return gain - settings.charge_start_cost, best_pair, "small"
 
 
 def _block_index(outcome: PlanOutcome) -> list[int | None]:

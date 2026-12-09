@@ -594,11 +594,36 @@ export class ZephyrDiagnostics extends LitElement {
               <tbody>
                 ${run.steps.map((s) => {
                   const ok = stepReached(s);
+                  const perSet = s.sets?.length
+                    ? s.sets.map((x) => w(x.ac_w)).join(" · ")
+                    : null;
                   return html`<tr>
                     <th scope="row">${this.spAsked(s.asked_w)}</th>
-                    <td>${w(s.ac_w)}</td>
+                    <td>
+                      ${w(s.ac_w)}${
+                        perSet
+                          ? html`<div class="muted small">
+                              ${this.tr("sp.per_set", { values: perSet })}
+                            </div>`
+                          : nothing
+                      }
+                    </td>
                     <td class=${ok === false ? "warnc" : ""}>
                       ${ok === null ? "–" : this.tr(ok ? "sp.yes" : "sp.no")}
+                      ${
+                        s.not_started?.length
+                          ? html`<div class="small">
+                              ${s.not_started
+                                .map((n) =>
+                                  this.tr("sp.not_started", {
+                                    n,
+                                    w: Math.abs(s.asked_w),
+                                  }),
+                                )
+                                .join(", ")}
+                            </div>`
+                          : nothing
+                      }
                     </td>
                     <td>
                       ${s.efficiency === null ? "–" : percent(s.efficiency * 100, this.locale)}

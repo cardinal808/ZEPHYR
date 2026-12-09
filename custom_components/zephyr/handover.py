@@ -49,7 +49,9 @@ class Handover:
     """The sets' own calibration periods (core/calibration.py ``SetCalibration``)."""
     plan: Any = None
     """The planner's last outcome: used until the new setup has its own plan (scan #11)."""
-    at: float = field(default_factory=time.monotonic)
+    at: float = field(default_factory=lambda: time.monotonic())
+    """Looked up at call time, like ``take`` does: a bound ``time.monotonic`` kept the real clock
+    while the tests' frozen clock moved, so a hand-over looked expired after some test orders."""
     cancel: Callable[[], None] | None = None
 
 

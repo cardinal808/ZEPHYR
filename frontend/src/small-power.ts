@@ -12,6 +12,19 @@ export interface SmallPowerStep {
   within_10w_s: number | null;
   dc_w: number | null;
   efficiency: number | null;
+  /** More sets: the numbers per set (each set is asked ``asked_w``). */
+  sets?: SmallPowerSetStep[];
+  /** Sets (numbers) that stayed at about 0 W in this step. */
+  not_started?: number[];
+}
+
+export interface SmallPowerSetStep {
+  set: number;
+  ac_w: number | null;
+  deviation_w: number | null;
+  stdev_w: number | null;
+  efficiency: number | null;
+  started: boolean;
 }
 
 export interface SmallPowerRun {
@@ -106,10 +119,17 @@ export type SmallPowerAction = { kind: "start" } | { kind: "stop" };
 /** A step reached its power: within ±10 W or ±10 %, and steady (standard deviation < 10 W). */
 export function stepReached(s: SmallPowerStep): boolean | null {
   if (s.ac_w === null) return null;
+  if (s.not_started?.length) return false;
   const want = Math.abs(s.asked_w);
-  const dev = Math.abs(Math.abs(s.ac_w) - want);
-  const within = dev <= 10 || dev <= want * 0.1;
-  return within && (s.stdev_w === null || s.stdev_w < 10);
+  const one = (ac: number | null, stdev: number | null): boolean => {
+    if (ac === null) return false;
+    const dev = Math.abs(Math.abs(ac) - want);
+    const within = dev <= 10 || dev <= want * 0.1;
+    return within && (stdev === null || stdev < 10);
+  };
+  // More sets: the target is per set, so every set must reach it (not the sum).
+  if (s.sets?.length) return s.sets.every((x) => one(x.ac_w, x.stdev_w));
+  return one(s.ac_w, s.stdev_w);
 }
 
 export const BAND_ORDER: PassiveBand["band"][] = [
@@ -129,6 +149,15 @@ interface RawStep {
   dc_w?: number | null;
   efficiency?: number | null;
   jump?: { house_before_w?: number; house_w?: number; at?: number };
+  sets?: {
+    set?: number;
+    ac_w?: number | null;
+    deviation_w?: number | null;
+    stdev_w?: number | null;
+    efficiency?: number | null;
+    started?: boolean;
+  }[];
+  not_started?: number[];
 }
 interface RawRun {
   started?: string;
@@ -234,6 +263,21 @@ export function normalizeSmallPower(
         within_10w_s: s.within_10w_s ?? null,
         dc_w: s.dc_w ?? null,
         efficiency: s.efficiency ?? null,
+        ...(Array.isArray(s.sets) && s.sets.length
+          ? {
+              sets: s.sets.map((x) => ({
+                set: Number(x.set) || 0,
+                ac_w: typeof x.ac_w === "number" ? x.ac_w : null,
+                deviation_w: x.deviation_w ?? null,
+                stdev_w: x.stdev_w ?? null,
+                efficiency: x.efficiency ?? null,
+                started: x.started !== false,
+              })),
+            }
+          : {}),
+        ...(Array.isArray(s.not_started) && s.not_started.length
+          ? { not_started: s.not_started.map(Number) }
+          : {}),
       })),
       proposal: run.proposal
         ? {

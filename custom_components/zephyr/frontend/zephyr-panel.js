@@ -906,7 +906,7 @@ var rt = {
 				empty_from: "Vanaf {time} leeg",
 				avg: "gem. {price}",
 				no_grid_charge_title: "Geen laden uit het net",
-				no_grid_charge: "Het grootste prijsverschil is te klein na verlies en slijtage.",
+				no_grid_charge: "Laden uit het net loont niet: het verschil tussen goedkoop en duur is te klein voor het verlies bij laden en leveren en de kosten.",
 				saving_today: "Verwacht rest van vandaag: {cost} stroomkosten, zonder accu {without} · besparing ± {saving}",
 				saving_day: "Verwacht {day}: {cost} stroomkosten, zonder accu {without} · besparing ± {saving}",
 				buffer_used_title: "Buffer gebruikt vanaf {time}",
@@ -925,7 +925,11 @@ var rt = {
 				room_negative: "Ruimte maken voor negatieve prijzen: {from}–{to} kost laden geld terug (laagste {price}), en dan is er {kwh} ruimte nodig.",
 				room_negative_short: "Ruimte maken voor negatieve prijzen ({from}–{to}, laagste {price}).",
 				room_foot_solar: "Het plan maakt vóór {time} {kwh} ruimte voor de zon.",
-				room_foot_negative: "Het plan maakt vóór {time} {kwh} ruimte voor negatieve prijzen."
+				room_foot_negative: "Het plan maakt vóór {time} {kwh} ruimte voor negatieve prijzen.",
+				no_grid_charge_small: "Laden uit het net levert hooguit {eur} op; dat laat het plan liggen.",
+				no_grid_charge_pair: "Beste paar: laden om {t1} à {p1}, gebruiken om {t2} à {p2}.",
+				no_grid_charge_full: "Laden uit het net is niet nodig: de accu is (bijna) vol.",
+				no_grid_charge_covered: "Laden uit het net is niet nodig: wat nu in de accu zit, dekt de dure kwartieren al."
 			}
 		},
 		sets: {
@@ -1074,7 +1078,9 @@ var rt = {
 				cause_pack_low: "Beperkt: één accu is bijna leeg of vol ({min}–{max} %); de set past zich aan die accu aan. Herstarten helpt niet.",
 				cause_pack_imbalance: "Beperkt: de accu's lopen uiteen ({min}–{max} %); de set balanceert ze. Herstarten helpt niet.",
 				short_pack_low: "één accu bijna leeg/vol",
-				short_pack_imbalance: "accu's balanceren"
+				short_pack_imbalance: "accu's balanceren",
+				cause_near_full: "Accu bijna vol: de set remt het laden zelf af. Herstarten helpt niet.",
+				short_near_full: "bijna vol"
 			},
 			cycles_before: "Cycli vóór ZEPHYR",
 			cycles_before_help: "ZEPHYR telt vanaf de installatie. Vul hier in wat de set al had (bijv. uit de Zendure-app), als je het totaal wilt zien. Een andere integratie kan cycli anders tellen; kleine verschillen zijn normaal. Leeg = 0.",
@@ -1950,7 +1956,9 @@ var rt = {
 			pause_short: "pauze op 0 W",
 			aborted_jump: "afgebroken: verbruik sprong ({before} → {after} W na {at} s)",
 			prop_partial: "(lager niet getest).",
-			redone: "{n}× een stap opnieuw gedaan na een sprong in het verbruik."
+			redone: "{n}× een stap opnieuw gedaan na een sprong in het verbruik.",
+			per_set: "per set: {values}",
+			not_started: "set {n} start niet bij {w} W"
 		},
 		card: {
 			now: "Nu",
@@ -2250,7 +2258,7 @@ var rt = {
 				empty_from: "Empty from {time}",
 				avg: "avg. {price}",
 				no_grid_charge_title: "No charging from the grid",
-				no_grid_charge: "The largest price difference is too small after loss and wear.",
+				no_grid_charge: "Charging from the grid does not pay: the gap between cheap and dear is too small for the loss of charging and delivering and the costs.",
 				saving_today: "Expected rest of today: {cost} power cost, without battery {without} · saving about {saving}",
 				saving_day: "Expected {day}: {cost} power cost, without battery {without} · saving about {saving}",
 				buffer_used_title: "Buffer used from {time}",
@@ -2269,7 +2277,11 @@ var rt = {
 				room_negative: "Making room for negative prices: {from}–{to} charging pays you (lowest {price}), and then {kwh} of room is needed.",
 				room_negative_short: "Making room for negative prices ({from}–{to}, lowest {price}).",
 				room_foot_solar: "The plan makes {kwh} of room for the sun before {time}.",
-				room_foot_negative: "The plan makes {kwh} of room for negative prices before {time}."
+				room_foot_negative: "The plan makes {kwh} of room for negative prices before {time}.",
+				no_grid_charge_small: "Charging from the grid would bring at most {eur}; the plan leaves it.",
+				no_grid_charge_pair: "Best pair: charge at {t1} for {p1}, use at {t2} for {p2}.",
+				no_grid_charge_full: "Charging from the grid is not needed: the battery is (nearly) full.",
+				no_grid_charge_covered: "Charging from the grid is not needed: what is in the battery now already covers the dear quarters."
 			}
 		},
 		sets: {
@@ -2418,7 +2430,9 @@ var rt = {
 				cause_pack_low: "Limited: one battery is nearly empty or full ({min}–{max} %); the set follows that battery. A restart does not help.",
 				cause_pack_imbalance: "Limited: the batteries are apart ({min}–{max} %); the set balances them. A restart does not help.",
 				short_pack_low: "one battery nearly empty/full",
-				short_pack_imbalance: "balancing batteries"
+				short_pack_imbalance: "balancing batteries",
+				cause_near_full: "Battery nearly full: the set slows down charging itself. A restart does not help.",
+				short_near_full: "nearly full"
 			},
 			cycles_before: "Cycles before ZEPHYR",
 			cycles_before_help: "ZEPHYR counts from its installation. Fill in what the set already had (e.g. from the Zendure app) if you want to see the total. Another integration may count cycles differently; small differences are normal. Empty = 0.",
@@ -3294,7 +3308,9 @@ var rt = {
 			pause_short: "pause at 0 W",
 			aborted_jump: "aborted: use jumped ({before} → {after} W at {at} s)",
 			prop_partial: "(lower not tested).",
-			redone: "{n}× a step done again after a jump in the house load."
+			redone: "{n}× a step done again after a jump in the house load.",
+			per_set: "per set: {values}",
+			not_started: "set {n} does not start at {w} W"
 		},
 		card: {
 			now: "Now",
@@ -14874,8 +14890,13 @@ function Pa(e, t) {
 }
 function Fa(e) {
 	if (e.ac_w === null) return null;
-	let t = Math.abs(e.asked_w), n = Math.abs(Math.abs(e.ac_w) - t);
-	return (n <= 10 || n <= t * .1) && (e.stdev_w === null || e.stdev_w < 10);
+	if (e.not_started?.length) return !1;
+	let t = Math.abs(e.asked_w), n = (e, n) => {
+		if (e === null) return !1;
+		let r = Math.abs(Math.abs(e) - t);
+		return (r <= 10 || r <= t * .1) && (n === null || n < 10);
+	};
+	return e.sets?.length ? e.sets.every((e) => n(e.ac_w, e.stdev_w)) : n(e.ac_w, e.stdev_w);
 }
 var Ia = [
 	"1-30",
@@ -14926,7 +14947,16 @@ function za(e) {
 			stdev_w: e.stdev_w ?? null,
 			within_10w_s: e.within_10w_s ?? null,
 			dc_w: e.dc_w ?? null,
-			efficiency: e.efficiency ?? null
+			efficiency: e.efficiency ?? null,
+			...Array.isArray(e.sets) && e.sets.length ? { sets: e.sets.map((e) => ({
+				set: Number(e.set) || 0,
+				ac_w: typeof e.ac_w == "number" ? e.ac_w : null,
+				deviation_w: e.deviation_w ?? null,
+				stdev_w: e.stdev_w ?? null,
+				efficiency: e.efficiency ?? null,
+				started: e.started !== !1
+			})) } : {},
+			...Array.isArray(e.not_started) && e.not_started.length ? { not_started: e.not_started.map(Number) } : {}
 		})),
 		proposal: e.proposal ? {
 			deliver: e.proposal.deliver ?? null,
@@ -15281,12 +15311,22 @@ var Ba = 5, Va = 3, Z = class extends w {
               </thead>
               <tbody>
                 ${e.steps.map((e) => {
-			let n = Fa(e);
+			let n = Fa(e), r = e.sets?.length ? e.sets.map((e) => t(e.ac_w)).join(" · ") : null;
 			return b`<tr>
                     <th scope="row">${this.spAsked(e.asked_w)}</th>
-                    <td>${t(e.ac_w)}</td>
+                    <td>
+                      ${t(e.ac_w)}${r ? b`<div class="muted small">
+                              ${this.tr("sp.per_set", { values: r })}
+                            </div>` : C}
+                    </td>
                     <td class=${n === !1 ? "warnc" : ""}>
                       ${n === null ? "–" : this.tr(n ? "sp.yes" : "sp.no")}
+                      ${e.not_started?.length ? b`<div class="small">
+                              ${e.not_started.map((t) => this.tr("sp.not_started", {
+				n: t,
+				w: Math.abs(e.asked_w)
+			})).join(", ")}
+                            </div>` : C}
                     </td>
                     <td>
                       ${e.efficiency === null ? "–" : j(e.efficiency * 100, this.locale)}
@@ -19216,59 +19256,65 @@ var $ = class extends w {
           </div>
         </li>`);
 		}
-		n.find((e) => e.code === "no_grid_charge") && !t.some((e) => e.action === "charge") && s.push(b`<li class="wb">
+		let c = n.find((e) => e.code === "no_grid_charge"), l = c?.best_gain_eur, u = c?.cause, d = u === "full" ? this.tr("why.b.no_grid_charge_full") : u === "covered" ? this.tr("why.b.no_grid_charge_covered") : l !== void 0 && l > 0 ? this.tr("why.b.no_grid_charge_small", { eur: O(l, this.locale) }) : this.tr("why.b.no_grid_charge"), f = c?.charge_at && c.use_at ? this.tr("why.b.no_grid_charge_pair", {
+			t1: this.when(c.charge_at),
+			p1: O(c.charge_price ?? 0, this.locale),
+			t2: this.when(c.use_at),
+			p2: O(c.use_price ?? 0, this.locale)
+		}) : "";
+		c && !t.some((e) => e.action === "charge") && s.push(b`<li class="wb">
           <span
             class="bar"
             style="background:${L("charge")};opacity:.35"
           ></span>
           <div>
             <b>${this.tr("why.b.no_grid_charge_title")}</b><br />
-            <span class="muted">${this.tr("why.b.no_grid_charge")}</span>
+            <span class="muted">${d} ${f}</span>
           </div>
         </li>`);
-		let c = n.find((e) => e.code === "buffer_used");
-		c && a.has(i(c.from)) && s.push(b`<li class="wb">
+		let p = n.find((e) => e.code === "buffer_used");
+		p && a.has(i(p.from)) && s.push(b`<li class="wb">
           <span
             class="wbar"
             style="background:${L("deliver")};opacity:.6"
           ></span>
           <div>
             <b
-              >${this.tr("why.b.buffer_used_title", { time: this.when(c.from) })}</b
+              >${this.tr("why.b.buffer_used_title", { time: this.when(p.from) })}</b
             ><br />
             <span class="muted"
-              >${this.tr(c.refill_at ? "why.b.buffer_used" : "why.b.buffer_used_no_refill", {
-			kwh: A(c.kwh, this.locale, 1),
-			buffer: j(c.buffer_pct, this.locale),
-			time: c.refill_at ? this.when(c.refill_at) : ""
+              >${this.tr(p.refill_at ? "why.b.buffer_used" : "why.b.buffer_used_no_refill", {
+			kwh: A(p.kwh, this.locale, 1),
+			buffer: j(p.buffer_pct, this.locale),
+			time: p.refill_at ? this.when(p.refill_at) : ""
 		})}</span
             >
           </div>
         </li>`);
-		let l = /* @__PURE__ */ new Map();
+		let m = /* @__PURE__ */ new Map();
 		for (let e of n) {
 			if (e.code !== "make_room" || !e.kwh || e.by && !a.has(i(e.by))) continue;
-			let t = `${e.reason}|${e.by ? i(e.by) : ""}`, n = l.get(t) ?? {
+			let t = `${e.reason}|${e.by ? i(e.by) : ""}`, n = m.get(t) ?? {
 				reason: e.reason,
 				kwh: 0,
 				by: null
 			};
-			n.kwh += e.kwh, e.by && (!n.by || e.by < n.by) && (n.by = e.by), l.set(t, n);
+			n.kwh += e.kwh, e.by && (!n.by || e.by < n.by) && (n.by = e.by), m.set(t, n);
 		}
-		let u = [...l.values()].filter((e) => e.kwh >= .1).sort((e, t) => (e.by ?? "").localeCompare(t.by ?? "")).map(({ reason: e, ...t }) => b`<p class="why-foot">
+		let h = [...m.values()].filter((e) => e.kwh >= .1).sort((e, t) => (e.by ?? "").localeCompare(t.by ?? "")).map(({ reason: e, ...t }) => b`<p class="why-foot">
             ${this.tr(`why.b.room_foot_${e}`, {
 			kwh: A(t.kwh, this.locale, 1),
 			time: t.by ? this.when(t.by) : ""
 		})}
-          </p>`), d = n.filter((e) => e.code === "day_saving" && a.has(e.day));
+          </p>`), g = n.filter((e) => e.code === "day_saving" && a.has(e.day));
 		return b`<article class="card">
       <h2>${this.tr(`why.title_${this.period}`)}</h2>
       ${e.reason && this.period !== "tomorrow" ? b`<p class="text why-now">${e.reason[this.uiLang]}</p>` : C}
       <ul class="why wbs">
         ${s}
       </ul>
-      ${u}
-      ${d.map((e) => b`<p class="why-foot">
+      ${h}
+      ${g.map((e) => b`<p class="why-foot">
             ${this.tr(e.day === o ? "why.b.saving_today" : "why.b.saving_day", {
 			day: N(`${e.day}T12:00:00Z`, this.locale, this.timeZone),
 			cost: O(e.cost, this.locale),

@@ -293,3 +293,13 @@ def test_an_efficiency_above_1_is_not_used() -> None:
     assert counter.eta("out") is None
     counter.bands["2026-12-07"] = {"mid": [0.0, 0.0, 7.60, 7.90]}
     assert counter.eta("out") == pytest.approx(7.60 / 7.90)
+
+
+def test_effective_eta_is_the_default_until_measured() -> None:
+    """Audit #4: one scalar efficiency for planner and cost log; the T4 defaults until measured."""
+    from zephyr_core.energy_counters import ETA_IN, ETA_OUT, effective_eta
+    from zephyr_core.forecast_plan import BatteryInput
+
+    assert effective_eta([], "in") == ETA_IN and effective_eta([], "out") == ETA_OUT
+    bat = BatteryInput(capacity_kwh=1.0, soc=50.0, min_soc=10.0, max_soc=90.0, charge_kw=1.0, deliver_kw=1.0)
+    assert (bat.eta_in, bat.eta_out) == (ETA_IN, ETA_OUT)

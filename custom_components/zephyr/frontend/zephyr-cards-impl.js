@@ -787,7 +787,7 @@ var Be = {
 				empty_from: "Vanaf {time} leeg",
 				avg: "gem. {price}",
 				no_grid_charge_title: "Geen laden uit het net",
-				no_grid_charge: "Het grootste prijsverschil is te klein na verlies en slijtage.",
+				no_grid_charge: "Laden uit het net loont niet: het verschil tussen goedkoop en duur is te klein voor het verlies bij laden en leveren en de kosten.",
 				saving_today: "Verwacht rest van vandaag: {cost} stroomkosten, zonder accu {without} · besparing ± {saving}",
 				saving_day: "Verwacht {day}: {cost} stroomkosten, zonder accu {without} · besparing ± {saving}",
 				buffer_used_title: "Buffer gebruikt vanaf {time}",
@@ -806,7 +806,11 @@ var Be = {
 				room_negative: "Ruimte maken voor negatieve prijzen: {from}–{to} kost laden geld terug (laagste {price}), en dan is er {kwh} ruimte nodig.",
 				room_negative_short: "Ruimte maken voor negatieve prijzen ({from}–{to}, laagste {price}).",
 				room_foot_solar: "Het plan maakt vóór {time} {kwh} ruimte voor de zon.",
-				room_foot_negative: "Het plan maakt vóór {time} {kwh} ruimte voor negatieve prijzen."
+				room_foot_negative: "Het plan maakt vóór {time} {kwh} ruimte voor negatieve prijzen.",
+				no_grid_charge_small: "Laden uit het net levert hooguit {eur} op; dat laat het plan liggen.",
+				no_grid_charge_pair: "Beste paar: laden om {t1} à {p1}, gebruiken om {t2} à {p2}.",
+				no_grid_charge_full: "Laden uit het net is niet nodig: de accu is (bijna) vol.",
+				no_grid_charge_covered: "Laden uit het net is niet nodig: wat nu in de accu zit, dekt de dure kwartieren al."
 			}
 		},
 		sets: {
@@ -955,7 +959,9 @@ var Be = {
 				cause_pack_low: "Beperkt: één accu is bijna leeg of vol ({min}–{max} %); de set past zich aan die accu aan. Herstarten helpt niet.",
 				cause_pack_imbalance: "Beperkt: de accu's lopen uiteen ({min}–{max} %); de set balanceert ze. Herstarten helpt niet.",
 				short_pack_low: "één accu bijna leeg/vol",
-				short_pack_imbalance: "accu's balanceren"
+				short_pack_imbalance: "accu's balanceren",
+				cause_near_full: "Accu bijna vol: de set remt het laden zelf af. Herstarten helpt niet.",
+				short_near_full: "bijna vol"
 			},
 			cycles_before: "Cycli vóór ZEPHYR",
 			cycles_before_help: "ZEPHYR telt vanaf de installatie. Vul hier in wat de set al had (bijv. uit de Zendure-app), als je het totaal wilt zien. Een andere integratie kan cycli anders tellen; kleine verschillen zijn normaal. Leeg = 0.",
@@ -1831,7 +1837,9 @@ var Be = {
 			pause_short: "pauze op 0 W",
 			aborted_jump: "afgebroken: verbruik sprong ({before} → {after} W na {at} s)",
 			prop_partial: "(lager niet getest).",
-			redone: "{n}× een stap opnieuw gedaan na een sprong in het verbruik."
+			redone: "{n}× een stap opnieuw gedaan na een sprong in het verbruik.",
+			per_set: "per set: {values}",
+			not_started: "set {n} start niet bij {w} W"
 		},
 		card: {
 			now: "Nu",
@@ -2131,7 +2139,7 @@ var Be = {
 				empty_from: "Empty from {time}",
 				avg: "avg. {price}",
 				no_grid_charge_title: "No charging from the grid",
-				no_grid_charge: "The largest price difference is too small after loss and wear.",
+				no_grid_charge: "Charging from the grid does not pay: the gap between cheap and dear is too small for the loss of charging and delivering and the costs.",
 				saving_today: "Expected rest of today: {cost} power cost, without battery {without} · saving about {saving}",
 				saving_day: "Expected {day}: {cost} power cost, without battery {without} · saving about {saving}",
 				buffer_used_title: "Buffer used from {time}",
@@ -2150,7 +2158,11 @@ var Be = {
 				room_negative: "Making room for negative prices: {from}–{to} charging pays you (lowest {price}), and then {kwh} of room is needed.",
 				room_negative_short: "Making room for negative prices ({from}–{to}, lowest {price}).",
 				room_foot_solar: "The plan makes {kwh} of room for the sun before {time}.",
-				room_foot_negative: "The plan makes {kwh} of room for negative prices before {time}."
+				room_foot_negative: "The plan makes {kwh} of room for negative prices before {time}.",
+				no_grid_charge_small: "Charging from the grid would bring at most {eur}; the plan leaves it.",
+				no_grid_charge_pair: "Best pair: charge at {t1} for {p1}, use at {t2} for {p2}.",
+				no_grid_charge_full: "Charging from the grid is not needed: the battery is (nearly) full.",
+				no_grid_charge_covered: "Charging from the grid is not needed: what is in the battery now already covers the dear quarters."
 			}
 		},
 		sets: {
@@ -2299,7 +2311,9 @@ var Be = {
 				cause_pack_low: "Limited: one battery is nearly empty or full ({min}–{max} %); the set follows that battery. A restart does not help.",
 				cause_pack_imbalance: "Limited: the batteries are apart ({min}–{max} %); the set balances them. A restart does not help.",
 				short_pack_low: "one battery nearly empty/full",
-				short_pack_imbalance: "balancing batteries"
+				short_pack_imbalance: "balancing batteries",
+				cause_near_full: "Battery nearly full: the set slows down charging itself. A restart does not help.",
+				short_near_full: "nearly full"
 			},
 			cycles_before: "Cycles before ZEPHYR",
 			cycles_before_help: "ZEPHYR counts from its installation. Fill in what the set already had (e.g. from the Zendure app) if you want to see the total. Another integration may count cycles differently; small differences are normal. Empty = 0.",
@@ -3175,7 +3189,9 @@ var Be = {
 			pause_short: "pause at 0 W",
 			aborted_jump: "aborted: use jumped ({before} → {after} W at {at} s)",
 			prop_partial: "(lower not tested).",
-			redone: "{n}× a step done again after a jump in the house load."
+			redone: "{n}× a step done again after a jump in the house load.",
+			per_set: "per set: {values}",
+			not_started: "set {n} does not start at {w} W"
 		},
 		card: {
 			now: "Now",

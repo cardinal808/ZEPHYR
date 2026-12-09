@@ -62,6 +62,10 @@ BATTERY_HISTORY_FOR = 60.0
 """s: grid charging (L) and export (X) start only after grid charging was off this long (§7)."""
 PLAN_CHARGE_GRACE = 10.0
 """s: grid charging stops when the plan has not said L for this long (§7)."""
+LIMITS_RETRY_S: Final = 120.0
+"""SOC limits written but not reported after this long: write them again (audit #1)."""
+LIMITS_TRIES: Final = 3
+LIMITS_PAUSE_S: Final = 3600.0
 
 
 class Action(StrEnum):
@@ -307,6 +311,9 @@ class _SetState:
     buffer_held: bool = False
     """Delivering stopped at the plan's buffer (hysteresis ``BUFFER_HYSTERESIS``)."""
     limits_checked: bool = False
+    limits_sent_at: float | None = None
+    """When ZEPHYR last wrote the SOC limits and the set has not reported them yet (audit #1)."""
+    limits_tries: int = 0
     seen: bool = False
     """SOC limits checked once since the start: a later check is a settings change, not ``startup``."""
     flash_paused: bool = False
@@ -664,6 +671,7 @@ class ZephyrEngine:
         self.pulsing.step_threshold = self.settings.step_threshold
         for state in self._sets.values():
             state.limits_checked = False
+            state.limits_sent_at, state.limits_tries = None, 0
 
     def set_mode(self, mode: Mode, now: float) -> None:
         if mode is not self.mode:
@@ -1836,13 +1844,26 @@ class ZephyrEngine:
         # First time we see the set (or settings changed): its SOC limits must match ours.
         flash_ok = state.counters.flash_count(now, 3600) < s.flash_limit_hour and state.counters.flash_count(now, 86400) < s.flash_limit_day
         state.flash_paused = not flash_ok
+        limits_match = r.min_soc == s.min_soc and r.max_soc == s.max_soc
+        if state.limits_sent_at is not None:
+            # Audit #1: written but not (yet) reported. Write again after LIMITS_RETRY_S, at most
+            # LIMITS_TRIES times in a row, then once an hour (a set that keeps its own value).
+            wait = LIMITS_PAUSE_S if state.limits_tries >= LIMITS_TRIES else LIMITS_RETRY_S
+            if limits_match:
+                state.limits_sent_at, state.limits_tries = None, 0
+            elif now - state.limits_sent_at >= wait:
+                if state.limits_tries >= LIMITS_TRIES:
+                    state.limits_tries = 0
+                state.limits_checked = False
         if not state.limits_checked and flash_ok:
             state.limits_checked = True
             cause = (self.limits_cause or "soc_limits") if state.seen else "startup"
             state.seen = True
-            if r.min_soc != s.min_soc or r.max_soc != s.max_soc:
+            if not limits_match:
                 commands.append(Command(view.key, soc_limits_command(s.min_soc, s.max_soc), "soc_limits", cause))
                 self._record(state, cause, now)
+                state.limits_sent_at = now
+                state.limits_tries += 1
         target = targets.get(view.key, 0)
         # OPDRACHT-offgrid-stopcontact §7: no standby while the off-grid socket is on and feeds something.
         offgrid = r.grid_off_mode != 2 and r.offgrid_power > 5
@@ -2067,6 +2088,14 @@ class ZephyrEngine:
                 t = now - (wall - float(item[0]))
                 if now - t <= 86_400:
                     self._probes.append((t, str(item[1])))
+
+    def flash_ok(self, key: str, now: float) -> bool:
+        """Another flash write for this set stays within the flash limits (PLAN-M4b §2.7)."""
+        state = self._sets.get(key)
+        if state is None:
+            return True
+        s = self.settings
+        return state.counters.flash_count(now, 3600) < s.flash_limit_hour and state.counters.flash_count(now, 86400) < s.flash_limit_day
 
     def counters_record(self, key: str, kind: str, now: float) -> None:
         """Count a write made outside the engine (live writes, the write test)."""

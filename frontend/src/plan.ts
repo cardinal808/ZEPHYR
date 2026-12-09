@@ -95,7 +95,18 @@ export type WhyNote =
       buffer_pct: number;
       min_soc: number;
     }
-  | { code: "no_grid_charge"; best_gain: number }
+  | {
+      code: "no_grid_charge";
+      best_gain: number;
+      /** The best gain as an amount (house load, battery room, one charge start). */
+      best_gain_eur?: number;
+      /** Why there is no gain (audit #5): no room, already covered, no spread, or too small. */
+      cause?: "full" | "covered" | "spread" | "small";
+      charge_at?: string;
+      charge_price?: number;
+      use_at?: string;
+      use_price?: number;
+    }
   | {
       code: "solar_day";
       day: string;

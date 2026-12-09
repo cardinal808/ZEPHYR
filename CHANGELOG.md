@@ -2,6 +2,45 @@
 
 ## Unreleased
 
+### 0.8.429 — Live: a stop of Home Assistant during grid charging or export sends 0 W
+- When Home Assistant stops without a restart while the sets charge from the grid or export at a fixed power (plan charging or export, fast charge or discharge, recharging below the minimum), ZEPHYR now sets them to 0 W in RAM. Before, they ran on until full or empty, also in dear quarters, for as long as Home Assistant stayed off.
+- A restart keeps the last command, as before. Delivering to the house also keeps its command at a stop: 0 W would draw the house from the grid.
+
+### 0.8.428 — Planner and cost log use one efficiency; *Why this plan* names the real reason for no grid charging
+- The planner and the energy balance in the cost log now use the efficiency measured over all sets (T4), and the same default until there is enough data: 92 % charging and 88 % delivering, as the twin and the counters already did. Before, the planner used 93 % / 93 % that was never measured, so grid charging looked about 7 % better than the twin measured it. The efficiency per power band still refines it.
+- *Why this plan*, no charging from the grid: the reason is now what the plan saw. *The battery is (nearly) full*, *what is in the battery already covers the dear quarters*, *the gap is too small*, or *it would bring at most € x*. Before, a full battery with a big price gap was explained as a gap that is too small. The gain counts only the free room, and the energy already stored covers the dearest quarters first.
+
+### 0.8.427 — Diagnostics without entity ids
+- Entity ids can be personal (a room or device name), and diagnostics are often posted in public issues. Every entity id in the diagnostics is now replaced by its domain, a number and the integration it comes from, for example `sensor#3 (homewizard)`. The same entity keeps the same number throughout the file, so relations stay visible. ZEPHYR's own entities stay as they are.
+- The attribute `blocks` of a flexible load's target power is no longer written to the recorder (it changes with every plan).
+- Tests: a reload hand-over could look expired after some test orders (the hand-over kept the real clock while the tests' clock was frozen). No change for users.
+
+### 0.8.426 — Planner: no negative end value, H0 pays the hold start, one refill formula
+- With a negative buy price somewhere in the horizon, the energy left at the end got a negative value, so the plan could deliver in the very quarter where importing pays. The end value is now never below 0.
+- *Hold, solar to the grid* (H0) now pays the same start cost as *Hold* when the plan leaves delivering or charging for it. Before, H0 was slightly favoured over H.
+- The cost of refilling a kWh from the grid is one formula (`refill_cost`) for the buffer release and the explanation in *Why this plan*; the explanation counted the grid-charge threshold slightly differently.
+
+### 0.8.425 — Live: direct writes stay within the flash limit and are counted once written
+- Writes outside the normal control (own-use measurement, small-power measurement, the write test, the off-grid socket, leaving live, a leftover command after a restart) now go through one helper. A standby past the flash limit becomes 0 W in RAM, as in normal control; another flash write past the limit is not sent.
+- A write counts only once the set accepted it. The standby at the end of the own-use measurement is now counted too. A failed or refused write is logged as a warning and in the decision log (`write_failed`, `flash_limit`).
+
+### 0.8.424 — Live: SOC limits are no longer lost behind a power command
+- When ZEPHYR wrote new SOC limits (at the start, a settings change, calibration or *Force charging*) and in the same step a power command for the same set, the power command replaced the limits before they were sent. The set kept its old limits, and ZEPHYR did not try again. Now a waiting setting (SOC limits, `gridReverse`) is never replaced: it is written first, the power command right after it. A newer power command still replaces an older one that is waiting.
+- SOC limits the set does not report within 2 minutes (a failed write, a set that did not take them) are written again, at most 3 times in a row, then once an hour, within the flash limit.
+
+### 0.8.423 — Small-power measurement: start time and one target per set
+The small-power measurement now waits for the sets to start before it watches the house load: the settle time adds the longest learned start time of the sets (cold after standby, 0 W or a change of direction, else awake; the model's value until learned). A SolarFlow 800 Plus needs about 17 s to start, and that start no longer reads as a jump in the house load. A step lasts long enough to keep its settled part after the start.
+
+With more sets, every set is asked the same power, so the target of a step is per set: the summary now has the numbers per set (`sets`), the total is compared with the target × the sets, and a step passes only when every set reaches its target. A set that stays at about 0 W is reported as "set N does not start at W W" (`not_started`) instead of as a deviation of the sum.
+
+### 0.8.422 — Plan: why no grid charging shows the gain in euros
+When the plan does not charge from the grid, the note now shows the best gain as an amount (charge on the cheapest earlier quarter, use it on the later quarters that pay, only what the house takes and the battery holds, minus one charge start) instead of only a price per kWh. It also names the quarter pair with the best gain per kWh, so you can check it against the price graph. A small positive amount reads as "it would pay only € x, too little to start charging".
+
+### 0.8.421 — Shortfall: "nearly full" instead of "heat"
+- A set that charges less than asked at 85 % or more is now *nearly full* (the set slows down charging itself), not *heat*. No notification in Home Assistant, a restart does not help.
+- "Warmer than at the start" only counts as heat when the set is really warm: inverter from 35 °C, pack from 30 °C. An inverter going from 24 to 34 °C while charging is normal.
+- The packs' SOC at the start of a shortfall is kept over a restart.
+
 ### 0.8.420 — Small-power test: redo a step after a jump in the house load
 - A jump of more than 200 W in the house load (a dishwasher, a 3D-printer heatbed) no longer stops the whole test: the step is done again after the pause at 0 W, at most twice. Only then the test stops.
 - A stopped test still proposes from the steps that passed ("from 60 W, lower not tested").
