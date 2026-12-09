@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.445 — Force charging is planned at once
+- Turning *Force charging* on while a plan run was already asked gave an error (an unknown reason for the plan run), so the plan kept charging nothing until the next quarter. It now plans at once, and an unknown reason can never stop a plan run again.
+
 ### 0.8.444 — Settings: the automatic main fuse follows the phases shown
 - *Automatic: … A per phase* under *Main fuse* now takes the number from the phases as shown in the form (3 phases: 25 A, 1 phase: 35 A, as ZEPHYR computes it), also before saving. It used the saved value, which could read "35 A … with 3 phases".
 - Ready for an optional `auto_value_by_phases` from the backend.
