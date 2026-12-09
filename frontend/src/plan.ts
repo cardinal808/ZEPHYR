@@ -95,7 +95,16 @@ export type WhyNote =
       buffer_pct: number;
       min_soc: number;
     }
-  | { code: "no_grid_charge"; best_gain: number }
+  | {
+      code: "no_grid_charge";
+      best_gain: number;
+      /** The best gain as an amount (house load, battery room, one charge start). */
+      best_gain_eur?: number;
+      charge_at?: string;
+      charge_price?: number;
+      use_at?: string;
+      use_price?: number;
+    }
   | {
       code: "solar_day";
       day: string;

@@ -787,7 +787,7 @@ var Be = {
 				empty_from: "Vanaf {time} leeg",
 				avg: "gem. {price}",
 				no_grid_charge_title: "Geen laden uit het net",
-				no_grid_charge: "Het grootste prijsverschil is te klein na verlies en slijtage.",
+				no_grid_charge: "Laden uit het net loont niet: het verschil tussen goedkoop en duur is te klein voor het verlies (±14 %) en de kosten.",
 				saving_today: "Verwacht rest van vandaag: {cost} stroomkosten, zonder accu {without} · besparing ± {saving}",
 				saving_day: "Verwacht {day}: {cost} stroomkosten, zonder accu {without} · besparing ± {saving}",
 				buffer_used_title: "Buffer gebruikt vanaf {time}",
@@ -806,7 +806,9 @@ var Be = {
 				room_negative: "Ruimte maken voor negatieve prijzen: {from}–{to} kost laden geld terug (laagste {price}), en dan is er {kwh} ruimte nodig.",
 				room_negative_short: "Ruimte maken voor negatieve prijzen ({from}–{to}, laagste {price}).",
 				room_foot_solar: "Het plan maakt vóór {time} {kwh} ruimte voor de zon.",
-				room_foot_negative: "Het plan maakt vóór {time} {kwh} ruimte voor negatieve prijzen."
+				room_foot_negative: "Het plan maakt vóór {time} {kwh} ruimte voor negatieve prijzen.",
+				no_grid_charge_small: "Laden uit het net levert hooguit {eur} op; dat laat het plan liggen.",
+				no_grid_charge_pair: "Beste paar: laden om {t1} à {p1}, gebruiken om {t2} à {p2}."
 			}
 		},
 		sets: {
@@ -2133,7 +2135,7 @@ var Be = {
 				empty_from: "Empty from {time}",
 				avg: "avg. {price}",
 				no_grid_charge_title: "No charging from the grid",
-				no_grid_charge: "The largest price difference is too small after loss and wear.",
+				no_grid_charge: "Charging from the grid does not pay: the gap between cheap and dear is too small for the loss (±14 %) and the costs.",
 				saving_today: "Expected rest of today: {cost} power cost, without battery {without} · saving about {saving}",
 				saving_day: "Expected {day}: {cost} power cost, without battery {without} · saving about {saving}",
 				buffer_used_title: "Buffer used from {time}",
@@ -2152,7 +2154,9 @@ var Be = {
 				room_negative: "Making room for negative prices: {from}–{to} charging pays you (lowest {price}), and then {kwh} of room is needed.",
 				room_negative_short: "Making room for negative prices ({from}–{to}, lowest {price}).",
 				room_foot_solar: "The plan makes {kwh} of room for the sun before {time}.",
-				room_foot_negative: "The plan makes {kwh} of room for negative prices before {time}."
+				room_foot_negative: "The plan makes {kwh} of room for negative prices before {time}.",
+				no_grid_charge_small: "Charging from the grid would bring at most {eur}; the plan leaves it.",
+				no_grid_charge_pair: "Best pair: charge at {t1} for {p1}, use at {t2} for {p2}."
 			}
 		},
 		sets: {

@@ -229,7 +229,15 @@ def _notes(
         if before is not None and before.buy > b.price:
             notes.append({"code": "earlier_dearer", "before": b.start.isoformat(), "price": _money(before.buy)})
     else:
-        notes.append({"code": "no_grid_charge", "best_gain": _money(_best_gain(slots, settings, eta_in, eta_out))})
+        gain_eur, pair = _best_gain_eur(slots, settings, eta_in, eta_out, bat)
+        note: dict[str, Any] = {
+            "code": "no_grid_charge",
+            "best_gain": _money(_best_gain(slots, settings, eta_in, eta_out)),
+            "best_gain_eur": round(gain_eur, 2),
+        }
+        if pair is not None:
+            note.update(pair)
+        notes.append(note)
     used = [i for i, st in enumerate(steps) if st.buffer_used > 1e-6]
     if used:
         # 2-12: the buffer is used on an expensive stretch and refilled cheaply afterwards.
@@ -435,6 +443,47 @@ def _best_gain(slots: list[Any], settings: PlannerSettings, eta_in: float, eta_o
             best = max(best, s.buy - (cheapest / (eta_in * eta_out) + settings.wear_cost + settings.grid_charge_cost))
         cheapest = s.buy if cheapest is None else min(cheapest, s.buy)
     return best if best > -1e9 else 0.0
+
+
+def _best_gain_eur(
+    slots: list[Any], settings: PlannerSettings, eta_in: float, eta_out: float, bat: Any
+) -> tuple[float, dict[str, Any] | None]:
+    """OPDRACHT-plan-waarom-geen-netladen-winst: the best gain of grid charging as an amount. Charge
+    on the cheapest quarter before, and use it on the later quarters that pay, only as much as the
+    house takes there (no export) and the battery can hold; minus one charge start. Also the pair
+    with the best gain per kWh, so the user can check it. Negative: it never pays."""
+    room = max(0.0, (bat.max_soc - bat.min_soc) / 100 * bat.capacity_kwh) * eta_out
+    best_pair: dict[str, Any] | None = None
+    best_per_kwh = -1e9
+    cheapest: Any = None
+    paying: list[tuple[float, float]] = []  # (gain per kWh, house kWh)
+    for s in slots:
+        if s.indicative:
+            continue
+        if cheapest is not None:
+            per_kwh = s.buy - (cheapest.buy / (eta_in * eta_out) + settings.wear_cost + settings.grid_charge_cost)
+            if per_kwh > best_per_kwh:
+                best_per_kwh = per_kwh
+                best_pair = {
+                    "charge_at": cheapest.start.isoformat(),
+                    "charge_price": _money(cheapest.buy),
+                    "use_at": s.start.isoformat(),
+                    "use_price": _money(s.buy),
+                }
+            if per_kwh > 0:
+                paying.append((per_kwh, max(0.0, s.load_kwh)))
+        if cheapest is None or s.buy < cheapest.buy:
+            cheapest = s
+    if not paying:
+        return (min(0.0, best_per_kwh) if best_per_kwh > -1e9 else 0.0) - settings.charge_start_cost, best_pair
+    gain, left = 0.0, room
+    for per_kwh, kwh in sorted(paying, reverse=True):  # the best quarters first, as long as there is room
+        take = min(kwh, left)
+        gain += per_kwh * take
+        left -= take
+        if left <= 0:
+            break
+    return gain - settings.charge_start_cost, best_pair
 
 
 def _block_index(outcome: PlanOutcome) -> list[int | None]:
