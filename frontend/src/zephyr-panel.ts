@@ -1668,12 +1668,18 @@ export class ZephyrPanel extends LitElement {
     );
     // OPDRACHT-plan-waarom-geen-netladen-winst: never a positive gain per kWh without context.
     const gainEur = noCharge?.best_gain_eur;
+    // Audit #5: the reason the plan saw, not always "the spread is too small".
+    const cause = noCharge?.cause;
     const noChargeText =
-      gainEur !== undefined && gainEur > 0
-        ? this.tr("why.b.no_grid_charge_small", {
-            eur: euro(gainEur, this.locale),
-          })
-        : this.tr("why.b.no_grid_charge");
+      cause === "full"
+        ? this.tr("why.b.no_grid_charge_full")
+        : cause === "covered"
+          ? this.tr("why.b.no_grid_charge_covered")
+          : gainEur !== undefined && gainEur > 0
+            ? this.tr("why.b.no_grid_charge_small", {
+                eur: euro(gainEur, this.locale),
+              })
+            : this.tr("why.b.no_grid_charge");
     const pair =
       noCharge?.charge_at && noCharge.use_at
         ? this.tr("why.b.no_grid_charge_pair", {

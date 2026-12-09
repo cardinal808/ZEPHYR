@@ -228,7 +228,7 @@
       "empty_from": "Vanaf {time} leeg",
       "avg": "gem. {price}",
       "no_grid_charge_title": "Geen laden uit het net",
-      "no_grid_charge": "Laden uit het net loont niet: het verschil tussen goedkoop en duur is te klein voor het verlies (±14 %) en de kosten.",
+      "no_grid_charge": "Laden uit het net loont niet: het verschil tussen goedkoop en duur is te klein voor het verlies bij laden en leveren en de kosten.",
       "saving_today": "Verwacht rest van vandaag: {cost} stroomkosten, zonder accu {without} · besparing ± {saving}",
       "saving_day": "Verwacht {day}: {cost} stroomkosten, zonder accu {without} · besparing ± {saving}",
       "buffer_used_title": "Buffer gebruikt vanaf {time}",
@@ -249,7 +249,9 @@
       "room_foot_solar": "Het plan maakt vóór {time} {kwh} ruimte voor de zon.",
       "room_foot_negative": "Het plan maakt vóór {time} {kwh} ruimte voor negatieve prijzen.",
       "no_grid_charge_small": "Laden uit het net levert hooguit {eur} op; dat laat het plan liggen.",
-      "no_grid_charge_pair": "Beste paar: laden om {t1} à {p1}, gebruiken om {t2} à {p2}."
+      "no_grid_charge_pair": "Beste paar: laden om {t1} à {p1}, gebruiken om {t2} à {p2}.",
+      "no_grid_charge_full": "Laden uit het net is niet nodig: de accu is (bijna) vol.",
+      "no_grid_charge_covered": "Laden uit het net is niet nodig: wat nu in de accu zit, dekt de dure kwartieren al."
     }
   },
   "sets": {

@@ -51,6 +51,7 @@ from .core.costs import (
     summarize,
     to_csv,
 )
+from .core.energy_counters import ETA_IN, ETA_OUT
 from .core.energy_counters import TOTAL_KEYS as ENERGY_TOTAL_KEYS
 from .core.price_window import parse_nordpool_raw
 from .core.quarter_fill import (
@@ -1677,7 +1678,7 @@ class CostRecorder:
         }
 
     def _etas(self) -> tuple[float, float]:
-        eta_in = eta_out = 0.93
+        eta_in, eta_out = ETA_IN, ETA_OUT  # audit #4: the same default as the planner
         planner = self.runtime.planner
         battery = (planner.inputs or {}).get("battery") if planner is not None else None
         if isinstance(battery, Mapping):

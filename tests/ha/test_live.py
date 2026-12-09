@@ -95,7 +95,7 @@ async def test_live_refused_without_p1(hass: HomeAssistant, fake_sets: FakeSets,
 
 
 async def test_stop_while_live_keeps_the_last_command(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
-    """HA stops without a restart: no 0 W either (nobody shuts HA down; at a power cut there is no time)."""
+    """HA stops without a restart while delivering to the house: no 0 W (at a power cut there is no time)."""
     await _install_with_p1(hass, fake_sets)
     await _p1(hass, freezer, 300)
     await _switch(hass, True)
@@ -104,6 +104,27 @@ async def test_stop_while_live_keeps_the_last_command(hass: HomeAssistant, fake_
     hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
     await hass.async_block_till_done()
     assert len(fake_sets.writes) == count
+
+
+async def test_stop_during_grid_charging_goes_to_zero(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
+    """Audit #7: a stop without a restart during a fixed grid charge (or export) sends 0 W in RAM;
+    a restart keeps the command (B35, B47)."""
+    import dataclasses
+
+    from custom_components.zephyr.core.engine import ReasonCode
+    from custom_components.zephyr.core.zensdk import power_command
+
+    entry = await _install_with_p1(hass, fake_sets)
+    await _p1(hass, freezer, 300)
+    await _switch(hass, True)
+    await _p1(hass, freezer, 300)
+    control = entry.runtime_data.control
+    assert control.result is not None
+    control.result = dataclasses.replace(control.result, reason=dataclasses.replace(control.result.reason, code=ReasonCode.PLAN_CHARGE))
+    count = len(fake_sets.writes)
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
+    await hass.async_block_till_done()
+    assert [p for _, p in fake_sets.writes[count:]] == [power_command(0, include_ac_mode=False)]
 
 
 def _power_writes(fake_sets: FakeSets, start: int) -> list[dict[str, int]]:
