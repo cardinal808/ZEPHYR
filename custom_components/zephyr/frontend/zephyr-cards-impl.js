@@ -786,7 +786,7 @@ var Be = {
 				hold_no_gain: "Leveren levert nu niet meer op dan vasthouden: de prijs wordt later niet hoger.",
 				hold_calibration: "Kalibratie: de accu blijft vol tot de set klaar is.",
 				hold_export: "Zon gaat naar het net voor {price} per kWh; de accu houdt zijn lading vast.",
-				deliver: "De stroom kost dan meer dan de {cost} die de lading kostte.",
+				deliver: "De stroom kost dan {later} waar de accu levert, meer dan de {cost} die de lading kostte.",
 				deliver_start: "De stroom kost dan gemiddeld {later}; de accu levert wat er al in zat.",
 				export: "Terugleveren levert {price} per kWh, meer dan bijladen later kost ({later}).",
 				export_plain: "Terugleveren levert {price} per kWh.",
@@ -816,7 +816,9 @@ var Be = {
 				no_grid_charge_small: "Laden uit het net levert hooguit {eur} op; dat laat het plan liggen.",
 				no_grid_charge_pair: "Beste paar: laden om {t1} à {p1}, gebruiken om {t2} à {p2}.",
 				no_grid_charge_full: "Laden uit het net is niet nodig: de accu is (bijna) vol.",
-				no_grid_charge_covered: "Laden uit het net is niet nodig: wat nu in de accu zit, dekt de dure kwartieren al."
+				no_grid_charge_covered: "Laden uit het net is niet nodig: wat nu in de accu zit, dekt de dure kwartieren al.",
+				deliver_small: "De accu gebruikt hier zijn laatste lading ({later}); de winst is klein.",
+				deliver_empty: "Leeg vanaf {time}; daarna draait het huis op het net."
 			}
 		},
 		sets: {
@@ -2144,7 +2146,7 @@ var Be = {
 				hold_no_gain: "Delivering now gains no more than keeping it: the price does not rise later.",
 				hold_calibration: "Calibration: the battery stays full until the set is done.",
 				hold_export: "Solar goes to the grid for {price} per kWh; the battery keeps its charge.",
-				deliver: "Power then costs more than the {cost} the charge cost.",
+				deliver: "Power then costs {later} where the battery delivers, more than the {cost} the charge cost.",
 				deliver_start: "Power then costs {later} on average; the battery delivers what was already in it.",
 				export: "Exporting earns {price} per kWh, more than recharging later costs ({later}).",
 				export_plain: "Exporting earns {price} per kWh.",
@@ -2174,7 +2176,9 @@ var Be = {
 				no_grid_charge_small: "Charging from the grid would bring at most {eur}; the plan leaves it.",
 				no_grid_charge_pair: "Best pair: charge at {t1} for {p1}, use at {t2} for {p2}.",
 				no_grid_charge_full: "Charging from the grid is not needed: the battery is (nearly) full.",
-				no_grid_charge_covered: "Charging from the grid is not needed: what is in the battery now already covers the dear quarters."
+				no_grid_charge_covered: "Charging from the grid is not needed: what is in the battery now already covers the dear quarters.",
+				deliver_small: "The battery uses its last charge here ({later}); the gain is small.",
+				deliver_empty: "Empty from {time}; after that the house runs on the grid."
 			}
 		},
 		sets: {
