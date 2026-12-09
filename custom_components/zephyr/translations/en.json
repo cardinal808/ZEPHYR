@@ -685,7 +685,8 @@
           "preferred_set": "Preferred set",
           "price_all_in": "This source is already all-in",
           "curtail_switch_off": "Inverters may be switched off",
-          "ha_notifications": "Notifications in Home Assistant"
+          "ha_notifications": "Notifications in Home Assistant",
+          "ui_language": "Language"
         },
         "data_description": {
           "p1_entity": "A meter that reports every second controls best. With corrections (EV, air conditioning) you can choose the corrected sensor of your current setup.",
@@ -778,7 +779,8 @@
           "preferred_set": "Several sets: this set delivers and charges first. When it is empty, full or at its maximum, the next one takes over. Empty = by charge level.",
           "price_all_in": "If the price sensor already includes VAT or a markup (Nord Pool/ENTSO-E), ZEPHYR converts it back to the market price. Not for your supplier's own sensor.",
           "curtail_switch_off": "On: when the largest inverter cannot take away the surplus anymore, ZEPHYR switches the smallest inverters off one by one, and on again when the house starts to import. Off: ZEPHYR only limits.",
-          "ha_notifications": "Off: ZEPHYR puts no more notifications in HA (the bell); they stay in the panel. Repairs always stay."
+          "ha_notifications": "Off: ZEPHYR puts no more notifications in HA (the bell); they stay in the panel. Repairs always stay.",
+          "ui_language": "Language of the texts ZEPHYR makes itself (reason, plan, notifications) and of the panel. Entity names, the options and repairs follow the language of your Home Assistant profile."
         }
       }
     },
@@ -861,6 +863,13 @@
       "options": {
         "23": "23:00–07:00 (most used)",
         "21": "21:00–07:00"
+      }
+    },
+    "ui_language": {
+      "options": {
+        "ha": "As Home Assistant",
+        "nl": "Nederlands",
+        "en": "English"
       }
     }
   },

@@ -685,7 +685,8 @@
           "preferred_set": "Voorkeursset",
           "price_all_in": "Deze bron is al all-in",
           "curtail_switch_off": "Omvormers mogen uit",
-          "ha_notifications": "Meldingen in Home Assistant"
+          "ha_notifications": "Meldingen in Home Assistant",
+          "ui_language": "Taal"
         },
         "data_description": {
           "p1_entity": "Een meter die elke seconde meldt, regelt het nauwkeurigst. Met correcties (EV, airco) kun je de gecorrigeerde sensor van je huidige systeem kiezen.",
@@ -778,7 +779,8 @@
           "preferred_set": "Meerdere sets: deze set levert en laadt eerst. Is hij leeg, vol of op zijn maximum, dan neemt de volgende het over. Leeg = op laadniveau.",
           "price_all_in": "Bevat de prijssensor al btw of opslag (Nord Pool/ENTSO-e), dan rekent ZEPHYR hem terug naar de marktprijs. Niet voor de sensor van je leverancier zelf.",
           "curtail_switch_off": "Aan: kan de grootste omvormer het overschot niet meer wegregelen, dan zet ZEPHYR de kleinste omvormers één voor één uit, en weer aan als het huis van het net gaat halen. Uit: ZEPHYR begrenst alleen.",
-          "ha_notifications": "Uit: ZEPHYR zet geen meldingen meer in HA (de bel); ze blijven in het paneel. Reparaties blijven altijd."
+          "ha_notifications": "Uit: ZEPHYR zet geen meldingen meer in HA (de bel); ze blijven in het paneel. Reparaties blijven altijd.",
+          "ui_language": "Taal van de teksten die ZEPHYR zelf maakt (reden, plan, meldingen) en van het paneel. Namen van entiteiten, de opties en reparaties volgen de taal van je Home Assistant-profiel."
         }
       }
     },
@@ -861,6 +863,13 @@
       "options": {
         "23": "23:00–07:00 (meest gebruikt)",
         "21": "21:00–07:00"
+      }
+    },
+    "ui_language": {
+      "options": {
+        "ha": "Zoals Home Assistant",
+        "nl": "Nederlands",
+        "en": "English"
       }
     }
   },
