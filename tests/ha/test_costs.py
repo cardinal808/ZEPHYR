@@ -822,11 +822,11 @@ async def test_a_day_with_impossible_solar_is_flagged(hass: HomeAssistant, fake_
     costs = entry.runtime_data.costs
     costs.days.update(
         {
-            "2026-11-20": {"solar_ext_kwh": 5.0},
-            "2026-11-21": {"solar_ext_kwh": 9.0},
-            "2026-11-22": {"solar_ext_kwh": 7.0},
-            "2026-11-23": {"solar_ext_kwh": 12.0},
-            "2026-11-24": {"solar_ext_kwh": 139.0},
+            "2026-11-20": {"solar_kwh": 5.0},
+            "2026-11-21": {"solar_kwh": 9.0},
+            "2026-11-22": {"solar_kwh": 7.0},
+            "2026-11-23": {"solar_kwh": 12.0},
+            "2026-11-24": {"solar_kwh": 139.0},
         }
     )
     assert [d["date"] for d in costs.suspect_solar_days()] == ["2026-11-24"]

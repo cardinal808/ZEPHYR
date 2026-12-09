@@ -417,7 +417,7 @@ class ReportsMixin(CostRecorderBase):
     def suspect_solar_days(self) -> list[dict[str, Any]]:
         """OPDRACHT-teller-dag-corrigeren §3: days of the last 30 whose solar is more than 1.5 × the
         highest of the 30 days before (at least 3 such days known): a counter jump, not sun."""
-        solar = {day: float(v.get("solar_ext_kwh") or 0.0) for day, v in self.days.items() if v.get("solar_ext_kwh") is not None}
+        solar = {day: float(v.get("solar_kwh") or 0.0) for day, v in self.days.items() if v.get("solar_kwh") is not None}
         days = sorted(solar)
         out: list[dict[str, Any]] = []
         for i, day in enumerate(days[-30:], start=max(len(days) - 30, 0)):
