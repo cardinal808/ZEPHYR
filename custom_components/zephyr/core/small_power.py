@@ -154,19 +154,25 @@ def load_jump(house_w: Sequence[float]) -> bool:
     return all(abs(v - first) > LOAD_JUMP_W for v in house_w[-2:])
 
 
-def step_ok(summary: Mapping[str, Any]) -> bool:
-    """MEET-W9 §5: within ±10 W (or ±10 %), standard deviation below 10 W, efficiency at least 80 %."""
-    power = abs(int(summary.get("power") or 0))
-    if not power or not summary.get("samples"):
-        return False
-    deviation = summary.get("deviation_w")
-    stdev = summary.get("stdev_w")
-    efficiency = summary.get("efficiency")
+def _within_limits(power: int, deviation: Any, stdev: Any, efficiency: Any) -> bool:
     if deviation is None or stdev is None:
         return False
     if abs(float(deviation)) > max(WITHIN_W, power * WITHIN_SHARE) or float(stdev) >= STDEV_MAX_W:
         return False
     return efficiency is None or float(efficiency) >= EFFICIENCY_MIN
+
+
+def step_ok(summary: Mapping[str, Any]) -> bool:
+    """MEET-W9 §5: within ±10 W (or ±10 %), standard deviation below 10 W, efficiency at least 80 %.
+    With more sets every set must pass on its own (OPDRACHT-meting-klein-vermogen-meerdere-sets §2);
+    a set that did not start fails the step."""
+    power = abs(int(summary.get("power") or 0))
+    if not power or not summary.get("samples") or summary.get("not_started"):
+        return False
+    sets = summary.get("sets")
+    if sets:
+        return all(_within_limits(power, s.get("deviation_w"), s.get("stdev_w"), s.get("efficiency")) for s in sets)
+    return _within_limits(power, summary.get("deviation_w"), summary.get("stdev_w"), summary.get("efficiency"))
 
 
 def partial(steps: Sequence[Mapping[str, Any]], series: Sequence[tuple[int, float]] = STEPS) -> dict[str, Any]:

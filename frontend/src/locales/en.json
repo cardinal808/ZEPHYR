@@ -2065,7 +2065,9 @@
     "pause_short": "pause at 0 W",
     "aborted_jump": "aborted: use jumped ({before} → {after} W at {at} s)",
     "prop_partial": "(lower not tested).",
-    "redone": "{n}× a step done again after a jump in the house load."
+    "redone": "{n}× a step done again after a jump in the house load.",
+    "per_set": "per set: {values}",
+    "not_started": "set {n} does not start at {w} W"
   },
   "card": {
     "now": "Now",

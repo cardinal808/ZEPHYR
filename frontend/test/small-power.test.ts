@@ -25,6 +25,32 @@ describe("stepReached", () => {
   it("no measurement is unknown", () => {
     expect(stepReached(step(50, null))).toBeNull();
   });
+  it("more sets: every set must reach the target, not the sum", () => {
+    const set = (n: number, ac: number) => ({
+      set: n,
+      ac_w: ac,
+      deviation_w: null,
+      stdev_w: 2,
+      efficiency: null,
+      started: ac > 10,
+    });
+    const three = {
+      ...step(-150, 450),
+      sets: [set(1, 150), set(2, 150), set(3, 150)],
+    };
+    expect(stepReached(three)).toBe(true);
+    const off = {
+      ...step(-150, 420),
+      sets: [set(1, 150), set(2, 150), set(3, 120)],
+    };
+    expect(stepReached(off)).toBe(false);
+    const idle = {
+      ...step(-150, 300),
+      sets: [set(1, 150), set(2, 150), set(3, 0)],
+      not_started: [3],
+    };
+    expect(stepReached(idle)).toBe(false);
+  });
 });
 
 describe("countdown", () => {

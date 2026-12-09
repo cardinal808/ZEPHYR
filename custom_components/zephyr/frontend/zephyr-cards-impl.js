@@ -1831,7 +1831,9 @@ var Be = {
 			pause_short: "pauze op 0 W",
 			aborted_jump: "afgebroken: verbruik sprong ({before} → {after} W na {at} s)",
 			prop_partial: "(lager niet getest).",
-			redone: "{n}× een stap opnieuw gedaan na een sprong in het verbruik."
+			redone: "{n}× een stap opnieuw gedaan na een sprong in het verbruik.",
+			per_set: "per set: {values}",
+			not_started: "set {n} start niet bij {w} W"
 		},
 		card: {
 			now: "Nu",
@@ -3175,7 +3177,9 @@ var Be = {
 			pause_short: "pause at 0 W",
 			aborted_jump: "aborted: use jumped ({before} → {after} W at {at} s)",
 			prop_partial: "(lower not tested).",
-			redone: "{n}× a step done again after a jump in the house load."
+			redone: "{n}× a step done again after a jump in the house load.",
+			per_set: "per set: {values}",
+			not_started: "set {n} does not start at {w} W"
 		},
 		card: {
 			now: "Now",

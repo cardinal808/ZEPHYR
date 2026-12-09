@@ -29,6 +29,8 @@ async def _install(hass: HomeAssistant, fake_sets: FakeSets):  # type: ignore[no
 def _fast(control) -> None:  # type: ignore[no-untyped-def]
     sp = control.small_power
     sp.steps, sp.pause_s, sp.tick_s = FAST, 0.05, 0.05
+    sp.settled_s = 0.0
+    sp._settle_s = lambda: 0.0  # type: ignore[method-assign]
 
 
 async def test_one_series_one_flash_write_and_the_mode_back(
@@ -99,7 +101,8 @@ async def test_another_controller_aborts_and_keeps_the_steps(hass: HomeAssistant
     control = entry.runtime_data.control
     sp = control.small_power
     sp.steps = ((-150, 0.3), (-100, 0.3), (-75, 3.0), (-50, 0.3))
-    sp.pause_s, sp.tick_s = 0.05, 0.05
+    sp.pause_s, sp.tick_s, sp.settled_s = 0.05, 0.05, 0.0
+    sp._settle_s = lambda: 0.0  # type: ignore[method-assign]
     mode_before = control.engine.mode
     assert await sp.async_start() == []
     key = next(iter(entry.runtime_data.coordinators))
@@ -123,6 +126,7 @@ async def test_a_restart_in_the_middle(hass: HomeAssistant, fake_sets: FakeSets)
     sp = control.small_power
     mode_before = control.engine.mode
     sp.steps, sp.pause_s, sp.tick_s = ((-150, 30.0),), 0.05, 0.05
+    sp.settled_s = 0.0
     assert await sp.async_start() == []
     await hass.async_block_till_done()
     # Home Assistant stops in the middle: the store still says "running".
@@ -172,6 +176,7 @@ async def test_a_lasting_jump_in_the_house_load_aborts_and_is_recorded(hass: Hom
     sp = control.small_power
     sp.steps, sp.pause_s, sp.tick_s = ((-150, 8.0),), 0.05, 0.05
     sp._settle_s = lambda: 0.2  # type: ignore[method-assign]
+    sp.settled_s = 0.0
     assert await sp.async_start() == []
 
     async def p1(watts: int) -> None:
@@ -201,6 +206,7 @@ async def test_a_jump_redoes_the_step_and_the_run_finishes(hass: HomeAssistant, 
     sp = entry.runtime_data.control.small_power
     sp.steps, sp.pause_s, sp.tick_s = ((-150, 3.0),), 0.05, 0.05
     sp._settle_s = lambda: 0.2  # type: ignore[method-assign]
+    sp.settled_s = 0.0
     assert await sp.async_start() == []
 
     async def p1(watts: int) -> None:
@@ -221,3 +227,51 @@ async def test_a_jump_redoes_the_step_and_the_run_finishes(hass: HomeAssistant, 
     assert run["status"] == "done", run.get("reason")
     assert len(run["redone"]) == 1 and run["redone"][0]["jump"]["house_w"] - run["redone"][0]["jump"]["house_before_w"] > 200
     assert len(run["steps"]) == 1 and "jump" not in run["steps"][0]
+
+
+async def test_the_settle_time_waits_for_a_cold_start(hass: HomeAssistant, fake_sets: FakeSets) -> None:
+    """OPDRACHT-meting-klein-vermogen-meerdere-sets §1: after standby or a change of direction the
+    first house value waits for the longest cold start of the sets, and the step is long enough to
+    keep its settled part after it; in the same direction the awake start counts."""
+    entry = await _install(hass, fake_sets)
+    control = entry.runtime_data.control
+    sp = control.small_power
+    key = next(iter(control.runtime.coordinators))
+    learned = {"cold_s": 17.0, "awake_s": 4.0}
+    control.engine.distributor.learned_start = lambda k: learned  # type: ignore[method-assign]
+    base = float(control.engine._p1_interval or 1.0) + float(control.engine.settings.report_lag)
+    sp._cold = True
+    assert sp._settle_s() == pytest.approx(base + 17.0)
+    sp._cold = False
+    assert sp._settle_s() == pytest.approx(base + 4.0)
+    assert control._online(key)
+
+
+async def test_odd_readings_during_the_start_are_no_jump(hass: HomeAssistant, fake_sets: FakeSets) -> None:
+    """§1, the 800 Plus case: P1 and the reports disagree while the sets start; within the settle
+    time that is no jump, and the run finishes."""
+    import asyncio
+
+    entry = await _install(hass, fake_sets)
+    sp = entry.runtime_data.control.small_power
+    sp.steps, sp.pause_s, sp.tick_s = ((-150, 3.5),), 0.05, 0.05
+    sp._settle_s = lambda: 1.5  # type: ignore[method-assign]
+    sp.settled_s = 0.0
+    assert await sp.async_start() == []
+
+    async def p1(watts: int) -> None:
+        hass.states.async_set(P1, str(watts), {"device_class": "power", "unit_of_measurement": "W"})
+        await hass.async_block_till_done()
+        await asyncio.sleep(0.3)
+
+    for watts in (650, 700, 720, 690):  # the sets start: the meter is off for a while
+        await p1(watts)
+    for watts in (300, 302, 304, 306, 308, 310, 312):
+        await p1(watts)
+    for _ in range(40):
+        if sp.running is None:
+            break
+        await asyncio.sleep(0.1)
+    run = sp.runs[-1]
+    assert run["status"] == "done", run.get("reason")
+    assert "redone" not in run
