@@ -35,9 +35,12 @@ async def test_entities_of_another_zendure_integration_are_reported(hass: HomeAs
     issue = ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_ID)
     assert issue is not None and "sensor.zendure_2400_solar_input_power" in issue.translation_placeholders["entities"]
     diag = await async_get_config_entry_diagnostics(hass, entry)
-    assert [f["entity"] for f in diag["foreign_entities"]] == [other.entity_id, "sensor.zendure_2400_solar_input_power"]
+    # Audit #8 (B18): numbered, with the integration when the registry knows it.
+    names = [f["entity"] for f in diag["foreign_entities"]]
+    assert len(names) == 2 and names[0].endswith("(zendure_ha)") and names[1].startswith("sensor#")
     assert {f["advice"] for f in diag["foreign_entities"]} == {"remove"}
-    assert diag["options"]["solar_power_entities"][-1] == "sensor.inverter_power"
+    assert diag["options"]["solar_power_entities"][:2] == names
+    assert diag["options"]["solar_power_entities"][-1].startswith("sensor#")
 
     # Only the inverter left (a live setting, no reload): the issue goes away.
     await _options(hass, entry.entry_id, solar_power_entities=["sensor.inverter_power"])
