@@ -20,7 +20,7 @@ from datetime import timedelta, tzinfo
 from typing import Any, Final
 
 from .forecast_plan import Block, PlanOutcome, excluded_import_kwh
-from .planner import Action, PlannerSettings, Step, solar_surplus, step
+from .planner import Action, PlannerSettings, Step, refill_cost, solar_surplus, step
 
 EPS_KWH: Final = 0.01
 SOLAR_BLOCK_KWH: Final = 0.1
@@ -440,7 +440,7 @@ def _best_gain(slots: list[Any], settings: PlannerSettings, eta_in: float, eta_o
         if s.indicative:
             continue
         if cheapest is not None:
-            best = max(best, s.buy - (cheapest / (eta_in * eta_out) + settings.wear_cost + settings.grid_charge_cost))
+            best = max(best, s.buy - refill_cost(cheapest, settings, eta_in * eta_out))
         cheapest = s.buy if cheapest is None else min(cheapest, s.buy)
     return best if best > -1e9 else 0.0
 
@@ -461,7 +461,7 @@ def _best_gain_eur(
         if s.indicative:
             continue
         if cheapest is not None:
-            per_kwh = s.buy - (cheapest.buy / (eta_in * eta_out) + settings.wear_cost + settings.grid_charge_cost)
+            per_kwh = s.buy - refill_cost(cheapest.buy, settings, eta_in * eta_out)
             if per_kwh > best_per_kwh:
                 best_per_kwh = per_kwh
                 best_pair = {

@@ -309,6 +309,13 @@ def _interp(values: list[float], energy: float, capacity: float, n: int) -> floa
     return values[i] * (1 - frac) + values[i + 1] * frac
 
 
+def refill_cost(buy: float, cfg: PlannerSettings, eta: float) -> float:
+    """€ per kWh delivered later for a kWh charged from the grid at ``buy`` (round trip ``eta``):
+    the grid-charge threshold counts per kWh charged, wear per kWh delivered, as in the DP. One
+    formula for ``release_buffer`` and the explanation in ``plan_why`` (audit #6)."""
+    return (buy + cfg.grid_charge_cost) / eta + cfg.wear_cost
+
+
 def release_buffer(slots: Sequence[Slot], battery: Battery, cfg: PlannerSettings) -> list[Slot]:
     """Mark the slots in which the buffer may be delivered from (2-12): within
     ``buffer_release_hours`` the grid is cheap enough to refill it with a gain."""
@@ -323,7 +330,7 @@ def release_buffer(slots: Sequence[Slot], battery: Battery, cfg: PlannerSettings
                 break
             window.append(later.buy)
             hours += later.hours
-        if window and slot.buy > (min(window) + cfg.grid_charge_cost) / eta + cfg.wear_cost + BUFFER_RELEASE_MARGIN:
+        if window and slot.buy > refill_cost(min(window), cfg, eta) + BUFFER_RELEASE_MARGIN:
             out[t] = replace(slot, reserve_free=True)
     return out
 
@@ -343,8 +350,10 @@ def plan(
         return Plan()
     slots = release_buffer(slots, battery, cfg)
     grid = [cap * i / n for i in range(n + 1)]
-    # End value: what is left is worth the cheapest price in the horizon (§3.3).
-    end_price = min(s.buy for s in slots) * (1.0 if cfg.allow_export else battery.eta_out)
+    # End value: what is left is worth the cheapest price in the horizon (§3.3), never below 0:
+    # with a negative price somewhere a stored kWh would get a negative value, and the plan would
+    # rather empty the battery than hold it (audit #3).
+    end_price = max(min(s.buy for s in slots), 0.0) * (1.0 if cfg.allow_export else battery.eta_out)
     # B37, 30-11: the buffer is a safety stock that is always refilled within the horizon,
     # at the cheapest moment (solar first). Its energy is worth more than charging it can cost
     # anywhere in the horizon, so the plan charges the buffer on top of what it would charge anyway.
@@ -372,8 +381,8 @@ def plan(
     def switch(prev: Action, action: Action) -> float:
         if action is Action.CHARGE and prev is not Action.CHARGE:
             return cfg.charge_start_cost
-        if action is Action.HOLD and prev is not Action.HOLD:
-            return cfg.hold_start_cost
+        if _group(action) is Action.HOLD and prev is not Action.HOLD:
+            return cfg.hold_start_cost  # H0 too: it is in the group H (audit #11)
         return 0.0
 
     def reached(done: bool, energy: float) -> bool:
