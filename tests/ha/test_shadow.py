@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import time
 from datetime import timedelta
 from typing import Any
@@ -104,7 +105,9 @@ async def test_decisions_in_diagnostics(hass: HomeAssistant, fake_sets: FakeSets
     diag = await async_get_config_entry_diagnostics(hass, entry)
     control = diag["control"]
     assert control["shadow"] is True
-    assert control["p1_entity"] == P1
+    # Audit #8 (B18): entity ids are numbered, not named.
+    assert control["p1_entity"].startswith("sensor#") and P1 not in str(diag)
+    assert not re.search(r"\b(sensor|switch|number|select|climate|weather|binary_sensor)\.(?!zephyr)[a-z0-9_]+", str(diag))
     assert control["decisions"]
     # Shadow: nothing sent. Compact lines (diagnostics option B): "sent" only with commands, the
     # mode only when it changed.
@@ -197,7 +200,7 @@ async def test_p1_as_import_and_export(hass: HomeAssistant, fake_sets: FakeSets,
     assert -1100 <= setpoint <= -1000
     assert hass.states.get("binary_sensor.zephyr_p1_ok").state == "on"
     diag = await async_get_config_entry_diagnostics(hass, entry)
-    assert diag["control"]["p1_entity"] == f"{IMPORT} - {EXPORT}"
+    assert diag["control"]["p1_entity"] == "sensor#1 - sensor#2"  # audit #8: numbered, the same one keeps its number
     assert fake_sets.writes == []
 
 

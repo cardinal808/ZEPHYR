@@ -95,7 +95,7 @@ async def test_plan_in_shadow_mode(hass: HomeAssistant, fake_sets: FakeSets, fre
     planner = diag["planner"]
     assert planner["settings"]["wear_cost"] == 0.01  # B39 (0.03 until 0.8.107)
     assert planner["inputs"]["solar_source"] == "forecast"
-    assert planner["inputs"]["solar_entities"] == [SOLCAST_TOMORROW, SOLCAST_TODAY]
+    assert [e.split("#")[0] for e in planner["inputs"]["solar_entities"]] == ["sensor", "sensor"]  # audit #8: numbered
     assert planner["outcome"]["state"] == "active"
     assert len(planner["snapshots"]) == 1
     noon_tomorrow = dt_util.start_of_local_day() + timedelta(days=1, hours=12)

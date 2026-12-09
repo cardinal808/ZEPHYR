@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import dataclasses
+import re
 import time
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 from homeassistant.components.diagnostics import async_redact_data
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
@@ -58,7 +60,51 @@ def _dsmr_version(hass: HomeAssistant, control: Any, counters: Sequence[str] = (
     return named[0].state if len(named) == 1 else None
 
 
+ENTITY_DOMAINS: frozenset[str] = frozenset(
+    {str(p.value) for p in Platform}
+    | {"input_boolean", "input_number", "input_select", "input_text", "input_datetime", "counter", "timer", "zone", "person", "sun"}
+)
+_ENTITY_ID = re.compile(r"\b(" + "|".join(sorted(ENTITY_DOMAINS, key=len, reverse=True)) + r")\.([a-z0-9_]+)\b")
+
+
+class _EntityNames:
+    """Audit #8 (B18): an entity id can be personal (``sensor.living_room_heat_pump``). Every
+    entity id in the diagnostics becomes ``<domain>#<n> (<integration>)``: the same entity keeps
+    the same number, so relations stay visible, and the integration tells which kind of source it
+    is. ZEPHYR's own entities (``zephyr_…``) stay as they are."""
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        self._registry = er.async_get(hass)
+        self._names: dict[str, str] = {}
+
+    def _name(self, match: re.Match[str]) -> str:
+        entity_id = match.group(0)
+        if match.group(2).startswith("zephyr"):
+            return entity_id
+        name = self._names.get(entity_id)
+        if name is None:
+            entry = self._registry.async_get(entity_id)
+            platform = f" ({entry.platform})" if entry is not None else ""
+            name = self._names[entity_id] = f"{match.group(1)}#{len(self._names) + 1}{platform}"
+        return name
+
+    def redact(self, value: Any) -> Any:
+        if isinstance(value, str):
+            return _ENTITY_ID.sub(self._name, value) if "." in value else value
+        if isinstance(value, Mapping):
+            return {self.redact(k) if isinstance(k, str) else k: self.redact(v) for k, v in value.items()}
+        if isinstance(value, list | tuple):
+            return [self.redact(v) for v in value]
+        return value
+
+
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any]:
+    """The diagnostics, with serials, addresses and entity ids hidden (B18)."""
+    data: dict[str, Any] = _EntityNames(hass).redact(await _diagnostics(hass, entry))
+    return data
+
+
+async def _diagnostics(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any]:
     runtime = entry.runtime_data
     sets: list[dict[str, Any]] = []
     for key, coordinator in runtime.coordinators.items():

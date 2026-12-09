@@ -320,6 +320,7 @@ class ZephyrFlexiblePowerSensor(ZephyrFlexibleEntity, SensorEntity):
     _attr_device_class = SensorDeviceClass.POWER
     _attr_native_unit_of_measurement = UnitOfPower.WATT
     _attr_state_class = SensorStateClass.MEASUREMENT
+    _unrecorded_attributes = frozenset({"blocks"})  # audit #19: a new plan every quarter
 
     def __init__(self, runtime: ZephyrRuntime, entry: ZephyrConfigEntry, load: str) -> None:
         super().__init__(runtime, entry, load, "target_power", "sensor")
