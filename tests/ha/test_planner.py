@@ -1331,7 +1331,7 @@ async def test_force_charging_replans_while_another_run_is_asked(
     planner._reason = "replan"  # a run asked, not started yet
     await hass.services.async_call("switch", "turn_on", {"entity_id": "switch.zephyr_force_charge"}, blocking=True)
     await hass.async_block_till_done()
-    assert planner.outcome is not None and planner.outcome.calculated_at != before or planner.run_reason == "settings"
+    assert planner.outcome is not None and planner.outcome.calculated_at != before
     assert planner.run_reason == "settings" and planner.outcome.battery is not None and planner.outcome.battery.max_soc == 100.0
 
 
