@@ -44,3 +44,17 @@ def test_an_unknown_value_counts_as_ha() -> None:
     assert text_language_option({CONF_UI_LANGUAGE: "fr"}) == "ha"
     assert text_language_option({}) == "ha"
     assert text_language_option({CONF_UI_LANGUAGE: "en"}) == "en"
+
+
+async def test_the_panel_gets_the_choice_with_the_snapshot(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """The panel reads its language from zephyr/subscribe (``ui_language``)."""
+    from custom_components.zephyr.websocket_api import now_snapshot
+
+    entry = await _install_with_p1(hass, fake_sets)
+    await _p1(hass, freezer, 300)
+    assert now_snapshot(hass, entry)["ui_language"] == "ha"
+    hass.config_entries.async_update_entry(entry, options={**entry.options, CONF_UI_LANGUAGE: "en"})
+    await hass.async_block_till_done()
+    assert now_snapshot(hass, entry)["ui_language"] == "en"

@@ -56,6 +56,8 @@ export interface PlanNow {
 
 export interface Now {
   updated_at: string;
+  /** OPDRACHT-taal-instelling: "ha" follows Home Assistant, "nl"/"en" fix the panel's language. */
+  ui_language?: "ha" | "nl" | "en";
   mode: string;
   modes: string[];
   previous_mode: string;

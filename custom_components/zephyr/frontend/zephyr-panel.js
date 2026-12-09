@@ -18561,7 +18561,8 @@ var $ = class extends w {
 		return this.panel?.config?.static ?? Za;
 	}
 	get uiLang() {
-		return it(this.hass?.locale?.language ?? this.hass?.language);
+		let e = this.now?.ui_language;
+		return e === "nl" || e === "en" ? e : it(this.hass?.locale?.language ?? this.hass?.language);
 	}
 	get locale() {
 		return this.hass?.locale?.language ?? this.hass?.language ?? "en";

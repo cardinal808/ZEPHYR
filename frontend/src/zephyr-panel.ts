@@ -187,6 +187,9 @@ export class ZephyrPanel extends LitElement {
   }
 
   private get uiLang(): Lang {
+    // OPDRACHT-taal-instelling: ZEPHYR's own choice first, else the language of Home Assistant.
+    const chosen = this.now?.ui_language;
+    if (chosen === "nl" || chosen === "en") return chosen;
     return language(this.hass?.locale?.language ?? this.hass?.language);
   }
 

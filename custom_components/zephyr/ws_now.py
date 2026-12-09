@@ -28,6 +28,7 @@ from .core.forecast_plan import ACTION_KEYS, PlanOutcome, reason
 if TYPE_CHECKING:
     from . import ZephyrConfigEntry
     from .control import ZephyrControl
+from .language import text_language_option
 from .ws_common import THROTTLE_S, _entry, _iso, _round
 
 
@@ -184,6 +185,8 @@ def now_snapshot(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any
     outcome = runtime.planner.outcome if runtime.planner is not None else None
     return {
         "updated_at": dt_util.utcnow().isoformat(),
+        # OPDRACHT-taal-instelling: the panel's language (ha = as Home Assistant).
+        "ui_language": text_language_option(entry.options),
         "mode": str(control.engine.mode),
         "modes": [str(m) for m in modes],
         "previous_mode": str(control.previous_mode),
