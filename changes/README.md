@@ -14,4 +14,6 @@ OPDRACHT-… (what it comes from).
 
 The first line is `### ` plus the title, **without** a version number. After the merge to `main`, the release workflow (`tools/apply_changes.py`) gives the note the next version, puts it at the top of the CHANGELOG, sets `manifest.json`, removes the note and creates the release. So two open pull requests never conflict on the version or the CHANGELOG, and nobody has to claim a number.
 
+**Notes are in English (title and text).** UI names in *italics* as they appear in the English panel; add the Dutch label in brackets only when it helps, as (*Laden forceren*). The pull-request check refuses a note with too many common Dutch words (more than 8 %, code in backticks and such Dutch labels left out). Older CHANGELOG entries stay as they are.
+
 The tests check every note here (`tests/core/test_changes.py`); the pull-request check fails when a pull request changes the version in `manifest.json` or edits `CHANGELOG.md`.

@@ -55,6 +55,72 @@ def parse(text: str) -> tuple[str, str]:
     return title, "\n".join(lines[1:]).strip("\n")
 
 
+DUTCH_WORDS = frozenset(
+    [
+        "de",
+        "het",
+        "een",
+        "niet",
+        "wordt",
+        "worden",
+        "staat",
+        "nu",
+        "bij",
+        "voor",
+        "van",
+        "met",
+        "ook",
+        "alleen",
+        "en",
+        "op",
+        "dat",
+        "naar",
+        "als",
+        "er",
+        "zijn",
+        "aan",
+        "om",
+        "te",
+        "wel",
+        "dan",
+        "nog",
+        "geen",
+        "maar",
+        "uit",
+        "kan",
+        "deze",
+        "wat",
+        "of",
+        "mag",
+        "moet",
+        "hun",
+        "zich",
+        "onder",
+        "tot",
+    ]
+)
+"""Common Dutch words that hardly occur in English (#480: notes are in English)."""
+DUTCH_SHARE_MAX = 0.08
+_SKIP = re.compile(r"`[^`]*`|\(\*[^*]*\*\)|https?://\S+|\b[A-Z]+-[\w-]+")
+"""Left out of the count: code in backticks, a Dutch label in brackets as (*Laden forceren*), links
+and document names such as OPDRACHT-…."""
+
+
+def dutch_share(text: str) -> float:
+    """The share of common Dutch words in a note (0–1)."""
+    words = re.findall(r"[a-zA-ZÀ-ÿ]+", _SKIP.sub(" ", text).lower())
+    if not words:
+        return 0.0
+    return sum(1 for w in words if w in DUTCH_WORDS) / len(words)
+
+
+def check_language(text: str) -> None:
+    """ValueError when a note reads as Dutch: notes and release texts are English only (#480)."""
+    share = dutch_share(text)
+    if share > DUTCH_SHARE_MAX:
+        raise ValueError(f"the note reads as Dutch ({share:.0%} common Dutch words): write it in English (changes/README.md)")
+
+
 def bump(version: str) -> str:
     major, minor, patch = (int(x) for x in version.split("."))
     return f"{major}.{minor}.{patch + 1}"
@@ -82,7 +148,23 @@ def apply(root: Path) -> str | None:
     return version
 
 
+def check(paths: list[str]) -> int:
+    """``--check <note> …``: the pull-request check (a valid heading, English). Returns the exit code."""
+    failed = 0
+    for name in paths:
+        try:
+            text = Path(name).read_text(encoding="utf-8")
+            parse(text)
+            check_language(text)
+        except (ValueError, OSError) as err:
+            print(f"::error file={name}::{err}")
+            failed = 1
+    return failed
+
+
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "--check":
+        sys.exit(check(sys.argv[2:]))
     new = apply(Path(sys.argv[1] if len(sys.argv) > 1 else ".").resolve())
     if new:
         print(new)

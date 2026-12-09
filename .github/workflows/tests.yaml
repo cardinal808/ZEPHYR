@@ -30,6 +30,13 @@ jobs:
             echo "::error::Do not change the version in manifest.json ($old → $new); the release workflow sets it."
             exit 1
           fi
+      - name: The change notes are valid and in English (#480)
+        run: |
+          base="origin/${{ github.base_ref }}"
+          notes=$(git diff --name-only --diff-filter=AM "$base"...HEAD -- 'changes/*.md' | grep -iv '^changes/readme.md$' || true)
+          if [ -n "$notes" ]; then
+            python3 tools/apply_changes.py --check $notes
+          fi
 
   core:
     name: Core and simulator (without Home Assistant)
