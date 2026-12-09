@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.8.426 — Planner: no negative end value, H0 pays the hold start, one refill formula
+- With a negative buy price somewhere in the horizon, the energy left at the end got a negative value, so the plan could deliver in the very quarter where importing pays. The end value is now never below 0.
+- *Hold, solar to the grid* (H0) now pays the same start cost as *Hold* when the plan leaves delivering or charging for it. Before, H0 was slightly favoured over H.
+- The cost of refilling a kWh from the grid is one formula (`refill_cost`) for the buffer release and the explanation in *Why this plan*; the explanation counted the grid-charge threshold slightly differently.
+
 ### 0.8.425 — Live: direct writes stay within the flash limit and are counted once written
 - Writes outside the normal control (own-use measurement, small-power measurement, the write test, the off-grid socket, leaving live, a leftover command after a restart) now go through one helper. A standby past the flash limit becomes 0 W in RAM, as in normal control; another flash write past the limit is not sent.
 - A write counts only once the set accepted it. The standby at the end of the own-use measurement is now counted too. A failed or refused write is logged as a warning and in the decision log (`write_failed`, `flash_limit`).
