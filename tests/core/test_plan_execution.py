@@ -104,3 +104,9 @@ def test_a_stronger_reason_wins() -> None:
     assert stronger("replan", "prices") == "prices"
     assert stronger("settings", "prices") == "settings"
     assert stronger("forecast", "replan") == "forecast"
+
+
+def test_an_unknown_reason_never_raises() -> None:
+    """An unknown plan-run reason is the weakest; it used to raise a ValueError."""
+    assert stronger("replan", "force_charge") == "replan"
+    assert stronger("force_charge", "prices") == "prices"

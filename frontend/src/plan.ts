@@ -70,6 +70,8 @@ export interface BlockWhy {
   neg_to?: string;
   buy_min?: number;
   value_later?: number;
+  /** N block: the battery is at its minimum from here; after that the house runs on the grid. */
+  empty_from?: string;
   later_from?: string;
   later_to?: string;
   peak?: { start: string; price: number };

@@ -1558,16 +1558,29 @@ export class ZephyrPanel extends LitElement {
         );
         break;
       }
-      case "deliver":
+      case "deliver": {
+        // OPDRACHT-waarom-leveren-prijs-blok: the price where the battery delivers against what the
+        // charge cost; within a cent it is the last charge, with a small gain.
+        const small =
+          w.cost_in_battery !== undefined &&
+          w.value_later !== undefined &&
+          w.value_later <= w.cost_in_battery + 0.01;
         out.push(
           this.tr(
-            w.cost_in_battery !== undefined
-              ? "why.b.deliver"
-              : "why.b.deliver_start",
+            w.cost_in_battery === undefined
+              ? "why.b.deliver_start"
+              : small
+                ? "why.b.deliver_small"
+                : "why.b.deliver",
             { later: e(w.value_later), cost: e(w.cost_in_battery) },
           ),
         );
+        if (w.empty_from)
+          out.push(
+            this.tr("why.b.deliver_empty", { time: this.when(w.empty_from) }),
+          );
         break;
+      }
       case "export":
         out.push(
           this.tr(

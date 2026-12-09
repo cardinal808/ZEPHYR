@@ -227,7 +227,7 @@
       "hold_no_gain": "Leveren levert nu niet meer op dan vasthouden: de prijs wordt later niet hoger.",
       "hold_calibration": "Kalibratie: de accu blijft vol tot de set klaar is.",
       "hold_export": "Zon gaat naar het net voor {price} per kWh; de accu houdt zijn lading vast.",
-      "deliver": "De stroom kost dan meer dan de {cost} die de lading kostte.",
+      "deliver": "De stroom kost dan {later} waar de accu levert, meer dan de {cost} die de lading kostte.",
       "deliver_start": "De stroom kost dan gemiddeld {later}; de accu levert wat er al in zat.",
       "export": "Terugleveren levert {price} per kWh, meer dan bijladen later kost ({later}).",
       "export_plain": "Terugleveren levert {price} per kWh.",
@@ -257,7 +257,9 @@
       "no_grid_charge_small": "Laden uit het net levert hooguit {eur} op; dat laat het plan liggen.",
       "no_grid_charge_pair": "Beste paar: laden om {t1} à {p1}, gebruiken om {t2} à {p2}.",
       "no_grid_charge_full": "Laden uit het net is niet nodig: de accu is (bijna) vol.",
-      "no_grid_charge_covered": "Laden uit het net is niet nodig: wat nu in de accu zit, dekt de dure kwartieren al."
+      "no_grid_charge_covered": "Laden uit het net is niet nodig: wat nu in de accu zit, dekt de dure kwartieren al.",
+      "deliver_small": "De accu gebruikt hier zijn laatste lading ({later}); de winst is klein.",
+      "deliver_empty": "Leeg vanaf {time}; daarna draait het huis op het net."
     }
   },
   "sets": {

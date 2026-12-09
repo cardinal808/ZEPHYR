@@ -139,7 +139,13 @@ def explain(outcome: PlanOutcome, settings: PlannerSettings, tz: tzinfo, indicat
                 ac = sum(p.ac_kwh for p in known)
                 why["cost_in_battery"] = _money(sum(p.ac_kwh / eta_out * (p.cost_dc or 0.0) for p in known) / ac + wear)
             if block.action is Action.DELIVER:
-                why["value_later"] = _money(block.price)
+                # OPDRACHT-waarom-leveren-prijs-blok: the price where the battery really delivers, not the
+                # block average (an N block runs on after the battery is empty, into cheaper hours).
+                ac_all = sum(p.ac_kwh for p in parts)
+                why["value_later"] = _money(sum(p.price * p.ac_kwh for p in parts) / ac_all) if ac_all > EPS_KWH else _money(block.price)
+                empty = next((i for i in range(first, last) if i < len(steps) and steps[i].energy_after <= reserve + EPS_KWH), None)
+                if empty is not None:
+                    why["empty_from"] = (slots[empty].start + QUARTER).isoformat()
             else:
                 later = [s.buy for s in slots[last + 1 :] if not s.indicative]
                 if later:

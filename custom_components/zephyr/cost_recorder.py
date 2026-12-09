@@ -13,6 +13,7 @@ import asyncio
 import time
 from collections import deque
 from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
@@ -84,6 +85,36 @@ def _months_back(month: str, count: int) -> str:
     year, mon = (int(x) for x in month.split("-"))
     index = year * 12 + mon - 1 - count
     return f"{index // 12:04d}-{index % 12 + 1:02d}"
+
+
+@dataclass
+class _Close:
+    """The state of one quarter while it is closed (``CostRecorder._close``, audit §4)."""
+
+    boundary: datetime
+    start: datetime
+    measured: Any
+    market: float | None
+    price_source: str | None = None
+    missed: list[datetime] = field(default_factory=list)
+    gap_totals: dict[str, float | None] = field(default_factory=dict)
+    imp: float = 0.0
+    exp: float = 0.0
+    grid_share: float = 0.0
+    charge: float = 0.0
+    discharge: float = 0.0
+    set_solar: float = 0.0
+    battery_share: float = 0.0
+    own: dict[str, float] | None = None
+    corrections: dict[str, dict[str, float]] = field(default_factory=dict)
+    ext: float | None = None
+    solar: float | None = None
+    measured_share: float = 0.0
+    totals: Any = None
+    local_start: datetime | None = None
+    daylight: bool = False
+    fill: QuarterFill = field(default_factory=QuarterFill)
+    basis: dict[str, list[float]] = field(default_factory=dict)
 
 
 class CostRecorder(FillMixin, PricesMixin, CorrectionsMixin, ReportsMixin, CostRecorderBase):
@@ -338,91 +369,109 @@ class CostRecorder(FillMixin, PricesMixin, CorrectionsMixin, ReportsMixin, CostR
             return await self._close(boundary)
 
     async def _close(self, boundary: datetime) -> dict[str, Any] | None:
-        mono = time.monotonic()
-        measured = self.meter.take(mono)
+        """One quarter in steps (audit §4): what was measured, the quarters HA missed, what is
+        still missing, the record, the air conditioners, and storing it."""
+        c = self._close_measured(boundary)
+        if c.missed:
+            await self._close_missed(c)
+        if c.market is None and self.price_entity:
+            # No price yet (step 3): between the last and the next known price; replaced by a real
+            # one as soon as Nord Pool or EnergyZero has it (``_retry_prices``).
+            c.market, c.price_source = self._price_for(c.start)
+        self._close_fill(c)
+        record = self._close_record(c)
+        self._close_excluded(record)
+        if self.runtime.planner is not None:
+            record.update(self.runtime.planner.quarter_closed(c.start, record, bool(self.solar_entities)))
+        if self.runtime.control is not None:
+            record.update(self.runtime.control.plan_execution.take(c.start))
+        await self._close_store(c, record)
+        return record
+
+    def _close_measured(self, boundary: datetime) -> _Close:
+        """What the meter, the counters and the set measured in the quarter that ends at ``boundary``."""
+        measured = self.meter.take(time.monotonic())
         start = boundary - timedelta(seconds=QUARTER_SECONDS)
         market = self.open_market if self.open_start == start else None
         if market is None and self.price_entity:
             market = market_price(price_state(self.hass, self.price_entity), start)
-        price_source = "nordpool" if market is not None else None
-        missed = self._missed(start)
-        since = missed[0] if missed else None
-        gap_totals: dict[str, float | None] = {}
+        c = _Close(boundary=boundary, start=start, measured=measured, market=market)
+        c.price_source = "nordpool" if market is not None else None
+        c.missed = self._missed(start)
+        since = c.missed[0] if c.missed else None
         if since is not None and self.import_counters and self.export_counters:
             # The meter counted on while HA was off: from the last boundary before up to now.
-            gap_totals["import_kwh"] = self._counter_since(self.import_counters, boundary, since)
-            gap_totals["export_kwh"] = self._counter_since(self.export_counters, boundary, since)
+            c.gap_totals["import_kwh"] = self._counter_since(self.import_counters, boundary, since)
+            c.gap_totals["export_kwh"] = self._counter_since(self.export_counters, boundary, since)
         if since is not None and self.solar_entities:
-            gap_totals["solar_ext_kwh"] = self._counter_since(self.solar_entities, boundary, since)
-        imp, exp = measured.import_kwh, measured.export_kwh
-        grid_share = measured.grid_seconds / QUARTER_SECONDS
+            c.gap_totals["solar_ext_kwh"] = self._counter_since(self.solar_entities, boundary, since)
+        c.imp, c.exp = measured.import_kwh, measured.export_kwh
+        c.grid_share = measured.grid_seconds / QUARTER_SECONDS
         if self.import_counters and self.export_counters:
             counted_imp = self._counter_sum(self.import_counters, boundary, start)
             counted_exp = self._counter_sum(self.export_counters, boundary, start)
             if counted_imp is not None and counted_exp is not None:
-                imp, exp, grid_share = counted_imp, counted_exp, 1.0
-        charge, discharge, set_solar = measured.charge_kwh, measured.discharge_kwh, measured.set_solar_kwh
-        corrections, filled = self._gap_corrections(start)
-        own = self._own_counters(boundary, start)
+                c.imp, c.exp, c.grid_share = counted_imp, counted_exp, 1.0
+        c.charge, c.discharge, c.set_solar = measured.charge_kwh, measured.discharge_kwh, measured.set_solar_kwh
+        c.corrections, filled = self._gap_corrections(start)
+        c.own = self._own_counters(boundary, start)
         # The coverage follows the source: the own energy counters count the whole quarter, also
         # when the power readings of the set had a gap (0.8.79; before, such a quarter counted
         # as incomplete although its energy was right).
-        battery_share = 1.0 if own is not None or not self.runtime.coordinators else measured.battery_seconds / QUARTER_SECONDS
-        if own is not None:
+        c.battery_share = 1.0 if c.own is not None or not self.runtime.coordinators else measured.battery_seconds / QUARTER_SECONDS
+        if c.own is not None:
             # SPEC-tellers T3: the own energy counters, without what they filled for earlier quarters.
-            charge = max(own["charged"] - filled["charged"], 0.0)
-            discharge = max(own["discharged"] - filled["discharged"], 0.0)
-            set_solar = max(own["solar"] - filled["solar"], 0.0)
-        ext: float | None = None
+            c.charge = max(c.own["charged"] - filled["charged"], 0.0)
+            c.discharge = max(c.own["discharged"] - filled["discharged"], 0.0)
+            c.set_solar = max(c.own["solar"] - filled["solar"], 0.0)
         if self.solar_entities:
-            ext = self._counter_sum(self.solar_entities, boundary, start)
-        totals = self.runtime.totals()
-        local_start = dt_util.as_local(start)
-        daylight = is_up(self.hass, start + timedelta(seconds=QUARTER_SECONDS / 2))
-        fill = QuarterFill()
-        if missed:
-            # HA was off: make the missed quarters and fill them (step 2); a counter total over
-            # the gap also sets this quarter's part of it.
-            rates = {
-                "import_kwh": imp / grid_share if grid_share > 0.05 else None,
-                "export_kwh": exp / grid_share if grid_share > 0.05 else None,
-                "solar_ext_kwh": None if ext is None else ext,
-            }
-            if self.runtime.energy is None:
-                rates["charge_kwh"] = charge / battery_share if battery_share > 0.05 else None
-                rates["discharge_kwh"] = discharge / battery_share if battery_share > 0.05 else None
-            here = await self._fill_missed(missed, rates, gap_totals)
-            for name, kwh in here.items():
-                if name == "import_kwh":
-                    imp, grid_share = kwh, 1.0
-                elif name == "export_kwh":
-                    exp = kwh
-                elif name == "solar_ext_kwh":
-                    ext = kwh
-                fill.methods[name] = "scaled"
-                fill.added[name] = kwh
-            if here:
-                fill.causes.append("ha_off")
-        if market is None and self.price_entity:
-            # No price yet (step 3): between the last and the next known price; replaced by a real
-            # one as soon as Nord Pool or EnergyZero has it (``_retry_prices``).
-            market, price_source = self._price_for(start)
-        # Fill what was not measured (OPDRACHT-onvolledige-kwartieren): neighbours, own rate, history.
+            c.ext = self._counter_sum(self.solar_entities, boundary, start)
+        c.totals = self.runtime.totals()
+        c.local_start = dt_util.as_local(start)
+        c.daylight = is_up(self.hass, start + timedelta(seconds=QUARTER_SECONDS / 2))
+        return c
+
+    async def _close_missed(self, c: _Close) -> None:
+        """HA was off: make the missed quarters and fill them (step 2); a counter total over the gap
+        also sets this quarter's part of it."""
+        rates = {
+            "import_kwh": c.imp / c.grid_share if c.grid_share > 0.05 else None,
+            "export_kwh": c.exp / c.grid_share if c.grid_share > 0.05 else None,
+            "solar_ext_kwh": None if c.ext is None else c.ext,
+        }
+        if self.runtime.energy is None:
+            rates["charge_kwh"] = c.charge / c.battery_share if c.battery_share > 0.05 else None
+            rates["discharge_kwh"] = c.discharge / c.battery_share if c.battery_share > 0.05 else None
+        here = await self._fill_missed(c.missed, rates, c.gap_totals)
+        for name, kwh in here.items():
+            if name == "import_kwh":
+                c.imp, c.grid_share = kwh, 1.0
+            elif name == "export_kwh":
+                c.exp = kwh
+            elif name == "solar_ext_kwh":
+                c.ext = kwh
+            c.fill.methods[name] = "scaled"
+            c.fill.added[name] = kwh
+        if here:
+            c.fill.causes.append("ha_off")
+
+    def _close_fill(self, c: _Close) -> None:
+        """Fill what was not measured (OPDRACHT-onvolledige-kwartieren): neighbours, own rate, history."""
+        start, fill = c.start, c.fill
         prev = self._record_at(start - timedelta(seconds=QUARTER_SECONDS))
         parts = {
-            "import_kwh": (Part(imp, grid_share), "p1", True),
-            "export_kwh": (Part(exp, grid_share), "p1", True),
-            "charge_kwh": (Part(charge, battery_share), "set", True),
-            "discharge_kwh": (Part(discharge, battery_share), "set", True),
+            "import_kwh": (Part(c.imp, c.grid_share), "p1", True),
+            "export_kwh": (Part(c.exp, c.grid_share), "p1", True),
+            "charge_kwh": (Part(c.charge, c.battery_share), "set", True),
+            "discharge_kwh": (Part(c.discharge, c.battery_share), "set", True),
         }
         if self.solar_entities:
-            parts["solar_ext_kwh"] = (Part(ext or 0.0, 0.0 if ext is None else 1.0), "solar_counter", daylight)
+            parts["solar_ext_kwh"] = (Part(c.ext or 0.0, 0.0 if c.ext is None else 1.0), "solar_counter", c.daylight)
         for name in list(fill.methods):
             parts.pop(name, None)  # set from a counter total over the interruption
-        values: dict[str, float] = {"import_kwh": imp, "export_kwh": exp, "charge_kwh": charge, "discharge_kwh": discharge}
-        if self.solar_entities and ext is not None:
-            values["solar_ext_kwh"] = ext
-        basis: dict[str, list[float]] = {}
+        values: dict[str, float] = {"import_kwh": c.imp, "export_kwh": c.exp, "charge_kwh": c.charge, "discharge_kwh": c.discharge}
+        if self.solar_entities and c.ext is not None:
+            values["solar_ext_kwh"] = c.ext
         for name, (part, cause, allowed) in parts.items():
             done = fill_part(part, neighbour_value(prev, name), None, self._history(start, name), allowed)
             if done is None:
@@ -433,36 +482,40 @@ class CostRecorder(FillMixin, PricesMixin, CorrectionsMixin, ReportsMixin, CostR
             fill.added[name] = done.added
             if done.method != NIGHT:
                 fill.causes.append(cause)
-            basis[name] = [round(part.kwh, 5), round(part.share, 4)]
-        if own is not None and self._gap_here:
+            c.basis[name] = [round(part.kwh, 5), round(part.share, 4)]
+        if c.own is not None and self._gap_here:
             # The set was unreadable for a while: the own counters filled that part (SPEC-tellers T2).
             for name in ("charge_kwh", "discharge_kwh"):
                 fill.methods.setdefault(name, "counter" if self._gap_here_long else SHORT_GAP)
             if self._gap_here_long:
                 fill.causes.append("set")
-        imp, exp = values["import_kwh"], values["export_kwh"]
-        charge, discharge = values["charge_kwh"], values["discharge_kwh"]
-        solar: float | None = None
+        c.imp, c.exp = values["import_kwh"], values["export_kwh"]
+        c.charge, c.discharge = values["charge_kwh"], values["discharge_kwh"]
         if self.solar_entities:
-            ext = values["solar_ext_kwh"]
-            solar = ext + set_solar
-        measured_share = min(grid_share, battery_share, 1.0 if ext is not None or not self.solar_entities else 0.0)
-        coverage = measured_share if fill.status == "missing" else 1.0
+            c.ext = values["solar_ext_kwh"]
+            c.solar = c.ext + c.set_solar
+        c.measured_share = min(c.grid_share, c.battery_share, 1.0 if c.ext is not None or not self.solar_entities else 0.0)
+
+    def _close_record(self, c: _Close) -> dict[str, Any]:
+        """The costs of the quarter and what is kept with them."""
+        start, totals, local_start, measured = c.start, c.totals, c.local_start, c.measured
+        assert totals is not None and local_start is not None
+        coverage = c.measured_share if c.fill.status == "missing" else 1.0
         pools_before = self.pools.as_dict()
         record = evaluate(
             QuarterInput(
                 start=start,
                 minutes=QUARTER_SECONDS / 60,
-                import_kwh=imp,
-                export_kwh=exp,
-                charge_kwh=charge,
-                discharge_kwh=discharge,
-                solar_kwh=solar,
-                market=market,
+                import_kwh=c.imp,
+                export_kwh=c.exp,
+                charge_kwh=c.charge,
+                discharge_kwh=c.discharge,
+                solar_kwh=c.solar,
+                market=c.market,
                 coverage=coverage,
                 stored_kwh=totals.energy_kwh,
-                daylight=daylight,
-                billed_market=self._billed(start, market, local_start.date()),
+                daylight=c.daylight,
+                billed_market=self._billed(start, c.market, local_start.date()),
             ),
             self.tariffs.tariffs_for(local_start.date()),
             self.pools,
@@ -473,25 +526,25 @@ class CostRecorder(FillMixin, PricesMixin, CorrectionsMixin, ReportsMixin, CostR
             {
                 "pools": pools_before,
                 "stored_kwh": None if totals.energy_kwh is None else round(totals.energy_kwh, 4),
-                "daylight": daylight,
+                "daylight": c.daylight,
                 "coverage": round(coverage, 3),
-                "measured_share": round(measured_share, 3),
-                "battery_source": "counters" if own is not None else "meter",
-                **fill.as_record(),
+                "measured_share": round(c.measured_share, 3),
+                "battery_source": "counters" if c.own is not None else "meter",
+                **c.fill.as_record(),
             }
         )
         if self.solar_entities:
-            record["solar_ext_kwh"] = None if ext is None else round(ext, 4)
-        if market is None and self.price_entity:
+            record["solar_ext_kwh"] = None if c.ext is None else round(c.ext, 4)
+        if c.market is None and self.price_entity:
             # No price at all yet (start of a new log): mark it; ``_retry_prices`` fills it later.
             record["fill_causes"] = sorted({*(record.get("fill_causes") or []), "price"})
-        if price_source is not None:
-            record["price_source"] = price_source
-            if price_source == "interpolated":
+        if c.price_source is not None:
+            record["price_source"] = c.price_source
+            if c.price_source == "interpolated":
                 record.setdefault("fill_causes", [])
                 record["fill_causes"] = sorted({*record["fill_causes"], "price"})
-        if basis:
-            record["fill_basis"] = basis  # to refine the fill once the next quarter is known
+        if c.basis:
+            record["fill_basis"] = c.basis  # to refine the fill once the next quarter is known
         record["soc"] = None if totals.soc is None else round(totals.soc, 1)
         if measured.grid_seconds > 0 and measured.battery_seconds > 0:
             # OPDRACHT-accu-naar-net §3.1: from the P1 power, also when the totals come from counters.
@@ -500,42 +553,47 @@ class CostRecorder(FillMixin, PricesMixin, CorrectionsMixin, ReportsMixin, CostR
         self._add_twin(record)
         if self.runtime.vacation is not None and self.runtime.vacation.was(start):
             record["vacation"] = True  # B42: filter vacations out of overviews; the planner learns apart
+        return record
+
+    def _close_excluded(self, record: dict[str, Any]) -> None:
+        """B41: use of the load the battery may not feed (the air conditioner), from its counter."""
         excluded = self.runtime.control.excluded if self.runtime.control is not None else None
-        if excluded is not None:
-            # B41: use of the load the battery may not feed (the air conditioner), from its counter.
-            total = excluded.energy_total
-            previous = self._excluded_total if self._excluded_total is not None else total
-            record["excluded_kwh"] = round(max(total - previous, 0.0), 3)
-            self._excluded_total = total
-            # OPDRACHT-airco-gemeten-verbruik §2: per air conditioner the measured use (``aircos_kwh``,
-            # its counter in any mode) and the excluded part (``aircos_excluded_kwh``). A shared meter
-            # gives its members the same value: count it once. Records before 0.8.219 have
-            # ``aircos_kwh`` as the excluded part and no ``aircos_excluded_kwh``.
-            by_id = excluded.energy_by_id()
-            measured_by_id = excluded.measured_by_id()
-            record["aircos_excluded_kwh"] = {
-                key: round(max(value - self._airco_totals.get(key, value), 0.0), 3) for key, value in by_id.items()
-            }
-            record["aircos_kwh"] = {
-                key: round(max(value - self._airco_measured.get(key, value), 0.0), 3) for key, value in measured_by_id.items()
-            }
-            self._airco_totals, self._airco_measured = by_id, measured_by_id
-        if self.runtime.planner is not None:
-            record.update(self.runtime.planner.quarter_closed(start, record, bool(self.solar_entities)))
-        if self.runtime.control is not None:
-            record.update(self.runtime.control.plan_execution.take(start))
-        self._open(boundary)
+        if excluded is None:
+            return
+        total = excluded.energy_total
+        previous = self._excluded_total if self._excluded_total is not None else total
+        record["excluded_kwh"] = round(max(total - previous, 0.0), 3)
+        self._excluded_total = total
+        # OPDRACHT-airco-gemeten-verbruik §2: per air conditioner the measured use (``aircos_kwh``,
+        # its counter in any mode) and the excluded part (``aircos_excluded_kwh``). A shared meter
+        # gives its members the same value: count it once. Records before 0.8.219 have
+        # ``aircos_kwh`` as the excluded part and no ``aircos_excluded_kwh``.
+        by_id = excluded.energy_by_id()
+        measured_by_id = excluded.measured_by_id()
+        record["aircos_excluded_kwh"] = {
+            key: round(max(value - self._airco_totals.get(key, value), 0.0), 3) for key, value in by_id.items()
+        }
+        record["aircos_kwh"] = {
+            key: round(max(value - self._airco_measured.get(key, value), 0.0), 3) for key, value in measured_by_id.items()
+        }
+        self._airco_totals, self._airco_measured = by_id, measured_by_id
+
+    async def _close_store(self, c: _Close, record: dict[str, Any]) -> None:
+        """Open the next quarter, keep the record, refine the previous one and save."""
+        start, local_start = c.start, c.local_start
+        assert local_start is not None
+        self._open(c.boundary)
         await self._load_month(_month_key(start))
         self.current.append(record)
         self.last_closed = start
         add_to_day(self.days.setdefault(local_start.date().isoformat(), {}), record)
         refine, updates = self._refine_previous(record)
         for quarter, extra in refine.items():
-            target = corrections.setdefault(quarter, {})
+            target = c.corrections.setdefault(quarter, {})
             for key, kwh in extra.items():
                 target[key] = target.get(key, 0.0) + kwh
-        if corrections:
-            self._correct(corrections, updates)
+        if c.corrections:
+            self._correct(c.corrections, updates)
         self._summaries.clear()
         if self._self_use_day != local_start.date():
             self.hass.async_create_task(self.async_estimate_self_use(), "zephyr: own use from the energy balance")
@@ -548,7 +606,6 @@ class CostRecorder(FillMixin, PricesMixin, CorrectionsMixin, ReportsMixin, CostR
             listener()
         if self.price_entity:
             self.hass.async_create_task(self._retry_prices(), "zephyr: retry interpolated prices")
-        return record
 
     # --- storage ------------------------------------------------------------------
 

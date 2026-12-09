@@ -156,6 +156,8 @@ export interface SettingField {
   /** Empty = automatic: the value ZEPHYR then uses, and how it is built (max power, OPDRACHT-ui-setgrenzen). */
   /** What ZEPHYR uses when the field is empty (a number; for country and region a choice). */
   auto_value?: number | string | null;
+  /** The automatic value per number of phases (main fuse), so the panel follows an unsaved choice. */
+  auto_value_by_phases?: Record<string, number>;
   auto_parts?: number[] | null;
   /** Smallest power: "model" when every set is a measured model (MEET-W9), else "default". */
   auto_source?: "model" | "default" | null;
@@ -436,6 +438,14 @@ export interface ForecastSourcesView {
   entity: string | null;
   uses: "jeroen" | "dyntarnl" | "epex" | null;
   candidates: ForecastCandidate[];
+}
+
+/** The main fuse ZEPHYR takes when the field is empty, for the phases shown: the backend's own
+ * numbers when it gives them (``auto_value_by_phases``), else as ``control.main_fuse``: 3 × 25 A, 1 × 35 A. */
+export function autoMainFuse(three: boolean, f: SettingField): number {
+  const by = f.auto_value_by_phases;
+  const own = by?.[three ? "3" : "1"];
+  return typeof own === "number" ? own : three ? 25 : 35;
 }
 
 export interface PriceSourcesView {
@@ -3353,9 +3363,10 @@ export class ZephyrSettings extends LitElement {
       if (v !== null && v !== undefined && v !== "") return nothing;
       const phases = this.fieldByKey("grid_phases");
       const three = phases ? String(this.shown(phases)) === "3" : false;
+      // The number goes with the phases as shown, also before saving (OPDRACHT-ui-hoofdzekering-automatisch).
       return html`<span class="src"
         >${this.tr(three ? "settings.auto_fuse_3" : "settings.auto_fuse_1", {
-          a: formatNumber(auto, 1, this.locale),
+          a: formatNumber(autoMainFuse(three, f), 1, this.locale),
         })}</span
       >`;
     }

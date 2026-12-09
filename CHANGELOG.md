@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+### 0.8.447 — Cost log: a counter may add only what is possible in a quarter
+- A counter jump counted as energy up to 25 kWh per quarter, and over a gap up to 25 kWh for every quarter of the gap. So a solar counter that came back after a few hours could add 139 kWh to one day. Now:
+  - a solar counter may add at most 1.5 × the highest quarter of the last 30 days, and over a gap only for the daylight quarters in it;
+  - the grid counters may add at most what the main fuse can carry (main fuse × phases × 230 V × 0.25 h).
+  A larger step is a jump: the quarter is filled as before, and the jump is noted in the diagnostics.
+- The savings view lists days whose solar is more than 1.5 × the highest of the 30 days before (`suspect_solar_days`), for a notice in the panel.
+
+### 0.8.446 — Why this plan: a delivery block shows the price where the battery delivers
+- A delivery block runs on after the battery is empty, into cheaper hours. Its text compared the block average with what the charge cost, so it could say "costs more than €0.36" at an average of €0.34. It now compares the price of the quarters where the battery really delivers. Within a cent of the charge cost it says that the battery uses its last charge and the gain is small.
+- When the battery is empty inside the block, the text says from when; after that the house runs on the grid. The block average in the heading stays.
+
+### 0.8.445 — Force charging is planned at once
+- Turning *Force charging* on while a plan run was already asked gave an error (an unknown reason for the plan run), so the plan kept charging nothing until the next quarter. It now plans at once, and an unknown reason can never stop a plan run again.
+
+### 0.8.444 — Settings: the automatic main fuse follows the phases shown
+- *Automatic: … A per phase* under *Main fuse* now takes the number from the phases as shown in the form (3 phases: 25 A, 1 phase: 35 A, as ZEPHYR computes it), also before saving. It used the saved value, which could read "35 A … with 3 phases".
+- Ready for an optional `auto_value_by_phases` from the backend.
+
+### 0.8.443 — Code: making a plan in steps
+- Making a plan (133 lines in one function) is now a series of short steps: the prices with the kept reserve, the horizon, the planned and flexible loads, the plan, the comparison with an indicative price forecast, and what the plan was made from (audit §4).
+- No change in behaviour.
+
+### 0.8.442 — Code: closing a cost quarter in steps
+- Closing a quarter in the cost log (213 lines in one function) is now a series of short steps: what was measured, the quarters HA missed, what is still missing, the record, the air conditioners, and storing it. The state of one close lives in one small object (audit §4).
+- No change in behaviour.
+
 ### 0.8.441 — Panel follows the setting *Language*
 - The panel now uses the language chosen under Settings → General → *Language*; with *As Home Assistant* it follows Home Assistant as before. Before, the setting was saved but the panel kept the language of Home Assistant.
 - `zephyr/subscribe` carries the choice (`ui_language`). Dashboard cards still follow Home Assistant.
