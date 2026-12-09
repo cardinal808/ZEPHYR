@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### 0.8.447 — Cost log: a counter may add only what is possible in a quarter
+- A counter jump counted as energy up to 25 kWh per quarter, and over a gap up to 25 kWh for every quarter of the gap. So a solar counter that came back after a few hours could add 139 kWh to one day. Now:
+  - a solar counter may add at most 1.5 × the highest quarter of the last 30 days, and over a gap only for the daylight quarters in it;
+  - the grid counters may add at most what the main fuse can carry (main fuse × phases × 230 V × 0.25 h).
+  A larger step is a jump: the quarter is filled as before, and the jump is noted in the diagnostics.
+- The savings view lists days whose solar is more than 1.5 × the highest of the 30 days before (`suspect_solar_days`), for a notice in the panel.
+
 ### 0.8.446 — Why this plan: a delivery block shows the price where the battery delivers
 - A delivery block runs on after the battery is empty, into cheaper hours. Its text compared the block average with what the charge cost, so it could say "costs more than €0.36" at an average of €0.34. It now compares the price of the quarters where the battery really delivers. Within a cent of the charge cost it says that the battery uses its last charge and the gain is small.
 - When the battery is empty inside the block, the text says from when; after that the house runs on the grid. The block average in the heading stays.
