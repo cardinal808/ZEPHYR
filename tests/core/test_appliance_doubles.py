@@ -6,9 +6,9 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from custom_components.zephyr.core.aircos import AircoConfig, appliance_doubles
-from custom_components.zephyr.core.forecast_plan import HorizonSlot, with_appliances
-from custom_components.zephyr.core.load_profile import HourEnergy, profile_from_history
+from zephyr_core.aircos import AircoConfig, appliance_doubles
+from zephyr_core.forecast_plan import HorizonSlot, with_appliances
+from zephyr_core.load_profile import HourEnergy, profile_from_history
 
 T0 = datetime(2026, 11, 26, 10, 0, tzinfo=UTC)
 Q = timedelta(minutes=15)
