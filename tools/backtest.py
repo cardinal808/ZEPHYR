@@ -297,7 +297,15 @@ def read_solcast(path: Path) -> dict[datetime, tuple[float, float]]:
     return {h: (v[0], v[1]) for h, v in out.items()}
 
 
-def planner_strategy(tariffs: Tariffs, battery: Battery, cfg: PlannerSettings, forecaster: Forecaster | None = None) -> Strategy:
+INDICATIVE: tuple[str, ...] = ("copy", "half", "none")
+"""Audit #12: before 13:00 tomorrow's prices are unknown. ``copy``: today's pattern as tomorrow (as
+ZEPHYR does without a price forecast); ``half``: that pattern with half its spread around today's
+mean; ``none``: the horizon ends at the last known price."""
+
+
+def planner_strategy(
+    tariffs: Tariffs, battery: Battery, cfg: PlannerSettings, forecaster: Forecaster | None = None, indicative: str = "copy"
+) -> Strategy:
     """Replans when new prices come (13:00 local), when the plan runs out and, with forecasts, every hour."""
     cache: dict[str, object] = {"start": -1, "actions": [], "slots": []}
 
@@ -319,12 +327,16 @@ def planner_strategy(tariffs: Tariffs, battery: Battery, cfg: PlannerSettings, f
             sell, _ = tariffs.sell(q.market, q.start, sun > 0)
             slots.append(Slot(0.25, tariffs.buy(q.market), sell, load, sun))
             j += 1
-        if now.hour < 13:
+        if now.hour < 13 and indicative != "none":
             # Tomorrow unknown: today's pattern as indicative prices.
+            today = [by_start[t].market for t in by_start if by_start[t].start.astimezone(TZ).date() == now.date()]
+            mean = sum(today) / len(today) if today else 0.0
             while j < len(quarters) and quarters[j].start.astimezone(TZ).date() < known_until + timedelta(days=1):
                 q = quarters[j]
                 same = by_start.get(q.start - timedelta(days=1))
                 market = same.market if same else q.market
+                if indicative == "half":
+                    market = mean + (market - mean) / 2
                 load, sun = known(j)
                 sell, _ = tariffs.sell(market, q.start, sun > 0)
                 slots.append(Slot(0.25, tariffs.buy(market), sell, load, sun))
@@ -382,6 +394,9 @@ def main(argv: list[str] | None = None) -> None:
         default=[],
         help="planner runs as wear:start[:grid] (€/kWh wear, € per charge start, €/kWh grid-charge threshold)",
     )
+    ap.add_argument(
+        "--indicative", choices=INDICATIVE, default="copy", help="tomorrow before 13:00 (audit #12): copy today, half its spread, or none"
+    )
     args = ap.parse_args(argv)
 
     quarters = build_quarters(args.prices, args.p1, args.solar, args.battery)
@@ -397,7 +412,10 @@ def main(argv: list[str] | None = None) -> None:
     solcast = read_solcast(args.solcast) if args.sun == "solcast" and args.solcast else None
     if args.sun == "solcast" and solcast is None:
         ap.error("--sun solcast needs --solcast")
-    print(f"planner knows: consumption {args.load}, solar {args.sun}" + (f", alpha {args.alpha}" if solcast else ""))
+    print(
+        f"planner knows: consumption {args.load}, solar {args.sun}, tomorrow before 13:00 {args.indicative}"
+        + (f", alpha {args.alpha}" if solcast else "")
+    )
     for label, tariffs in rules.items():
         print(f"\n{label}, {base.source}")
         w = args.wear
@@ -405,7 +423,7 @@ def main(argv: list[str] | None = None) -> None:
         def run(name: str, cfg: PlannerSettings, tariffs: Tariffs = tariffs) -> Result:
             forecaster = Forecaster(quarters, args.load, args.sun, solcast, args.alpha)
             cfg = replace(cfg, curtail=args.curtail)
-            return simulate(name, quarters, tariffs, battery, planner_strategy(tariffs, battery, cfg, forecaster))
+            return simulate(name, quarters, tariffs, battery, planner_strategy(tariffs, battery, cfg, forecaster, args.indicative))
 
         runs = [
             simulate("no battery", quarters, tariffs, None, None),
