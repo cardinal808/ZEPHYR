@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.8.427 — Diagnostics without entity ids
+- Entity ids can be personal (a room or device name), and diagnostics are often posted in public issues. Every entity id in the diagnostics is now replaced by its domain, a number and the integration it comes from, for example `sensor#3 (homewizard)`. The same entity keeps the same number throughout the file, so relations stay visible. ZEPHYR's own entities stay as they are.
+- The attribute `blocks` of a flexible load's target power is no longer written to the recorder (it changes with every plan).
+- Tests: a reload hand-over could look expired after some test orders (the hand-over kept the real clock while the tests' clock was frozen). No change for users.
+
 ### 0.8.426 — Planner: no negative end value, H0 pays the hold start, one refill formula
 - With a negative buy price somewhere in the horizon, the energy left at the end got a negative value, so the plan could deliver in the very quarter where importing pays. The end value is now never below 0.
 - *Hold, solar to the grid* (H0) now pays the same start cost as *Hold* when the plan leaves delivering or charging for it. Before, H0 was slightly favoured over H.
