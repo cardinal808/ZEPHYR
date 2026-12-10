@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.8.456 — The buffer is refilled within the known prices
+- A buffer below its level is now refilled on the cheapest quarter of the known prices, not on a cheaper quarter of the price forecast. It is a safety stock, and a forecast can be wrong: on 10-12 the forecast for the next night was about €0.10 too low, and the buffer stayed short for a day for nothing.
+- Without a price forecast and without indicative prices nothing changes.
+- Diagnostics: `planner.settings.buffer_by`, the number of known quarters.
+
 ### 0.8.455 — "On · not from the battery" only when it uses power
 - A large consumer without a thermostat (a charge point, a Quooker, a heat pump without a climate entity) no longer shows as *on · not from the battery* on the *Now* card while it uses 0 W. It is on when its meter shows at least 20 W, or, without a meter, when its counter rose in the last quarter. An air conditioner with a thermostat stays as before: its mode counts.
 - *Estimate follows* only shows for a consumer without a power or current meter.
