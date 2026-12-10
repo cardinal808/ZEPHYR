@@ -15,7 +15,7 @@ response_variable: api
 ```
 
 ```json
-{"api_version": 1, "zephyr_version": "0.8.x", "features": ["get_plan", "plan_appliance", "clear_appliance", "appliance_start_event", "plan_flexible", "plan_changed_event", "grid_headroom", "register_load", "list_appliances", "appliance_plan", "appliance_preview", "fixed_blocks", "plan_feedback"]}
+{"api_version": 1, "zephyr_version": "0.8.x", "features": ["get_plan", "plan_appliance", "clear_appliance", "appliance_start_event", "plan_flexible", "plan_changed_event", "grid_headroom", "register_load", "list_appliances", "appliance_plan", "appliance_preview", "fixed_blocks", "plan_feedback", "plan_view"]}
 ```
 
 - `api_version` changes only when something is **removed** or its **meaning changes**. ZEPHYR
@@ -40,6 +40,26 @@ The current plan. Response:
 | `flexible` | the flexible loads (feature `plan_flexible`): `{planned_at, loads: {<load>: {blocks, kwh, need_kwh, cost, reachable, request}}}` |
 | `control` | the last `zephyr_control_state` per load (feature `register_load`): `{<load>: {state, power_w, by, at}}` |
 | `appliances` | the planned runs with their chosen start and costs (feature `appliance_plan`): `{planned: [<run>]}`, a run as in the response of `plan_appliance`, plus `index` |
+
+### `zephyr.get_plan_view` (feature `plan_view`)
+The panel's card *Prijzen en plan* (today 00:00 to the end of tomorrow, local), as ZEPHYR's own panel shows it. No fields. It is the same view as `get_plan`, shaped for a chart: past quarters from the cost log, the rest from the plan. It raises a `ServiceValidationError` (`no_planner`) without a price source. Fields may be added later; none are removed or change meaning.
+
+| Field | Meaning |
+|---|---|
+| `now` | the time of the view (ISO 8601, UTC) |
+| `state`, `calculated_at` | as in `get_plan` |
+| `reason` | why the plan does what it does now: `{nl, en}` text, or `null` |
+| `soc_now` | the batteries' state of charge (%), or `null` |
+| `tomorrow_known_at` | when tomorrow's prices came (UTC), or `null` |
+| `curtail_mode` | how solar export is limited at negative prices |
+| `quarters` | per quarter, see below |
+| `blocks` | the plan in blocks: `action`, `start`, `end`, `kwh`, `price` (€/kWh, mean all-in), `indicative`, `solar_kwh`, optional `why` |
+| `why_notes` | short notes on the plan (keys with values) |
+| `price_forecast` | the price forecast for the quarters without a known price, or `null`: `{slots: [{start, market, low, high, buy, buy_low, buy_high}], mode, compare, …}` |
+| `force_charge`, `force_charge_at` | *Laden forceren* on since / when the battery is expected full (UTC), or `null` |
+| `consumers` | large consumers the battery may feed, shown as ordinary use |
+
+A quarter: `start` (UTC), `past` (before now), `market` (€/kWh, bare), `buy` and `sell` (all-in), `action` (`charge`, `deliver`, `export`, `hold`, …, `null` without a plan), `soc` (% at the end), `solar`, `load`, `excluded` and `appliances` (kWh), `indicative` (price from the forecast). Optional: `empty` (the plan delivers but the battery is at its floor), `curtail_kwh` and `export_cost` (solar not exported or exported at a cost). Any field can be `null` when it is not known.
 
 ### `zephyr.plan_appliance` (feature `plan_appliance`)
 Announce runs of a planned appliance (a washer, dryer or dishwasher set up in ZEPHYR). ZEPHYR picks

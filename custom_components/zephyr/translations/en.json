@@ -1013,6 +1013,10 @@
       "name": "Get plan",
       "description": "Returns the current plan: state, figures, blocks and the quarters with action, prices, solar, consumption and expected state of charge."
     },
+    "get_plan_view": {
+      "name": "Get plan view",
+      "description": "Returns the panel's prices and plan card: the quarters of today and tomorrow with prices, action and state of charge, the blocks and the notes. For ZEPHYR Control's panel."
+    },
     "plan_appliance": {
       "name": "Plan appliance run",
       "description": "Announces runs of a planned appliance; the planner counts them and advises the cheapest start.",
