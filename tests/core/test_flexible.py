@@ -120,3 +120,41 @@ def test_a_run_that_may_not_pause_always_goes_on() -> None:
     cheap = _slots([0.2] * 8 + [0.01] * 24)
     held = place_flexible(cheap, _req(3.7, hours=8, interruptible=False), (), later, previous=first)
     assert later in held.quarters and sorted(held.quarters) == sorted(q for q in first.quarters if q >= later)
+
+
+def _fixed(start_q: int, end_q: int, watts: float = 3700.0, **kw: object) -> FlexRequest:
+    blocks = ((NOW + start_q * QUARTER, NOW + end_q * QUARTER, watts),)
+    return FlexRequest("ev", 0.0, NOW + end_q * QUARTER, watts, fixed_blocks=blocks, origin="evcc", **kw)  # type: ignore[arg-type]
+
+
+def test_fixed_blocks_stay_where_the_other_planner_put_them() -> None:
+    """IDEE-evcc-plan-in-zephyr Z8: EVCC's 01:00–04:00 at 3.7 kW, although 22:00 is cheaper: not moved,
+    in the horizon as a load the batteries do not feed."""
+    prices = [0.40] * 16 + [0.10] * 8 + [0.30] * 24
+    slots = _slots(prices)
+    out, plans = place_all(slots, [_fixed(28, 40)], (), NOW)
+    plan = plans["ev"]
+    assert plan.fixed and plan.origin == "evcc"
+    assert set(plan.quarters) == {NOW + i * QUARTER for i in range(28, 40)}
+    assert plan.kwh == pytest.approx(3.7 * 3) and plan.reachable
+    assert plan.cost == pytest.approx(3.7 * 3 * 0.30)
+    assert out[30].excluded_kwh == pytest.approx(slots[30].excluded_kwh + 3.7 / 4)
+    assert plan.as_dict()["fixed"] is True
+
+
+def test_fixed_blocks_count_from_now_and_come_before_flexible_loads() -> None:
+    """A block that has begun counts from now; a flexible load sees the room the fixed one leaves."""
+    prices = [0.10] * 48
+    late = NOW + 7 * QUARTER + timedelta(minutes=5)  # 10 minutes into quarter 7 is left
+    _, plans = place_all(
+        _slots(prices),
+        [_fixed(4, 8, 7400.0)],
+        [GridLimit(kw=8.0)],
+        late,
+    )
+    assert plans["ev"].quarters == {NOW + 7 * QUARTER: pytest.approx(7.4 * 10 / 60)}
+    boiler = place_all(
+        _slots(prices), [FlexRequest("boiler", 1.0, NOW + timedelta(hours=3), 3000.0), _fixed(0, 4, 7400.0)], [GridLimit(kw=8.0)], NOW
+    )[1]
+    # Next to the car only the 0.2 kW the 8 kW limit leaves (house 0.4 kW + car 7.4 kW).
+    assert all(boiler["boiler"].quarters.get(NOW + i * QUARTER, 0.0) <= 0.05 + 1e-6 for i in range(4))

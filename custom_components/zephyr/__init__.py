@@ -6,9 +6,11 @@ Shadow mode by default (ZEPHYR computes what it would do); live control with
 
 from __future__ import annotations
 
+import dataclasses
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
@@ -156,15 +158,32 @@ SERVICE_RECALCULATE = "recalculate"
 PLAN_FLEXIBLE_SCHEMA = vol.Schema(
     {
         vol.Required("load"): vol.All(cv.string, vol.Length(min=1, max=64)),
-        vol.Required("energy_kwh"): vol.All(vol.Coerce(float), vol.Range(min=0, max=200)),
-        vol.Required("deadline"): cv.datetime,
-        vol.Required("max_w"): vol.All(vol.Coerce(float), vol.Range(min=0, max=50000)),
+        # Required without ``fixed_blocks`` (checked in the action).
+        vol.Optional("energy_kwh"): vol.All(vol.Coerce(float), vol.Range(min=0, max=200)),
+        vol.Optional("deadline"): cv.datetime,
+        vol.Optional("max_w"): vol.All(vol.Coerce(float), vol.Range(min=0, max=50000)),
         vol.Optional("min_w", default=0): vol.All(vol.Coerce(float), vol.Range(min=0, max=50000)),
         vol.Optional("earliest"): cv.datetime,
         vol.Optional("step_w", default=0): vol.All(vol.Coerce(float), vol.Range(min=0, max=50000)),
         vol.Optional("interruptible", default=True): cv.boolean,
         vol.Optional("min_block_min", default=15): vol.All(vol.Coerce(int), vol.Range(min=15, max=240)),
         vol.Optional("source", default="any"): vol.In(["any", "solar_only"]),
+        # IDEE-evcc-plan-in-zephyr Z8: blocks planned by another planner (EVCC); ZEPHYR does not move them.
+        vol.Optional("fixed_blocks"): vol.All(
+            cv.ensure_list,
+            vol.Length(max=192),
+            [
+                vol.Schema(
+                    {
+                        vol.Required("start"): cv.datetime,
+                        vol.Required("end"): cv.datetime,
+                        vol.Required("power_w"): vol.All(vol.Coerce(float), vol.Range(min=0, max=50000)),
+                    }
+                )
+            ],
+        ),
+        vol.Optional("origin"): vol.All(cv.string, vol.Length(max=32)),
+        vol.Optional("consumer"): vol.All(cv.string, vol.Length(max=64)),
     }
 )
 REGISTER_LOAD_SCHEMA = vol.Schema(
@@ -205,6 +224,7 @@ API_FEATURES = (
     "list_appliances",
     "appliance_plan",
     "appliance_preview",
+    "fixed_blocks",
 )
 """What this ZEPHYR offers under ``API_VERSION``; new parts of the contract add a feature."""
 
@@ -381,32 +401,62 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
                 return entry.runtime_data.flexible, entry.runtime_data.planner
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_planner")
 
-    async def plan_flexible(call: ServiceCall) -> ServiceResponse:
-        """SPEC-zephyr-control Z2: an amount of energy before a deadline; the answer is its placement."""
-        from .core.flexible import FlexRequest
+    def _flexible_request(data: Mapping[str, Any], now: datetime) -> Any:
+        """The request of ``zephyr.plan_flexible``: flexible (energy, deadline, max_w), or fixed blocks."""
+        from .core.flexible import FlexRequest, fixed_energy
 
-        manager, planner = _flexible()
-        now = dt_util.utcnow()
-        deadline = dt_util.as_utc(call.data["deadline"])
-        earliest = dt_util.as_utc(call.data["earliest"]) if call.data.get("earliest") else None
+        blocks = tuple((dt_util.as_utc(b["start"]), dt_util.as_utc(b["end"]), float(b["power_w"])) for b in data.get("fixed_blocks") or [])
+        if any(start >= end for start, end, _ in blocks):
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="block_order")
+        blocks = tuple(sorted(b for b in blocks if b[2] > 0))
+        if not blocks and any(data.get(k) is None for k in ("energy_kwh", "deadline", "max_w")):
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="flexible_fields")
+        deadline = dt_util.as_utc(data["deadline"]) if data.get("deadline") else max(end for _, end, _ in blocks)
+        if blocks:
+            deadline = max(deadline, *(end for _, end, _ in blocks))
         if deadline <= now:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="deadline_past")
-        min_w = float(call.data.get("min_w", 0))
-        max_w = float(call.data["max_w"])
+        min_w = float(data.get("min_w", 0))
+        max_w = float(data["max_w"]) if data.get("max_w") is not None else max(w for _, _, w in blocks)
         if min_w > max_w:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="min_above_max")
         req = FlexRequest(
-            load=call.data["load"],
-            energy_kwh=float(call.data["energy_kwh"]),
+            load=data["load"],
+            energy_kwh=0.0,
             deadline=deadline,
             max_w=max_w,
             min_w=min_w,
-            earliest=earliest,
-            step_w=float(call.data.get("step_w", 0)),
-            interruptible=bool(call.data.get("interruptible", True)),
-            min_block_min=int(call.data.get("min_block_min", 15)),
-            source=call.data.get("source", "any"),
+            earliest=dt_util.as_utc(data["earliest"]) if data.get("earliest") else None,
+            step_w=float(data.get("step_w", 0)),
+            interruptible=bool(data.get("interruptible", True)),
+            min_block_min=int(data.get("min_block_min", 15)),
+            source=data.get("source", "any"),
+            fixed_blocks=blocks,
+            origin=data.get("origin"),
+            consumer=_consumer_of(data.get("consumer"), fixed=bool(blocks)),
         )
+        energy = float(data["energy_kwh"]) if data.get("energy_kwh") is not None else fixed_energy(req, now, deadline)
+        return dataclasses.replace(req, energy_kwh=energy)
+
+    def _consumer_of(asked: str | None, *, fixed: bool) -> str | None:
+        """The large consumer a request is: the one asked, else (fixed blocks: a charge point
+        planned by EVCC) the only charge point."""
+        for entry in hass.config_entries.async_loaded_entries(DOMAIN):
+            control = entry.runtime_data.control
+            consumers = list(control.consumers) if control is not None else []
+            if asked:
+                return asked if any(c.id == asked for c in consumers) else None
+            if not fixed:
+                return None
+            chargers = [c.id for c in consumers if c.kind == "ev"]
+            return chargers[0] if len(chargers) == 1 else None
+        return None
+
+    async def plan_flexible(call: ServiceCall) -> ServiceResponse:
+        """SPEC-zephyr-control Z2: an amount of energy before a deadline; the answer is its placement."""
+        manager, planner = _flexible()
+        now = dt_util.utcnow()
+        req = _flexible_request(call.data, now)
         manager.request(req)
         await planner.async_wait()
         plan = manager.plans.get(req.load)

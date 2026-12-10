@@ -45,6 +45,17 @@ class FlexRequest:
     interruptible: bool = True
     min_block_min: int = 15
     source: str = ANY
+    fixed_blocks: tuple[tuple[datetime, datetime, float], ...] = ()
+    """(start, end, W) planned by another planner (EVCC; IDEE-evcc-plan-in-zephyr Z8): ZEPHYR does
+    not place these, it plans the batteries around them."""
+    origin: str | None = None
+    """Who planned ``fixed_blocks`` (``evcc``), for the display."""
+    consumer: str | None = None
+    """The large consumer (id) this load is: its use is then not learned in the excluded profile."""
+
+    @property
+    def fixed(self) -> bool:
+        return bool(self.fixed_blocks)
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -58,6 +69,9 @@ class FlexRequest:
             "interruptible": self.interruptible,
             "min_block_min": self.min_block_min,
             "source": self.source,
+            "fixed_blocks": [{"start": a.isoformat(), "end": b.isoformat(), "power_w": w} for a, b, w in self.fixed_blocks],
+            "origin": self.origin,
+            "consumer": self.consumer,
         }
 
     @classmethod
@@ -73,6 +87,12 @@ class FlexRequest:
             interruptible=bool(data.get("interruptible", True)),
             min_block_min=int(data.get("min_block_min") or 15),
             source=str(data.get("source") or ANY),
+            fixed_blocks=tuple(
+                (datetime.fromisoformat(str(b["start"])), datetime.fromisoformat(str(b["end"])), float(b["power_w"]))
+                for b in data.get("fixed_blocks") or []
+            ),
+            origin=str(data["origin"]) if data.get("origin") else None,
+            consumer=str(data["consumer"]) if data.get("consumer") else None,
         )
 
 
@@ -84,6 +104,8 @@ class FlexPlan:
     need_kwh: float
     quarters: dict[datetime, float] = field(default_factory=dict)
     cost: float = 0.0
+    fixed: bool = False
+    origin: str | None = None
 
     @property
     def kwh(self) -> float:
@@ -113,6 +135,7 @@ class FlexPlan:
     def as_dict(self) -> dict[str, Any]:
         return {
             "load": self.load,
+            **({"fixed": True, "origin": self.origin} if self.fixed else {}),
             "blocks": self.blocks(),
             "kwh": round(self.kwh, 3),
             "need_kwh": round(self.need_kwh, 3),
@@ -304,6 +327,34 @@ def with_flexible(slots: Sequence[HorizonSlot], plan: FlexPlan) -> list[HorizonS
     return [replace(s, excluded_kwh=s.excluded_kwh + plan.quarters[s.start]) if s.start in plan.quarters else s for s in slots]
 
 
+def fixed_energy(req: FlexRequest, start: datetime, end: datetime) -> float:
+    """kWh the fixed blocks of ``req`` hold between ``start`` and ``end``."""
+    kwh = 0.0
+    for a, b, watts in req.fixed_blocks:
+        overlap = (min(b, end) - max(a, start)).total_seconds()
+        if overlap > 0:
+            kwh += watts / 1000 * overlap / 3600
+    return kwh
+
+
+def place_fixed(slots: Sequence[HorizonSlot], req: FlexRequest, now: datetime) -> FlexPlan:
+    """The fixed blocks of ``req`` per quarter of the horizon, from ``now``: not moved, not cut to the
+    grid room (the other planner decides; IDEE-evcc-plan-in-zephyr Z8). The cost takes the solar
+    left over first, like a flexible load."""
+    quarters: dict[datetime, float] = {}
+    cost = 0.0
+    for slot in slots:
+        kwh = fixed_energy(req, max(slot.start, now), slot.start + QUARTER)
+        if kwh <= 0:
+            continue
+        quarters[slot.start] = kwh
+        solar_left = max(0.0, slot.solar_kwh - slot.load_kwh - slot.excluded_kwh)
+        own = min(kwh, solar_left)
+        cost += own * slot.sell + (kwh - own) * slot.buy
+    need = fixed_energy(req, now, req.deadline)
+    return FlexPlan(req.load, need, quarters, cost, fixed=True, origin=req.origin)
+
+
 def place_all(
     slots: Sequence[HorizonSlot],
     requests: Sequence[FlexRequest],
@@ -315,8 +366,9 @@ def place_all(
     ``previous``: the plans of before, so a run that has started goes on (``place_flexible``)."""
     plans: dict[str, FlexPlan] = {}
     out = list(slots)
-    for req in sorted(requests, key=lambda r: r.deadline):
-        plan = place_flexible(out, req, limits, now, (previous or {}).get(req.load))
+    # Fixed blocks first: they do not move, the flexible loads see the room they leave.
+    for req in sorted(requests, key=lambda r: (not r.fixed, r.deadline)):
+        plan = place_fixed(out, req, now) if req.fixed else place_flexible(out, req, limits, now, (previous or {}).get(req.load))
         plans[req.load] = plan
         out = with_flexible(out, plan)
     return out, plans
