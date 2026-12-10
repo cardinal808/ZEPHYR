@@ -866,10 +866,11 @@ var rt = {
 			force_none: "Laden geforceerd, maar het plan heeft geen laadkwartier binnen de bekende prijzen.",
 			force_since: "Aan sinds {time}",
 			spread2: "prijsverschil {diff}",
-			spread2_from: "loont vanaf {be}",
+			spread2_from: "laden en leveren loont vanaf {be}",
 			spread2_how: "Gemiddelde van de {n} duurste min de {n} goedkoopste kwartieren ({kwh}, wat de accu kan laden): {high} − {low} = {diff}.",
 			spread2_pays: "Laden uit het net loont pas boven ±{be}: verlies, slijtage en netlaadkosten.",
-			spread2_market: "Op de kale marktprijs: {pct} %."
+			spread2_market: "Op de kale marktprijs: {pct} %.",
+			spread2_later: "Het plan kan de lading ook vasthouden voor een duurdere dag."
 		},
 		blocks: {
 			title: "Blokken",
@@ -2337,10 +2338,11 @@ var rt = {
 			force_none: "Charging forced, but the plan has no charging quarter within the known prices.",
 			force_since: "On since {time}",
 			spread2: "spread {diff}",
-			spread2_from: "pays from {be}",
+			spread2_from: "charging and delivering pays from {be}",
 			spread2_how: "Mean of the {n} most expensive minus the {n} cheapest quarters ({kwh}, what the battery can charge): {high} − {low} = {diff}.",
 			spread2_pays: "Charging from the grid only pays above about {be}: losses, wear and grid charging costs.",
-			spread2_market: "On the bare market price: {pct} %."
+			spread2_market: "On the bare market price: {pct} %.",
+			spread2_later: "The plan may also keep the charge for a more expensive day."
 		},
 		blocks: {
 			title: "Blocks",
@@ -4213,13 +4215,17 @@ var z = class extends w {
 		return n === null ? this.tr("plan.spread", { value: O(t - e.avg, this.locale) }) : this.tr("plan.spread", { value: `${n} %` });
 	}
 	spreadTitle(e) {
-		let t = [this.tr("plan.spread2_how", {
-			n: e.n,
-			kwh: j(e.kwh, this.locale),
-			high: O(e.high_avg, this.locale),
-			low: O(e.low_avg, this.locale),
-			diff: Gt(e.diff, this.locale)
-		}), this.tr("plan.spread2_pays", { be: Gt(e.break_even, this.locale) })];
+		let t = [
+			this.tr("plan.spread2_how", {
+				n: e.n,
+				kwh: j(e.kwh, this.locale),
+				high: O(e.high_avg, this.locale),
+				low: O(e.low_avg, this.locale),
+				diff: Gt(e.diff, this.locale)
+			}),
+			this.tr("plan.spread2_pays", { be: Gt(e.break_even, this.locale) }),
+			this.tr("plan.spread2_later")
+		];
 		return e.market_pct != null && t.push(this.tr("plan.spread2_market", { pct: Math.round(e.market_pct) })), t.join("\n");
 	}
 	statCell(e, t, n, r = !1) {
