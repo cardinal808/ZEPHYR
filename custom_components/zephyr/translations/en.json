@@ -1107,7 +1107,7 @@
         },
         "fixed_blocks": {
           "name": "Fixed blocks",
-          "description": "Blocks planned by another planner (EVCC): [{start, end, power_w}]. ZEPHYR does not move them and plans the batteries around them; energy_kwh, deadline and max_w are then optional."
+          "description": "Blocks planned by another planner (EVCC): a list with start, end and power_w per block. ZEPHYR does not move them and plans the batteries around them; energy_kwh, deadline and max_w are then optional."
         },
         "origin": {
           "name": "Origin",
