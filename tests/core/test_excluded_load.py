@@ -174,3 +174,35 @@ def test_aligner_follows_a_charge_point_beyond_4_kw() -> None:
     # The P1 jumps by 11 kW; the meter lags and shows only 200 W for a few seconds.
     out = [aligner.update(20.0 + t, 200.0, 11_400.0) for t in range(6)]
     assert out[-1] == pytest.approx(11_000)
+
+
+def test_running_needs_power_without_a_climate() -> None:
+    """OPDRACHT-niet-uit-accu-aan-zonder-vermogen: without a climate a load is always ``active``,
+    but it only ``running`` when its meter shows power (a stand-by is not running)."""
+    charger = ExcludedLoad(has_climate=False)
+    charger.set_meter("power")
+    charger.observe_meter(0.0, 10.0)
+    assert charger.active() and not charger.running(10.0)
+    charger.observe_meter(1.3, 20.0)  # stand-by
+    assert not charger.running(20.0)
+    charger.observe_meter(7400.0, 30.0)
+    assert charger.running(30.0)
+
+
+def test_running_without_a_meter_follows_the_counter() -> None:
+    quooker = ExcludedLoad(has_climate=False)
+    assert not quooker.running(0.0)
+    quooker.observe_counter(10.0, 0.0)
+    quooker.observe_counter(10.05, 300.0)
+    assert quooker.running(400.0)
+    assert not quooker.running(300.0 + 901.0)
+
+
+def test_running_with_a_climate_is_the_mode() -> None:
+    airco = ExcludedLoad(has_climate=True)
+    airco.set_meter("power")
+    airco.observe_climate("heat", "heating", 0.0)
+    airco.observe_meter(0.0, 1.0)
+    assert airco.running(1.0)  # the mode counts, as before
+    airco.observe_climate("off", "off", 2.0)
+    assert not airco.running(2.0)

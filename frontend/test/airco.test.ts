@@ -231,3 +231,68 @@ describe("names by kind (OPDRACHT-ui-verbruiker-naam-per-soort)", () => {
     );
   });
 });
+
+describe("on only when it uses power (OPDRACHT-niet-uit-accu-aan-zonder-vermogen)", () => {
+  const charger = {
+    id: "ev",
+    name: "Peblar laadpaal",
+    kind: "ev" as ConsumerKind,
+    floor: null,
+    power_w: 0,
+    active: true,
+    running: false,
+    has_climate: false,
+    power_source: "power",
+    quality: "measured",
+  };
+  const noClimate = {
+    has_climate: false,
+    mode: null,
+    action: null,
+    quality: "no_climate" as const,
+  };
+  it("a charge point at 0 W: no line, no estimate", () => {
+    const line = aircoLine(
+      ex({ ...noClimate, power_w: 0, running: false, items: [charger] }),
+      "nl",
+      "nl",
+    );
+    expect(line).toBeNull();
+    expect(
+      aircoPending(ex({ ...noClimate, power_w: 0, items: [charger] }), "ev"),
+    ).toBe(false);
+  });
+  it("a charge point at 7,400 W: its power", () => {
+    const on = { ...charger, power_w: 7400, running: true };
+    const line = aircoLine(
+      ex({
+        ...noClimate,
+        power_w: 7400,
+        excluded_w: 7400,
+        running: true,
+        items: [on],
+      }),
+      "nl",
+      "nl",
+    );
+    expect(line?.text).toBe("Peblar laadpaal 7.400 W · niet uit de accu");
+    expect(line?.pending).toBe(false);
+  });
+  it("a metered consumer that runs but shows 0 W is not waiting for an estimate", () => {
+    const on = { ...charger, running: true };
+    const line = aircoLine(
+      ex({ ...noClimate, power_w: 0, running: true, items: [on] }),
+      "nl",
+      "nl",
+    );
+    expect(line?.pending).toBe(false);
+  });
+  it("an air conditioner heating at 0 W: on, as before", () => {
+    const line = aircoLine(
+      ex({ power_w: 0, running: true, quality: "starting" }),
+      "nl",
+      "nl",
+    );
+    expect(line?.text).toBe("Airco aan · niet uit de accu");
+  });
+});

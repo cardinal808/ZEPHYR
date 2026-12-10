@@ -4,6 +4,8 @@ import { t, type Lang } from "./i18n";
 
 export interface Excluded {
   active: boolean;
+  /** Really uses power now (0.8.455); missing on an older backend: as ``active``. */
+  running?: boolean;
   power_w: number;
   excluded_w: number;
   mode: string | null;
@@ -26,6 +28,8 @@ export interface ExcludedItem {
   floor: string | null;
   power_w: number;
   active: boolean;
+  /** Really uses power now: without a climate ``active`` is always true (0.8.455). */
+  running?: boolean;
   quality?: string;
   /** ``power`` (W meter), ``current`` (A meter) or ``counter`` (estimate). */
   power_source?: string;
@@ -89,7 +93,7 @@ export function aircoPending(
   const item = ex.items?.find((i) => i.id === id);
   if (item)
     return (
-      item.active &&
+      (item.running ?? item.active) &&
       item.power_w < NO_POWER_W &&
       (item.power_source ?? "counter") === "counter"
     );
@@ -127,7 +131,10 @@ export function aircoLine(
   if (!ex) return null;
   const items = ex.items ?? [];
   const many = items.length > 1;
-  const running = items.filter((a) => a.active);
+  // OPDRACHT-niet-uit-accu-aan-zonder-vermogen: a consumer without a thermostat is always
+  // "active"; only one that really uses power is "on".
+  const isOn = (a: ExcludedItem): boolean => a.running ?? a.active;
+  const running = items.filter(isOn);
   // The one that runs (or the only one): its name and kind; the heat/cool icon only for an air conditioner.
   const single =
     running.length === 1 ? running[0] : items.length === 1 ? items[0] : null;
@@ -142,7 +149,7 @@ export function aircoLine(
       : ex.mode === "cool"
         ? "cool"
         : null;
-  if (ex.active) {
+  if (ex.running ?? ex.active) {
     const group = many && running.length !== 1;
     let text =
       ex.power_w > 0
@@ -173,7 +180,7 @@ export function aircoLine(
     const detail = group
       ? items
           .map((a, i) => ({ a, i }))
-          .filter(({ a }) => a.active)
+          .filter(({ a }) => isOn(a))
           .map(
             ({ a, i }) =>
               `${consumerName(items, i, lang)} ${
@@ -184,7 +191,9 @@ export function aircoLine(
           )
           .join(" · ")
       : null;
-    const pending = !many && ex.power_w <= 0;
+    // Waiting for an estimate only without a meter: a W or A meter has nothing to estimate.
+    const metered = (single?.power_source ?? "counter") !== "counter";
+    const pending = !many && ex.power_w <= 0 && !metered;
     return {
       text,
       allowed: false,

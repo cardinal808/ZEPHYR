@@ -96,6 +96,9 @@ def _excluded(control: Any) -> dict[str, Any] | None:
                 "floor": airco.floor,
                 "power_w": round(load.power(now)),
                 "active": bool(diag["active"]),
+                # OPDRACHT-niet-uit-accu-aan-zonder-vermogen: without a climate it is always active;
+                # ``running`` says whether it really uses power now (the panel shows only those).
+                "running": load.running(now),
                 "mode": diag["mode"],
                 "action": diag["action"],
                 "has_climate": diag["has_climate"],
@@ -110,6 +113,7 @@ def _excluded(control: Any) -> dict[str, Any] | None:
     first = loads.first.diagnostics(now)
     return {
         "active": loads.active(),
+        "running": loads.running(now),
         "power_w": round(loads.power(now)),
         "excluded_w": round(control.engine.excluded_now),
         "mode": first["mode"],

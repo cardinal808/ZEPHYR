@@ -3503,7 +3503,7 @@ var ct = 10;
 function lt(e, t) {
 	if (!e) return !1;
 	let n = e.items?.find((e) => e.id === t);
-	return n ? n.active && n.power_w < ct && (n.power_source ?? "counter") === "counter" : !e.items?.length && t === "airco" && e.active && e.power_w < ct;
+	return n ? (n.running ?? n.active) && n.power_w < ct && (n.power_source ?? "counter") === "counter" : !e.items?.length && t === "airco" && e.active && e.power_w < ct;
 }
 var ut = /* @__PURE__ */ new Set(["idle", "off"]);
 function dt(e, t) {
@@ -3511,34 +3511,34 @@ function dt(e, t) {
 }
 function ft(e, t, n) {
 	if (!e) return null;
-	let r = e.items ?? [], i = r.length > 1, a = r.filter((e) => e.active), o = a.length === 1 ? a[0] : r.length === 1 ? r[0] : null, s = o ? ot(r, r.indexOf(o), t) : at("airco", t), c = (o?.kind ?? (r.length ? null : "airco")) === "airco" ? e.mode === "heat" ? "heat" : e.mode === "cool" ? "cool" : null : null;
-	if (e.active) {
-		let o = i && a.length !== 1, l = e.power_w > 0 ? o ? F(t, "airco.blocked_many", {
-			who: st(a.length ? a : r, t),
+	let r = e.items ?? [], i = r.length > 1, a = (e) => e.running ?? e.active, o = r.filter(a), s = o.length === 1 ? o[0] : r.length === 1 ? r[0] : null, c = s ? ot(r, r.indexOf(s), t) : at("airco", t), l = (s?.kind ?? (r.length ? null : "airco")) === "airco" ? e.mode === "heat" ? "heat" : e.mode === "cool" ? "cool" : null : null;
+	if (e.running ?? e.active) {
+		let u = i && o.length !== 1, d = e.power_w > 0 ? u ? F(t, "airco.blocked_many", {
+			who: st(o.length ? o : r, t),
 			kw: dt(e.power_w, n)
 		}) : F(t, "airco.blocked", {
-			name: s,
+			name: c,
 			kw: dt(e.power_w, n)
-		}) : o ? F(t, "airco.blocked_many_unknown", { who: st(a.length ? a : r, t) }) : F(t, "airco.blocked_on", { name: s });
-		e.excluded_w > 0 && e.excluded_w < e.power_w - 50 && (l += ` ${F(t, "airco.kept_off", { kw: dt(e.excluded_w, n) })}`);
-		let u = e.quality === "fading" || e.quality === "starting" ? F(t, "airco.estimate_more", { kwh: new Intl.NumberFormat(n, { maximumFractionDigits: 2 }).format(e.last_step_kwh || .25) }) : null, d = o ? r.map((e, t) => ({
+		}) : u ? F(t, "airco.blocked_many_unknown", { who: st(o.length ? o : r, t) }) : F(t, "airco.blocked_on", { name: c });
+		e.excluded_w > 0 && e.excluded_w < e.power_w - 50 && (d += ` ${F(t, "airco.kept_off", { kw: dt(e.excluded_w, n) })}`);
+		let f = e.quality === "fading" || e.quality === "starting" ? F(t, "airco.estimate_more", { kwh: new Intl.NumberFormat(n, { maximumFractionDigits: 2 }).format(e.last_step_kwh || .25) }) : null, p = u ? r.map((e, t) => ({
 			a: e,
 			i: t
-		})).filter(({ a: e }) => e.active).map(({ a: i, i: a }) => `${ot(r, a, t)} ${lt(e, i.id) ? F(t, "airco.on_pending") : dt(i.power_w, n)}`).join(" · ") : null, f = !i && e.power_w <= 0;
+		})).filter(({ a: e }) => a(e)).map(({ a: i, i: a }) => `${ot(r, a, t)} ${lt(e, i.id) ? F(t, "airco.on_pending") : dt(i.power_w, n)}`).join(" · ") : null, m = (s?.power_source ?? "counter") !== "counter", h = !i && e.power_w <= 0 && !m;
 		return {
-			text: l,
+			text: d,
 			allowed: !1,
-			estimate: f ? null : u,
-			icon: c,
-			detail: d,
-			pending: f
+			estimate: h ? null : f,
+			icon: l,
+			detail: p,
+			pending: h
 		};
 	}
 	return e.has_climate && e.mode && e.mode !== "off" && e.action && !ut.has(e.action) ? {
 		text: F(t, "airco.allowed", { mode: F(t, `settings.options.${e.mode}`).toLowerCase() }),
 		allowed: !0,
 		estimate: null,
-		icon: c
+		icon: l
 	} : null;
 }
 // src/plan.ts
