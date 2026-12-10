@@ -24,6 +24,8 @@ from .core.flexible import FlexPlan, FlexRequest, expired
 STORAGE_VERSION: Final = 1
 LINK_DAYS: Final = 14
 """A large consumer stays linked to its requests this long after the last one."""
+EVENT_PLAN_FEEDBACK: Final = "zephyr_plan_feedback"
+"""Z9: the conflicts of a load with fixed blocks changed (an empty list when they are gone)."""
 EVENT_PLAN_CHANGED: Final = "zephyr_plan_changed"
 """SPEC-zephyr-control Z3: the blocks of a flexible load moved (or it was cleared)."""
 
@@ -44,6 +46,8 @@ class FlexibleManager:
         """Large consumer id → when a request last named it (IDEE-evcc-plan-in-zephyr Z8): its use
         comes into the plan by the requests, so it is not learned in the excluded profile."""
         self._fired: dict[str, tuple[Any, ...]] = {}
+        self._feedback: dict[str, tuple[Any, ...]] = {}
+        """Per load what the last ``zephyr_plan_feedback`` said."""
         """Per load what the last event said (blocks, reachable), so only a change fires one."""
 
     async def async_start(self, replan: Callable[[], None]) -> Callable[[], None]:
@@ -147,11 +151,25 @@ class FlexibleManager:
             self._save()
         return list(self.requests.values())
 
+    def _fire_feedback(self, load: str, conflicts: list[dict[str, Any]]) -> None:
+        key = tuple((c["start"], c["end"], c["kind"], c["over_w"]) for c in conflicts)
+        if self._feedback.get(load, ()) == key and (load in self._feedback or not key):
+            return
+        self._feedback[load] = key
+        self.hass.bus.async_fire(EVENT_PLAN_FEEDBACK, {"load": load, "conflicts": conflicts})
+
     def published(self, plans: dict[str, FlexPlan], now: datetime) -> None:
         self.plans = plans
         self.planned_at = now
         for load, plan in plans.items():
             self._fire(load, plan.as_dict() | {"load": load})
+            if plan.fixed:
+                self._fire_feedback(load, plan.conflicts)
+        # A load with fixed blocks that is gone: its conflicts are gone too.
+        for load in [k for k in self._feedback if k not in plans]:
+            if self._feedback[load]:
+                self._fire_feedback(load, [])
+            self._feedback.pop(load, None)
         self._notify()
 
     def response(self) -> dict[str, Any]:

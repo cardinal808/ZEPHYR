@@ -1512,3 +1512,42 @@ async def test_the_live_meter_efficiency_goes_before_a_history(
     await planner.async_wait()
     battery = planner.outcome.battery
     assert round(battery.eta_in * battery.eta_out, 2) == 0.82 and battery.drain_kw == pytest.approx(0.012)
+
+
+async def test_fixed_blocks_over_the_grid_limit_give_feedback(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """Z9 (feature ``plan_feedback``): a fixed plan over the grid limit with the house gives one event
+    with its stretch; the same plan again gives none; a plan without conflict gives an empty list."""
+    events: list[dict[str, Any]] = []
+    hass.bus.async_listen("zephyr_plan_feedback", lambda e: events.append(dict(e.data)))
+    _set_prices(hass)
+    entry = await _setup(hass, fake_sets, freezer, (17, 30), price_entity=PRICE)
+    await _tick(hass, freezer, 10)
+    api = await hass.services.async_call(DOMAIN, "get_api", {}, blocking=True, return_response=True)
+    assert "plan_feedback" in api["features"]
+    planner = entry.runtime_data.planner
+    start = (dt_util.now() + timedelta(days=1)).replace(hour=1, minute=0, second=0, microsecond=0)
+
+    def blocks(watts: int) -> list[dict[str, Any]]:
+        return [{"start": start.isoformat(), "end": (start + timedelta(hours=1)).isoformat(), "power_w": watts}]
+
+    await hass.services.async_call(
+        DOMAIN, "plan_flexible", {"load": "ev", "fixed_blocks": blocks(40000), "origin": "evcc"}, blocking=True, return_response=True
+    )
+    await hass.async_block_till_done()
+    assert len(events) == 1 and events[0]["load"] == "ev"
+    conflict = events[0]["conflicts"][0]
+    assert conflict["kind"] == "grid_limit" and conflict["over_w"] > 0
+    assert conflict["start"] == dt_util.as_utc(start).isoformat()
+    plan = await hass.services.async_call(DOMAIN, "get_plan", {}, blocking=True, return_response=True)
+    assert plan["flexible"]["loads"]["ev"]["conflicts"] == events[0]["conflicts"]
+    planner.async_request("replan")
+    await planner.async_wait()
+    await hass.async_block_till_done()
+    assert len(events) == 1  # nothing changed
+    await hass.services.async_call(
+        DOMAIN, "plan_flexible", {"load": "ev", "fixed_blocks": blocks(3700), "origin": "evcc"}, blocking=True, return_response=True
+    )
+    await hass.async_block_till_done()
+    assert events[-1] == {"load": "ev", "conflicts": []}

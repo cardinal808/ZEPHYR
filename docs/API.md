@@ -15,7 +15,7 @@ response_variable: api
 ```
 
 ```json
-{"api_version": 1, "zephyr_version": "0.8.x", "features": ["get_plan", "plan_appliance", "clear_appliance", "appliance_start_event", "plan_flexible", "plan_changed_event", "grid_headroom", "register_load", "list_appliances", "appliance_plan", "appliance_preview", "fixed_blocks"]}
+{"api_version": 1, "zephyr_version": "0.8.x", "features": ["get_plan", "plan_appliance", "clear_appliance", "appliance_start_event", "plan_flexible", "plan_changed_event", "grid_headroom", "register_load", "list_appliances", "appliance_plan", "appliance_preview", "fixed_blocks", "plan_feedback"]}
 ```
 
 - `api_version` changes only when something is **removed** or its **meaning changes**. ZEPHYR
@@ -172,7 +172,22 @@ ZEPHYR plans the batteries around it. It does not place or move these blocks.
 - The large consumer named by `consumer` (it must be *not from the battery*, with a power meter)
   is no longer learned in the excluded load's profile while requests name it (14 days after the
   last), so its charging is in the plan once: by the blocks.
-- The answer and `get_plan` → `flexible.loads.<load>` carry `fixed: true` and `origin`.
+- The answer and `get_plan` → `flexible.loads.<load>` carry `fixed: true`, `origin` and `conflicts` (see below).
+
+### Event `zephyr_plan_feedback` (feature `plan_feedback`)
+For a load with fixed blocks: where its plan and the house together go over the grid limit (main
+fuse, maximum import, peak target). Fired after a plan in which this changed, and with an empty
+list when the conflicts are gone (or the load was cleared). Not fired when nothing changed.
+
+```json
+{"load": "control_evcc_1",
+ "conflicts": [{"start": "2026-12-11T00:15:00+00:00", "end": "2026-12-11T01:00:00+00:00", "kind": "grid_limit", "over_w": 1400}]}
+```
+
+- `conflicts[].kind`: `grid_limit` for now; ignore kinds you do not know.
+- `conflicts[].over_w`: the most W over the limit in that stretch, with the house.
+- The same list is in `get_plan` → `flexible.loads.<load>.conflicts`.
+- ZEPHYR changes nothing about the blocks: the other planner (or the user) decides.
 
 ### `zephyr.clear_flexible` (feature `plan_flexible`)
 `load`: removes its request.
