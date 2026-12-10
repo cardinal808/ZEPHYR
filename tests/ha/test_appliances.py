@@ -425,7 +425,7 @@ async def test_a_delayed_start_waiting_on_a_few_watts_is_no_run(
     for watts in ("6", "7", "5", "6"):  # the display and the clock, for 11 hours in all
         hass.states.async_set(PLUG, watts, attrs)
         await hass.async_block_till_done()
-        await _tick(hass, freezer, 165 * 60)
+        await _tick(hass, freezer, 165 * 60, step=120)  # 11 hours: two minutes are fine enough
     assert hass.states.get("binary_sensor.zephyr_wasmachine_running").state == "off"
     assert hass.states.get("sensor.zephyr_wasmachine_planned").state == "1"
     view = manager.view()["appliances"][0]
@@ -435,17 +435,17 @@ async def test_a_delayed_start_waiting_on_a_few_watts_is_no_run(
     hass.states.async_set(PLUG, "2050", attrs)  # the delayed start
     await hass.async_block_till_done()
     assert hass.states.get("binary_sensor.zephyr_wasmachine_running").state == "on"  # at once: a heating element
-    await _tick(hass, freezer, 15 * 60)
+    await _tick(hass, freezer, 15 * 60, step=15)
     hass.states.async_set(PLUG, "3", attrs)  # a pause in the programme
     await hass.async_block_till_done()
-    await _tick(hass, freezer, 2 * 60)
+    await _tick(hass, freezer, 2 * 60, step=15)
     assert hass.states.get("binary_sensor.zephyr_wasmachine_running").state == "on"
     hass.states.async_set(PLUG, "180", attrs)
     await hass.async_block_till_done()
-    await _tick(hass, freezer, 20 * 60)
+    await _tick(hass, freezer, 20 * 60, step=15)
     hass.states.async_set(PLUG, "6", attrs)  # done, the display stays on
     await hass.async_block_till_done()
-    await _tick(hass, freezer, 10 * 60)
+    await _tick(hass, freezer, 10 * 60, step=15)
     assert hass.states.get("binary_sensor.zephyr_wasmachine_running").state == "off"
     assert len(washer.runs) == 1 and 36 <= washer.runs[0].minutes <= 38  # the wash only, not the 11 hours before
     assert hass.states.get("sensor.zephyr_wasmachine_planned").state == "0"
