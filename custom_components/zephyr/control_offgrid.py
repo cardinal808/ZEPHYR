@@ -110,6 +110,11 @@ class OffgridMixin(ControlBase):
         watch = self.shortfalls.get(key)
         return None if watch is None else watch.view(time.monotonic())
 
+    def charge_ceiling_view(self, key: str) -> dict[str, Any] | None:
+        """OPDRACHT-laadmaximum-per-set-leren: the set's learned charging maximum and its basis."""
+        ceiling = self.charge_ceilings.get(key)
+        return None if ceiling is None else ceiling.view()
+
     def live_blockers(self, fresh: bool = False) -> list[str]:
         """Why live cannot start now. ``fresh`` looks in the device registry again (scan #6);
         otherwise the last look is used, as the panel and the switch ask for this often."""

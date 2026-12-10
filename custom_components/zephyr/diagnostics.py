@@ -158,6 +158,7 @@ async def _diagnostics(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[st
                 # BEVINDING-firmware-210: fields of firmware 2.0.5+ without a known meaning, per change.
                 "new_fields": coordinator.field_watch.view(),
                 "shortfall": runtime.control.shortfall_view(key) if runtime.control is not None else None,
+                "charge_ceiling": runtime.control.charge_ceiling_view(key) if runtime.control is not None else None,
                 # OPDRACHT-kalibratie-duur-vastleggen: the running own calibration, and the last 20.
                 "calibration": runtime.control.set_calibration_watch.view(key) if runtime.control is not None else None,
                 "calibration_periods": runtime.control.calibration_periods(key) if runtime.control is not None else [],

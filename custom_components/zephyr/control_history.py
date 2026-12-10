@@ -21,11 +21,13 @@ from .const import (
 from .control_base import ControlBase
 from .control_const import (
     CALIBRATION_KEY,
+    CEILING_KEY,
     LAST_LIMITS_KEY,
     P1_QUALITY_KEY,
     SHORTFALL_KEY,
     STOP_ZERO_REASONS,
 )
+from .core.charge_ceiling import ChargeCeiling
 from .core.engine import StepResult
 from .core.excluded_load import exclusion_for_controller
 from .core.shortfall import ShortfallWatch
@@ -114,6 +116,10 @@ class LiveHistoryMixin(ControlBase):
         last = data.pop(LAST_LIMITS_KEY, None)
         self._restore_p1_quality(data.pop(P1_QUALITY_KEY, None))
         self._restore_shortfalls(data.pop(SHORTFALL_KEY, None))
+        ceilings = data.pop(CEILING_KEY, None)
+        if isinstance(ceilings, Mapping):
+            for key, item in ceilings.items():
+                self.charge_ceilings.setdefault(str(key), ChargeCeiling.restore(item))
         self.set_calibration_watch.restore(data.pop(CALIBRATION_KEY, None))
         if isinstance(last, Mapping):
             self._last_own = {str(k): dict(v) for k, v in last.items() if isinstance(v, Mapping)}
@@ -163,6 +169,7 @@ class LiveHistoryMixin(ControlBase):
             LAST_LIMITS_KEY: {**self._last_own, **last},
             P1_QUALITY_KEY: p1,
             SHORTFALL_KEY: shortfall,
+            CEILING_KEY: {key: c.export() for key, c in self.charge_ceilings.items()},
             CALIBRATION_KEY: self.set_calibration_watch.export(),
         }
         await self._writes_store.async_save(data)

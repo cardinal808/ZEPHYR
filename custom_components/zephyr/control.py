@@ -103,6 +103,7 @@ from .core.aircos import (
     shared_breaker_w,
 )
 from .core.calibration import SetCalibration
+from .core.charge_ceiling import ChargeCeiling, packs_signature
 from .core.device_table import min_power_floor, min_power_of
 from .core.engine import Mode, SetView, StepResult, ZephyrEngine, charge_groups, fuse_groups, shared_on, within_groups
 from .core.excluded_load import ExcludedLoad, ExcludedLoads, power_limit
@@ -265,6 +266,8 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
         """OPDRACHT-offgrid-stopcontact: per set the user's last socket command (wanted, pending,
         tries, failed_at, the mode reported when it failed, writes, last write)."""
         self.shortfalls: dict[str, ShortfallWatch] = {}
+        self.charge_ceilings: dict[str, ChargeCeiling] = {}
+        """OPDRACHT-laadmaximum-per-set-leren: per set its learned charging maximum."""
         self._message_ids: dict[str, tuple[int, int | None]] = {}
         self._writes_restored = False
         """The writes store was read (or the engine was handed over): before that nothing is saved."""
@@ -425,6 +428,7 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
             writer.recent.extend(old.recent)
         self.live_history.extend(handover.live_history)
         self.shortfalls.update(handover.shortfalls)
+        self.charge_ceilings.update(handover.charge_ceilings)
         if handover.set_calibration is not None:
             self.set_calibration_watch = handover.set_calibration
         if handover.plan is not None:
@@ -459,6 +463,7 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
                 zero=self._all_to_zero,
                 plan=self.runtime.planner.outcome if self.runtime.planner is not None else None,
                 shortfalls=dict(self.shortfalls),
+                charge_ceilings=dict(self.charge_ceilings),
                 set_calibration=self.set_calibration_watch,
             ),
         )
@@ -1112,6 +1117,7 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
                 own_min_soc=c.own.min_soc,
                 fuse_group=c.own.group,
                 cap=self.shortfalls[key].cap() if key in self.shortfalls else None,
+                charge_ceiling=self.charge_ceilings[key].learned_w() if key in self.charge_ceilings else None,
                 eta_charge=eta(c.serial, "in"),
                 eta_deliver=eta(c.serial, "out"),
             )
@@ -1193,7 +1199,32 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
             self._shortfall_seen[key] = report.timestamp
             self.phase_suggest.report(key, now, report.ac_exchange)
             watch = self.shortfalls.setdefault(key, ShortfallWatch())
+            ceiling = self.charge_ceilings.setdefault(key, ChargeCeiling())
+            ceiling.check_packs(packs_signature(p.serial for p in report.packs) if report.packs else None)
+            learned_before = ceiling.learned_w()
+            watch.set_limit_w = ceiling.reference_w()
             watch.update(sample_from(report, now, dt_util.utcnow().isoformat(timespec="seconds"), s.min_soc, s.max_soc))
+            ended = watch.ended
+            if ended is not None and ended.direction > 0:
+                ceiling.note(
+                    dt_util.now().date().isoformat(),
+                    ended.sum_w / ended.count if ended.count else None,
+                    ended.cause,
+                    ended.temp_max[0],
+                    ended.pv_max_w,
+                )
+            ceiling.observe(now, float(report.grid_input_power) if report.input_limit > 0 else 0.0)
+            learned = ceiling.learned_w()
+            if (learned is None) != (learned_before is None) or (
+                learned is not None and learned_before is not None and abs(learned - learned_before) >= 25
+            ):
+                self._log_event(
+                    "charge_ceiling",
+                    set=c.number,
+                    learned_w=None if learned is None else round(learned),
+                    limit_w=report.charge_max_limit,
+                    forgotten=ceiling.forgotten if learned is None else None,
+                )
             for kind, period in (("start", watch.started), ("end", watch.ended)):
                 if period is not None:
                     info = period.as_dict()
@@ -1436,7 +1467,10 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
             if v.report is None or not v.online:
                 continue
             value = v.report.charge_max_limit if kind == "charge" else v.report.inverse_max_power
-            out.append(2400 if value is None else int(value))
+            limit = 2400 if value is None else int(value)
+            if kind == "charge" and v.charge_ceiling is not None:
+                limit = min(limit, round(v.charge_ceiling))  # OPDRACHT-laadmaximum-per-set-leren
+            out.append(limit)
         return out
 
     def auto_power_parts(self) -> dict[str, list[int]]:

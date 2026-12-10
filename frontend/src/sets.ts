@@ -168,6 +168,7 @@ export interface ShortfallPeriod {
     | "near_full"
     | "pack_low"
     | "pack_imbalance"
+    | "set_limit"
     | "stuck"
     | "unknown";
   /** The emptiest and fullest pack at the start (pack_low, pack_imbalance). */

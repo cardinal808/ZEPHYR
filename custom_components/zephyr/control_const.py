@@ -26,6 +26,8 @@ P1_QUALITY_KEY: Final = "_p1_quality"
 
 
 SHORTFALL_KEY: Final = "_shortfall"
+CEILING_KEY: Final = "_charge_ceiling"
+"""OPDRACHT-laadmaximum-per-set-leren: the learned charging maximum per set."""
 
 
 CALIBRATION_KEY: Final = "_set_calibration"

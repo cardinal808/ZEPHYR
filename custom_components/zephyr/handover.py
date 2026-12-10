@@ -44,6 +44,7 @@ class Handover:
     zero: Callable[[], Coroutine[Any, Any, None]]
     """Leaves the sets at 0 W (the old control's writers): when nobody takes over."""
     shortfalls: dict[str, Any] = field(default_factory=dict)
+    charge_ceilings: dict[str, Any] = field(default_factory=dict)
     """The shortfall watches per set (core/shortfall.py), a running period included."""
     set_calibration: Any = None
     """The sets' own calibration periods (core/calibration.py ``SetCalibration``)."""
