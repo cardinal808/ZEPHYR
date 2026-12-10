@@ -8,6 +8,7 @@ import {
   currentIndex,
   dayOf,
   days,
+  forceChargeLine,
   pastSocLines,
   quartersOf,
   scale,
@@ -18,6 +19,7 @@ import {
   ticks,
   upcomingBlocks,
   type PlanBlock,
+  type PlanView,
   type Period,
   sunTotals,
   type Quarter,
@@ -390,5 +392,59 @@ describe("sunTotals (solar per day, 02-12)", () => {
 
   it("is null without solar data", () => {
     expect(sunTotals([q(null, true), q(null, false)])).toBeNull();
+  });
+});
+
+describe("forceChargeLine", () => {
+  const base = {
+    force_charge: "2026-12-09T23:41:00Z",
+    why_notes: [],
+  } as unknown as PlanView;
+  const now = Date.parse("2026-12-10T08:00:00Z");
+  const tz = "Europe/Amsterdam";
+  it("is null when not forced", () => {
+    expect(
+      forceChargeLine({ ...base, force_charge: null }, now, tz),
+    ).toBeNull();
+  });
+  it("falls back to 'since' on an older backend", () => {
+    expect(forceChargeLine(base, now, tz)?.key).toBe("force_on");
+  });
+  it("says now, later today or tomorrow", () => {
+    expect(
+      forceChargeLine(
+        { ...base, force_charge_at: "2026-12-10T07:45:00Z" },
+        now,
+        tz,
+      )?.key,
+    ).toBe("force_now");
+    expect(
+      forceChargeLine(
+        { ...base, force_charge_at: "2026-12-10T13:00:00Z" },
+        now,
+        tz,
+      ),
+    ).toEqual({ key: "force_at", at: "2026-12-10T13:00:00Z" });
+    expect(
+      forceChargeLine(
+        { ...base, force_charge_at: "2026-12-10T23:15:00Z" },
+        now,
+        tz,
+      )?.key,
+    ).toBe("force_at_tomorrow");
+  });
+  it("says why there is no charging quarter", () => {
+    const full = {
+      ...base,
+      force_charge_at: null,
+      why_notes: [{ code: "force_charge_none", cause: "full" }],
+    } as PlanView;
+    expect(forceChargeLine(full, now, tz)?.key).toBe("force_full");
+    const none = {
+      ...base,
+      force_charge_at: null,
+      why_notes: [{ code: "force_charge_none", cause: "not_planned" }],
+    } as PlanView;
+    expect(forceChargeLine(none, now, tz)?.key).toBe("force_none");
   });
 });
