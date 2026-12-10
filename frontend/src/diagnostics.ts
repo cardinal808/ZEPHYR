@@ -569,6 +569,11 @@ export class ZephyrDiagnostics extends LitElement {
     return html`<h3>
         ${this.tr("sp.last", { when: this.when(run.end ?? run.start) })}
         ${
+          run.reference === "set_meter"
+            ? html`<span class="spbadge">${this.tr("sp.by_set_meter")}</span>`
+            : nothing
+        }
+        ${
           run.status === "aborted"
             ? html`<span class="spbadge warn"
                 >${

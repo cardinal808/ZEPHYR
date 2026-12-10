@@ -42,6 +42,8 @@ export interface SmallPowerRun {
   jump?: { before: number; after: number; at: number } | null;
   /** Steps done again after a jump of the house load. */
   redone?: number;
+  /** OPDRACHT-ac-meter-per-set §D: checked with P1 or with each set's own meter. */
+  reference?: "p1" | "set_meter";
 }
 
 export interface SmallPowerRunning {
@@ -169,6 +171,7 @@ interface RawRun {
   proposal?: { deliver?: number | null; charge?: number | null } | null;
   proposal_partial?: boolean;
   redone?: RawStep[];
+  reference?: string;
 }
 interface RawBand {
   count?: number;
@@ -302,6 +305,7 @@ export function normalizeSmallPower(
           : null;
       })(),
       redone: Array.isArray(run.redone) ? run.redone.length : 0,
+      reference: run.reference === "set_meter" ? "set_meter" : "p1",
     }));
   // Passive: per set {set, bands: {"charge 30-60": {...}}}, added up over the sets.
   let passive: SmallPowerView["passive"] = null;

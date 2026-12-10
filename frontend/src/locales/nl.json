@@ -67,7 +67,10 @@
     "eta_m": "±{m} min",
     "eta_days": "±{d} dagen",
     "eta_at": "rond {time}",
-    "eta_title": "Bij het vermogen van nu, tot de ondergrens (met buffer) of de bovengrens. Een schatting: het vermogen verandert met het verbruik en het plan."
+    "eta_title": "Bij het vermogen van nu, tot de ondergrens (met buffer) of de bovengrens. Een schatting: het vermogen verandert met het verbruik en het plan.",
+    "rte_label": "Rendement",
+    "rte_meter_rest": "(meter) · {value} (set)",
+    "rte_meter_title": "Meter: wat er aan het stopcontact in en uit ging, inclusief stand-by. Set: wat de set zelf meldt, met de verandering in SOC verrekend. Het verschil is vooral het eigen verbruik in rust."
   },
   "next": {
     "title": "Volgende stap",
@@ -448,7 +451,15 @@
     "fuse_capped": "{sets}: samen max. {w}, groep van {a} A {where}.",
     "fuse_capped_default": "{sets}: samen max. {w}, groep van {a} A {where} (standaard; aan te passen per set of bij Instellingen).",
     "switches_today_n": "{n} vandaag",
-    "switches_today_tip": "gaan laden: {charge} · gaan leveren: {deliver} · waarvan door ZEPHYR gevraagd: {own}"
+    "switches_today_tip": "gaan laden: {charge} · gaan leveren: {deliver} · waarvan door ZEPHYR gevraagd: {own}",
+    "days_week_efficiency_meter": "rendement {meter} (meter) · {set} (set)",
+    "eff_title": "Rendement per set",
+    "eff_note": "Laatste 7 dagen. Meter: aan het stopcontact, inclusief stand-by. Set: wat de set zelf meldt.",
+    "eff_both": "{meter} (meter) · {set} (set)",
+    "eff_no_meter": "geen meter · {set} (set)",
+    "eff_standby": "stand-by {w} W",
+    "eff_together": "Samen",
+    "eff_together_value": "{meter} (meter, {n} sets) · {set} (set)"
   },
   "settings": {
     "title": "Instellingen",
@@ -1345,7 +1356,8 @@
       "max_charge": "max. laden {from} → {to}",
       "max_deliver": "leveren {from} → {to}",
       "packs": "{set}: {from} → {to} packs, {kwh_from} → {kwh_to} kWh",
-      "excluded_many": "{n} verbruikers"
+      "excluded_many": "{n} verbruikers",
+      "set_meter_mismatch": "{set}: meter en set wijken al 10 minuten af ({w}, {pct} %)"
     },
     "cause": {
       "standby": "stand-by",
@@ -2135,7 +2147,8 @@
     "prop_partial": "(lager niet getest).",
     "redone": "{n}× een stap opnieuw gedaan na een sprong in het verbruik.",
     "per_set": "per set: {values}",
-    "not_started": "set {n} start niet bij {w} W"
+    "not_started": "set {n} start niet bij {w} W",
+    "by_set_meter": "gecontroleerd met de meter van de set"
   },
   "card": {
     "now": "Nu",
