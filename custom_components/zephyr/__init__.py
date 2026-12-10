@@ -228,6 +228,7 @@ API_FEATURES = (
     "appliance_preview",
     "fixed_blocks",
     "plan_feedback",
+    "plan_view",
 )
 """What this ZEPHYR offers under ``API_VERSION``; new parts of the contract add a feature."""
 
@@ -337,6 +338,14 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         return response
 
     hass.services.async_register(DOMAIN, SERVICE_GET_PLAN, get_plan, supports_response=SupportsResponse.ONLY)
+
+    async def get_plan_view(call: ServiceCall) -> ServiceResponse:
+        """The panel's card *Prijzen en plan* (feature ``plan_view``): what ``zephyr/plan`` gives,
+        through the contract, for ZEPHYR Control's panel (docs/API.md)."""
+        response: ServiceResponse = _planners(hass)[0].view()
+        return response
+
+    hass.services.async_register(DOMAIN, "get_plan_view", get_plan_view, supports_response=SupportsResponse.ONLY)
 
     async def get_api(call: ServiceCall) -> ServiceResponse:
         """The contract with other integrations (ZEPHYR Control, docs/API.md): its version and features."""

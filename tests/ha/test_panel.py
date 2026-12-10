@@ -213,6 +213,11 @@ async def test_plan_command(
     assert quarters[0]["past"] is True and quarters[0]["action"] is None and quarters[0]["buy"] > quarters[0]["market"]
     assert quarters[80]["past"] is False and quarters[80]["action"] in ("charge", "hold", "deliver")
     assert quarters[80]["soc"] is not None
+    # C8 (feature ``plan_view``): the same card through the contract, for ZEPHYR Control's panel.
+    api = await hass.services.async_call("zephyr", "get_api", {}, blocking=True, return_response=True)
+    assert "plan_view" in api["features"] and api["api_version"] == 1
+    served = await hass.services.async_call("zephyr", "get_plan_view", {}, blocking=True, return_response=True)
+    assert served == view
     assert view["blocks"] and all("solar_kwh" in b for b in view["blocks"])
 
     # After 20:15 the cost log has closed 20:00–20:15: the panel shows what happened (UI-3).

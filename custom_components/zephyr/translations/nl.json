@@ -1013,6 +1013,10 @@
       "name": "Plan ophalen",
       "description": "Geeft het huidige plan: toestand, kerncijfers, blokken en de kwartieren met actie, prijzen, zon, verbruik en verwachte laadtoestand."
     },
+    "get_plan_view": {
+      "name": "Plankaart ophalen",
+      "description": "Geeft de kaart Prijzen en plan van het paneel: de kwartieren van vandaag en morgen met prijzen, actie en laadtoestand, de blokken en de toelichting. Voor het paneel van ZEPHYR Control."
+    },
     "plan_appliance": {
       "name": "Apparaatrun plannen",
       "description": "Geeft runs van een gepland apparaat door; de planner telt ze mee en adviseert de goedkoopste start.",
