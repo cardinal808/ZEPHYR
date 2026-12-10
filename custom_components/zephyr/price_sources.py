@@ -296,6 +296,6 @@ def async_schedule(hass: HomeAssistant, entry: ZephyrConfigEntry) -> list[Any]:
     return [
         async_call_later(hass, 120, run),
         async_track_time_change(hass, run, hour=14, minute=5, second=0),
-        lambda: ir.async_delete_issue(hass, DOMAIN, ISSUE_NOT_BARE),
-        lambda: ir.async_delete_issue(hass, DOMAIN, ISSUE_ALL_IN_BARE),
+        # The repairs are not removed at an unload (HA would forget an *Ignore*); the check removes
+        # them once the cause is gone (OPDRACHT-melding-alleen-lezen-elke-herstart §3).
     ]

@@ -131,6 +131,12 @@ def _operation(hass: HomeAssistant, other: MockConfigEntry, state: str) -> str:
 async def test_zendure_ha_with_operation_off_allows_live_with_a_warning(
     hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
 ) -> None:
+    """Issue #457; OPDRACHT-melding-alleen-lezen-elke-herstart: no repair, one notification per set,
+    not again after a reload; the blocking repair stays in shadow mode and over a reload."""
+    from homeassistant.components import persistent_notification
+
+    from custom_components.zephyr.elsewhere import NOTIFY_ID
+
     entry = await _install_with_p1(hass, fake_sets)
     serial = next(iter(entry.runtime_data.coordinators.values())).serial
     other, _ = _other_device(hass, identifiers={("zendure_ha", serial.lower())})
@@ -143,14 +149,42 @@ async def test_zendure_ha_with_operation_off_allows_live_with_a_warning(
     await _switch(hass, True)
     assert not control.shadow
     issues = ir.async_get(hass)
-    assert issues.async_get_issue(DOMAIN, ISSUE_READ_ONLY) is not None
+    assert issues.async_get_issue(DOMAIN, ISSUE_READ_ONLY) is None
     assert issues.async_get_issue(DOMAIN, ISSUE_ID) is None
+    notes = persistent_notification._async_get_or_create_notifications(hass)
+    assert NOTIFY_ID in notes
+    elsewhere = entry.runtime_data.elsewhere
+    assert len(elsewhere.read_only_notified) == 1 and serial not in str(elsewhere.read_only_notified)
+    persistent_notification.async_dismiss(hass, NOTIFY_ID)
+    elsewhere.check()
+    assert NOTIFY_ID not in persistent_notification._async_get_or_create_notifications(hass)  # once
+
+    # A reload (as after a restart): still known, no notification again.
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    entry.runtime_data.elsewhere.check()
+    assert entry.runtime_data.elsewhere.read_only_notified == elsewhere.read_only_notified
+    assert NOTIFY_ID not in persistent_notification._async_get_or_create_notifications(hass)
+    control = entry.runtime_data.control
+    if control.shadow:
+        await _switch(hass, True)
+    assert not control.shadow
+
     # Operation leaves off while live: a repair and back to shadow mode at once.
     hass.states.async_set(select, "smart_matching")
     await hass.async_block_till_done()
     assert control.shadow
     assert issues.async_get_issue(DOMAIN, ISSUE_ID) is not None
-    assert issues.async_get_issue(DOMAIN, ISSUE_READ_ONLY) is None
+    # It stays in shadow mode and over a reload (HA keeps an *Ignore*) ...
+    entry.runtime_data.elsewhere.check()
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert issues.async_get_issue(DOMAIN, ISSUE_ID) is not None
+    # ... until the cause is gone.
+    hass.states.async_set(select, "off")
+    await hass.async_block_till_done()
+    entry.runtime_data.elsewhere.check()
+    assert issues.async_get_issue(DOMAIN, ISSUE_ID) is None
 
 
 async def test_zendure_ha_controlling_still_blocks_live(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:

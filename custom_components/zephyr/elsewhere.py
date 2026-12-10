@@ -22,17 +22,21 @@ the integration's domain.
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Callable, Mapping
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any, Final
 
+from homeassistant.components import persistent_notification
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
+from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN, LOGGER
+from .language import text_language
 
 if TYPE_CHECKING:
     from . import ZephyrRuntime
@@ -153,15 +157,41 @@ def blocking(found: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [f for f in found if not f.get("read_only")]
 
 
-class Elsewhere:
-    """Looks every 10 minutes; a repair only while ZEPHYR is live."""
+NOTIFY_ID: Final = "zephyr_read_only_elsewhere"
 
-    def __init__(self, hass: HomeAssistant, runtime: ZephyrRuntime) -> None:
+
+def _serial_hash(serial: str) -> str:
+    """The stored mark of a set: a hash, not its serial number (B18)."""
+    return hashlib.sha256(serial.lower().encode()).hexdigest()[:12]
+
+
+class Elsewhere:
+    """Looks every 10 minutes.
+
+    - Another integration that controls a set of ZEPHYR (``set_elsewhere``): a repair while live;
+      it stays until that cause is gone (not removed at an unload or while ZEPHYR starts, so HA keeps
+      *Ignore*; OPDRACHT-melding-alleen-lezen-elke-herstart).
+    - The Zendure integration that only reads (*Operation* off): no repair, it is information. The
+      first time ZEPHYR is live next to it, one HA notification per set (kept in the store); the
+      panel shows it per set (``read_only_elsewhere``)."""
+
+    def __init__(self, hass: HomeAssistant, runtime: ZephyrRuntime, entry_id: str = "") -> None:
         self.hass = hass
         self.runtime = runtime
         self.found: list[dict[str, Any]] = []
         self._watched: list[str] = []
         self._stop_watch: Callable[[], None] | None = None
+        self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry_id}.elsewhere")
+        self.read_only_notified: set[str] = set()
+        """Hashes of the sets whose first live start next to a reading Zendure integration was notified."""
+        self._loaded = False
+
+    async def async_load(self) -> None:
+        data = await self._store.async_load() or {}
+        notified = data.get("read_only_notified")
+        if isinstance(notified, list):
+            self.read_only_notified |= {str(x) for x in notified}
+        self._loaded = True
 
     @property
     def blockers(self) -> list[dict[str, Any]]:
@@ -190,22 +220,16 @@ class Elsewhere:
         ):
             # Issue #457: the Zendure integration started to control while ZEPHYR is live.
             self.hass.async_create_task(control.async_stop_for_elsewhere(ZENDURE_HA), "zephyr: back to shadow")
+        # The repair of before 0.8.47x: information, no problem (it came back after every restart).
+        ir.async_delete_issue(self.hass, DOMAIN, ISSUE_READ_ONLY)
         readers = self.readers()
         if readers and live:
-            ir.async_create_issue(
-                self.hass,
-                DOMAIN,
-                ISSUE_READ_ONLY,
-                is_fixable=False,
-                severity=ir.IssueSeverity.WARNING,
-                translation_key=ISSUE_READ_ONLY,
-                translation_placeholders={"sets": ", ".join(str(n) for n in sorted({f["set"] for f in readers}))},
-            )
-        else:
-            ir.async_delete_issue(self.hass, DOMAIN, ISSUE_READ_ONLY)
-        if not blockers or not live:
-            ir.async_delete_issue(self.hass, DOMAIN, ISSUE_ID)
+            self._notify_readers(readers)
+        if not blockers:
+            ir.async_delete_issue(self.hass, DOMAIN, ISSUE_ID)  # the cause is gone
             return
+        if not live:
+            return  # shadow (also while starting): a repair already there stays; no new one
         ir.async_create_issue(
             self.hass,
             DOMAIN,
@@ -218,6 +242,41 @@ class Elsewhere:
                 "integrations": ", ".join(sorted({f["integration"] for f in blockers})),
             },
         )
+
+    @callback
+    def _notify_readers(self, readers: list[dict[str, Any]]) -> None:
+        """Once per set: ZEPHYR is live next to the Zendure integration that only reads."""
+        if not self._loaded:
+            return  # not before the store is read: it would notify again after a restart
+        numbers = {f["set"] for f in readers}
+        serials = {c.number: c.serial for c in self.runtime.coordinators.values()}
+        new = sorted(n for n in numbers if n in serials and _serial_hash(serials[n]) not in self.read_only_notified)
+        if not new:
+            return
+        self.read_only_notified |= {_serial_hash(serials[n]) for n in new}
+        # Saved now (not delayed): a reload right after must not notify again.
+        self.hass.async_create_task(self._store.async_save({"read_only_notified": sorted(self.read_only_notified)}), "zephyr: elsewhere")
+        control = self.runtime.control
+        if control is not None and not control.ha_notifications:
+            return
+        sets = ", ".join(str(n) for n in new)
+        if control is not None and text_language(self.hass, control.entry.options).startswith("nl"):
+            title = "ZEPHYR: live naast de Zendure-integratie (alleen lezen)"
+            text = (
+                f"Set {sets} staat ook in de Zendure-integratie (zendure_ha), met *Operation* op *Off*: die leest alleen, "
+                "ZEPHYR stuurt. Verander daar geen instellingen van de set (grenzen, min/max SOC, standen): dat schrijft "
+                "naar de set. Gaat *Operation* van *Off* af, dan gaat ZEPHYR meteen terug naar schaduw. "
+                "Je ziet dit ook in het paneel bij de set. Deze melding komt één keer."
+            )
+        else:
+            title = "ZEPHYR: live next to the Zendure integration (read only)"
+            text = (
+                f"Set {sets} is also in the Zendure integration (zendure_ha), with *Operation* set to *Off*: it only reads, "
+                "ZEPHYR controls. Do not change settings of the set there (limits, min/max SOC, modes): that writes to "
+                "the set. If *Operation* leaves *Off*, ZEPHYR goes back to shadow mode at once. "
+                "The panel shows this with the set too. This notification comes once."
+            )
+        persistent_notification.async_create(self.hass, text, title=title, notification_id=NOTIFY_ID)
 
     @callback
     def _watch_operation(self) -> None:
@@ -245,7 +304,7 @@ class Elsewhere:
             if self._stop_watch is not None:
                 self._stop_watch()
                 self._stop_watch = None
-            ir.async_delete_issue(self.hass, DOMAIN, ISSUE_ID)
-            ir.async_delete_issue(self.hass, DOMAIN, ISSUE_READ_ONLY)
+            # The repair is not removed here: removed and made again at the next start, HA forgets
+            # that the user ignored it (OPDRACHT-melding-alleen-lezen-elke-herstart).
 
         return unload
