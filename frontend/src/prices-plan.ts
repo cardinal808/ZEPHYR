@@ -290,6 +290,7 @@ export class ZephyrPricesPlan extends LitElement {
         diff: cents(sp.diff, this.locale),
       }),
       this.tr("plan.spread2_pays", { be: cents(sp.break_even, this.locale) }),
+      this.tr("plan.spread2_later"),
     ];
     if (sp.market_pct != null)
       lines.push(
