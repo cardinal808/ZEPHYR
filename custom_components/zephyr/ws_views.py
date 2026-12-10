@@ -585,6 +585,30 @@ async def ws_savings_backfill(hass: HomeAssistant, connection: ActiveConnection,
     )
 
 
+@websocket_command({vol.Required("type"): "zephyr/savings/confirm_day", vol.Required("date"): str})
+@require_admin
+@async_response
+async def ws_savings_confirm_day(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """*Klopt, niet meer melden* for a suspect solar day (OPDRACHT-teller-dag-corrigeren, vervolg)."""
+    from datetime import date as _date
+
+    entry = _entry(hass)
+    if entry is None or entry.runtime_data.costs is None:
+        connection.send_error(msg["id"], "not_loaded", "ZEPHYR is not loaded")
+        return
+    try:
+        day = _date.fromisoformat(msg["date"])
+    except ValueError:
+        connection.send_result(msg["id"], {"ok": False, "error": "bad_date"})
+        return
+    try:
+        result = await entry.runtime_data.costs.async_confirm_day(day)
+    except ValueError as err:
+        connection.send_result(msg["id"], {"ok": False, "error": str(err)})
+        return
+    connection.send_result(msg["id"], {"ok": True, **result})
+
+
 @websocket_command(
     {
         vol.Required("type"): "zephyr/savings/repair_day",

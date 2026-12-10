@@ -34,6 +34,7 @@ class CostRecorderBase:
 
     quarter_peaks: dict[str, dict[str, float]]
     repairs: list[dict[str, Any]]
+    confirmed_days: list[str]
 
     def _correct(self, corrections: dict[str, dict[str, float]], updates: Mapping[str, Mapping[str, Any]]) -> bool:
         raise NotImplementedError

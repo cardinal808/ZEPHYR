@@ -817,20 +817,29 @@ async def test_solar_jump_above_the_learned_peak_is_not_counted(
     assert costs._counter_since([solar], since + timedelta(hours=6), since) is None
 
 
-async def test_a_day_with_impossible_solar_is_flagged(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
-    """OPDRACHT-teller-dag-corrigeren §3: 139 kWh after days of 5–9 kWh is suspect; a sunny 12 kWh is not."""
+async def test_a_day_with_impossible_solar_is_flagged(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: WebSocketGenerator
+) -> None:
+    """OPDRACHT-teller-dag-corrigeren §3: 139 kWh after days of 5–9 kWh is suspect; a sunny 12 kWh is not.
+    Vervolg: *Klopt, niet meer melden* takes it off the list, and it is kept."""
+    client = await hass_ws_client(hass)  # before the clock moves: its token would expire
     entry = await _setup(hass, fake_sets, freezer)
     costs = entry.runtime_data.costs
-    costs.days.update(
-        {
-            "2026-11-20": {"solar_kwh": 5.0},
-            "2026-11-21": {"solar_kwh": 9.0},
-            "2026-11-22": {"solar_kwh": 7.0},
-            "2026-11-23": {"solar_kwh": 12.0},
-            "2026-11-24": {"solar_kwh": 139.0},
-        }
-    )
+    costs.days.update({f"2026-11-{d:02d}": {"solar_kwh": 5.0 + d % 5} for d in range(5, 23)})
+    costs.days.update({"2026-11-23": {"solar_kwh": 12.0}, "2026-11-24": {"solar_kwh": 139.0}})
     assert [d["date"] for d in costs.suspect_solar_days()] == ["2026-11-24"]
+
+    await client.send_json_auto_id({"type": "zephyr/savings/confirm_day", "date": "2026-11-31"})
+    assert (await client.receive_json())["result"] == {"ok": False, "error": "bad_date"}
+    await client.send_json_auto_id({"type": "zephyr/savings/confirm_day", "date": "2026-10-01"})
+    assert (await client.receive_json())["result"] == {"ok": False, "error": "unknown_day"}
+    await client.send_json_auto_id({"type": "zephyr/savings/confirm_day", "date": "2026-11-24"})
+    reply = (await client.receive_json())["result"]
+    assert reply["ok"] is True and reply["confirmed_days"] == ["2026-11-24"]
+    assert costs.suspect_solar_days() == []
+    assert costs._main_data()["confirmed_days"] == ["2026-11-24"]
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    assert diagnostics["costs"]["confirmed_days"] == ["2026-11-24"]
 
 
 async def _day_with_a_jump(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory):  # type: ignore[no-untyped-def]

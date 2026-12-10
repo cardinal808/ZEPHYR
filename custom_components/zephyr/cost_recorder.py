@@ -136,6 +136,8 @@ class CostRecorder(FillMixin, PricesMixin, CorrectionsMixin, ReportsMixin, CostR
         self.counters: dict[str, list[Any]] = {}
         self.quarter_peaks: dict[str, dict[str, float]] = {}
         self.repairs: list[dict[str, Any]] = []
+        self.confirmed_days: list[str] = []
+        """OPDRACHT-teller-dag-corrigeren (vervolg): days the user said are right (*Klopt*)."""
         """Highest measured quarter per local day and group (``solar``/``grid``), for ``quarter_cap``."""
         """entity → [boundary (ISO UTC), kWh]: the reading at the last quarter boundary."""
         self._corrections_log: list[dict[str, Any]] = []
@@ -210,6 +212,8 @@ class CostRecorder(FillMixin, PricesMixin, CorrectionsMixin, ReportsMixin, CostR
         self.quarter_peaks = {str(k): dict(v) for k, v in peaks.items() if isinstance(v, dict)} if isinstance(peaks, dict) else {}
         repairs = data.get("repairs")
         self.repairs = [dict(r) for r in repairs if isinstance(r, dict)] if isinstance(repairs, list) else []
+        confirmed = data.get("confirmed_days")
+        self.confirmed_days = sorted({str(d) for d in confirmed if isinstance(d, str)}) if isinstance(confirmed, list) else []
         self.months = list(data.get("months") or [])
         self.backfill_entities = dict(data.get("backfill_entities") or {})
         self.price_check = dict(data.get("price_check") or {})
@@ -637,6 +641,7 @@ class CostRecorder(FillMixin, PricesMixin, CorrectionsMixin, ReportsMixin, CostR
             "self_use_previous": self._self_use_previous,
             "quarter_peaks": self.quarter_peaks,
             "repairs": self.repairs,
+            "confirmed_days": self.confirmed_days,
         }
 
     def _find_last_closed(self, stored: Any) -> datetime | None:

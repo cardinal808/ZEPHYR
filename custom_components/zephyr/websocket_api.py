@@ -63,6 +63,7 @@ from .ws_views import (
     ws_plan_check,
     ws_savings,
     ws_savings_backfill,
+    ws_savings_confirm_day,
     ws_savings_repair_day,
     ws_stroom,
 )
@@ -102,6 +103,7 @@ def async_setup(hass: HomeAssistant) -> None:
     async_register_command(hass, ws_savings)
     async_register_command(hass, ws_plan_check)
     async_register_command(hass, ws_savings_backfill)
+    async_register_command(hass, ws_savings_confirm_day)
     async_register_command(hass, ws_savings_repair_day)
     async_register_command(hass, ws_stroom)
     async_register_command(hass, ws_house_layout)
