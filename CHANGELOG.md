@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.8.476 — No repair after every restart for the Zendure integration that only reads
+- Live next to the Zendure integration with *Operation* on *Off* is information, not a problem: the repair is gone. Instead there is one HA notification per set the first time ZEPHYR is live next to it (remembered over restarts), and the set view gets `read_only_elsewhere` for the panel.
+- The repair for a set that another integration controls no longer disappears at a restart or while ZEPHYR starts. It goes only once that cause is gone, so HA keeps it ignored if you chose *Ignore*. The same holds for the repairs about foreign entities and the price source.
+- When ZEPHYR is removed, its repairs go too.
+
 ### 0.8.475 — A set's real charging maximum, learned
 - Some sets charge from the grid at less than the maximum they report. Example: an 800 Plus with one battery reports 1000 W but charges at about 545 W, every time. ZEPHYR now learns this per set. It needs at least three charging shortfalls on at least two days, within 10 % of each other, with a cool inverter and no solar. Shortfalls near full, from heat or from one battery do not count.
 - The planner plans with the learned value, so a cheap charging block is long enough to fill the battery. The distributor asks such a set at most 20 % above it, so the set can still show it can do more.
