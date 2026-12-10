@@ -75,7 +75,9 @@ def test_export_and_restore() -> None:
 
 
 def _sample(at: float, measured: float, soc: float = 22.0) -> Sample:
-    return Sample(at=at, wall=f"t{at}", direction=1, limit_w=1000.0, measured_w=measured, soc=soc, min_soc=20.0, max_soc=100.0, inv_temp_c=14.0)
+    return Sample(
+        at=at, wall=f"t{at}", direction=1, limit_w=1000.0, measured_w=measured, soc=soc, min_soc=20.0, max_soc=100.0, inv_temp_c=14.0
+    )
 
 
 def test_a_shortfall_at_the_known_maximum_is_set_limit_and_quiet() -> None:
