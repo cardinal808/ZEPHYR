@@ -1194,7 +1194,7 @@ async def test_a_load_of_zephyr_control_is_registered_and_reports_its_state(
     assert "register_load" in api["features"]
     data = {"load": "ev", "kind": "ev", "energy_entity": "sensor.charger_energy", "power_entity": "sensor.charger_power"}
     result = await hass.services.async_call(DOMAIN, "register_load", data, blocking=True, return_response=True)
-    assert result == {"load": "ev", "known": False, "changed": True, "reload": True}
+    assert result == {"load": "ev", "known": False, "changed": True, "reload": True, "not_from_battery": True, "has_power": True}
     await hass.async_block_till_done()
     consumers = entry.runtime_data.control.consumers
     assert [(c.id, c.kind, c.not_from_battery, c.by) for c in consumers] == [("ev", "ev", True, "zephyr_control")]
@@ -1223,6 +1223,20 @@ async def test_a_load_of_zephyr_control_is_registered_and_reports_its_state(
     result = await hass.services.async_call(DOMAIN, "unregister_load", {"load": "ev"}, blocking=True, return_response=True)
     await hass.async_block_till_done()
     assert result["changed"] is True and entry.runtime_data.control.consumers == []
+
+    # The user's own charge point on the same counter, on the battery and without a power meter:
+    # Control sees that in the answer (OPDRACHT-control-evcc-adapter §3).
+    from custom_components.zephyr.const import CONF_EXCLUDED_AIRCOS, CONF_EXCLUDED_ENERGY
+
+    own = {"id": "mine", "name": "Laadpaal", "kind": "ev", "energy_entity": "sensor.charger_energy", "not_from_battery": False}
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, CONF_EXCLUDED_AIRCOS: [own], CONF_EXCLUDED_ENERGY: "sensor.charger_energy"}
+    )
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    result = await hass.services.async_call(DOMAIN, "register_load", data, blocking=True, return_response=True)
+    assert result["known"] is True and result["load"] == "mine"
+    assert result["not_from_battery"] is False and result["has_power"] is False
 
 
 async def test_forecast_source_choice_and_candidates(hass: HomeAssistant, aioclient_mock: Any) -> None:
