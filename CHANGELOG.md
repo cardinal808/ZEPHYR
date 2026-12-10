@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.452 — Backtest: replan every hour
+- `tools/backtest.py --replan hour` also replans every hour with perfect knowledge, as ZEPHYR does every quarter. Before, it planned only at 13:00, so `--indicative` changed nothing.
+
 ### 0.8.451 — Force charging fills up within the known prices
 - With *Force charging* on, the plan now fills the battery on the cheapest quarters of the known prices, not on a cheaper quarter of the price forecast a day later. If the known quarters are too few, it fills what it can there and the rest later.
 - Diagnostics: `planner.settings` shows `force_charge`, `calibration_penalty` and `calibration_by` of the last plan run.
