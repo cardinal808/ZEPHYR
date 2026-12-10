@@ -145,3 +145,23 @@ def test_history_without_soc_or_too_short() -> None:
 def test_a_round_trip_split_like_the_learned_one() -> None:
     eta_in, eta_out = planner_etas(0.95, 0.90, 0.81)
     assert round(eta_in * eta_out, 3) == 0.81 and round(eta_in / eta_out, 3) == round(0.95 / 0.90, 3)
+
+
+def test_the_small_power_steps_carry_the_meter() -> None:
+    """§D: with a meter on every set the step has ``meter_w`` (the socket), next to the reported AC."""
+    from zephyr_core.test_summary import summarize
+
+    reports = [{"t": t, "set": 1, "home": 100, "grid_in": 0, "dc": 110, "meter": -92} for t in range(0, 60, 2)]
+    out = summarize({"power": -100, "duration": 60, "reports": reports})
+    assert out["ac_w"] == 100 and out["meter_w"] == 92
+    without = summarize({"power": -100, "duration": 60, "reports": [{k: v for k, v in r.items() if k != "meter"} for r in reports]})
+    assert without["meter_w"] is None
+
+
+def test_the_week_without_stand_by_for_the_planner() -> None:
+    hours = _hours(24, meter_in=0.5, meter_out=0.0, soc=50.0, set_w=500.0)
+    hours += _hours(0)
+    rest = [MeterHour(h.start, 0.01, 0.0, 50.0, 0.0) for h in _hours(12)]
+    out = [MeterHour(h.start, 0.0, 0.4, 50.0, -400.0) for h in _hours(24)]
+    week = meter_week([*hours[:12], *rest, *out[:12]], 10.0, lambda m: m.date())
+    assert week["standby_w"] == 10 and week["efficiency_meter_ex_standby"] > week["efficiency_meter"]

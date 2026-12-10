@@ -1416,3 +1416,31 @@ async def test_the_planner_uses_a_set_meters_history_once_chosen(
     assert round(battery.eta_in * battery.eta_out, 2) == 0.78  # without the stand-by: that is the drain
     assert battery.drain_kw == pytest.approx(0.015)
     assert round(battery.eta_in / battery.eta_out, 3) == round(learned.eta_in / learned.eta_out, 3)
+
+
+async def test_the_live_meter_efficiency_goes_before_a_history(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """OPDRACHT-ac-meter-per-set §2: with enough days measured at the socket the planner takes the
+    live efficiency from the meter by itself, before a chosen history."""
+    _set_prices(hass)
+    entry = await _setup(hass, fake_sets, freezer, (17, 30), price_entity=PRICE)
+    await _tick(hass, freezer, 10)
+    planner = entry.runtime_data.planner
+    key = next(iter(entry.runtime_data.coordinators))
+    meters = entry.runtime_data.set_meters
+    meters.history[key] = {"state": "done", "efficiency": 0.75, "in_use": True}
+    meters.live[key] = {
+        "meter": True,
+        "efficiency_meter": 0.8,
+        "efficiency_meter_ex_standby": 0.82,
+        "efficiency_meter_days": 3,
+        "standby_w": 12,
+    }
+    assert meters.source_of(key) == "history"  # 3 days: not enough yet
+    meters.live[key]["efficiency_meter_days"] = 6
+    assert meters.source_of(key) == "meter"
+    planner.async_request("settings")
+    await planner.async_wait()
+    battery = planner.outcome.battery
+    assert round(battery.eta_in * battery.eta_out, 2) == 0.82 and battery.drain_kw == pytest.approx(0.012)

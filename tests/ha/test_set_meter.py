@@ -158,3 +158,15 @@ async def test_the_efficiency_from_the_history_is_shown_first_and_used_after_the
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.runtime_data.set_meters.history[key]["in_use"] is True
+
+
+async def test_the_small_power_measurement_checks_with_the_set_meters(hass: HomeAssistant, fake_sets: FakeSets) -> None:
+    """§D: every set has a power meter: the measurement uses those (``reference: set_meter``)."""
+    entry = await _install_with_p1(hass, fake_sets)
+    control = entry.runtime_data.control
+    small = control.small_power
+    assert small._reference() == "p1"
+    hass.states.async_set("sensor.socket_power", "0", POWER)
+    for key in entry.runtime_data.coordinators:
+        entry.runtime_data.set_meters.load(key, {"power_mode": "signed", "power_entity": "sensor.socket_power"})
+    assert small._reference() == "set_meter"

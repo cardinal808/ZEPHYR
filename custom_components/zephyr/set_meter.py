@@ -19,6 +19,7 @@ from homeassistant.util import dt as dt_util
 from .const import DOMAIN, LOGGER
 from .core.set_meter import (
     HISTORY_DAYS,
+    LIVE_MIN_DAYS,
     MeterConfig,
     MeterHour,
     MismatchWatch,
@@ -38,6 +39,7 @@ if TYPE_CHECKING:
 CONF_SET_METER: Final = "meter"
 STORAGE_VERSION: Final = 1
 CHECK_EVERY = timedelta(seconds=30)
+LIVE_EVERY = timedelta(hours=1)
 HISTORY_CACHE_S: Final = 3600.0
 
 
@@ -73,6 +75,8 @@ class SetMeters:
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, f"zephyr.{entry_id}.set_meter_history")
         self._on_use = on_use or (lambda: None)
         self._jobs: set[str] = set()
+        self.live: dict[str, dict[str, Any]] = {}
+        """Per set the last 7 days from the meter (refreshed every hour), for the planner."""
         self.coordinators = coordinators
         self._log_event = log_event
         self.configs: dict[str, MeterConfig] = {}
@@ -100,7 +104,28 @@ class SetMeters:
         self.hass.async_create_task(self._store.async_save({"sets": self.history}), "zephyr: set meter history")
 
     def async_start(self) -> Callable[[], None]:
-        return async_track_time_interval(self.hass, self._tick, CHECK_EVERY)
+        from homeassistant.helpers.event import async_call_later
+
+        stops = [
+            async_track_time_interval(self.hass, self._tick, CHECK_EVERY),
+            async_track_time_interval(self.hass, self._refresh_live, LIVE_EVERY),
+            # The first time a while after the start (the recorder is busy then).
+            async_call_later(self.hass, 120, self._refresh_live),
+        ]
+
+        def stop_all() -> None:
+            for stop in stops:
+                stop()
+
+        return stop_all
+
+    async def _refresh_live(self, _now: datetime | None = None) -> None:
+        """The live efficiency from the meters over the last 7 days, for the planner (§2)."""
+        if not any(c.has_energy for c in self.configs.values()):
+            self.live = {}
+            return
+        week = await self.async_week(dt_util.utcnow() - timedelta(days=7), dt_util.utcnow())
+        self.live = {k: v for k, v in week["sets"].items() if v.get("meter")}
 
     def start_history(self, key: str) -> bool:
         """§B: work out the efficiency from the meter's history in the background; False: no meter."""
@@ -171,24 +196,48 @@ class SetMeters:
         capacity), the learned one for the rest. ``source``: ``set`` or ``history``."""
         capacities = {k: c.snapshot().capacity_kwh or 0.0 for k, c in self.coordinators.items()}
         total = sum(capacities.values())
-        used = {k: r for k, r in self.history.items() if r.get("in_use") and r.get("state") == "done" and k in capacities}
+        used: dict[str, dict[str, Any]] = {}
+        sources: set[str] = set()
+        for key in capacities:
+            live = self.live.get(key) or {}
+            eff = live.get("efficiency_meter_ex_standby") or live.get("efficiency_meter")
+            if eff is not None and (live.get("efficiency_meter_days") or 0) >= LIVE_MIN_DAYS:
+                # Enough days measured at the socket: that goes before a history.
+                used[key] = {"efficiency": eff, "standby_w": live.get("standby_w")}
+                sources.add("meter")
+                continue
+            result = self.history.get(key) or {}
+            if result.get("in_use") and result.get("state") == "done":
+                used[key] = {
+                    "efficiency": result.get("efficiency_ex_standby") or result["efficiency"],
+                    "standby_w": result.get("standby_w"),
+                }
+                sources.add("history")
         if not used or total <= 0:
             return {"eta_in": learned_in, "eta_out": learned_out, "drain_w": self_use_w, "source": "set"}
         learned = learned_in * learned_out
         weighted = 0.0
         drain = 0.0
         for key, capacity in capacities.items():
-            result = used.get(key)
+            chosen = used.get(key)
             share = capacity / total
-            if result is None:
+            if chosen is None:
                 weighted += learned * share
                 drain += self_use_w * share
                 continue
-            weighted += float(result.get("efficiency_ex_standby") or result["efficiency"]) * share
-            standby = result.get("standby_w")
+            weighted += float(chosen["efficiency"]) * share
+            standby = chosen.get("standby_w")
             drain += float(standby) if standby is not None else self_use_w * share
         eta_in, eta_out = planner_etas(learned_in, learned_out, weighted)
-        return {"eta_in": eta_in, "eta_out": eta_out, "drain_w": round(drain, 1), "source": "history"}
+        return {"eta_in": eta_in, "eta_out": eta_out, "drain_w": round(drain, 1), "source": "meter" if "meter" in sources else "history"}
+
+    def source_of(self, key: str) -> str:
+        """Where the planner's efficiency for set ``key`` comes from: ``meter``, ``history`` or ``set``."""
+        live = self.live.get(key) or {}
+        if live.get("efficiency_meter") is not None and (live.get("efficiency_meter_days") or 0) >= LIVE_MIN_DAYS:
+            return "meter"
+        result = self.history.get(key) or {}
+        return "history" if result.get("in_use") and result.get("state") == "done" else "set"
 
     def _set_power(self, key: str) -> float | None:
         coordinator = self.coordinators.get(key)
