@@ -1,4 +1,9 @@
 // Screen "Accu" (one set) / "Sets" (several): sets, batteries in the set, cell balance (SPEC-ui §4.3, UI-4).
+import type {
+  MeterHistory,
+  PlannerEfficiency,
+  SetMeterView,
+} from "./set-meter";
 import { element } from "./define";
 import "./set-edit";
 import { LitElement, css, html, nothing, type TemplateResult } from "lit";
@@ -87,6 +92,10 @@ export interface SetInfo {
   phase?: Phase | null;
   /** OPDRACHT-groepszekering-per-fase: the circuit the user put the set in; null = by its phase. */
   group?: FuseGroupName | null;
+  /** OPDRACHT-ac-meter-per-set: the own AC meter (null: none), the history result and what the planner uses. */
+  meter?: SetMeterView | null;
+  meter_history?: MeterHistory | null;
+  planner_efficiency?: PlannerEfficiency | null;
   /** Cycles before ZEPHYR (OPDRACHT-sensoren-pack-cycli §2); the key is only there with a backend that knows it. */
   cycles_before?: number | null;
   /** Running cycle count, as the sensor (sets card). */
@@ -500,6 +509,16 @@ export class ZephyrSets extends LitElement {
     id: string,
     mode: "on" | "off",
   ) => Promise<void>;
+  /** HA states, for the sensor lists of the meter in the edit dialog. */
+  @property({ attribute: false }) states?: Record<
+    string,
+    { state?: string; attributes?: Record<string, unknown> }
+  >;
+  /** ``zephyr/sets/meter_history`` (start) and ``…/use`` (OPDRACHT-ac-meter-per-set §B). */
+  @property({ attribute: false }) meterHistory?: (
+    id: string,
+    use?: boolean,
+  ) => Promise<void>;
   /** Reload the view (faster while the edit dialog is open, for the live power). */
   @property({ attribute: false }) reload?: () => Promise<void>;
   /** With 2 or more sets: the set whose batteries are shown under the cards. */
@@ -572,6 +591,8 @@ export class ZephyrSets extends LitElement {
               .locale=${this.locale}
               .save=${this.save}
               .reload=${this.reload}
+              .states=${this.states}
+              .meterHistory=${this.meterHistory}
               @close=${() => (this.editing = null)}
             ></zephyr-set-edit>`
           : nothing
