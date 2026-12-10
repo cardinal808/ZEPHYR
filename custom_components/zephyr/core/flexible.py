@@ -106,6 +106,8 @@ class FlexPlan:
     cost: float = 0.0
     fixed: bool = False
     origin: str | None = None
+    conflicts: list[dict[str, Any]] = field(default_factory=list)
+    """Z9 (feature ``plan_feedback``): where fixed blocks and the house go over the grid limit."""
 
     @property
     def kwh(self) -> float:
@@ -135,7 +137,7 @@ class FlexPlan:
     def as_dict(self) -> dict[str, Any]:
         return {
             "load": self.load,
-            **({"fixed": True, "origin": self.origin} if self.fixed else {}),
+            **({"fixed": True, "origin": self.origin, "conflicts": self.conflicts} if self.fixed else {}),
             "blocks": self.blocks(),
             "kwh": round(self.kwh, 3),
             "need_kwh": round(self.need_kwh, 3),
@@ -337,7 +339,33 @@ def fixed_energy(req: FlexRequest, start: datetime, end: datetime) -> float:
     return kwh
 
 
-def place_fixed(slots: Sequence[HorizonSlot], req: FlexRequest, now: datetime) -> FlexPlan:
+def grid_conflicts(quarters: Mapping[datetime, float], slots: Sequence[HorizonSlot], limits: Sequence[GridLimit]) -> list[dict[str, Any]]:
+    """Z9: the stretches where a fixed load (kWh per quarter) and the house go over the grid limit
+    (main fuse, maximum import, peak target), with the most W over in each; consecutive quarters as one."""
+    if not limits:
+        return []
+    by_start = {s.start: s for s in slots}
+    over: list[tuple[datetime, float]] = []
+    for start in sorted(quarters):
+        slot = by_start.get(start)
+        if slot is None:
+            continue
+        load_kw = quarters[start] / HOURS
+        room = room_kw(slot, limits)
+        if load_kw - room > 0.05:  # more than 50 W over: no rounding noise
+            over.append((start, (load_kw - room) * 1000))
+    out: list[dict[str, Any]] = []
+    for start, watts in over:
+        last = out[-1] if out else None
+        if last is not None and last["_end"] == start:
+            last["_end"] = start + QUARTER
+            last["over_w"] = max(last["over_w"], round(watts))
+            continue
+        out.append({"_start": start, "_end": start + QUARTER, "over_w": round(watts)})
+    return [{"start": c["_start"].isoformat(), "end": c["_end"].isoformat(), "kind": "grid_limit", "over_w": c["over_w"]} for c in out]
+
+
+def place_fixed(slots: Sequence[HorizonSlot], req: FlexRequest, now: datetime, limits: Sequence[GridLimit] = ()) -> FlexPlan:
     """The fixed blocks of ``req`` per quarter of the horizon, from ``now``: not moved, not cut to the
     grid room (the other planner decides; IDEE-evcc-plan-in-zephyr Z8). The cost takes the solar
     left over first, like a flexible load."""
@@ -352,7 +380,8 @@ def place_fixed(slots: Sequence[HorizonSlot], req: FlexRequest, now: datetime) -
         own = min(kwh, solar_left)
         cost += own * slot.sell + (kwh - own) * slot.buy
     need = fixed_energy(req, now, req.deadline)
-    return FlexPlan(req.load, need, quarters, cost, fixed=True, origin=req.origin)
+    conflicts = grid_conflicts(quarters, slots, limits)
+    return FlexPlan(req.load, need, quarters, cost, fixed=True, origin=req.origin, conflicts=conflicts)
 
 
 def place_all(
@@ -368,7 +397,7 @@ def place_all(
     out = list(slots)
     # Fixed blocks first: they do not move, the flexible loads see the room they leave.
     for req in sorted(requests, key=lambda r: (not r.fixed, r.deadline)):
-        plan = place_fixed(out, req, now) if req.fixed else place_flexible(out, req, limits, now, (previous or {}).get(req.load))
+        plan = place_fixed(out, req, now, limits) if req.fixed else place_flexible(out, req, limits, now, (previous or {}).get(req.load))
         plans[req.load] = plan
         out = with_flexible(out, plan)
     return out, plans

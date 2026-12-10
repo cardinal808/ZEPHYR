@@ -227,6 +227,7 @@ API_FEATURES = (
     "appliance_plan",
     "appliance_preview",
     "fixed_blocks",
+    "plan_feedback",
 )
 """What this ZEPHYR offers under ``API_VERSION``; new parts of the contract add a feature."""
 

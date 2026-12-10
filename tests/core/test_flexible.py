@@ -158,3 +158,19 @@ def test_fixed_blocks_count_from_now_and_come_before_flexible_loads() -> None:
     )[1]
     # Next to the car only the 0.2 kW the 8 kW limit leaves (house 0.4 kW + car 7.4 kW).
     assert all(boiler["boiler"].quarters.get(NOW + i * QUARTER, 0.0) <= 0.05 + 1e-6 for i in range(4))
+
+
+def test_fixed_blocks_over_the_grid_limit_are_a_conflict() -> None:
+    """Z9: EVCC's 7.4 kW next to a house of 0.4 kW under an 8 kW limit: fine; under 6 kW: 1.8 kW over,
+    consecutive quarters as one stretch."""
+    from zephyr_core.flexible import grid_conflicts
+
+    slots = _slots([0.2] * 16)
+    plans = place_all(slots, [_fixed(4, 8, 7400.0)], [GridLimit(kw=8.0)], NOW)[1]
+    assert plans["ev"].conflicts == []
+    plans = place_all(slots, [_fixed(4, 8, 7400.0)], [GridLimit(kw=6.0)], NOW)[1]
+    assert plans["ev"].conflicts == [
+        {"start": (NOW + 4 * QUARTER).isoformat(), "end": (NOW + 8 * QUARTER).isoformat(), "kind": "grid_limit", "over_w": 1800}
+    ]
+    assert plans["ev"].as_dict()["conflicts"] == plans["ev"].conflicts
+    assert grid_conflicts({NOW: 1.85}, slots, ()) == []  # no limit known
