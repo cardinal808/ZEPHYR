@@ -20,6 +20,7 @@ from .core import plan_check
 from .core.costs import (
     Summary,
     summarize,
+    suspect_solar,
     to_csv,
 )
 from .core.energy_counters import ETA_IN, ETA_OUT
@@ -28,9 +29,6 @@ if TYPE_CHECKING:
     pass
 
 from .cost_recorder_base import CostRecorderBase
-
-SUSPECT_FACTOR = 1.5
-"""A day with more solar than this × the highest of the 30 days before is suspect."""
 
 
 class ReportsMixin(CostRecorderBase):
@@ -393,6 +391,7 @@ class ReportsMixin(CostRecorderBase):
             "prices_replaced": list(self.prices_replaced),
             "history_filled": self.repaired,
             "repairs": list(self.repairs),
+            "confirmed_days": list(self.confirmed_days),
             "last_closed": None if self.last_closed is None else self.last_closed.isoformat(),
             "plan_check": self.plan_check(7),
             "against_meter": self.against_meter(),
@@ -416,13 +415,14 @@ class ReportsMixin(CostRecorderBase):
         return {"hours": hours, "days": {d: v for d, v in days.items() if v}}
 
     def suspect_solar_days(self) -> list[dict[str, Any]]:
-        """OPDRACHT-teller-dag-corrigeren §3: days of the last 30 whose solar is more than 1.5 × the
-        highest of the 30 days before (at least 3 such days known): a counter jump, not sun."""
+        """OPDRACHT-teller-dag-corrigeren §3: days of the last 30 whose solar cannot be right (a
+        counter jump, not sun); see ``suspect_solar`` for the rules."""
         solar = {day: float(v.get("solar_kwh") or 0.0) for day, v in self.days.items() if v.get("solar_kwh") is not None}
-        days = sorted(solar)
-        out: list[dict[str, Any]] = []
-        for i, day in enumerate(days[-30:], start=max(len(days) - 30, 0)):
-            before = [solar[d] for d in days[max(i - 30, 0) : i] if solar[d] > 0]
-            if len(before) >= 3 and solar[day] > SUSPECT_FACTOR * max(before):
-                out.append({"date": day, "kwh": round(solar[day], 1), "highest_before_kwh": round(max(before), 1)})
-        return out
+        recorder = self.runtime.solar
+        forecast: dict[str, float] = {}
+        if recorder is not None:
+            for day, item in recorder.history.days.items():
+                total = (item.get("forecast") or {}).get("total_kwh")
+                if isinstance(total, int | float):
+                    forecast[day] = float(total)
+        return suspect_solar(solar, forecast, self.confirmed_days)

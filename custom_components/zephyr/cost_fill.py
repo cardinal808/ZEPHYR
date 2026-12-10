@@ -200,6 +200,19 @@ class FillMixin(CostRecorderBase):
         self.days.update({k: v for k, v in rebuilt.items() if k in touched and (k in forced or self.days.get(k, {}).get("source") is None)})
         self._summaries.clear()
 
+    async def async_confirm_day(self, day: date) -> dict[str, Any]:
+        """OPDRACHT-teller-dag-corrigeren (vervolg): *Klopt, niet meer melden*. The day is no longer
+        reported as suspect and counts as an ordinary day for the days after it."""
+        key = day.isoformat()
+        if key not in self.days:
+            raise ValueError("unknown_day")
+        if key not in self.confirmed_days:
+            self.confirmed_days = sorted([*self.confirmed_days, key])[-366:]
+            self._main.async_delay_save(self._main_data, 1)
+            for listener in list(self._listeners):
+                listener()
+        return {"date": key, "confirmed_days": list(self.confirmed_days)}
+
     async def async_repair_day(self, day: date, counters: str, mode: str) -> dict[str, Any]:
         """OPDRACHT-teller-dag-corrigeren §2: rebuild the counter values of ``day`` (local) and
         evaluate the log again from that day. ``counters``: ``solar``, ``grid`` or ``all``;

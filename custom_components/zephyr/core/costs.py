@@ -362,6 +362,44 @@ def solar_quarter_cap(peaks: Mapping[str, float]) -> float:
     return max(SOLAR_CAP_MIN_KWH, SOLAR_CAP_FACTOR * max(peaks.values()))
 
 
+SUSPECT_FACTOR: Final = 1.5
+"""A day's solar above this × the highest of the 30 days before may be a counter jump."""
+SUSPECT_MIN_DAYS: Final = 14
+"""Days with solar before a day can be called suspect (a few grey December days prove nothing)."""
+SUSPECT_FORECAST_FACTOR: Final = 2.0
+"""A day that follows its forecast is no jump: suspect only above this × the forecast."""
+SUSPECT_MIN_KWH: Final = 3.0
+"""A few kWh is never a counter error worth a notice."""
+
+
+def suspect_solar(
+    solar: Mapping[str, float], forecast: Mapping[str, float] | None = None, confirmed: Iterable[str] = ()
+) -> list[dict[str, Any]]:
+    """OPDRACHT-teller-dag-corrigeren §3 and its follow-up: the days of the last 30 whose solar cannot
+    be right. All of: at least ``SUSPECT_MIN_DAYS`` days with solar before it, above 1.5 × the
+    highest of the 30 days before, above 2 × its forecast (when known) and above 3 kWh. A day the
+    user confirmed is not reported, and counts as an ordinary day for the days after it; a suspect
+    day does not count for the days after it."""
+    known = set(confirmed)
+    days = sorted(solar)
+    out: list[dict[str, Any]] = []
+    flagged: set[str] = set()
+    for i, day in enumerate(days):
+        before = [solar[d] for d in days[max(i - 30, 0) : i] if solar[d] > 0 and d not in flagged]
+        kwh = solar[day]
+        if day in known or len(before) < SUSPECT_MIN_DAYS or kwh <= SUSPECT_MIN_KWH:
+            continue
+        if kwh <= SUSPECT_FACTOR * max(before):
+            continue
+        expected = (forecast or {}).get(day)
+        if expected is not None and expected > 0 and kwh <= SUSPECT_FORECAST_FACTOR * expected:
+            continue
+        flagged.add(day)
+        if i >= len(days) - 30:
+            out.append({"date": day, "kwh": round(kwh, 1), "highest_before_kwh": round(max(before), 1)})
+    return out
+
+
 def grid_quarter_cap(main_fuse_a: float, phases: int) -> float:
     """kWh the grid can carry in one quarter: main fuse × phases × 230 V × 0.25 h."""
     return max(main_fuse_a, 1.0) * max(phases, 1) * 230.0 * 0.25 / 1000.0
