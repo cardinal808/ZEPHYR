@@ -255,6 +255,9 @@ class SetView:
     deliver until it is done; charging stays allowed."""
     fuse_group: str | None = None
     """OPDRACHT-groepszekering-per-fase §2: the circuit (group) the user put this set on; None: by phase."""
+    charge_ceiling: float | None = None
+    """OPDRACHT-laadmaximum-per-set-leren: the W this set really charges at most (learned); the
+    distributor asks at most ``CEILING_ROOM`` × it, so it can show it does more."""
     cap: tuple[int, float] | None = None
     """OPDRACHT-set-vermogen-temperatuur: during a shortfall (+1 charging, −1 delivering) the W
     the set can do now; the controller and the distributor do not ask more."""
@@ -335,6 +338,8 @@ FIXED_GRID_MARGIN_W = 500
 """W: the sets do about their setpoint (a condition for a P1 probe)."""
 PROBES_FOR_NOTICE = 5
 """Probes the meter answered in 24 h before the diagnostics say it reports a change only."""
+CEILING_ROOM: Final = 1.2
+"""OPDRACHT-laadmaximum-per-set-leren: room above a set's learned charging maximum."""
 DEFAULT_GROUP_FUSE = 16.0
 """OPDRACHT-groepszekering-per-fase: a circuit is at least 16 A (3,680 W) unless the user says otherwise."""
 
@@ -1305,6 +1310,8 @@ class ZephyrEngine:
             deliver = 0.0
         if view.own_max_charge is not None:
             charge = min(charge, float(view.own_max_charge))
+        if view.charge_ceiling is not None:
+            charge = min(charge, view.charge_ceiling * CEILING_ROOM)
         if view.own_max_deliver is not None:
             deliver = min(deliver, float(view.own_max_deliver))
         if view.calibrating:

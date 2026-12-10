@@ -1,0 +1,45 @@
+"""OPDRACHT-laadmaximum-per-set-leren: the learned charging maximum reaches the planner, the panel and the store."""
+
+from __future__ import annotations
+
+import pytest
+from homeassistant.core import HomeAssistant
+from pytest_homeassistant_custom_component.typing import WebSocketGenerator
+
+from custom_components.zephyr.control_const import CEILING_KEY
+from custom_components.zephyr.core.charge_ceiling import ChargeCeiling
+from custom_components.zephyr.diagnostics import async_get_config_entry_diagnostics
+
+from .conftest import FakeSets
+from .test_shadow import _install_with_p1
+
+
+async def test_a_learned_maximum_lowers_the_planners_charge_power(
+    hass: HomeAssistant, fake_sets: FakeSets, hass_ws_client: WebSocketGenerator
+) -> None:
+    client = await hass_ws_client(hass)
+    entry = await _install_with_p1(hass, fake_sets)
+    control = entry.runtime_data.control
+    key = next(iter(entry.runtime_data.coordinators))
+    before = control.power_limits_kw()[0]
+    ceiling = ChargeCeiling()
+    for day, w in (("2026-12-06", 540), ("2026-12-07", 567), ("2026-12-08", 548)):
+        ceiling.note(day, w, "unknown", 14.0, 0.0)
+    control.charge_ceilings[key] = ceiling
+    assert control.power_limits_kw()[0] == pytest.approx(min(before, 0.548))
+
+    await client.send_json_auto_id({"type": "zephyr/sets"})
+    listed = (await client.receive_json())["result"]["sets"][0]
+    assert listed["charge_ceiling"]["learned_charge_max_w"] == 548
+    diag = await async_get_config_entry_diagnostics(hass, entry)
+    assert diag["sets"][0]["charge_ceiling"]["learned_charge_max_w"] == 548
+
+    saved: dict = {}
+
+    async def save(data: dict) -> None:
+        saved.update(data)
+
+    control._writes_store.async_save = save  # type: ignore[method-assign]
+    control._writes_restored = True
+    await control._save_writes()
+    assert saved[CEILING_KEY][key]["hits"][0] == ["2026-12-06", 540.0]

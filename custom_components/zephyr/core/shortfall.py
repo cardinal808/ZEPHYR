@@ -95,6 +95,8 @@ class Sample:
     """Calibrating, bypass or a fault: never a shortfall."""
     packs: tuple[dict[str, Any], ...] = ()
     """Per pack: power (W), state and highest cell voltage; kept at the start of a period."""
+    pv_w: float = 0.0
+    """Solar into the set (W): a charging shortfall with solar says nothing about its maximum."""
 
 
 @dataclass(slots=True)
@@ -123,12 +125,16 @@ class Period:
     packs_start: list[dict[str, Any]] = field(default_factory=list)
     max_soc: float | None = None
     """The upper limit at the start (charging: a pack near it limits the set)."""
+    pv_max_w: float = 0.0
+    set_limit_w: float | None = None
+    """OPDRACHT-laadmaximum-per-set-leren: the set's learned (or so far seen) charging maximum."""
 
     def add(self, s: Sample) -> None:
         self.low_w = s.measured_w if self.count == 0 else min(self.low_w, s.measured_w)
         self.sum_w += s.measured_w
         self.count += 1
         self.soc_end = s.soc
+        self.pv_max_w = max(self.pv_max_w, s.pv_w)
         for i, t in enumerate((s.inv_temp_c, s.pack_temp_c)):
             if t is not None and (self.temp_max[i] is None or t > self.temp_max[i]):  # type: ignore[operator]
                 self.temp_max[i] = t
@@ -155,6 +161,8 @@ class Period:
             # The emptiest and fullest pack at the start, for the panel's text (pack_low, pack_imbalance).
             "pack_soc_min": min(_pack_socs(self), default=None),
             "pack_soc_max": max(_pack_socs(self), default=None),
+            "pv_max_w": round(self.pv_max_w),
+            "set_limit_w": None if self.set_limit_w is None else round(self.set_limit_w),
         }
 
 
@@ -183,11 +191,25 @@ def _cause(p: Period) -> str:
             return "pack_low"
         if len(socs) > 1 and max(socs) - min(socs) >= PACK_SPREAD:
             return "pack_imbalance"
+    if _at_set_limit(p):
+        return "set_limit"
     return "stuck" if p.stuck else "unknown"
 
 
-CAUSES: Final = ("heat", "low_soc", "near_full", "pack_low", "pack_imbalance", "stuck", "unknown")
-QUIET_CAUSES: Final = ("heat", "low_soc", "near_full", "pack_low", "pack_imbalance")
+SET_LIMIT_SPREAD: Final = 0.10
+
+
+def _at_set_limit(p: Period) -> bool:
+    """Charging, without solar, at about the set's own learned maximum: it does not charge faster
+    (likely the number of packs), no fault (OPDRACHT-laadmaximum-per-set-leren §3)."""
+    if p.direction <= 0 or p.set_limit_w is None or p.count == 0 or p.pv_max_w >= 50.0:
+        return False
+    mean = p.sum_w / p.count
+    return abs(mean - p.set_limit_w) <= SET_LIMIT_SPREAD * p.set_limit_w
+
+
+CAUSES: Final = ("heat", "low_soc", "near_full", "pack_low", "pack_imbalance", "set_limit", "stuck", "unknown")
+QUIET_CAUSES: Final = ("heat", "low_soc", "near_full", "pack_low", "pack_imbalance", "set_limit")
 """A known cause: a restart does not help, so no notification in HA (the panel shows it). Only a set
 that seems stuck without one gets the notification (restart it)."""
 
@@ -214,6 +236,8 @@ class ShortfallWatch:
         self._idle_at: float | None = None
         self._limit_measured = 0.0
         """What the set did when its limit last changed: a set that moves since then is ramping."""
+        self.set_limit_w: float | None = None
+        """Set by the controller: the set's learned charging maximum (``set_limit``)."""
 
     def cap(self) -> tuple[int, float] | None:
         """(direction, W) the set can do now during a period: what it measures plus ``HEADROOM_W``,
@@ -247,6 +271,7 @@ class ShortfallWatch:
                 self._end(s)
                 return
             self._check_stuck(p, s)
+            p.set_limit_w = self.set_limit_w
             p.add(s)
             self._move_cap(p, s.measured_w)
             # The set does what it is asked (the limit now, perhaps the cap or a lower demand).
@@ -280,6 +305,7 @@ class ShortfallWatch:
             from_standby=self._idle_at is not None and self._short_since - self._idle_at <= FROM_STANDBY_S,
             packs_start=[dict(x) for x in s.packs],
             max_soc=s.max_soc,
+            set_limit_w=self.set_limit_w,
         )
         self._check_stuck(self.period, s)
         self.period.add(s)
@@ -374,6 +400,8 @@ class ShortfallWatch:
                     from_standby=bool(item.get("from_standby", False)),
                     packs_start=[dict(x) for x in item.get("packs_start") or [] if isinstance(x, dict)],
                     max_soc=item.get("max_soc"),
+                    pv_max_w=float(item.get("pv_max_w") or 0.0),
+                    set_limit_w=item.get("set_limit_w"),
                 )
             except (KeyError, TypeError, ValueError):
                 continue
@@ -407,6 +435,7 @@ def sample_from(report: Any, at: float, wall: str, min_soc: float, max_soc: floa
         inv_temp_c=report.enclosure_temperature,
         pack_temp_c=report.max_pack_temperature,
         excluded=bool(report.calibrating or report.bypass or report.fault),
+        pv_w=max(float(report.solar_power or 0.0), 0.0),
         packs=tuple(
             {
                 "power_w": round(p.power),

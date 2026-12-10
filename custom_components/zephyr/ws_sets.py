@@ -194,6 +194,8 @@ def sets_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any]:
                 },
                 # OPDRACHT-tekort-paneel-data: the set does less than its limit (heat); as in the diagnosis.
                 "shortfall": entry.runtime_data.control.shortfall_view(key) if entry.runtime_data.control is not None else None,
+                # OPDRACHT-laadmaximum-per-set-leren: "Laadt tot ±550 W (geleerd; grens 1000 W)".
+                "charge_ceiling": entry.runtime_data.control.charge_ceiling_view(key) if entry.runtime_data.control is not None else None,
                 # OPDRACHT-verdeler-voorkeursset: the set that works first.
                 "preferred": len(runtime.coordinators) > 1 and control.engine.settings.preferred_set == coordinator.number,
                 # The set calibrates by itself (socStatus 1): since when, and until when delivering waits at most.

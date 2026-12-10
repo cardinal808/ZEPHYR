@@ -419,7 +419,9 @@
       "short_pack_low": "one battery nearly empty/full",
       "short_pack_imbalance": "balancing batteries",
       "cause_near_full": "Battery nearly full: the set slows down charging itself. A restart does not help.",
-      "short_near_full": "nearly full"
+      "short_near_full": "nearly full",
+      "cause_set_limit": "The set does not charge faster than this, likely because of its number of batteries. ZEPHYR learns it and plans with it. A restart does not help.",
+      "short_set_limit": "the set's own maximum"
     },
     "cycles_before": "Cycles before ZEPHYR",
     "cycles_before_help": "ZEPHYR counts from its installation. Fill in what the set already had (e.g. from the Zendure app) if you want to see the total. Another integration may count cycles differently; small differences are normal. Empty = 0.",

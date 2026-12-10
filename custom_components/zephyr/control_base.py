@@ -14,6 +14,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.storage import Store
 
 from .core.calibration import SetCalibration
+from .core.charge_ceiling import ChargeCeiling
 from .core.engine import Mode, SetView, StepResult, ZephyrEngine
 from .core.self_use import Measurement
 from .core.shortfall import ShortfallWatch
@@ -68,6 +69,7 @@ class ControlBase:
     _foreign_seen: list[dict[str, Any]]
     _checked_report: dict[str, int | None]
     shortfalls: dict[str, ShortfallWatch]
+    charge_ceilings: dict[str, ChargeCeiling]
     result: StepResult | None
 
     async def _write_now(self, key: str, props: Mapping[str, int], kind: str, *, flash: bool = False) -> bool:
