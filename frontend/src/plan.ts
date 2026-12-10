@@ -146,6 +146,8 @@ export interface PlanView {
   force_charge?: string | null;
   /** OPDRACHT-laden-forceren-alleen-bekende-prijzen: the first planned charging quarter while forced; null = none. */
   force_charge_at?: string | null;
+  /** OPDRACHT-ui-prijsverschil-maat: the price difference the battery can use, per day; null without known prices. */
+  spread?: { today: DaySpread | null; tomorrow: DaySpread | null };
 }
 
 export interface ForecastSlot {
@@ -746,4 +748,24 @@ export function blockDays(
   const s = dayOffset(start, nowMs, timeZone);
   const e = dayOffset(new Date(end).getTime() - 1, nowMs, timeZone);
   return { from: s === 0 ? null : s, to: e === s ? null : e };
+}
+
+/** The price difference of a day (backend ``spread``, €/kWh all-in). */
+export interface DaySpread {
+  /** Quarters: what the usable battery takes to charge. */
+  n: number;
+  kwh: number;
+  low_avg: number;
+  high_avg: number;
+  diff: number;
+  /** The difference from which charging from the grid pays (losses, wear, grid charging costs). */
+  break_even: number;
+  pays: boolean;
+  /** The same on the bare market price, %; null without one. */
+  market_pct: number | null;
+}
+
+/** Cents with one decimal: 0.142 → "14,2 ct". */
+export function cents(value: number, locale: string): string {
+  return `${(value * 100).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ct`;
 }
