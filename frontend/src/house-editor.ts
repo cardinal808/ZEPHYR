@@ -34,6 +34,7 @@ const COLOR: Record<ItemKey, string> = {
   first: COLORS.house,
   ground: COLORS.house,
   shed: COLORS.batt,
+  outside: COLORS.house,
 };
 
 /** Scale an image file down to at most MAX_W wide; WebP where the browser can, else JPEG. */
@@ -123,7 +124,7 @@ export class ZephyrHouseEditor extends LitElement {
   }
 
   private label(k: ItemKey): string {
-    return ["attic", "first", "ground", "shed"].includes(k)
+    return ["attic", "first", "ground", "shed", "outside"].includes(k)
       ? this.tr(`settings.floors.${k}`)
       : this.tr(`house.${k}`);
   }

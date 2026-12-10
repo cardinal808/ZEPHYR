@@ -7730,7 +7730,8 @@ var nr = [
 	"attic",
 	"first",
 	"ground",
-	"shed"
+	"shed",
+	"outside"
 ];
 function rr(e, t, n = 50) {
 	let r = Object.keys(e).reduce((t, n) => e[n] > e[t] ? n : t);
@@ -7878,6 +7879,7 @@ function ur(e) {
 			shed_solar: [[316, 284], [452, t ? 470 : 440]],
 			battery: [[316, 440], [408, t ? 520 : 490]],
 			shed: [[316, 590], [528, t ? 546 : 516]],
+			outside: [[316, 720], [360, t ? 760 : 740]],
 			ev: [[316, 1010], [700, t ? 930 : 900]]
 		}
 	};
@@ -7952,7 +7954,7 @@ var G = class extends w {
 	items(e, t) {
 		let n = Jn(e, "measured", e.excluded?.active ? e.excluded.power_w ?? 0 : 0), r = t.find((e) => e.kind === "ev") ?? null, i = $n(t.filter((e) => e.kind !== "ev")), a = Math.max(0, n.house - this.known(t)), o = e.solar_external_shed_w ?? 0, s = Math.max(0, (e.solar_external_w ?? 0) - o), c = (e.solar_sets_w ?? 0) + o, l = e.curtail?.active ? e.curtail : null, u = (e) => (i[e] ?? []).reduce((e, t) => e + (t.power_w ?? 0), 0), d = (t) => ({
 			...this.floorItem(t, i[t] ?? [], null, e),
-			power: t === "shed" ? 0 : u(t)
+			power: t === "shed" || t === "outside" ? 0 : u(t)
 		});
 		return {
 			roof: {
@@ -8011,7 +8013,8 @@ var G = class extends w {
 			attic: d("attic"),
 			first: d("first"),
 			ground: d("ground"),
-			shed: d("shed")
+			shed: d("shed"),
+			outside: d("outside")
 		};
 	}
 	connectedCallback() {
@@ -8163,7 +8166,7 @@ var G = class extends w {
 				color: a,
 				accent: !0,
 				cls: "fbox",
-				style: e === "shed" ? void 0 : `top:${t / cr * 100}%`,
+				style: e === "shed" || e === "outside" ? void 0 : `top:${t / cr * 100}%`,
 				lines: o.length ? o.map((e) => b`<span
                   class=${(e.power_w ?? 0) >= 10 || lt(r.excluded, e.id) ? "dl" : "dl dim"}
                   >${fe(e)} <b>${this.devW(e)}</b></span
@@ -8184,7 +8187,7 @@ var G = class extends w {
 			"ev"
 		].map((t) => t === "ev" && !e.ev.active ? C : x`<path d=${`M${f(t).map((e) => e.join(" ")).join(" L")}`} class="pointer2"></path>
               <circle cx=${f(t)[1][0]} cy=${f(t)[1][1]} r="4" class="pdot"></circle>`)}
-        ${c("shed").length ? x`<path d=${`M${f("shed").map((e) => e.join(" ")).join(" L")}`} class="pointer2"></path>` : C}
+        ${["shed", "outside"].map((e) => c(e).length ? x`<path d=${`M${f(e).map((e) => e.join(" ")).join(" L")}`} class="pointer2"></path>${e === "outside" ? x`<circle cx=${f(e)[1][0]} cy=${f(e)[1][1]} r="4" class="pdot"></circle>` : C}` : C)}
         ${te ? this.bus(n.bus, a, ee) : C}
         ${this.bead(ne(re, o > 0), W.batt, Math.abs(o), o > 0)}
         ${this.bead(ie, W.sun, e.shed_solar.power)}
@@ -8211,7 +8214,7 @@ var G = class extends w {
 			lines: this.header(i.paths).lines
 		})}
         </div>
-        ${d.map((e) => pe(e.k))}
+        ${d.map((e) => c(e.k).length ? pe(e.k) : C)}
         ${this.nbox(de.grid, {
 			cap: this.tr("house.grid"),
 			color: W.grid,
@@ -8259,6 +8262,7 @@ var G = class extends w {
 			]
 		})}
           ${c("shed").length ? pe("shed") : C}
+          ${c("outside").length ? pe("outside") : C}
         </div>
         ${this.nbox(de.ev, {
 			cap: this.tr("house.ev"),
@@ -10256,7 +10260,8 @@ var Lr = 1800, Rr = {
 	attic: W.house,
 	first: W.house,
 	ground: W.house,
-	shed: W.batt
+	shed: W.batt,
+	outside: W.house
 };
 async function zr(e) {
 	let t = await createImageBitmap(e), n = Math.min(1, Lr / t.width), r = Math.round(t.width * n), i = Math.round(t.height * n), a = document.createElement("canvas");
@@ -10317,7 +10322,8 @@ var Vr = b`<svg viewBox="0 0 200 110">
 			"attic",
 			"first",
 			"ground",
-			"shed"
+			"shed",
+			"outside"
 		].includes(e) ? this.tr(`settings.floors.${e}`) : this.tr(`house.${e}`);
 	}
 	get current() {
