@@ -304,6 +304,8 @@ async def _diagnostics(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[st
         "costs": costs,
         "energy_counters": runtime.energy.diagnostics() if runtime.energy is not None else None,
         "curtail": runtime.curtail.diagnostics() if runtime.curtail is not None else None,
+        # OPDRACHT-ac-meter-per-set §4: the meter per set (no entity names) and its check.
+        "set_meters": runtime.set_meters.diagnostics() if runtime.set_meters is not None else None,
         # MEET-report v2.1.0: gridReverse writes a set did not take (ZEPHYR paused them for an hour).
         "grid_reverse_not_taken": {
             str(runtime.coordinators[key].number): item
