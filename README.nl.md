@@ -1,4 +1,5 @@
 <p align="center">
+  <a href="https://ko-fi.com/cardinal808"><img src="docs/kofi-qr.png" alt="ZEPHYR steunen via Ko-fi" width="120" align="right"></a>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.png">
     <img src="docs/logo.png" alt="ZEPHYR" width="280">
@@ -10,7 +11,7 @@
 *Zendure Energy Planning, Home Yield & Regulation*  
 **Forecasting Tomorrow. Planning Today.**
 
-[English](README.md)
+[English](README.md) &nbsp; [![ZEPHYR steunen via Ko-fi](https://img.shields.io/badge/Ko--fi-ZEPHYR%20steunen-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/cardinal808)
 
 **ZEPHYR** is een Home Assistant-integratie (HACS) voor thuisaccu's van Zendure. ZEPHYR praat rechtstreeks met je Zendure-set in je eigen netwerk (de lokale zenSDK-API, geen cloud), houdt je P1-meter op nul en plant per kwartier wanneer de accu laadt, vasthoudt of levert, op basis van dynamische stroomprijzen, de zonverwachting en wat je huis gewoonlijk verbruikt.
 
@@ -79,6 +80,11 @@ ZEPHYR herkent een set aan het veld `product` in de lokale zenSDK-melding en een
 - **Meer dan één set:** tot zes sets in één installatie, in schaduwmodus en live. ZEPHYR verdeelt het vermogen over de sets (eerst een voorkeursset, als je die kiest), binnen de groepszekering per fase.
 - **Jouw model of accu staat er niet bij, of is nog niet getest?** Een diagnose-download (Home Assistant → ZEPHYR → ⋮ → *Diagnostische gegevens downloaden*) is genoeg om hem toe te voegen; serienummers staan er niet in.
 - Accu niet herkend? Home Assistant toont een reparatiemelding. Vul de capaciteit in via ZEPHYR → de set → *Opnieuw configureren*, en open graag een issue met de regel uit de melding.
+
+## Steunen
+ZEPHYR is gratis en open source, en wordt in de vrije tijd gemaakt. Heb je er wat aan, dan kun je de ontwikkeling steunen met een kleine donatie via Ko-fi. Het is niet verplicht: ZEPHYR blijft gratis.
+
+[![ZEPHYR steunen via Ko-fi](https://img.shields.io/badge/Ko--fi-ZEPHYR%20steunen-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/cardinal808)
 
 ## Herkomst
 ZEPHYR is een nieuwe implementatie. Het bevat geen code of tekst uit andere Zendure-integraties of -pakketten. Waar andere projecten zijn geraadpleegd, is alleen hun gedrag vergeleken, nadat onze eigen specificatie was geschreven.

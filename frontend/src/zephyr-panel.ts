@@ -1226,6 +1226,7 @@ export class ZephyrPanel extends LitElement {
         ?reloading=${this.status === "reloading"}
         .view=${this.settingsView}
         .sets=${this.setsView}
+        .version=${this.panel?.config?.version ?? ""}
         .loadForecastSources=${
           this.hass
             ? () =>

@@ -1,5 +1,6 @@
 // Screen "Instellingen" (SPEC-ui §4.4; UI-6 reading, UI-7 changing).
 // Live fields save at once; sources and corrections are collected and saved together, because ZEPHYR restarts for them.
+import { DONATE_URL, REPO_URL, donateQr } from "./about";
 import { kindText } from "./airco";
 import {
   INVERTER_KINDS,
@@ -168,6 +169,8 @@ export interface SettingsGroup {
   fields: SettingField[];
   modified: number;
 }
+
+const ABOUT_GROUP: SettingsGroup = { key: "about", fields: [], modified: 0 };
 
 export interface VacationView {
   active: boolean;
@@ -572,6 +575,8 @@ export function fromTable(f: SettingField, shown: unknown): boolean {
 @element("zephyr-settings")
 export class ZephyrSettings extends LitElement {
   @property({ attribute: false }) view?: SettingsView;
+  /** The running version, for Settings → About. */
+  @property() version = "";
   @property({ attribute: false }) uiLang: Lang = "en";
   @property() locale = "en";
   @property({ attribute: false }) friendlyName: (
@@ -849,11 +854,13 @@ export class ZephyrSettings extends LitElement {
     const view = this.view;
     if (!view)
       return html`<div class="card skeleton" aria-hidden="true"></div>`;
-    const index = Math.min(this.group, view.groups.length - 1);
-    const current = view.groups[index];
+    // About is not a backend group: it has no fields, only links (10-12).
+    const groups = [...view.groups, ABOUT_GROUP];
+    const index = Math.min(this.group, groups.length - 1);
+    const current = groups[index];
     return html`<div class="layout">
       <nav class="card groups" aria-label=${this.tr("settings.title")}>
-        ${view.groups.map(
+        ${groups.map(
           (g, i) =>
             html`<button
               type="button"
@@ -873,7 +880,8 @@ export class ZephyrSettings extends LitElement {
         <div class="head">
           <h2 id="group-title">${this.tr(`settings.groups.${current.key}`)}</h2>
         </div>
-        ${view.can_edit ? nothing : html`<p class="note">${this.tr("settings.readonly")}</p>`}
+        ${current === ABOUT_GROUP ? this.renderAbout() : nothing}
+        ${view.can_edit || current === ABOUT_GROUP ? nothing : html`<p class="note">${this.tr("settings.readonly")}</p>`}
         ${this.restarting || this.reloading ? html`<p class="note" role="status">${this.tr("settings.restarting")}</p>` : nothing}
         ${current.fields.some((f) => f.reload) ? html`<p class="muted">${this.tr("settings.reload_note")}</p>` : nothing}
         ${
@@ -926,6 +934,38 @@ export class ZephyrSettings extends LitElement {
         </ul>
         ${this.renderBar()}
       </section>
+    </div>`;
+  }
+
+  private renderAbout(): TemplateResult {
+    return html`<div class="about">
+      <p>
+        ${this.version ? html`<b>ZEPHYR ${this.version}</b> · ` : nothing}
+        <a href=${REPO_URL} target="_blank" rel="noopener">GitHub</a> ·
+        <a
+          href=${`${REPO_URL}/blob/main/CHANGELOG.md`}
+          target="_blank"
+          rel="noopener"
+          >${this.tr("settings.about.changelog")}</a
+        >
+        ·
+        <a href=${`${REPO_URL}/issues`} target="_blank" rel="noopener"
+          >${this.tr("settings.about.issue")}</a
+        >
+      </p>
+      <div class="donate">
+        <div>
+          <h3>${this.tr("settings.about.support")}</h3>
+          <p>${this.tr("settings.about.support_text")}</p>
+          <a class="kofi" href=${DONATE_URL} target="_blank" rel="noopener"
+            >☕ ${this.tr("settings.about.donate")}</a
+          >
+        </div>
+        <figure>
+          ${donateQr()}
+          <figcaption>${this.tr("settings.about.scan")}</figcaption>
+        </figure>
+      </div>
     </div>`;
   }
 
@@ -4254,6 +4294,54 @@ export class ZephyrSettings extends LitElement {
   }
 
   static override styles = css`
+    .about a {
+      color: var(--primary-color, #3ba7c4);
+    }
+    .about .donate {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 16px;
+      padding: 16px;
+      border: 1px solid var(--divider-color, #2b312e);
+      border-radius: 12px;
+    }
+    .about .donate > div {
+      flex: 1 1 260px;
+    }
+    .about h3 {
+      margin: 0 0 6px;
+      font-size: 1rem;
+    }
+    .about .donate p {
+      margin: 0 0 12px;
+    }
+    .about .kofi {
+      display: inline-block;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: #ff5e5b;
+      color: #fff;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .about figure {
+      margin: 0;
+      text-align: center;
+    }
+    .about .qr {
+      width: 132px;
+      height: 132px;
+      border-radius: 8px;
+      display: block;
+    }
+    .about figcaption {
+      margin-top: 6px;
+      font-size: 0.8rem;
+      opacity: 0.7;
+    }
     :host {
       display: block;
       color: var(--z-text);

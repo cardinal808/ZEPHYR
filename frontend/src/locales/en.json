@@ -461,7 +461,8 @@
       "corrections": "Large consumers",
       "testing": "Test phase",
       "vacation": "Vacation",
-      "house": "Appliances"
+      "house": "Appliances",
+      "about": "About ZEPHYR"
     },
     "default": "standard: {value}",
     "none": "empty",
@@ -1084,7 +1085,8 @@
       "corrections": "heat pump, air conditioner, charge point, Quooker",
       "vacation": "nobody home",
       "house": "picture, floors, appliances",
-      "testing": "live after restart"
+      "testing": "live after restart",
+      "about": "version, support"
     },
     "sets_one": "Set",
     "sets_many": "Sets",
@@ -1251,7 +1253,15 @@
     "fc_none_found": "Install ha-jeroen-nl (with your own API key) or DynTarNL from the Marketplace.",
     "fc_current_unusable": "Set now: {entity} (not usable: no forecast). Choose a source below.",
     "fc_pending": "being fetched…",
-    "fc_no_forecast": "no forecast, known prices only"
+    "fc_no_forecast": "no forecast, known prices only",
+    "about": {
+      "changelog": "What's new",
+      "issue": "Report a problem",
+      "support": "Support ZEPHYR",
+      "support_text": "ZEPHYR is free and open source, and built in spare time. If it is useful to you, you can support its development with a small donation. It is optional: ZEPHYR stays free.",
+      "donate": "Donate on Ko-fi",
+      "scan": "Or scan with your phone"
+    }
   },
   "airco": {
     "blocked": "{name} {kw} · not from the battery",
