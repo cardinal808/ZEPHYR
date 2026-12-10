@@ -61,6 +61,13 @@ def power_limit(kinds: Iterable[str], connection_w: float | None = None) -> floa
     return best or MAX_POWER
 
 
+RUNNING_W = 20.0
+"""W: below this a load without a climate entity is off for the panel (a stand-by of a Quooker or a
+charge point is not running)."""
+RUNNING_COUNTER_S = 900.0
+"""Without a meter: the counter stepped this recently (s), so the load runs."""
+
+
 class ExcludedLoad:
     """Estimated power (W) of one load the battery may not feed."""
 
@@ -247,6 +254,18 @@ class ExcludedLoad:
         """The load runs in a mode the battery may not feed (without a climate entity: always)."""
         return not self.has_climate or self._running_blocked()
 
+    def running(self, now: float) -> bool:
+        """For the panel (OPDRACHT-niet-uit-accu-aan-zonder-vermogen): the load really runs.
+
+        With a climate entity: as ``active`` (the mode counts). Without one, ``active`` is always
+        true: then a meter must show at least ``RUNNING_W``, and without a meter the counter must
+        have stepped in the last quarter."""
+        if self.has_climate:
+            return self.active()
+        if self._meter_kind is not None and self.measured_power(now) is not None:
+            return self.used_power(now) >= RUNNING_W
+        return self._step_at is not None and self._step_kwh > 0 and now - self._step_at <= RUNNING_COUNTER_S
+
     def power(self, now: float) -> float:
         """Estimated power (W) the battery must not deliver for; 0 when not active."""
         if not self.active():
@@ -373,6 +392,10 @@ class ExcludedLoads:
 
     def active(self) -> bool:
         return any(load.active() for load in self.unique())
+
+    def running(self, now: float) -> bool:
+        """Any load really runs (for the panel; ``active`` is always true without a climate)."""
+        return any(load.running(now) for load in self.unique())
 
     @property
     def energy_total(self) -> float:
