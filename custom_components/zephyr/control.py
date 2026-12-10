@@ -100,10 +100,11 @@ from .core.aircos import (
     meter_kind,
     meter_value,
     not_from_battery,
+    shared_breaker_w,
 )
 from .core.calibration import SetCalibration
 from .core.device_table import min_power_floor, min_power_of
-from .core.engine import Mode, SetView, StepResult, ZephyrEngine, fuse_groups, within_groups
+from .core.engine import Mode, SetView, StepResult, ZephyrEngine, charge_groups, fuse_groups, shared_on, within_groups
 from .core.excluded_load import ExcludedLoad, ExcludedLoads, power_limit
 from .core.grid_guard import NOMINAL_V, PhaseReading, headroom
 from .core.grid_history import GridHistory
@@ -317,6 +318,8 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
         )
         """All large consumers in the list (OPDRACHT-verbruikers-temperatuur)."""
         self.aircos: list[AircoConfig] = not_from_battery(self.consumers)
+        self.shared_breaker_rows: list[dict[str, Any]] = []
+        """Z8d: per consumer on the sets' breaker its last reading (for the panel)."""
         """Those the battery may not feed (B41); a heat pump that may run from the battery is not here."""
         modes = options.get(CONF_EXCLUDED_MODES, DEFAULT_EXCLUDED_MODES)
         # OPDRACHT-airco-gedeelde-meter: air conditioners with the same counter (a multi-split) share
@@ -1289,6 +1292,7 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
         self._read_meter_peak()
         curtail = self.runtime.curtail
         self.engine.count_commands = self.shadow  # live: counted once the set accepted the write
+        self.engine.shared_breaker_w = self._read_shared_breaker()
         result = self.engine.step(
             now,
             views,
@@ -1455,6 +1459,73 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
         if settings_max is not None:
             total = min(total, float(settings_max))
         return total / 1000
+
+    def breaker_consumers(self) -> list[AircoConfig]:
+        """Z8d: the large consumers on the sets' breaker (only with a filled-in group fuse)."""
+        if self.engine.settings.group_fuse is None:
+            return []
+        return [c for c in self.consumers if c.sets_breaker and c.power_entity]
+
+    def _read_shared_breaker(self) -> dict[str, float]:
+        """Z8d: per phase the measured W of the consumers on the sets' breaker. A meter without a
+        value counts 0 W (and shows as stale)."""
+        total: dict[str, float] = {}
+        rows: list[dict[str, Any]] = []
+        for c in self.breaker_consumers():
+            state = self.hass.states.get(c.power_entity or "")
+            unit = None if state is None else state.attributes.get("unit_of_measurement")
+            kind = None if state is None else meter_kind(unit, state.attributes.get("device_class"))
+            value = None if state is None or kind is None else meter_value(state.state, unit)
+            volts = None
+            if kind == "current" and c.voltage_entity and (vs := self.hass.states.get(c.voltage_entity)) is not None:
+                volts = meter_value(vs.state, None)
+            per = shared_breaker_w(c, value or 0.0, kind, volts)
+            for phase, w in per.items():
+                total[phase] = total.get(phase, 0.0) + w
+            rows.append({"id": c.id, "name": c.name, "w": round(sum(per.values())), "phases": c.sets_breaker, "stale": value is None})
+        self.shared_breaker_rows = rows
+        return total
+
+    def shared_breaker_view(self) -> dict[str, Any] | None:
+        """Z8d for the panel: the consumers on the sets' breaker and what the sets may still charge
+        per phase. None without such consumers or without a group fuse."""
+        s = self.engine.settings
+        rows = self.shared_breaker_rows
+        if s.group_fuse is None or not self.breaker_consumers():
+            return None
+        cap = s.group_fuse * NOMINAL_V * s.fuse_margin / 100
+        shared = self.engine.shared_breaker_w
+        room = {p: round(max(0.0, cap - shared.get(p, 0.0))) for p in ("L1", "L2", "L3")}
+        limited = self.sets_charge_cap_kw(shared)
+        return {
+            "fuse_a": s.group_fuse,
+            "margin": s.fuse_margin,
+            "cap_w": round(cap),
+            "consumers": rows,
+            "shared_w": {p: round(w) for p, w in shared.items()},
+            "charge_room_w": room,
+            "limiting": limited is not None and limited < self.power_limits_kw()[0] - 0.001,
+        }
+
+    def sets_charge_cap_kw(self, shared_w: Mapping[str, float]) -> float | None:
+        """Z8d: the sets' charge kW (as ``power_limits_kw``) with ``shared_w`` per phase on their
+        breaker; None when that changes nothing to look at (no group fuse or nothing shared)."""
+        s = self.engine.settings
+        if s.group_fuse is None or not any(w > 0 for w in shared_w.values()):
+            return None
+        views = self._views()
+        charge = self._charge_kw(views)
+        online = [v for v in views if v.report is not None and v.online]
+        if len(online) > 1:
+            groups = charge_groups(fuse_groups(online, s.group_fuse, s.fuse_margin), online, shared_w)
+            if groups:
+                charges = dict(zip((v.key for v in online), self._reported(online, "charge"), strict=True))
+                charge = min(charge, sum(within_groups(charges, groups).values()) / 1000)
+        else:
+            phase = online[0].phase if online else None
+            group = s.group_fuse * NOMINAL_V * s.fuse_margin / 100 - shared_on(shared_w, [phase])
+            charge = min(charge, max(0.0, group) / 1000)
+        return charge
 
     def power_limits_kw(self) -> tuple[float, float]:
         """(charge, deliver) kW of the online sets within the settings, for the planner."""

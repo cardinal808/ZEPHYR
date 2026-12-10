@@ -14,11 +14,12 @@ from __future__ import annotations
 
 import itertools
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Any, Final
 
+from .aircos import POWER, AircoConfig, shared_breaker_w
 from .forecast_plan import QUARTER, HorizonSlot
 from .planner import GridLimit
 
@@ -327,6 +328,42 @@ def with_flexible(slots: Sequence[HorizonSlot], plan: FlexPlan) -> list[HorizonS
     if not plan.quarters:
         return list(slots)
     return [replace(s, excluded_kwh=s.excluded_kwh + plan.quarters[s.start]) if s.start in plan.quarters else s for s in slots]
+
+
+def with_breaker(
+    slots: Sequence[HorizonSlot],
+    plans: Mapping[str, FlexPlan],
+    requests: Sequence[FlexRequest],
+    consumers: Mapping[str, AircoConfig],
+    cap_kw: Callable[[dict[str, float]], float | None],
+) -> list[HorizonSlot]:
+    """Z8d: in the quarters a load of a consumer on the sets' breaker runs, the sets' grid charging
+    is lowered to what the breaker leaves (``cap_kw``: per phase W → kW the sets may charge)."""
+    hours = QUARTER.total_seconds() / 3600
+    shared: dict[datetime, dict[str, float]] = {}
+    for req in requests:
+        consumer = consumers.get(req.consumer or "")
+        plan = plans.get(req.load)
+        if consumer is None or plan is None:
+            continue
+        for start, kwh in plan.quarters.items():
+            per = shared.setdefault(start, {})
+            for phase, w in shared_breaker_w(consumer, kwh / hours * 1000, POWER).items():
+                per[phase] = per.get(phase, 0.0) + w
+    if not shared:
+        return list(slots)
+    caps: dict[tuple[tuple[str, float], ...], float | None] = {}
+    out = []
+    for s in slots:
+        here = shared.get(s.start)
+        if here is None:
+            out.append(s)
+            continue
+        key = tuple(sorted((p, round(w)) for p, w in here.items()))
+        if key not in caps:
+            caps[key] = cap_kw(here)
+        out.append(s if caps[key] is None else replace(s, breaker_charge_cap_kw=caps[key]))
+    return out
 
 
 def fixed_energy(req: FlexRequest, start: datetime, end: datetime) -> float:

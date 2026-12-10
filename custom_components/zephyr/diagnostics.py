@@ -98,6 +98,13 @@ class _EntityNames:
         return value
 
 
+def _shared_breaker(runtime: Any) -> dict[str, Any] | None:
+    view: dict[str, Any] | None = runtime.control.shared_breaker_view() if runtime.control is not None else None
+    if view is None:
+        return None
+    return view | {"consumers": [{k: v for k, v in row.items() if k != "name"} for row in view["consumers"]]}
+
+
 async def _set_meters(runtime: Any) -> dict[str, Any] | None:
     """OPDRACHT-ac-meter-per-set §4: the meter per set and its efficiency over 7 days next to the set's."""
     meters = runtime.set_meters
@@ -325,6 +332,8 @@ async def _diagnostics(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[st
         "curtail": runtime.curtail.diagnostics() if runtime.curtail is not None else None,
         # OPDRACHT-ac-meter-per-set §4: the meter per set (no entity names) and its check.
         "set_meters": await _set_meters(runtime),
+        # Z8d: consumers on the sets' breaker (ids, no names or entities) and the room per phase.
+        "shared_breaker": _shared_breaker(runtime),
         # MEET-report v2.1.0: gridReverse writes a set did not take (ZEPHYR paused them for an hour).
         "grid_reverse_not_taken": {
             str(runtime.coordinators[key].number): item

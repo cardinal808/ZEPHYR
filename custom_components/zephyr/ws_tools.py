@@ -136,6 +136,7 @@ KEEP_FIELDS: Final = (
     "not_from_battery",
     "excluded_modes",
     "energy_entities",
+    "sets_breaker",
 )
 
 

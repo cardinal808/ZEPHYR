@@ -221,6 +221,8 @@ def now_snapshot(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any
         "curtail": runtime.curtail.view() if runtime.curtail is not None else None,
         # OPDRACHT-groepszekering-per-fase §3: the circuits that limit the sets together (why *Samen* asks less).
         "fuse_groups": control.engine.fuse_view(),
+        # Z8d: large consumers on the sets' breaker and what the sets may still charge per phase.
+        "shared_breaker": control.shared_breaker_view(),
         "appliances_revision": runtime.appliances.revision if runtime.appliances is not None else None,
     }
 

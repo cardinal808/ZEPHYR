@@ -702,7 +702,15 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
             # then in the horizon as loads the battery does not feed.
             from .core.flexible import place_all
 
-            slots, flex_plans = place_all(slots, flexible.active(now), battery.grid_limits, now, flexible.plans)
+            requests = flexible.active(now)
+            slots, flex_plans = place_all(slots, requests, battery.grid_limits, now, flexible.plans)
+            control = self.runtime.control
+            breaker = {c.id: c for c in control.breaker_consumers()} if control is not None else {}
+            if control is not None and breaker:
+                # Z8d: the sets charge less while a consumer on their breaker runs.
+                from .core.flexible import with_breaker
+
+                slots = with_breaker(slots, flex_plans, requests, breaker, control.sets_charge_cap_kw)
             flexible.published(flex_plans, now)
         return slots
 

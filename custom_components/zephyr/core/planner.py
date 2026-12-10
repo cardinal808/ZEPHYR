@@ -87,6 +87,8 @@ class Slot:
     other_import_kwh: float = 0.0
     """Grid import outside ``load_kwh`` the battery never feeds (the excluded air conditioner): it
     counts against the grid limit (``Battery.grid_limits``), not in the choice."""
+    grid_charge_cap_kwh: float | None = None
+    """Z8d: at most this much grid charging, as a consumer on the sets' breaker leaves."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -242,6 +244,8 @@ def step(slot: Slot, battery: Battery, energy: float, action: Action, load_margi
         for limit in battery.grid_limits:
             # B.6: not more than the house leaves under the grid limit (else the guard steps in).
             extra = min(extra, limit.room_kwh(slot.hours, need + slot.other_import_kwh))
+        if slot.grid_charge_cap_kwh is not None:
+            extra = min(extra, slot.grid_charge_cap_kwh)
         extra = max(extra, 0.0)
         s1 += extra * eta_in
         imp += extra
