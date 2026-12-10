@@ -222,8 +222,7 @@ def _planner_efficiency(runtime: Any, key: str) -> dict[str, Any] | None:
     battery = planner.outcome.battery if planner is not None and planner.outcome is not None else None
     if battery is None:
         return None
-    history = runtime.set_meters.history.get(key, {}) if runtime.set_meters is not None else {}
-    source = "history" if history.get("in_use") and history.get("state") == "done" else "set"
+    source = runtime.set_meters.source_of(key) if runtime.set_meters is not None else "set"
     return {"eta_in": battery.eta_in, "eta_out": battery.eta_out, "source": source}
 
 

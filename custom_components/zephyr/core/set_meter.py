@@ -200,6 +200,8 @@ class MismatchWatch:
         return False
 
 
+LIVE_MIN_DAYS: Final = 5
+"""The live efficiency from the meter goes to the planner (above a history) from this many days."""
 MIN_METER_KWH: Final = 2.0
 """Below this much energy in (after the change in storage) the efficiency says nothing."""
 STANDBY_SET_W: Final = 10.0
@@ -255,11 +257,16 @@ def meter_week(hours: list[MeterHour], capacity_kwh: float | None, day_of: Any) 
     days = None
     if eff_meter is not None and metered:
         days = (day_of(metered[-1].start) - day_of(metered[0].start)).days + 1
+    ex_standby = None
+    if eff_meter is not None and standby is not None and soc_first is not None and soc_last is not None and capacity_kwh:
+        # For the planner: the stand-by of every hour out of the energy in (it has it apart, as drain).
+        ex_standby = round_trip(meter_in - standby / 1000 * len(metered), meter_out, soc_first, soc_last, capacity_kwh)
     return {
         "efficiency": eff_set,
         "efficiency_meter": eff_meter,
         "efficiency_meter_days": days,
         "standby_w": standby,
+        "efficiency_meter_ex_standby": ex_standby,
         "meter_in_kwh": round(meter_in, 3),
         "meter_out_kwh": round(meter_out, 3),
         "stored_kwh": None

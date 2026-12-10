@@ -153,6 +153,15 @@ class SmallPower:
 
     # --- the measurement ----------------------------------------------------------------
 
+    def _reference(self) -> str:
+        """OPDRACHT-ac-meter-per-set §D: every set has its own power meter: check with those, not
+        with the P1 (so a jump in the house does not stop a step)."""
+        meters = self.control.runtime.set_meters
+        keys = list(self.control.runtime.coordinators)
+        if meters is not None and keys and all(k in meters.configs and meters.configs[k].has_power for k in keys):
+            return "set_meter"
+        return "p1"
+
     def _p1_ok(self) -> bool:
         result = self.control.result
         return result is not None and result.grid_power is not None and result.reason.code not in P1_BAD
@@ -279,9 +288,10 @@ class SmallPower:
         reports = [c.data.report if c.data is not None and c.data.online else None for c in control.runtime.coordinators.values()]
         online = [r for r in reports if r is not None]
         foreign = any(at > started_mono for at in control.foreign_in_shadow.values())
+        by_meter = self.running is not None and self.running.get("reference") == "set_meter"
         return abort_reason(
             foreign=foreign,
-            p1_ok=self._p1_ok(),
+            p1_ok=by_meter or self._p1_ok(),
             soc=[r.soc for r in online],
             fault=any(r.fault for r in online),
             online=bool(online),
@@ -300,6 +310,8 @@ class SmallPower:
             if r is None or (r.timestamp is not None and seen.get(key) == r.timestamp):
                 continue
             seen[key] = r.timestamp
+            meters = control.runtime.set_meters
+            meter_w = meters.power(key) if meters is not None else None
             test["reports"].append(
                 {
                     "t": t,
@@ -311,6 +323,7 @@ class SmallPower:
                     "p1": p1,
                     "smartMode": r.smart_mode,
                     "acMode": None if r.ac_mode is None else int(r.ac_mode),
+                    **({"meter": round(meter_w)} if meter_w is not None else {}),
                 }
             )
 
@@ -329,7 +342,8 @@ class SmallPower:
                 # F.1: one house value per new P1 measurement, not the first after the change and
                 # not within a meter interval plus the report lag of the start.
                 p1_at = engine._p1_at
-                if p1_at is not None and p1_at != last_p1:
+                by_meter = self.running is not None and self.running.get("reference") == "set_meter"
+                if not by_meter and p1_at is not None and p1_at != last_p1:
                     last_p1 = p1_at
                     house_now = self._house_w()
                     fresh = time.monotonic() - started >= self._settle_s() and p1_at != first_p1
@@ -346,6 +360,7 @@ class SmallPower:
     async def _run(self) -> None:
         assert self.running is not None
         run = self.running
+        run["reference"] = self._reference()
         started_mono = time.monotonic()
         reason: str | None = None
         direction: int | None = None
@@ -423,7 +438,7 @@ class SmallPower:
 
     @staticmethod
     def _finished(run: dict[str, Any]) -> dict[str, Any]:
-        keep = ("started", "finished", "models", "soc_start", "status", "reason", "steps", "mode_before", "redone")
+        keep = ("started", "finished", "models", "soc_start", "status", "reason", "steps", "mode_before", "redone", "reference")
         out = {k: run[k] for k in keep if k in run}
         if out.get("status") == "done":
             out["proposal"] = proposal(out.get("steps") or [])

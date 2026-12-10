@@ -27,8 +27,13 @@ def _moments(reports: Sequence[Mapping[str, Any]], deliver: bool) -> dict[float,
     """Per moment the sum over the given reports (reports are recorded together every ~2 s)."""
     moments: dict[float, dict[str, float]] = {}
     for r in reports:
-        m = moments.setdefault(float(r["t"]), {"ac": 0.0, "dc": 0.0, "p1": float("nan")})
+        m = moments.setdefault(float(r["t"]), {"ac": 0.0, "dc": 0.0, "p1": float("nan"), "meter": 0.0, "metered": 0.0, "n": 0.0})
         m["ac"] += float(r["home"] if deliver else r["grid_in"])
+        m["n"] += 1
+        if r.get("meter") is not None:
+            # OPDRACHT-ac-meter-per-set §D: the set's own meter (+ charging), as a size like ``ac``.
+            m["meter"] += abs(float(r["meter"]))
+            m["metered"] += 1
         m["dc"] += abs(float(r.get("dc") or 0.0))
         if r.get("p1") is not None:
             m["p1"] = float(r["p1"])
@@ -45,6 +50,7 @@ def _numbers(moments: dict[float, dict[str, float]], target: float, duration: fl
     within = next((t for t in times if abs(moments[t]["ac"] - target) <= band), None)
     ac_mean = statistics.fmean(ac)
     dc_mean = statistics.fmean(dc)
+    metered = [m["meter"] for m in settled if m.get("n") and m.get("metered") == m.get("n")]
     efficiency = None
     if ac_mean > 0 and dc_mean > 0:
         efficiency = ac_mean / dc_mean if deliver else dc_mean / ac_mean
@@ -55,6 +61,7 @@ def _numbers(moments: dict[float, dict[str, float]], target: float, duration: fl
         "stdev_w": round(statistics.pstdev(ac), 1) if len(ac) > 1 else 0.0,
         "dc_w": round(dc_mean, 1),
         "efficiency": None if efficiency is None else round(efficiency, 3),
+        "meter_w": round(statistics.fmean(metered), 1) if metered else None,
         "within_10w_s": None if within is None else round(within, 1),
         "_p1": [m["p1"] for m in settled if m["p1"] == m["p1"]],
     }
