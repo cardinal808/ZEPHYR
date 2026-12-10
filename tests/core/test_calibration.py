@@ -110,3 +110,20 @@ def test_without_a_forecast_the_horizon_is_the_limit() -> None:
     """``calibration_by`` at or past the end: as before, full anywhere in the horizon."""
     _, forced = _forced(96, 96, 96)
     assert max(s.energy_after for s in forced.steps) >= 9.4 - 0.01
+
+
+def _buffer(by: int | None) -> object:
+    battery = Battery(capacity_kwh=9.9, charge_kw=2.4, deliver_kw=2.4, eta_in=0.92, eta_out=0.88, reserve_kwh=1.1)
+    prices = [0.30] * 96 + [0.21] * 24 + [0.35] * 72
+    slots = [Slot(hours=0.25, buy=p, sell=0.05, load_kwh=0.1, solar_kwh=0.0) for p in prices]
+    return plan(slots, battery, 0.44, PlannerSettings(steps=45, buffer_by=by))
+
+
+def test_the_buffer_is_refilled_within_the_known_prices() -> None:
+    """OPDRACHT-buffer-bijvullen-bekende-prijzen: the buffer is 0.66 kWh short, the known prices are
+    €0.30 up to slot 96, the forecast says €0.21 after it. Without the limit the plan waits for the
+    forecast; with it the buffer is full again before slot 96."""
+    free = _buffer(None)
+    assert free.steps[95].energy_after < 1.0  # waits for the forecast
+    known = _buffer(96)
+    assert known.steps[95].energy_after >= 1.1 - 0.05

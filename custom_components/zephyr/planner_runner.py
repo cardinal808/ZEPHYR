@@ -625,6 +625,9 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
             self.settings,
             calibration_penalty=FORCE_CHARGE_PENALTY if self.force_charge else self.calibration.penalty(dt_util.utcnow()),
             calibration_by=known if self.force_charge else None,
+            # OPDRACHT-buffer-bijvullen-bekende-prijzen: the buffer is a safety stock, refilled on
+            # the known prices, not on a forecast that may not come.
+            buffer_by=known,
             no_deliver_slots=self._rest_slots(slots),
         )
         self.used_settings = settings

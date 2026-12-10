@@ -167,6 +167,10 @@ class PlannerSettings:
     """Plan with this share more consumption when choosing (not in the costs)."""
     calibration_penalty: float = 0.0
     """€ when the horizon never reaches a full battery (SPEC-planner §3.5); 0 = no calibration due."""
+    buffer_by: int | None = None
+    """The buffer must be refilled within this many slots (the known prices; OPDRACHT-buffer-
+    bijvullen-bekende-prijzen): at that slot every kWh missing from it costs ``reserve_price``,
+    so it is refilled on the cheapest known quarter, not on a forecast. None: anywhere."""
     calibration_by: int | None = None
     """Full must be reached within this many slots (forced charging: the known prices only). At
     that slot a battery not full yet pays the penalty in proportion to what is missing, so the
@@ -389,6 +393,7 @@ def plan(
             return cfg.hold_start_cost  # H0 too: it is in the group H (audit #11)
         return 0.0
 
+    buffer_by = cfg.buffer_by if reserve > 0 and cfg.buffer_by is not None and 0 < cfg.buffer_by < len(slots) else None
     by = cfg.calibration_by if calibrate and cfg.calibration_by is not None and 0 < cfg.calibration_by < len(slots) else None
 
     def reached(done: bool, energy: float) -> bool:
@@ -401,6 +406,8 @@ def plan(
         value = _interp(table[after][group], energy, cap, n)
         if by is not None and t + 1 == by and not after:
             value += cfg.calibration_penalty * max(cap - energy, 0.0) / cap
+        if buffer_by is not None and t + 1 == buffer_by and energy < reserve:
+            value += (reserve - energy) * reserve_price
         return value
 
     def allowed(t: int, slot: Slot) -> list[Action]:
