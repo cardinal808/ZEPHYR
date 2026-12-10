@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 from typing import Any
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
@@ -1394,6 +1394,60 @@ async def test_the_engine_keeps_the_plans_buffer(hass: HomeAssistant, fake_sets:
     await hass.async_block_till_done()
     await _tick(hass, freezer, 70)
     assert entry.runtime_data.planner.hold_buffer_at(dt_util.utcnow()) == 0.0
+
+
+async def test_fixed_blocks_of_evcc_are_planned_around_and_not_learned_twice(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """IDEE-evcc-plan-in-zephyr Z8: EVCC's plan as fixed blocks. Not moved, a load the batteries do
+    not feed, no steering entities, and the charge point (the only one) is no longer learned in the
+    excluded profile."""
+    from homeassistant.exceptions import ServiceValidationError
+
+    hass.states.async_set("sensor.charger_energy", "120.5", {"unit_of_measurement": "kWh", "device_class": "energy"})
+    hass.states.async_set("sensor.charger_power", "0", {"unit_of_measurement": "W", "device_class": "power"})
+    _set_prices(hass)
+    entry = await _setup(hass, fake_sets, freezer, (17, 30), price_entity=PRICE)
+    await _tick(hass, freezer, 10)
+    data = {"load": "charger", "kind": "ev", "energy_entity": "sensor.charger_energy", "power_entity": "sensor.charger_power"}
+    await hass.services.async_call(DOMAIN, "register_load", data, blocking=True, return_response=True)
+    await hass.async_block_till_done()
+    api = await hass.services.async_call(DOMAIN, "get_api", {}, blocking=True, return_response=True)
+    assert "fixed_blocks" in api["features"]
+    start = (dt_util.now() + timedelta(days=1)).replace(hour=1, minute=0, second=0, microsecond=0)
+    blocks = [{"start": start.isoformat(), "end": (start + timedelta(hours=3)).isoformat(), "power_w": 3700}]
+    result = await hass.services.async_call(
+        DOMAIN, "plan_flexible", {"load": "ev", "fixed_blocks": blocks, "origin": "evcc"}, blocking=True, return_response=True
+    )
+    assert result["fixed"] is True and result["origin"] == "evcc"
+    assert result["kwh"] == pytest.approx(11.1) and result["reachable"] is True
+    assert result["blocks"] == [
+        {"start": dt_util.as_utc(start).isoformat(), "end": dt_util.as_utc(start + timedelta(hours=3)).isoformat(), "power_w": 3700}
+    ]
+    plan = await hass.services.async_call(DOMAIN, "get_plan", {}, blocking=True, return_response=True)
+    assert plan["flexible"]["loads"]["ev"]["fixed"] is True
+    timeline = {q["start"]: q for q in plan["timeline"]}
+    assert timeline[dt_util.as_utc(start).isoformat()]["excluded"] >= 0.92  # 3.7 kW for a quarter, not fed
+    assert hass.states.get("sensor.zephyr_ev_target_power") is None  # EVCC steers
+    flexible = entry.runtime_data.flexible
+    assert flexible.requests["ev"].consumer == "charger" and "charger" in flexible.linked_consumers(dt_util.utcnow())
+    # Its excluded kWh no longer go into the learned excluded profile.
+    planner = entry.runtime_data.planner
+    planner._learn_quarter = MagicMock()  # type: ignore[method-assign]
+    planner.quarter_closed(dt_util.utcnow(), {"excluded_kwh": 0.9, "aircos_excluded_kwh": {"charger": 0.9}}, True)
+    assert planner._learn_quarter.call_args.args[4] == pytest.approx(0.9)
+    # Kept over a restart; the checks.
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.runtime_data.flexible.requests["ev"].fixed
+    assert "charger" in entry.runtime_data.flexible.linked_consumers(dt_util.utcnow())
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(DOMAIN, "plan_flexible", {"load": "boiler", "max_w": 2000}, blocking=True, return_response=True)
+    backwards = [{"start": blocks[0]["end"], "end": blocks[0]["start"], "power_w": 3700}]
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            DOMAIN, "plan_flexible", {"load": "ev", "fixed_blocks": backwards}, blocking=True, return_response=True
+        )
 
 
 async def test_the_planner_uses_a_set_meters_history_once_chosen(
