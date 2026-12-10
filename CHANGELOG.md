@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.479 — Plan: the price difference as an amount, with when grid charging pays
+- Under the prices of today and tomorrow: *spread 14.2 ct · pays from 9.4 ct* (*prijsverschil … · loont vanaf …*). Green when charging from the grid pays that day, grey when not.
+- The amount is the mean of the most expensive minus the cheapest quarters that the battery can use; the threshold counts losses, wear and grid charging costs with your own settings. The tooltip explains it and gives the percentage on the bare market price, to compare with other tools.
+
 ### 0.8.478 — Price difference in cents, with the break-even
 - The plan view gets `spread` per day (today, tomorrow): the mean of the `n` dearest minus the `n` cheapest quarters of the day on all-in prices, where `n` is the quarters the battery needs to charge its usable energy (at least 4). Beside it is the difference from which grid charging pays with your own efficiency, wear and grid charging cost, whether the day reaches it, and the difference as a percentage of the bare market price.
 - It covers the whole local day and only known prices: tomorrow stays empty until its prices are known. It is in the diagnostics too (`planner.spread`).
