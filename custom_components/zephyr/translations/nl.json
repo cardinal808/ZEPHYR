@@ -506,7 +506,7 @@
     },
     "foreign_entities": {
       "title": "ZEPHYR gebruikt entiteiten van een andere Zendure-integratie",
-      "description": "Deze instellingen verwijzen naar een entiteit van een andere Zendure-integratie:\n{entities}\n\nZEPHYR leest de sets zelf uit en heeft eigen energietellers. Vervang ze in de instellingen van ZEPHYR:\n- Zonnepanelen-vermogen: alleen omvormers buiten de sets. De PV van de set telt ZEPHYR al; met de sensor van de set telt die dubbel.\n- Zonneteller: de energieteller van de omvormer.\n- P1 en kostentellers: de slimme meter (DSMR).\n- Laden en leveren van de accu: sensor.zephyr_energy_charged en sensor.zephyr_energy_discharged.\nDeze melding verdwijnt zodra geen instelling meer zo'n entiteit gebruikt."
+      "description": "Deze instellingen verwijzen naar een entiteit van een andere Zendure-integratie:\n{entities}\n\nZEPHYR leest de sets zelf uit en heeft eigen energietellers. Vervang ze in de instellingen van ZEPHYR:\n- Zonnepanelen-vermogen: alleen omvormers buiten de sets. De PV van de set telt ZEPHYR al; met de sensor van de set telt die dubbel.\n- Zonneteller: de energieteller van de omvormer.\n- P1 en kostentellers: de slimme meter (DSMR). Een Zendure P1-meter is prima; alleen sensoren van een set horen hier niet.\n- Laden en leveren van de accu: sensor.zephyr_energy_charged en sensor.zephyr_energy_discharged.\nDeze melding verdwijnt zodra geen instelling meer zo'n entiteit gebruikt."
     },
     "price_forecast_format": {
       "title": "Prijsvoorspelling van {entity} is niet te lezen",

@@ -506,7 +506,7 @@
     },
     "foreign_entities": {
       "title": "ZEPHYR uses entities of another Zendure integration",
-      "description": "These settings point to an entity of another Zendure integration:\n{entities}\n\nZEPHYR reads the sets itself and has its own energy counters. Replace them in ZEPHYR's settings:\n- Solar panel power: only inverters outside the sets. ZEPHYR already counts the set's own PV; with the set's sensor it is counted twice.\n- Solar energy counter: the inverter's energy counter.\n- P1 and cost counters: the smart meter (DSMR).\n- Battery charge and discharge: sensor.zephyr_energy_charged and sensor.zephyr_energy_discharged.\nThis notice disappears once no setting uses such an entity."
+      "description": "These settings point to an entity of another Zendure integration:\n{entities}\n\nZEPHYR reads the sets itself and has its own energy counters. Replace them in ZEPHYR's settings:\n- Solar panel power: only inverters outside the sets. ZEPHYR already counts the set's own PV; with the set's sensor it is counted twice.\n- Solar energy counter: the inverter's energy counter.\n- P1 and cost counters: the smart meter (DSMR). A Zendure P1 meter is fine; only sensors of a set do not belong here.\n- Battery charge and discharge: sensor.zephyr_energy_charged and sensor.zephyr_energy_discharged.\nThis notice disappears once no setting uses such an entity."
     },
     "price_forecast_format": {
       "title": "Price forecast of {entity} cannot be read",
