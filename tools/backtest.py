@@ -304,9 +304,16 @@ mean; ``none``: the horizon ends at the last known price."""
 
 
 def planner_strategy(
-    tariffs: Tariffs, battery: Battery, cfg: PlannerSettings, forecaster: Forecaster | None = None, indicative: str = "copy"
+    tariffs: Tariffs,
+    battery: Battery,
+    cfg: PlannerSettings,
+    forecaster: Forecaster | None = None,
+    indicative: str = "copy",
+    every_hour: bool = False,
 ) -> Strategy:
-    """Replans when new prices come (13:00 local), when the plan runs out and, with forecasts, every hour."""
+    """Replans when new prices come (13:00 local), when the plan runs out and, with forecasts or
+    ``every_hour``, every hour (ZEPHYR itself replans every quarter; audit #12 needs plans made
+    before 13:00, when tomorrow is still indicative)."""
     cache: dict[str, object] = {"start": -1, "actions": [], "slots": []}
 
     def horizon(quarters: list[Quarter], i: int) -> list[Slot]:
@@ -349,7 +356,7 @@ def planner_strategy(
             forecaster.learn_until(i)
         start = int(cache["start"])  # type: ignore[call-overload]
         actions: list[Action] = cache["actions"]  # type: ignore[assignment]
-        hourly = forecaster is not None and not forecaster.perfect and local.minute == 0
+        hourly = (every_hour or (forecaster is not None and not forecaster.perfect)) and local.minute == 0
         if start < 0 or i - start >= len(actions) or (local.hour == 13 and local.minute == 0) or hourly:
             slots = horizon(quarters, i)
             result = plan(slots, battery, energy, cfg, prev)
@@ -397,6 +404,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument(
         "--indicative", choices=INDICATIVE, default="copy", help="tomorrow before 13:00 (audit #12): copy today, half its spread, or none"
     )
+    ap.add_argument("--replan", choices=["prices", "hour"], default="prices", help="also replan every hour (with perfect knowledge)")
     args = ap.parse_args(argv)
 
     quarters = build_quarters(args.prices, args.p1, args.solar, args.battery)
@@ -413,7 +421,7 @@ def main(argv: list[str] | None = None) -> None:
     if args.sun == "solcast" and solcast is None:
         ap.error("--sun solcast needs --solcast")
     print(
-        f"planner knows: consumption {args.load}, solar {args.sun}, tomorrow before 13:00 {args.indicative}"
+        f"planner knows: consumption {args.load}, solar {args.sun}, tomorrow before 13:00 {args.indicative}, replan {args.replan}"
         + (f", alpha {args.alpha}" if solcast else "")
     )
     for label, tariffs in rules.items():
@@ -423,7 +431,13 @@ def main(argv: list[str] | None = None) -> None:
         def run(name: str, cfg: PlannerSettings, tariffs: Tariffs = tariffs) -> Result:
             forecaster = Forecaster(quarters, args.load, args.sun, solcast, args.alpha)
             cfg = replace(cfg, curtail=args.curtail)
-            return simulate(name, quarters, tariffs, battery, planner_strategy(tariffs, battery, cfg, forecaster, args.indicative))
+            return simulate(
+                name,
+                quarters,
+                tariffs,
+                battery,
+                planner_strategy(tariffs, battery, cfg, forecaster, args.indicative, args.replan == "hour"),
+            )
 
         runs = [
             simulate("no battery", quarters, tariffs, None, None),
