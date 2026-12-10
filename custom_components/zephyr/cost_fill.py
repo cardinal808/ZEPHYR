@@ -76,7 +76,9 @@ class FillMixin(CostRecorderBase):
                 values = {
                     "solar_direct_value": round(float(record.get("solar_direct_kwh") or 0.0) * float(buy), 5),
                     "solar_export_value": round(exp_nb * float(sell), 5),
-                    "solar_bonus_value": round(exp_nb * tariffs.bonus(float(market), bool(record.get("daylight"))), 5),
+                    "solar_bonus_value": round(
+                        exp_nb * tariffs.bonus(float(market), bool(record.get("daylight")), datetime.fromisoformat(record["start"])), 5
+                    ),
                 }
                 record.update(values)
                 day = self.days.get(local.isoformat())

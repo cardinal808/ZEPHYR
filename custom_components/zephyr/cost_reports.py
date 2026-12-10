@@ -414,6 +414,12 @@ class ReportsMixin(CostRecorderBase):
         }
         return {"hours": hours, "days": {d: v for d, v in days.items() if v}}
 
+    def export_since(self, start: date) -> float:
+        """kWh exported (grid meter) from ``start`` through the last closed quarter (core 0.14: the
+        solar bonus cap counts all export of the counting year)."""
+        first = start.isoformat()
+        return sum(float(v.get("export_kwh") or 0.0) for day, v in self.days.items() if day >= first)
+
     def suspect_solar_days(self) -> list[dict[str, Any]]:
         """OPDRACHT-teller-dag-corrigeren §3: days of the last 30 whose solar cannot be right (a
         counter jump, not sun); see ``suspect_solar`` for the rules."""

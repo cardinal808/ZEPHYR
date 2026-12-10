@@ -623,6 +623,11 @@
         "help": "Tot 2027, zonder btw. Leeg = de tabel.",
         "more": "Wat je per teruggeleverde kWh binnen de saldering bovenop de marktprijs krijgt, zonder btw. Meestal gelijk aan de inkoopvergoeding (de leverancier geeft die terug). Leeg: de waarde uit de tabel, anders de inkoopvergoeding."
       },
+      "tariff_contract_start": {
+        "label": "Startdatum contract",
+        "help": "Start van je dynamische contract op dit adres.",
+        "more": "Je leverancier geeft de ZonneBonus over de eerste kWh's teruglevering per leveringsjaar: 12 maanden vanaf de start van je dynamische contract op dit adres. ZEPHYR telt je teruglevering vanaf die dag en rekent zonder bonus zodra de grens bereikt is. Leeg: ZEPHYR rekent met de bonus alsof de grens nog niet bereikt is."
+      },
       "tariff_certificates_kwh": {
         "label": "Certificaten groene stroom en WKK",
         "help": "Bijdrage van je leverancier per kWh, excl. btw.",
@@ -1027,6 +1032,7 @@
       "draft_refused": "Niet bewaard. {fields}",
       "not_a_number": "Geen getal.",
       "not_a_bool": "Ongeldige waarde.",
+      "not_a_date": "Ongeldige datum.",
       "required": "Mag niet leeg zijn.",
       "unknown_choice": "Onbekende keuze.",
       "choose_one": "Kies minstens één.",

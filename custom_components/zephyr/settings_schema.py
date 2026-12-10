@@ -15,6 +15,7 @@ import math
 import re
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
+from datetime import date
 from typing import Any, Final
 
 from .const import (
@@ -86,6 +87,7 @@ from .const import (
     CONF_TARGET_GRID_DELIVER,
     CONF_TARIFF_ADVANCE_MONTH,
     CONF_TARIFF_CERTIFICATES,
+    CONF_TARIFF_CONTRACT_START,
     CONF_TARIFF_COUNTRY,
     CONF_TARIFF_FIXED_FEED_IN,
     CONF_TARIFF_FIXED_FEED_IN_COST,
@@ -134,7 +136,7 @@ class Field:
     key: str
     group: str
     kind: str
-    """number, bool, select, entity (one sensor) or entities (several)."""
+    """number, bool, select, entity (one sensor), entities (several) or date (ISO, ``YYYY-MM-DD``)."""
     default: Any = None
     unit: str | None = None
     minimum: float | None = None
@@ -321,6 +323,9 @@ FIELDS: Final[tuple[Field, ...]] = (
     Field(CONF_TARIFF_MARKUP_IMPORT, "tariffs", "number", None, "€/kWh", -1, 1, "any", optional=True, tariff=True),
     Field(CONF_TARIFF_MARKUP_EXPORT, "tariffs", "number", None, "€/kWh", -1, 1, "any", optional=True, tariff=True),
     Field(CONF_TARIFF_MARKUP_EXPORT_IN_SALDO, "tariffs", "number", None, "€/kWh", -1, 1, "any", optional=True, tariff=True),
+    # Core 0.14: start of the dynamic contract at this address, for a solar bonus capped per delivery
+    # year. Shown only with such a supplier (``show_if`` filled in by the view from the table).
+    Field(CONF_TARIFF_CONTRACT_START, "tariffs", "date", None, optional=True, show_if=(CONF_TARIFF_SUPPLIER, ())),
     # Belgium (core 0.13): certificates for green power and CHP; empty = the table's value.
     Field(CONF_TARIFF_CERTIFICATES, "tariffs", "number", None, "€/kWh", 0, 0.2, "any", optional=True, tariff=True, show_if=_BELGIUM),
     # V18 (core 0.9.0): a fixed or variable contract, the amounts per kWh as on the tariff sheet.
@@ -395,6 +400,11 @@ def _check(
     """The value to store for one field, or an error code."""
     if field.kind == "number":
         return _number(field, value)
+    if field.kind == "date":
+        try:
+            return date.fromisoformat(str(value)).isoformat(), None
+        except ValueError:
+            return None, "not_a_date"
     if field.kind == "bool":
         return (value, None) if isinstance(value, bool) else (None, "not_a_bool")
     if field.kind == "select":

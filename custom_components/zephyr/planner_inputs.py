@@ -5,9 +5,10 @@ Part of ``PlanRunner`` (planner_runner.py), split off without a change in behavi
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Callable, Iterable
 from datetime import date, datetime, timedelta
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.helpers.sun import is_up
 from homeassistant.util import dt as dt_util
@@ -164,6 +165,24 @@ class InputsMixin(PlanRunnerBase):
         assert tariffs is not None
         rates = tariffs.tariffs_for(dt_util.as_local(start).date())
         return rates.sell(billed_market(start, market, rates.resolution_minutes, self._markets_by_start.get), start, daylight)[0]
+
+    def _with_battery_sell(self, slots: list[Any]) -> list[Any]:
+        """Core 0.14: with a solar bonus that does not count for battery export, the planner prices
+        battery export without it (``sell_battery``), so it never discharges into the bonus window
+        for the bonus (the supplier's conditions forbid it)."""
+        tariffs = self.runtime.tariffs
+        if tariffs is None:
+            return slots
+        out = []
+        for slot in slots:
+            rates = tariffs.tariffs_for(dt_util.as_local(slot.start).date())
+            if rates.bonus_battery or not rates.solar_bonus:
+                out.append(slot)
+                continue
+            billed = billed_market(slot.start, slot.market, rates.resolution_minutes, self._markets_by_start.get)
+            daylight = self._daylight(slot.start + timedelta(minutes=7, seconds=30))
+            out.append(dataclasses.replace(slot, sell_battery=rates.sell_battery(billed, slot.start, daylight)))
+        return out
 
     def _remember_markets(self, pairs: Iterable[tuple[datetime, float]]) -> None:
         """Quarter prices by start, so an hourly supplier's quarter gets the hour's average (P4)."""

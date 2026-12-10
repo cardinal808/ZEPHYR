@@ -18,6 +18,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Callable, Mapping
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Final
@@ -32,6 +33,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_TARIFF_CERTIFICATES,
+    CONF_TARIFF_CONTRACT_START,
     CONF_TARIFF_FIXED_FEED_IN,
     CONF_TARIFF_FIXED_FEED_IN_COST,
     CONF_TARIFF_FIXED_MONTH,
@@ -74,6 +76,9 @@ ISSUE_FIXED_FEE: Final = "tariff_fixed_fee_missing"
 """Core 0.13: the supplier's fixed fee is unknown: the fixed costs per month only have data management."""
 """Core 0.12: Belgian prices need the grid area."""
 ISSUE_CORE: Final = "tariff_table_needs_core"
+ISSUE_CONTRACT_START: Final = "tariff_contract_start_missing"
+"""Core 0.14: the solar bonus has a cap per delivery year, and the contract start is not filled in."""
+BONUS_USED_TTL_S: Final = 900.0
 FIXED_KEYS: Final = {
     "supply": CONF_TARIFF_FIXED_SUPPLY,
     "supply_offpeak": CONF_TARIFF_FIXED_SUPPLY_OFFPEAK,
@@ -119,6 +124,13 @@ def load_shipped() -> dict[str, Any] | None:
     return data
 
 
+def _date(value: Any) -> date | None:
+    try:
+        return date.fromisoformat(str(value)) if value else None
+    except ValueError:
+        return None
+
+
 class TariffProvider:
     def __init__(self, hass: HomeAssistant, entry_id: str, options: Mapping[str, Any]) -> None:
         self.hass = hass
@@ -148,6 +160,11 @@ class TariffProvider:
         self.last_error: str | None = None
         self._shipped: dict[str, Any] | None = None
         self._cache: dict[date, Tariffs] = {}
+        self.contract_start: date | None = _date(options.get(CONF_TARIFF_CONTRACT_START))
+        self.export_since: Callable[[date], float] | None = None
+        """Core 0.14: export (kWh) from the grid meter since a day, through today (set by the setup)."""
+        self._used: tuple[date, float, float] | None = None
+        """(count from, at, kWh): the export counted towards the bonus cap, cached for a quarter."""
         # Own key for the format-2 table: the old store (format 1) would need a migration that HA
         # cannot do without code, and that stopped ZEPHYR from loading in 0.8.146 (0.8.148).
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}.tariff_table_v2")
@@ -182,6 +199,8 @@ class TariffProvider:
         self.fixed_month = float(options.get(CONF_TARIFF_FIXED_MONTH) or 0.0)
         self.options = dict(options)
         self.grid_area = options.get(CONF_TARIFF_GRID_AREA) or None
+        self.contract_start = _date(options.get(CONF_TARIFF_CONTRACT_START))
+        self._used = None
         self._cache.clear()
         self._update_issue()
 
@@ -275,7 +294,7 @@ class TariffProvider:
         """The tariffs that apply on ``day``: the chosen supplier (or own margins) with the user's values."""
         cached = self._cache.get(day)
         if cached is not None:
-            return cached
+            return self._with_bonus_used(cached, day)
         tariffs: Tariffs | None = None
         if self.table is not None and self.supplier == TARIFF_FIXED and self.country() == "BE":
             # A fixed contract with Belgian rules is not in the core yet: no prices, a note.
@@ -307,7 +326,54 @@ class TariffProvider:
         if len(self._cache) > 40:
             self._cache.clear()
         self._cache[day] = tariffs
-        return tariffs
+        return self._with_bonus_used(tariffs, day)
+
+    def bonus_count_from(self, tariffs: Tariffs, day: date) -> date | None:
+        """Core 0.14: the first day whose export counts towards the bonus cap on ``day``; None
+        without a cap, or when the cap counts per delivery year and the contract start is unknown."""
+        from .core.vendor.energieprijzen_core.pricing import bonus_count_from
+
+        if tariffs.bonus_kwh_year is None:
+            return None
+        if tariffs.bonus_year == "delivery_year" and self.contract_start is None:
+            return None
+        # Duck-typed: the core reads ``bonus_kwh_year``, ``bonus_year`` and ``bonus_from`` only.
+        return bonus_count_from(tariffs, day, self.contract_start)  # type: ignore[arg-type]
+
+    def _with_bonus_used(self, tariffs: Tariffs, day: date) -> Tariffs:
+        """Today and later: the export counted so far towards the yearly bonus cap (core 0.14). Past
+        days keep the bonus as it was (the cap applies from the moment it is reached)."""
+        if tariffs.bonus_kwh_year is None or self.export_since is None or day < dt_util.now().date():
+            return tariffs
+        start = self.bonus_count_from(tariffs, day)
+        if start is None:
+            return tariffs
+        now = dt_util.utcnow().timestamp()
+        if self._used is None or self._used[0] != start or now - self._used[1] > BONUS_USED_TTL_S:
+            self._used = (start, now, float(self.export_since(start)))
+        return replace(tariffs, bonus_used_kwh=round(self._used[2], 3))
+
+    def bonus_status(self) -> dict[str, Any] | None:
+        """Core 0.14, for the panel and the diagnostics: the yearly bonus cap and what is used of it.
+        None when the supplier's bonus (today or in the next 31 days) has no cap."""
+        today = dt_util.now().date()
+        for day in (today, today + timedelta(days=31)):
+            tariffs = self.tariffs_for(day)
+            if tariffs.bonus_kwh_year is None:
+                continue
+            start = self.bonus_count_from(tariffs, day)
+            return {
+                "kwh_year": tariffs.bonus_kwh_year,
+                "year": tariffs.bonus_year,
+                "from": None if tariffs.bonus_from is None else tariffs.bonus_from.isoformat(),
+                "counted_from": None if start is None else start.isoformat(),
+                "used_kwh": tariffs.bonus_used_kwh,
+                "contract_start_needed": tariffs.bonus_year == "delivery_year",
+                "contract_start": None if self.contract_start is None else self.contract_start.isoformat(),
+                "battery": tariffs.bonus_battery,
+                "hours": None if tariffs.bonus_hours is None else [list(h) for h in tariffs.bonus_hours],
+            }
+        return None
 
     def auto_fixed_month(self, day: date) -> float | None:
         """What *Vast per maand* is when left empty: in Belgium the supplier's fee + data management
@@ -427,6 +493,23 @@ class TariffProvider:
             )
         else:
             ir.async_delete_issue(self.hass, DOMAIN, ISSUE_MISSING)
+        self._update_contract_start_issue(name)
+
+    def _update_contract_start_issue(self, name: str) -> None:
+        """Core 0.14: the bonus counts over a delivery year, and the contract start is not known."""
+        status = self.bonus_status() if self.table is not None else None
+        if status is not None and status["contract_start_needed"] and self.contract_start is None:
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                ISSUE_CONTRACT_START,
+                is_fixable=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key=ISSUE_CONTRACT_START,
+                translation_placeholders={"supplier": name, "kwh": f"{status['kwh_year']:.0f}"},
+            )
+        else:
+            ir.async_delete_issue(self.hass, DOMAIN, ISSUE_CONTRACT_START)
 
     @callback
     def _update_core_issue(self) -> None:
@@ -453,6 +536,10 @@ class TariffProvider:
             "user_values": sorted(self.user),
             "own_not_counted": self.ignored_own,
             "in_use": in_use.as_dict(),
+            # Core 0.14: the yearly solar bonus cap (no contract start date itself: B18).
+            "bonus": None
+            if (b := self.bonus_status()) is None
+            else {k: v for k, v in b.items() if k != "contract_start"} | {"contract_start_set": self.contract_start is not None},
             "table": None if table is None else {"updated": table.updated.isoformat(), "origin": self.origin},
             "core_version": CORE_VERSION,
             "needs_core": self.needs_core,

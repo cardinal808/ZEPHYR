@@ -127,7 +127,7 @@ async def test_belgian_notices_for_what_the_table_lacks(hass: HomeAssistant, fak
     assert tariffs.tariffs_for(dt_util.now().date()).certificates_kwh == 0.015
     assert reg.async_get_issue(DOMAIN, ISSUE_CERTIFICATES) is None and reg.async_get_issue(DOMAIN, ISSUE_MISSING) is None
     # A supplier without amounts in the table yet: no prices, a notice.
-    tariffs.apply_options({"tariff_supplier": "luminus", **be})
+    tariffs.apply_options({"tariff_supplier": "mega_be", **be})
     assert tariffs.tariffs_for(dt_util.now().date()).missing == ("supplier_values",)
     assert reg.async_get_issue(DOMAIN, ISSUE_BE_VALUES) is not None
     assert reg.async_get_issue(DOMAIN, ISSUE_FIXED_FEE) is None
@@ -309,3 +309,50 @@ async def test_own_amount_notice_is_logged_once(
     provider.tariffs_for(day)
     assert caplog.text.count("no longer count") == 1
     assert provider.ignored_own == ["markup_import"]  # the diagnostics still show it
+
+
+async def test_solar_bonus_cap_per_delivery_year(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
+    """VERZOEK-zephyr-kern-0.14-zonnebonus: Budget Thuis 2027. Without the contract start a repair;
+    with it the export since the start of the delivery year counts, and at the cap the bonus is 0."""
+    from custom_components.zephyr.tariff_provider import ISSUE_CONTRACT_START
+
+    entry = await _setup(hass, fake_sets, freezer)
+    freezer.move_to("2027-01-05T11:00:00+00:00")
+    provider = entry.runtime_data.tariffs
+    assert provider is not None
+    issues = ir.async_get(hass)
+    provider.apply_options({"tariff_supplier": "budget_thuis", "tariff_markup_import": 0.02})
+    assert issues.async_get_issue(DOMAIN, ISSUE_CONTRACT_START) is not None
+    status = provider.bonus_status()
+    assert status is not None and status["kwh_year"] == 5000 and status["counted_from"] is None and status["battery"] is False
+    today = dt_util.now().date()
+    noon = dt_util.now().replace(hour=12, minute=0, second=0, microsecond=0)
+    assert provider.tariffs_for(today).sell(0.10, noon)[0] == pytest.approx(0.13)  # no start: the bonus counts
+
+    costs = entry.runtime_data.costs
+    costs.days.update({"2026-12-20": {"export_kwh": 900.0}, "2027-01-02": {"export_kwh": 1200.0}, "2027-01-04": {"export_kwh": 300.0}})
+    provider.apply_options({"tariff_supplier": "budget_thuis", "tariff_markup_import": 0.02, "tariff_contract_start": "2026-03-15"})
+    assert issues.async_get_issue(DOMAIN, ISSUE_CONTRACT_START) is None
+    status = provider.bonus_status()
+    assert status is not None and status["counted_from"] == "2027-01-01" and status["used_kwh"] == pytest.approx(1500.0)
+    assert provider.tariffs_for(today).sell(0.10, noon)[0] == pytest.approx(0.13)
+    costs.days["2027-01-04"]["export_kwh"] = 3800.0
+    provider.apply_options({"tariff_supplier": "budget_thuis", "tariff_markup_import": 0.02, "tariff_contract_start": "2026-03-15"})
+    assert provider.tariffs_for(today).sell(0.10, noon)[0] == pytest.approx(0.10)  # 5,000 kWh reached
+    diag = provider.diagnostics()
+    assert diag["bonus"]["contract_start_set"] is True and "2026-03-15" not in json.dumps(diag["bonus"])
+
+
+def test_the_contract_start_is_a_date() -> None:
+    from custom_components.zephyr.settings_schema import BY_KEY, apply_changes
+
+    assert BY_KEY["tariff_contract_start"].kind == "date"
+    base = {"p1_entity": "sensor.p1"}
+    good = apply_changes(base, {"tariff_contract_start": "2026-03-15"})
+    assert not good.errors and good.options["tariff_contract_start"] == "2026-03-15"
+    bad = apply_changes(base, {"tariff_contract_start": "15-03-2026"})
+    assert bad.errors == {"tariff_contract_start": "not_a_date"}
+    assert (
+        "tariff_contract_start"
+        not in apply_changes(base | {"tariff_contract_start": "2026-03-15"}, {"tariff_contract_start": None}).options
+    )

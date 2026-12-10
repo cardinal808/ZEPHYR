@@ -3,6 +3,7 @@ ZEPHYR's own path (table → Tariffs per day, hour average for hourly suppliers)
 
 from __future__ import annotations
 
+import dataclasses
 import datetime as dt
 import json
 from pathlib import Path
@@ -29,6 +30,8 @@ def test_zephyr_tariffs_match_the_vectors(vector: dict) -> None:
     day = dt.date.fromisoformat(vector["date"])
     tariffs = table.tariffs(vector["supplier"], day, vector["user_values"])
     assert tariffs is not None
+    if vector.get("bonus_used_kwh") is not None:  # core 0.14: the export counted towards the yearly cap
+        tariffs = dataclasses.replace(tariffs, bonus_used_kwh=vector["bonus_used_kwh"])
     market = {dt.datetime.fromisoformat(m["start"]): m["price"] for m in vector["market"]}
     tol = VECTORS["tolerance"] * 10
     for expected in vector["expected"]:
@@ -37,6 +40,8 @@ def test_zephyr_tariffs_match_the_vectors(vector: dict) -> None:
         assert billed == pytest.approx(expected["market"], abs=tol)
         assert tariffs.buy(billed) == pytest.approx(expected["buy"], abs=tol), start
         sell, part = tariffs.sell(billed, start, expected["daylight"])
+        if expected.get("sell_battery") is not None and expected["sell_in_saldo"] is None:
+            assert tariffs.sell_battery(billed, start, expected["daylight"]) == pytest.approx(expected["sell_battery"], abs=tol), start
         within, outside = expected["sell_in_saldo"], expected["sell"]
         if within is not None:
             assert sell == pytest.approx(within, abs=tol), start
