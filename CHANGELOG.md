@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.8.467 — Own AC meter per set: the efficiency on the screens
+- With a meter, the *Battery* card on *Plan* shows both: "Efficiency 84 % (meter) · 88 % (set)". The tooltip explains the difference, which is mostly the set's own use at rest.
+- *Battery*: the week line shows both too, and a new card *Efficiency per set* lists per set the meter and the set, with the stand-by, and *Together*.
+- *Diagnostics*: the log shows when a set's meter and report differ for 10 minutes. The small-power measurement says when it was checked with the sets' own meters.
+
 ### 0.8.466 — Own AC meter per set: set it up in the panel
 - In the edit dialog of a set (*Battery* and *Settings*), a new collapsible *Meter (optional)*: a power sensor (one signed sensor or two sensors), the energy counters in and out, and optionally a SOC sensor from an earlier integration.
 - Under each field a line with the check: matches the set, sign the wrong way round, off for 10 minutes, wrong unit or not available, and since when the counters have history.
