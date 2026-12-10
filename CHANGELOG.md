@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.457 — Support ZEPHYR: Ko-fi link and *About ZEPHYR*
+- New *Settings → About ZEPHYR* (*Over ZEPHYR*): the running version, links to GitHub, what's new and reporting a problem, and how to support ZEPHYR on Ko-fi, with a QR code to scan with your phone.
+- The README has a Ko-fi badge and QR code at the top and a short *Support* section. Donating is optional: ZEPHYR stays free.
+
 ### 0.8.456 — The buffer is refilled within the known prices
 - A buffer below its level is now refilled on the cheapest quarter of the known prices, not on a cheaper quarter of the price forecast. It is a safety stock, and a forecast can be wrong: on 10-12 the forecast for the next night was about €0.10 too low, and the buffer stayed short for a day for nothing.
 - Without a price forecast and without indicative prices nothing changes.
