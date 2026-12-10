@@ -198,3 +198,84 @@ class MismatchWatch:
             self.reported = True
             return True
         return False
+
+
+MIN_METER_KWH: Final = 2.0
+"""Below this much energy in (after the change in storage) the efficiency says nothing."""
+STANDBY_SET_W: Final = 10.0
+"""An hour in which the set moved less than this (mean W) is a rest hour: what the meter counts is stand-by."""
+STANDBY_HOURS: Final = 6
+
+
+@dataclass(frozen=True, slots=True)
+class MeterHour:
+    """One hour of a set from HA's statistics: the meter's counters (kWh) and the set's own sensors."""
+
+    start: Any
+    meter_in: float | None = None
+    meter_out: float | None = None
+    soc: float | None = None
+    """The set's SoC (mean of the hour, %)."""
+    set_w: float | None = None
+    """The set's own AC power (mean of the hour, + charging)."""
+
+
+def round_trip(in_kwh: float, out_kwh: float, soc_first: float | None, soc_last: float | None, capacity_kwh: float | None) -> float | None:
+    """Out ÷ (in − what stayed in the battery); None when too little went in or the result is not a
+    round trip (a gap in the data)."""
+    if soc_first is None or soc_last is None or not capacity_kwh:
+        return None
+    used_in = in_kwh - (soc_last - soc_first) / 100 * capacity_kwh
+    if used_in < MIN_METER_KWH or out_kwh <= 0:
+        return None
+    value = out_kwh / used_in
+    return round(value, 3) if 0.5 <= value <= 0.98 else None
+
+
+def meter_week(hours: list[MeterHour], capacity_kwh: float | None, day_of: Any) -> dict[str, Any]:
+    """OPDRACHT-ac-meter-per-set §C for one set: the efficiency from the meter (``efficiency_meter``,
+    its ``days``), from the set's own report (``efficiency``) and the stand-by from the meter
+    (``standby_w``, the mean of the rest hours). ``day_of`` turns an hour's start into its local day.
+    Also the sums, so the caller can add sets up (*Samen*)."""
+    metered = [h for h in hours if h.meter_in is not None and h.meter_out is not None]
+    socs = [h for h in hours if h.soc is not None]
+    soc_first = socs[0].soc if socs else None
+    soc_last = socs[-1].soc if socs else None
+    meter_in = sum(h.meter_in or 0.0 for h in metered)
+    meter_out = sum(h.meter_out or 0.0 for h in metered)
+    eff_meter = round_trip(meter_in, meter_out, soc_first, soc_last, capacity_kwh) if metered else None
+    reported = [h for h in hours if h.set_w is not None]
+    set_in = sum(max(h.set_w or 0.0, 0.0) for h in reported) / 1000
+    set_out = sum(max(-(h.set_w or 0.0), 0.0) for h in reported) / 1000
+    eff_set = round_trip(set_in, set_out, soc_first, soc_last, capacity_kwh) if reported else None
+    rest = [h for h in metered if h.set_w is not None and abs(h.set_w) < STANDBY_SET_W]
+    standby = None
+    if len(rest) >= STANDBY_HOURS:
+        standby = round(max(sum((h.meter_in or 0.0) - (h.meter_out or 0.0) for h in rest) / len(rest) * 1000, 0.0))
+    days = None
+    if eff_meter is not None and metered:
+        days = (day_of(metered[-1].start) - day_of(metered[0].start)).days + 1
+    return {
+        "efficiency": eff_set,
+        "efficiency_meter": eff_meter,
+        "efficiency_meter_days": days,
+        "standby_w": standby,
+        "meter_in_kwh": round(meter_in, 3),
+        "meter_out_kwh": round(meter_out, 3),
+        "stored_kwh": None
+        if soc_first is None or soc_last is None or not capacity_kwh
+        else round((soc_last - soc_first) / 100 * capacity_kwh, 3),
+    }
+
+
+def meter_together(sets: list[dict[str, Any]]) -> float | None:
+    """*Samen*: the meter efficiency over the sets with a meter (their sums, not a mean of ratios)."""
+    usable = [s for s in sets if s.get("efficiency_meter") is not None and s.get("stored_kwh") is not None]
+    if not usable:
+        return None
+    used_in = sum(s["meter_in_kwh"] - s["stored_kwh"] for s in usable)
+    out = sum(s["meter_out_kwh"] for s in usable)
+    if used_in < MIN_METER_KWH or out <= 0:
+        return None
+    value = out / used_in
+    return round(value, 3) if 0.5 <= value <= 0.98 else None

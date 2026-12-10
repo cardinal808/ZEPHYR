@@ -2,7 +2,19 @@
 
 from __future__ import annotations
 
-from zephyr_core.set_meter import MISMATCH_FOR_S, MeterConfig, MismatchWatch, Reading, energy_issue, meter_power, power_check
+from zephyr_core.set_meter import (
+    MISMATCH_FOR_S,
+    MeterConfig,
+    MeterHour,
+    MismatchWatch,
+    Reading,
+    energy_issue,
+    meter_power,
+    meter_together,
+    meter_week,
+    power_check,
+    round_trip,
+)
 
 W = Reading(0.0, "W", "measurement")
 
@@ -52,3 +64,35 @@ def test_an_energy_counter_must_be_a_total() -> None:
     assert energy_issue(Reading(120.5, "kWh", "measurement")) == "state_class"
     assert energy_issue(Reading(120.5, "W", "total_increasing")) == "unit"
     assert energy_issue(None) == "unavailable"
+
+
+def _hours(n: int, **fields: float | None) -> list[MeterHour]:
+    from datetime import UTC, datetime, timedelta
+
+    t0 = datetime(2026, 12, 1, tzinfo=UTC)
+    return [MeterHour(start=t0 + timedelta(hours=i), **fields) for i in range(n)]  # type: ignore[arg-type]
+
+
+def test_round_trip_from_the_meter() -> None:
+    """In 10 kWh, out 8.4 kWh, the same SoC at both ends: 84 %. The set reported 88 %."""
+    hours = _hours(10, meter_in=1.0, meter_out=0.84, soc=50.0, set_w=0.0)
+    hours[0] = MeterHour(hours[0].start, 1.0, 0.84, 50.0, 1000.0)
+    week = meter_week(hours, 10.0, lambda m: m.date())
+    assert week["efficiency_meter"] == 0.84 and week["efficiency_meter_days"] == 1
+    assert round_trip(10.0, 8.8, 50.0, 50.0, 10.0) == 0.88
+    # A change in storage: 2 kWh more in the battery at the end.
+    assert round_trip(12.0, 8.4, 30.0, 50.0, 10.0) == 0.84
+    assert round_trip(1.0, 0.9, 50.0, 50.0, 10.0) is None  # too little
+
+
+def test_stand_by_from_the_rest_hours() -> None:
+    hours = _hours(8, meter_in=0.011, meter_out=0.0, soc=50.0, set_w=0.0)
+    assert meter_week(hours, 10.0, lambda m: m.date())["standby_w"] == 11
+    assert meter_week(hours[:5], 10.0, lambda m: m.date())["standby_w"] is None  # too few hours
+
+
+def test_together_adds_the_sets_up() -> None:
+    a = {"efficiency_meter": 0.84, "meter_in_kwh": 10.0, "meter_out_kwh": 8.4, "stored_kwh": 0.0}
+    b = {"efficiency_meter": 0.80, "meter_in_kwh": 5.0, "meter_out_kwh": 4.0, "stored_kwh": 0.0}
+    assert meter_together([a, b]) == round(12.4 / 15.0, 3)
+    assert meter_together([{"efficiency_meter": None}]) is None
