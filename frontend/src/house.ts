@@ -204,8 +204,9 @@ export type ItemKey =
   | "first"
   | "ground"
   | "shed"
+  | "outside"
   | "home";
-type FloorKey = "attic" | "first" | "ground" | "shed";
+type FloorKey = "attic" | "first" | "ground" | "shed" | "outside";
 export const ITEM_KEYS: ItemKey[] = [
   "roof",
   "shed_solar",
@@ -217,6 +218,7 @@ export const ITEM_KEYS: ItemKey[] = [
   "first",
   "ground",
   "shed",
+  "outside",
 ];
 
 export type Source = "sun" | "batt" | "grid";
@@ -370,6 +372,11 @@ export function houseLayout(storeys: 2 | 3) {
       shed: [
         [316, 590],
         [528, three ? 546 : 516],
+      ] as Pt[],
+      /** The garden left of the house (OPDRACHT-ui-verbruiker-buiten-en-verdieping). */
+      outside: [
+        [316, 720],
+        [360, three ? 760 : 740],
       ] as Pt[],
       ev: [
         [316, 1010],
@@ -551,7 +558,8 @@ export class ZephyrHouse extends LitElement {
       (floors[key] ?? []).reduce((s, d) => s + (d.power_w ?? 0), 0);
     const floor = (k: FloorKey): Item => ({
       ...this.floorItem(k, floors[k] ?? [], null, now),
-      power: k === "shed" ? 0 : floorW(k),
+      // Shed and outside have no branch of their own: their use is in the total.
+      power: k === "shed" || k === "outside" ? 0 : floorW(k),
     });
     return {
       roof: {
@@ -621,6 +629,7 @@ export class ZephyrHouse extends LitElement {
       first: floor("first"),
       ground: floor("ground"),
       shed: floor("shed"),
+      outside: floor("outside"),
     };
   }
 
@@ -745,7 +754,9 @@ export class ZephyrHouse extends LitElement {
       y: L.floors[k] as number,
       w: floorW(k),
     }));
-    const ptr = (k: "roof" | "shed_solar" | "battery" | "shed" | "ev"): Pt[] =>
+    const ptr = (
+      k: "roof" | "shed_solar" | "battery" | "shed" | "outside" | "ev",
+    ): Pt[] =>
       m.y[k] !== undefined && k !== "ev"
         ? [[m.lx ?? 316, m.y[k] as number], L.pointers[k][1]]
         : L.pointers[k];
@@ -816,7 +827,10 @@ export class ZephyrHouse extends LitElement {
         color: c,
         accent: true,
         cls: "fbox",
-        style: k === "shed" ? undefined : `top:${(top / NH) * 100}%`,
+        style:
+          k === "shed" || k === "outside"
+            ? undefined
+            : `top:${(top / NH) * 100}%`,
         // Every consumer on its own line, also at 0 W; with more than two ranked by use, at most
         // once per 5 minutes (no jumping; 29-11, 02-12).
         lines: devs.length
@@ -853,13 +867,17 @@ export class ZephyrHouse extends LitElement {
                 .join(" L")}`} class="pointer2"></path>
               <circle cx=${ptr(k)[1][0]} cy=${ptr(k)[1][1]} r="4" class="pdot"></circle>`,
         )}
-        ${
-          onFloor("shed").length
-            ? svg`<path d=${`M${ptr("shed")
+        ${(["shed", "outside"] as const).map((k) =>
+          onFloor(k).length
+            ? svg`<path d=${`M${ptr(k)
                 .map((q) => q.join(" "))
-                .join(" L")}`} class="pointer2"></path>`
-            : nothing
-        }
+                .join(" L")}`} class="pointer2"></path>${
+                k === "outside"
+                  ? svg`<circle cx=${ptr(k)[1][0]} cy=${ptr(k)[1][1]} r="4" class="pdot"></circle>`
+                  : nothing
+              }`
+            : nothing,
+        )}
         ${busOn ? this.bus(L.bus, c, taps) : nothing}
         ${this.bead(rev(bLine, bat > 0), COLORS.batt, Math.abs(bat), bat > 0)}
         ${this.bead(sLine, COLORS.sun, it.shed_solar.power)}
@@ -897,7 +915,10 @@ export class ZephyrHouse extends LitElement {
             lines: this.header(f.paths).lines,
           })}
         </div>
-        ${floors.map((x) => floorBox(x.k))}
+        ${floors.map((x) =>
+          // A floor without consumers gets no box (10-12).
+          onFloor(x.k).length ? floorBox(x.k) : nothing,
+        )}
         ${this.nbox(boxes.grid, {
           cap: this.tr("house.grid"),
           color: COLORS.grid,
@@ -959,6 +980,7 @@ export class ZephyrHouse extends LitElement {
             ],
           })}
           ${onFloor("shed").length ? floorBox("shed") : nothing}
+          ${onFloor("outside").length ? floorBox("outside") : nothing}
         </div>
         ${this.nbox(boxes.ev, {
           cap: this.tr("house.ev"),

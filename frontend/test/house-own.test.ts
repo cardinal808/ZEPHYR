@@ -28,6 +28,7 @@ describe("nextUnplaced", () => {
   it("skips placed and hidden items and wraps around", () => {
     const items = { roof: { box: [0, 0] as [number, number], point: [0, 0] as [number, number] } };
     expect(nextUnplaced(items, ["shed_solar"], null)).toBe("battery");
-    expect(nextUnplaced(items, [], "shed")).toBe("shed_solar");
+    expect(nextUnplaced(items, [], "shed")).toBe("outside");
+    expect(nextUnplaced(items, [], "outside")).toBe("shed_solar");
   });
 });
