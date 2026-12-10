@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### 0.8.473 — Fewer false alarms about a day's solar
+- A day's solar is only reported as suspect once at least 14 days with solar are known. It must also be above 3 kWh, more than 1.5 × the highest of the 30 days before, and, when a forecast was recorded, more than 2 × the forecast. A few grey December days no longer set it off; a counter jump such as 139 kWh is still found.
+- A suspect day no longer raises the bar for the days after it.
+- New: *Klopt, niet meer melden* (websocket `zephyr/savings/confirm_day`). A confirmed day is not reported again and counts as an ordinary day afterwards. The confirmed days are kept and are in the diagnostics (`costs.confirmed_days`).
+
+### 0.8.472 — Large consumers on the sets' breaker get priority
+- A large consumer with a power or current meter (a charge point, say) can be marked as being on the same breaker as the sets: on one phase, or on all three. This only works with *Group of the sets* filled in.
+- Live, the sets then charge per phase only with what the breaker leaves: the group fuse × 230 V × margin, less what the consumer measures on that phase. A three-phase consumer counts a third of its power on each phase. Delivering is not limited. Example: 3 × 20 A at 90 % with the car at 11 kW leaves the sets 460 W per phase; at 6 kW, about 2.1 kW.
+- The planner does the same in the quarters where a fixed or flexible load of that consumer (`zephyr.plan_flexible`) runs.
+- New in the panel's data: `shared_breaker` in *Now*, `shared_w` and `charge_cap_w` per circuit, and `breaker_charge_cap_w` per quarter of the plan. The diagnostics show the consumers by id.
+
 ### 0.8.471 — No notice for a Zendure P1 meter
 - The repair notice *ZEPHYR uses entities of another Zendure integration* no longer appears for a Zendure P1 meter (or another Zendure meter) in the P1 or cost counter settings. Only a set's own sensor counts there.
 - The name alone no longer counts either: a sensor of your own with "zendure" in its name is not another integration.
