@@ -35,6 +35,7 @@ class DiagnosticsMixin(PlanRunnerBase):
                 "force_charge": self.force_charge,
                 "calibration_penalty": None if self.used_settings is None else self.used_settings.calibration_penalty,
                 "calibration_by": None if self.used_settings is None else self.used_settings.calibration_by,
+                "buffer_by": None if self.used_settings is None else self.used_settings.buffer_by,
             },
             "inputs": self.inputs,
             # OPDRACHT-snelle-opstart §5; without the entities of the inputs (B18).
