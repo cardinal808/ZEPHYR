@@ -451,7 +451,7 @@ CONTROL_SENSORS: tuple[ZephyrControlSensorDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=0,
         value_fn=lambda c: c.grid_room()["headroom_w"],
-        attrs_fn=lambda c: {k: v for k, v in c.grid_room().items() if k in ("phases_w", "grid_w", "battery_w", "limits")},
+        attrs_fn=lambda c: {k: v for k, v in c.grid_room().items() if k in ("phases_w", "grid_w", "battery_w", "battery_soc", "limits")},
     ),
     ZephyrControlSensorDescription(
         key="solar_surplus",
@@ -507,7 +507,7 @@ CONTROL_SENSORS: tuple[ZephyrControlSensorDescription, ...] = (
 
 class ZephyrControlSensor(ZephyrControlEntity, SensorEntity):
     entity_description: ZephyrControlSensorDescription
-    _unrecorded_attributes = frozenset({"text", "params", "phases_w", "grid_w", "battery_w", "limits"})
+    _unrecorded_attributes = frozenset({"text", "params", "phases_w", "grid_w", "battery_w", "battery_soc", "limits"})
 
     def __init__(self, runtime: ZephyrRuntime, entry: ZephyrConfigEntry, description: ZephyrControlSensorDescription) -> None:
         super().__init__(runtime, entry, description.key, "sensor")

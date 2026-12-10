@@ -219,7 +219,7 @@ integration must go down within a few seconds; ZEPHYR itself lowers grid chargin
 
 | Entity | |
 |---|---|
-| `sensor.zephyr_grid_headroom` | W more that may come from the grid now, after the house and the batteries as they are: within the main fuse × margin (per phase; the busiest phase times the number of phases), the maximum import and what the peak target (capacity tariff) leaves for this quarter. Attributes: `phases_w` (per phase), `grid_w`, `battery_w`, `limits` |
+| `sensor.zephyr_grid_headroom` | W more that may come from the grid now, after the house and the batteries as they are: within the main fuse × margin (per phase; the busiest phase times the number of phases), the maximum import and what the peak target (capacity tariff) leaves for this quarter. Attributes: `phases_w` (per phase), `grid_w`, `battery_w`, `battery_soc` (% now, the batteries averaged by capacity; `null` when unknown), `limits` |
 | `sensor.zephyr_solar_surplus` | W of solar the house does not use now: what goes to the grid plus what the batteries charge from it (battery − grid, not below 0) |
 | `binary_sensor.zephyr_negative_price` | on while the export price of this quarter is below zero; attribute `sell_price` |
 
