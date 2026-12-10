@@ -11,8 +11,18 @@ import {
 import { property, state } from "lit/decorators.js";
 
 import { element } from "./define";
-import { signedWatts } from "./format";
+import { percent, signedWatts } from "./format";
 import { t, type Lang } from "./i18n";
+import {
+  energyLine,
+  meterChoices,
+  meterDraft,
+  meterPayload,
+  powerLine,
+  sameMeter,
+  type MeterPowerMode,
+  type SetMeterConfig,
+} from "./set-meter";
 import { setLabel, type FuseGroupName, type Phase, type SetInfo } from "./sets";
 
 @element("zephyr-set-edit")
@@ -27,7 +37,18 @@ export class ZephyrSetEdit extends LitElement {
       phase: Phase | null;
       group?: FuseGroupName | null;
       cycles_before?: number | null;
+      meter?: SetMeterConfig | null;
     }[],
+  ) => Promise<void>;
+  /** HA states, for the sensor lists of the meter (OPDRACHT-ac-meter-per-set §A). */
+  @property({ attribute: false }) states?: Record<
+    string,
+    { state?: string; attributes?: Record<string, unknown> }
+  >;
+  /** §B: start *Rendement uit historie* (no ``use``) or switch its use in the planner. */
+  @property({ attribute: false }) meterHistory?: (
+    id: string,
+    use?: boolean,
   ) => Promise<void>;
   /** Reload the sets; every 3 s while open, for the live power. */
   @property({ attribute: false }) reload?: () => Promise<void>;
@@ -39,6 +60,10 @@ export class ZephyrSetEdit extends LitElement {
   @state() private busy = false;
   @state() private editError: string | null = null;
   @state() private copied = false;
+  /** OPDRACHT-ac-meter-per-set §A: the meter as typed; open when the set has one. */
+  @state() private draftMeter: SetMeterConfig = meterDraft(null);
+  @state() private meterOpen = false;
+  @state() private historyBusy = false;
   private forId: string | null = null;
   private liveTimer: number | undefined;
 
@@ -60,6 +85,8 @@ export class ZephyrSetEdit extends LitElement {
       this.draftName = this.set.name ?? "";
       this.draftPhase = this.set.phase ?? null;
       this.draftGroup = this.set.group ?? null;
+      this.draftMeter = meterDraft(this.set.meter);
+      this.meterOpen = !!this.set.meter;
       this.draftCycles =
         this.set.cycles_before == null
           ? ""
@@ -109,6 +136,10 @@ export class ZephyrSetEdit extends LitElement {
           phase: this.draftPhase,
           group: this.draftGroup,
           ...("cycles_before" in this.set ? { cycles_before: cycles } : {}),
+          // Only with a backend that knows the meter, and only when it changed.
+          ...("meter" in this.set && this.meterChanged()
+            ? { meter: meterPayload(this.draftMeter) }
+            : {}),
         },
       ]);
       await this.reload?.();
@@ -118,6 +149,367 @@ export class ZephyrSetEdit extends LitElement {
     } finally {
       this.busy = false;
     }
+  }
+
+  private meterChanged(): boolean {
+    return !sameMeter(
+      meterPayload(this.draftMeter),
+      meterPayload(meterDraft(this.set?.meter)),
+    );
+  }
+
+  /** The power line; with a wrong sign it says whether to turn *Invert* on or off. */
+  private powerLineFor(
+    pw: Parameters<typeof powerLine>[0],
+    inverted: boolean,
+  ): ReturnType<typeof powerLine> {
+    const line = powerLine(pw);
+    return line && pw?.issue === "sign" && inverted
+      ? { ...line, key: "meter.check.power_sign_off" }
+      : line;
+  }
+
+  private setMeter(patch: Partial<SetMeterConfig>): void {
+    this.draftMeter = { ...this.draftMeter, ...patch };
+  }
+
+  /** A sensor list for a meter field; keeps a saved sensor that is (no longer) in the list. */
+  private sensorSelect(
+    id: string,
+    kind: "power" | "energy" | "soc",
+    value: string | null,
+    pick: (v: string | null) => void,
+  ): TemplateResult {
+    const choices = meterChoices(this.states, kind);
+    if (value && !choices.some((c) => c.id === value))
+      choices.unshift({ id: value, name: value });
+    return html`<select
+      id=${id}
+      class="sensor"
+      ?disabled=${this.busy}
+      @change=${(e: Event) =>
+        pick((e.target as HTMLSelectElement).value || null)}
+    >
+      <option value="" ?selected=${!value}>
+        ${this.tr(kind === "soc" ? "meter.none" : "meter.choose")}
+      </option>
+      ${choices.map(
+        (c) =>
+          html`<option value=${c.id} ?selected=${c.id === value}>
+            ${c.name}
+          </option>`,
+      )}
+    </select>`;
+  }
+
+  /** The line under a field: what the saved meter reads now (§A ``check``). */
+  private checkLine(
+    line: { key: string; ok: boolean } | null,
+    params: Record<string, string | number>,
+    unsaved: boolean,
+  ): TemplateResult | typeof nothing {
+    if (unsaved)
+      return html`<p class="mline">${this.tr("meter.check.save_first")}</p>`;
+    if (!line) return nothing;
+    return html`<p class="mline ${line.ok ? "ok" : "warn"}">
+      ${line.ok ? "✓ " : ""}${this.tr(line.key, params)}
+    </p>`;
+  }
+
+  /** §A: *Meter (optioneel)*, collapsed until opened or when the set has one. */
+  private renderMeter(s: SetInfo): TemplateResult | typeof nothing {
+    if (!("meter" in s)) return nothing;
+    const d = this.draftMeter;
+    const saved = meterDraft(s.meter);
+    const check = s.meter?.check ?? {};
+    const pw = check.power;
+    const w = (v: number | null | undefined) =>
+      v == null ? "–" : signedWatts(v, this.locale);
+    const powerParams = {
+      meter: w(pw?.meter_w),
+      set: w(pw?.set_w),
+      pct: pw?.diff_pct ?? "–",
+    };
+    const powerUnsaved =
+      d.power_mode !== saved.power_mode ||
+      d.power_entity !== saved.power_entity ||
+      d.power_in_entity !== saved.power_in_entity ||
+      d.power_out_entity !== saved.power_out_entity;
+    const energyParams = (since: string | null | undefined) => ({
+      since: since
+        ? new Date(since).toLocaleDateString(this.locale, {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          })
+        : "",
+    });
+    return html`<details
+      class="meter"
+      ?open=${this.meterOpen}
+      @toggle=${(e: Event) =>
+        (this.meterOpen = (e.target as HTMLDetailsElement).open)}
+    >
+      <summary>
+        <span>${this.tr("meter.title")}</span>
+        ${s.meter ? html`<span class="badge">${this.tr("meter.on")}</span>` : nothing}
+      </summary>
+      <p class="hint">${this.tr("meter.intro")}</p>
+      <div class="form">
+        <span class="lab">${this.tr("meter.power")}</span>
+        <div class="seg" role="group" aria-label=${this.tr("meter.power")}>
+          ${(["none", "signed", "split"] as MeterPowerMode[]).map(
+            (m) =>
+              html`<button
+                type="button"
+                class=${d.power_mode === m ? "on" : ""}
+                aria-pressed=${d.power_mode === m ? "true" : "false"}
+                ?disabled=${this.busy}
+                @click=${() => this.setMeter({ power_mode: m })}
+              >
+                ${this.tr(`meter.mode_${m}`)}
+              </button>`,
+          )}
+        </div>
+        ${
+          d.power_mode === "signed"
+            ? html`<label for="sm-power"
+                  >${this.tr("meter.power_entity")}</label
+                >
+                <div>
+                  ${this.sensorSelect(
+                    "sm-power",
+                    "power",
+                    d.power_entity,
+                    (v) => this.setMeter({ power_entity: v }),
+                  )}
+                  ${this.checkLine(this.powerLineFor(pw, saved.invert), powerParams, powerUnsaved)}
+                  <label class="check">
+                    <input
+                      type="checkbox"
+                      .checked=${d.invert}
+                      ?disabled=${this.busy}
+                      @change=${(e: Event) =>
+                        this.setMeter({
+                          invert: (e.target as HTMLInputElement).checked,
+                        })}
+                    />
+                    ${this.tr("meter.invert_label")}
+                  </label>
+                </div>`
+            : nothing
+        }
+        ${
+          d.power_mode === "split"
+            ? html`<label for="sm-pin">${this.tr("meter.power_in")}</label>
+                <div>
+                  ${this.sensorSelect(
+                    "sm-pin",
+                    "power",
+                    d.power_in_entity,
+                    (v) => this.setMeter({ power_in_entity: v }),
+                  )}
+                </div>
+                <label for="sm-pout">${this.tr("meter.power_out")}</label>
+                <div>
+                  ${this.sensorSelect(
+                    "sm-pout",
+                    "power",
+                    d.power_out_entity,
+                    (v) => this.setMeter({ power_out_entity: v }),
+                  )}
+                  ${this.checkLine(this.powerLineFor(pw, saved.invert), powerParams, powerUnsaved)}
+                </div>`
+            : nothing
+        }
+        <label for="sm-ein">${this.tr("meter.energy_in")}</label>
+        <div>
+          ${this.sensorSelect("sm-ein", "energy", d.energy_in_entity, (v) =>
+            this.setMeter({ energy_in_entity: v }),
+          )}
+          ${
+            d.energy_in_entity
+              ? this.checkLine(
+                  energyLine(check.energy_in),
+                  energyParams(check.energy_in?.history_since),
+                  d.energy_in_entity !== saved.energy_in_entity,
+                )
+              : nothing
+          }
+        </div>
+        <label for="sm-eout">${this.tr("meter.energy_out")}</label>
+        <div>
+          ${this.sensorSelect("sm-eout", "energy", d.energy_out_entity, (v) =>
+            this.setMeter({ energy_out_entity: v }),
+          )}
+          ${
+            d.energy_out_entity
+              ? this.checkLine(
+                  energyLine(check.energy_out),
+                  energyParams(check.energy_out?.history_since),
+                  d.energy_out_entity !== saved.energy_out_entity,
+                )
+              : nothing
+          }
+        </div>
+        <label for="sm-soc"
+          >${this.tr("meter.soc")}
+          <span class="sub">${this.tr("meter.soc_sub")}</span></label
+        >
+        <div>
+          ${this.sensorSelect("sm-soc", "soc", d.soc_entity, (v) =>
+            this.setMeter({ soc_entity: v }),
+          )}
+        </div>
+      </div>
+      ${this.renderHistory(s)}
+    </details>`;
+  }
+
+  /** §B: *Rendement uit historie*, once both energy counters are saved. */
+  private renderHistory(s: SetInfo): TemplateResult | typeof nothing {
+    const saved = s.meter;
+    if (
+      !saved?.energy_in_entity ||
+      !saved.energy_out_entity ||
+      !this.meterHistory
+    )
+      return nothing;
+    const h = s.meter_history ?? null;
+    const pe = s.planner_efficiency ?? null;
+    const pct = (v: number | null | undefined) =>
+      v == null ? "–" : percent(v * 100, this.locale);
+    const run = async (use?: boolean) => {
+      this.historyBusy = true;
+      try {
+        await this.meterHistory?.(s.id, use);
+      } catch (err) {
+        this.editError = (err as { message?: string })?.message ?? String(err);
+      } finally {
+        this.historyBusy = false;
+      }
+    };
+    const running = h?.state === "running" || this.historyBusy;
+    const done = h?.state === "done";
+    const months = done ? (h.months ?? []) : [];
+    const lo = Math.min(...months.map((m) => m.efficiency), 1);
+    const floor = Math.max(0, Math.floor(lo * 10) / 10 - 0.1);
+    const monthName = (m: string) =>
+      new Date(`${m}-15T12:00:00Z`).toLocaleDateString(this.locale, {
+        month: "short",
+      });
+    return html`<div class="hist">
+      <h4>${this.tr("meter.history.title")}</h4>
+      <p class="hint">${this.tr("meter.history.intro")}</p>
+      ${
+        h?.state === "error"
+          ? html`<p class="mline warn">
+              ${this.tr(`meter.history.error_${h.error ?? "no_statistics"}`)}
+            </p>`
+          : nothing
+      }
+      ${
+        done
+          ? html`<div class="res">
+              <div>
+                <span class="sub">${this.tr("meter.history.efficiency")}</span>
+                <b class="big">${pct(h.efficiency)}</b>
+                <span class="sub"
+                  >${
+                    h.method === "same_soc" && h.spread
+                      ? this.tr("meter.history.periods", {
+                          n: h.periods ?? 0,
+                          lo: pct(h.spread[0]),
+                          hi: pct(h.spread[1]),
+                        })
+                      : this.tr("meter.history.approx", { days: h.days ?? 0 })
+                  }</span
+                >
+              </div>
+              <div>
+                <span class="sub">${this.tr("meter.history.standby")}</span>
+                <b class="big"
+                  >${h.standby_w == null ? "–" : `${Math.round(h.standby_w)} W`}</b
+                >
+                <span class="sub"
+                  >${
+                    h.standby_w == null
+                      ? ""
+                      : this.tr("meter.history.per_day", {
+                          kwh: ((h.standby_w * 24) / 1000).toLocaleString(
+                            this.locale,
+                            { maximumFractionDigits: 2 },
+                          ),
+                        })
+                  }</span
+                >
+              </div>
+              ${
+                months.length
+                  ? html`<div>
+                      <span class="sub"
+                        >${this.tr("meter.history.per_month")}</span
+                      >
+                      <div
+                        class="bars"
+                        role="img"
+                        aria-label=${this.tr("meter.history.per_month")}
+                      >
+                        ${months.map(
+                          (m) =>
+                            html`<div class="bar">
+                              <b>${pct(m.efficiency)}</b>
+                              <i
+                                style=${`height:${Math.max(4, ((m.efficiency - floor) / (1 - floor)) * 64)}px`}
+                              ></i>
+                              <span>${monthName(m.month)}</span>
+                            </div>`,
+                        )}
+                      </div>
+                    </div>`
+                  : nothing
+              }
+            </div>`
+          : nothing
+      }
+      <div class="hactions">
+        ${
+          done
+            ? html`<button
+                type="button"
+                class=${h.in_use ? "ghost" : "primary"}
+                ?disabled=${running}
+                @click=${() => void run(!h.in_use)}
+              >
+                ${this.tr(h.in_use ? "meter.history.stop_use" : "meter.history.use")}
+              </button>`
+            : nothing
+        }
+        <button
+          type="button"
+          class="ghost"
+          ?disabled=${running || this.meterChanged()}
+          @click=${() => void run()}
+        >
+          ${this.tr(
+            running
+              ? "meter.history.running"
+              : h
+                ? "meter.history.again"
+                : "meter.history.start",
+          )}
+        </button>
+        ${
+          pe
+            ? html`<span class="sub"
+                >${this.tr(`meter.history.planner_${pe.source}`, {
+                  pct: pct(pe.eta_in * pe.eta_out),
+                })}</span
+              >`
+            : nothing
+        }
+      </div>
+    </div>`;
   }
 
   /** Edit dialog: name, phase and what helps to recognise the set (OPDRACHT-ui-sets-naam-fase §2). */
@@ -234,6 +626,7 @@ export class ZephyrSetEdit extends LitElement {
               : nothing
           }
         </div>
+        ${this.renderMeter(s)}
         <div class="ident">
           <h3>${this.tr("sets.recognise")}</h3>
           <dl>
@@ -299,6 +692,130 @@ export class ZephyrSetEdit extends LitElement {
   }
 
   static override styles = css`
+    details.meter {
+      margin-top: 16px;
+      border: 1px solid var(--divider-color, #2b312e);
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+    details.meter summary {
+      cursor: pointer;
+      font-weight: 600;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    details.meter .badge {
+      font-size: 0.75rem;
+      font-weight: 500;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: rgba(95, 192, 139, 0.15);
+      color: #5fc08b;
+    }
+    details.meter .form {
+      margin-top: 8px;
+    }
+    select.sensor {
+      width: 100%;
+      max-width: 420px;
+      padding: 7px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--divider-color, #333a37);
+      background: var(--card-background-color, #202523);
+      color: inherit;
+      font: inherit;
+    }
+    .mline {
+      margin: 4px 0 0;
+      font-size: 0.8rem;
+      opacity: 0.8;
+    }
+    .mline.ok {
+      color: #5fc08b;
+      opacity: 1;
+    }
+    .mline.warn {
+      color: #e0a64a;
+      opacity: 1;
+    }
+    label.check {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      font-size: 0.85rem;
+      margin-top: 6px;
+    }
+    .sub {
+      display: block;
+      font-size: 0.78rem;
+      opacity: 0.65;
+      font-weight: 400;
+    }
+    .hist {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(127, 127, 127, 0.06);
+    }
+    .hist h4 {
+      margin: 0 0 4px;
+    }
+    .hist .res {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      margin: 10px 0;
+    }
+    .hist .big {
+      display: block;
+      font-size: 1.5rem;
+    }
+    .hist .bars {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+      margin-top: 4px;
+    }
+    .hist .bar {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 0.72rem;
+    }
+    .hist .bar b {
+      font-weight: 500;
+    }
+    .hist .bar i {
+      display: block;
+      width: 30px;
+      border-radius: 4px 4px 0 0;
+      background: var(--primary-color, #3ba7c4);
+    }
+    .hist .bar span {
+      opacity: 0.65;
+    }
+    .hactions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .hactions button {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--divider-color, #3a423e);
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+    }
+    .hactions button.primary {
+      background: var(--primary-color, #3ba7c4);
+      border-color: var(--primary-color, #3ba7c4);
+      color: #06222b;
+      font-weight: 600;
+    }
     .hint {
       margin: 4px 0 0;
       color: var(--z-muted);
