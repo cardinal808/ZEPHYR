@@ -1120,8 +1120,8 @@ var rt = {
 			rank_v: "leveren {deliver} · laden {charge}",
 			group: "Groep",
 			group_by_phase: "Per fase",
-			group_hint_phase: "Sets op dezelfde fase delen een groep van 16 A, tenzij je bij Instellingen een groepszekering invult.",
-			group_hint_own: "Sets in groep {group} delen één groep; de zekering is de groepszekering bij Instellingen (leeg: 16 A).",
+			group_hint_phase: "Zitten sets op dezelfde fase op een andere groep in de meterkast? Geef sets op dezelfde groep dezelfde letter, en sets op een andere groep een andere letter. Zitten ze allemaal op dezelfde groep, laat dan Per fase staan: sets op dezelfde fase delen een groep van 16 A.",
+			group_hint_own: "Sets met letter {group} zitten samen op één groep; hun zekering vul je in bij Instellingen (leeg: 16 A). Sets op dezelfde fase op een andere groep krijgen een andere letter.",
 			fuse_phase: "op {phase}",
 			fuse_group: "groep {group}",
 			fuse_unknown: "sets zonder fase",
@@ -2584,8 +2584,8 @@ var rt = {
 			rank_v: "delivering {deliver} · charging {charge}",
 			group: "Circuit",
 			group_by_phase: "By phase",
-			group_hint_phase: "Sets on the same phase share a 16 A circuit, unless you fill in a group fuse in Settings.",
-			group_hint_own: "Sets in circuit {group} share one circuit; its fuse is the group fuse in Settings (empty: 16 A).",
+			group_hint_phase: "Are sets on the same phase on different circuits in the fuse box? Give sets on the same circuit the same letter, and sets on another circuit another letter. All on one circuit? Leave it at By phase: sets on the same phase share a 16 A circuit.",
+			group_hint_own: "Sets with letter {group} share one circuit; fill in its fuse in Settings (empty: 16 A). Sets on the same phase but another circuit get another letter.",
 			fuse_phase: "on {phase}",
 			fuse_group: "circuit {group}",
 			fuse_unknown: "sets without a phase",
@@ -5210,7 +5210,7 @@ function nn(e) {
 // src/set-edit.ts
 var B = class extends w {
 	constructor(...e) {
-		super(...e), this.uiLang = "en", this.locale = "en", this.draftName = "", this.draftPhase = null, this.draftGroup = null, this.draftCycles = "", this.busy = !1, this.editError = null, this.copied = !1, this.draftMeter = Yt(null), this.meterOpen = !1, this.historyBusy = !1, this.forId = null;
+		super(...e), this.others = [], this.uiLang = "en", this.locale = "en", this.draftName = "", this.draftPhase = null, this.draftGroup = null, this.draftCycles = "", this.busy = !1, this.editError = null, this.copied = !1, this.draftMeter = Yt(null), this.meterOpen = !1, this.historyBusy = !1, this.forId = null;
 	}
 	connectedCallback() {
 		super.connectedCallback(), window.clearInterval(this.liveTimer), this.liveTimer = window.setInterval(() => void this.reload?.(), 3e3);
@@ -5463,6 +5463,34 @@ var B = class extends w {
       </div>
     </div>`;
 	}
+	showGroup() {
+		return this.draftGroup || this.set?.group ? !0 : this.draftPhase ? this.others.some((e) => !e.phase || e.phase === this.draftPhase) : this.others.length > 0;
+	}
+	renderGroup() {
+		return b`<span class="lab">${this.tr("sets.group")}</span>
+      <div>
+        <div class="seg" role="group" aria-label=${this.tr("sets.group")}>
+          ${[
+			null,
+			"A",
+			"B",
+			"C",
+			"D"
+		].map((e) => b`<button
+                type="button"
+                class=${this.draftGroup === e ? "on" : ""}
+                aria-pressed=${this.draftGroup === e ? "true" : "false"}
+                ?disabled=${this.busy}
+                @click=${() => this.draftGroup = e}
+              >
+                ${e ?? this.tr("sets.group_by_phase")}
+              </button>`)}
+        </div>
+        <p class="hint">
+          ${this.tr(this.draftGroup ? "sets.group_hint_own" : "sets.group_hint_phase", { group: this.draftGroup ?? "" })}
+        </p>
+      </div>`;
+	}
 	render() {
 		let e = this.set;
 		if (!e) return b``;
@@ -5524,29 +5552,7 @@ var B = class extends w {
                   ${e ?? this.tr("sets.phase_dont_know")}
                 </button>`)}
           </div>
-          <span class="lab">${this.tr("sets.group")}</span>
-          <div>
-            <div class="seg" role="group" aria-label=${this.tr("sets.group")}>
-              ${[
-			null,
-			"A",
-			"B",
-			"C",
-			"D"
-		].map((e) => b`<button
-                    type="button"
-                    class=${this.draftGroup === e ? "on" : ""}
-                    aria-pressed=${this.draftGroup === e ? "true" : "false"}
-                    ?disabled=${this.busy}
-                    @click=${() => this.draftGroup = e}
-                  >
-                    ${e ?? this.tr("sets.group_by_phase")}
-                  </button>`)}
-            </div>
-            <p class="hint">
-              ${this.tr(this.draftGroup ? "sets.group_hint_own" : "sets.group_hint_phase", { group: this.draftGroup ?? "" })}
-            </p>
-          </div>
+          ${this.showGroup() ? this.renderGroup() : C}
           ${"cycles_before" in e ? b`<label for="se-cycles"
                     >${this.tr("sets.cycles_before")}</label
                   >
@@ -5966,7 +5972,7 @@ var B = class extends w {
   `;
 	}
 };
-R([T({ attribute: !1 })], B.prototype, "set", void 0), R([T({ attribute: !1 })], B.prototype, "uiLang", void 0), R([T()], B.prototype, "locale", void 0), R([T({ attribute: !1 })], B.prototype, "save", void 0), R([T({ attribute: !1 })], B.prototype, "states", void 0), R([T({ attribute: !1 })], B.prototype, "meterHistory", void 0), R([T({ attribute: !1 })], B.prototype, "reload", void 0), R([E()], B.prototype, "draftName", void 0), R([E()], B.prototype, "draftPhase", void 0), R([E()], B.prototype, "draftGroup", void 0), R([E()], B.prototype, "draftCycles", void 0), R([E()], B.prototype, "busy", void 0), R([E()], B.prototype, "editError", void 0), R([E()], B.prototype, "copied", void 0), R([E()], B.prototype, "draftMeter", void 0), R([E()], B.prototype, "meterOpen", void 0), R([E()], B.prototype, "historyBusy", void 0), B = R([r("zephyr-set-edit")], B);
+R([T({ attribute: !1 })], B.prototype, "set", void 0), R([T({ attribute: !1 })], B.prototype, "others", void 0), R([T({ attribute: !1 })], B.prototype, "uiLang", void 0), R([T()], B.prototype, "locale", void 0), R([T({ attribute: !1 })], B.prototype, "save", void 0), R([T({ attribute: !1 })], B.prototype, "states", void 0), R([T({ attribute: !1 })], B.prototype, "meterHistory", void 0), R([T({ attribute: !1 })], B.prototype, "reload", void 0), R([E()], B.prototype, "draftName", void 0), R([E()], B.prototype, "draftPhase", void 0), R([E()], B.prototype, "draftGroup", void 0), R([E()], B.prototype, "draftCycles", void 0), R([E()], B.prototype, "busy", void 0), R([E()], B.prototype, "editError", void 0), R([E()], B.prototype, "copied", void 0), R([E()], B.prototype, "draftMeter", void 0), R([E()], B.prototype, "meterOpen", void 0), R([E()], B.prototype, "historyBusy", void 0), B = R([r("zephyr-set-edit")], B);
 // src/sets.ts
 function rn(e, t) {
 	let n = e.filter((e) => e.online).map((e) => e.power_limits?.[t]?.reported).filter((e) => typeof e == "number");
@@ -6134,6 +6140,7 @@ var V = class extends w {
       ${e.sets.length === 1 ? this.renderActivity(e) : C}
       ${i ? b`<zephyr-set-edit
               .set=${i}
+              .others=${e.sets.filter((e) => e.id !== i.id)}
               .uiLang=${this.uiLang}
               .locale=${this.locale}
               .save=${this.save}
@@ -12918,6 +12925,7 @@ var X = class extends w {
             </p>` : C}
       ${i ? b`<zephyr-set-edit
               .set=${i}
+              .others=${e.filter((e) => e.id !== i.id)}
               .uiLang=${this.uiLang}
               .locale=${this.locale}
               .save=${this.saveSets}

@@ -28,6 +28,8 @@ import { setLabel, type FuseGroupName, type Phase, type SetInfo } from "./sets";
 @element("zephyr-set-edit")
 export class ZephyrSetEdit extends LitElement {
   @property({ attribute: false }) set?: SetInfo;
+  /** The other sets: *Groep* only matters with another set on the same phase. */
+  @property({ attribute: false }) others: SetInfo[] = [];
   @property({ attribute: false }) uiLang: Lang = "en";
   @property() locale = "en";
   @property({ attribute: false }) save?: (
@@ -512,6 +514,36 @@ export class ZephyrSetEdit extends LitElement {
     </div>`;
   }
 
+  /** OPDRACHT-groepszekering-per-fase: only with another set on the same phase, or when a group is set. */
+  private showGroup(): boolean {
+    if (this.draftGroup || this.set?.group) return true;
+    if (!this.draftPhase) return this.others.length > 0;
+    return this.others.some((o) => !o.phase || o.phase === this.draftPhase);
+  }
+
+  private renderGroup(): TemplateResult {
+    return html`<span class="lab">${this.tr("sets.group")}</span>
+      <div>
+        <div class="seg" role="group" aria-label=${this.tr("sets.group")}>
+          ${([null, "A", "B", "C", "D"] as (FuseGroupName | null)[]).map(
+            (g) =>
+              html`<button
+                type="button"
+                class=${this.draftGroup === g ? "on" : ""}
+                aria-pressed=${this.draftGroup === g ? "true" : "false"}
+                ?disabled=${this.busy}
+                @click=${() => (this.draftGroup = g)}
+              >
+                ${g ?? this.tr("sets.group_by_phase")}
+              </button>`,
+          )}
+        </div>
+        <p class="hint">
+          ${this.tr(this.draftGroup ? "sets.group_hint_own" : "sets.group_hint_phase", { group: this.draftGroup ?? "" })}
+        </p>
+      </div>`;
+  }
+
   /** Edit dialog: name, phase and what helps to recognise the set (OPDRACHT-ui-sets-naam-fase §2). */
   protected override render(): TemplateResult {
     const s = this.set;
@@ -572,26 +604,7 @@ export class ZephyrSetEdit extends LitElement {
                 </button>`,
             )}
           </div>
-          <span class="lab">${this.tr("sets.group")}</span>
-          <div>
-            <div class="seg" role="group" aria-label=${this.tr("sets.group")}>
-              ${([null, "A", "B", "C", "D"] as (FuseGroupName | null)[]).map(
-                (g) =>
-                  html`<button
-                    type="button"
-                    class=${this.draftGroup === g ? "on" : ""}
-                    aria-pressed=${this.draftGroup === g ? "true" : "false"}
-                    ?disabled=${this.busy}
-                    @click=${() => (this.draftGroup = g)}
-                  >
-                    ${g ?? this.tr("sets.group_by_phase")}
-                  </button>`,
-              )}
-            </div>
-            <p class="hint">
-              ${this.tr(this.draftGroup ? "sets.group_hint_own" : "sets.group_hint_phase", { group: this.draftGroup ?? "" })}
-            </p>
-          </div>
+          ${this.showGroup() ? this.renderGroup() : nothing}
           ${
             "cycles_before" in s
               ? html`<label for="se-cycles"

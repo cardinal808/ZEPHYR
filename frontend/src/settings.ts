@@ -2281,6 +2281,7 @@ export class ZephyrSettings extends LitElement {
         editing
           ? html`<zephyr-set-edit
               .set=${editing}
+              .others=${sets.filter((x) => x.id !== editing.id)}
               .uiLang=${this.uiLang}
               .locale=${this.locale}
               .save=${this.saveSets}
