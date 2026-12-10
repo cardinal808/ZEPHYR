@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.8.463 — An own AC meter per set (step 4: the planner and the small-power measurement)
+- With at least 5 days measured at the socket, the planner takes the efficiency from the set's meter by itself, before a chosen history. The stand-by from the meter becomes the set's own use. This is refreshed every hour.
+- The small-power measurement checks against the sets' own meters when every set has a power meter, not against the P1. A jump in the house then no longer stops or redoes a step. Each step carries the power at the socket (`meter_w`), and the result says which check it used (`reference`).
+- `planner_efficiency.source` in `zephyr/sets` can now also be `meter`.
+
 ### 0.8.462 — An own AC meter per set (step 3: efficiency from the history)
 - *Efficiency from history* reads the last 90 days of the meter's counters from Home Assistant's statistics and works out the round-trip efficiency at the socket. Periods with the same SoC at both ends count, with their spread and the result per month. Without a SoC, the whole history is used as an approximation. The stand-by of the set comes out too. The SoC comes from the set's own sensor, or from a SoC sensor chosen at the meter.
 - The result is shown first. The planner uses it only after *Use in the planner*, and then also takes the stand-by as the set's own use, with the stand-by taken out of the efficiency.
