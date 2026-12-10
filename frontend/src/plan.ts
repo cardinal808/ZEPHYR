@@ -718,3 +718,32 @@ export function forceChargeLine(
     at,
   };
 }
+
+/** Days from today (local) to the day of ``iso``: 0 today, 1 tomorrow, 2 the day after. */
+export function dayOffset(
+  iso: string | number,
+  nowMs: number,
+  timeZone: string,
+): number {
+  const key = (v: string | number) =>
+    dayKey(new Date(v).toISOString(), timeZone);
+  const a = Date.parse(`${key(nowMs)}T12:00:00Z`);
+  const b = Date.parse(`${key(iso)}T12:00:00Z`);
+  return Math.round((b - a) / 86_400_000);
+}
+
+/**
+ * Which day to put before the start and the end of a block: null for none, else the day offset
+ * of that moment. The start gets one when it is not today; the end only when it is another day
+ * than the start (its end is exclusive: a block to 00:00 ends the day before).
+ */
+export function blockDays(
+  start: string,
+  end: string,
+  nowMs: number,
+  timeZone: string,
+): { from: number | null; to: number | null } {
+  const s = dayOffset(start, nowMs, timeZone);
+  const e = dayOffset(new Date(end).getTime() - 1, nowMs, timeZone);
+  return { from: s === 0 ? null : s, to: e === s ? null : e };
+}

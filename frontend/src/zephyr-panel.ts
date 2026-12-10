@@ -32,7 +32,9 @@ import {
 import { language, t, type Lang } from "./i18n";
 import { aircoLine } from "./airco";
 import {
+  blockDays,
   blocksFor,
+  dayOffset,
   days,
   quartersOf,
   solarCharge,
@@ -1421,18 +1423,19 @@ export class ZephyrPanel extends LitElement {
       ${this.planView ? html`<section class="duo ${stale}">${this.renderBlocks(this.planView)} ${this.renderWhy(this.planView)}</section>` : nothing}`;
   }
 
+  /** "morgen" for tomorrow, the short weekday further on, nothing for today (blocks can run past tomorrow). */
+  private dayWord(offset: number, iso: string): string {
+    if (offset === 0) return "";
+    if (offset === 1) return `${this.tr("blocks.tomorrow")} `;
+    return `${new Date(iso).toLocaleDateString(this.locale, { weekday: "short", timeZone: this.timeZone })} `;
+  }
+
   private range(b: PlanBlock): string {
     const from = clock(b.start, this.locale, this.timeZone);
     const to = clock(b.end, this.locale, this.timeZone);
-    const tomorrow = `${this.tr("blocks.tomorrow")} `;
-    const startToday = sameDay(b.start, this.clockMs, this.timeZone);
-    // The end of a block is exclusive: a block that ends at 00:00 tomorrow ends today.
-    const endToday = sameDay(
-      new Date(b.end).getTime() - 1,
-      this.clockMs,
-      this.timeZone,
-    );
-    return `${startToday ? "" : tomorrow}${from}–${startToday && !endToday ? tomorrow : ""}${to}`;
+    const d = blockDays(b.start, b.end, this.clockMs, this.timeZone);
+    const endIso = new Date(new Date(b.end).getTime() - 1).toISOString();
+    return `${d.from === null ? "" : this.dayWord(d.from, b.start)}${from}–${d.to === null ? "" : this.dayWord(d.to, endIso)}${to}`;
   }
 
   private shownBlocks(view: PlanView): PlanBlock[] {
@@ -1486,9 +1489,7 @@ export class ZephyrPanel extends LitElement {
   /** A time with "morgen" in front when it is not today. */
   private when(iso: string): string {
     const time = clock(iso, this.locale, this.timeZone);
-    return sameDay(iso, this.clockMs, this.timeZone)
-      ? time
-      : `${this.tr("blocks.tomorrow")} ${time}`;
+    return `${this.dayWord(dayOffset(iso, this.clockMs, this.timeZone), iso)}${time}`;
   }
 
   /** The reason of a block in words, from its ``why`` (OPDRACHT-waarom-dit-plan). */
@@ -1917,7 +1918,7 @@ export class ZephyrPanel extends LitElement {
     }
     const peak = stats(future)?.max;
     if (peak && peak.action === "deliver") {
-      const time = `${sameDay(peak.start, this.clockMs, this.timeZone) ? "" : `${this.tr("blocks.tomorrow")} `}${clock(peak.start, this.locale, this.timeZone)}`;
+      const time = this.when(peak.start);
       lines.push(
         this.tr("why.peak", {
           time,

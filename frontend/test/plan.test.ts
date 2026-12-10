@@ -7,6 +7,8 @@ import {
   bar,
   currentIndex,
   dayOf,
+  blockDays,
+  dayOffset,
   days,
   forceChargeLine,
   pastSocLines,
@@ -446,5 +448,29 @@ describe("forceChargeLine", () => {
       why_notes: [{ code: "force_charge_none", cause: "not_planned" }],
     } as PlanView;
     expect(forceChargeLine(none, now, tz)?.key).toBe("force_none");
+  });
+});
+
+describe("blockDays", () => {
+  const tz = "Europe/Amsterdam";
+  const now = Date.parse("2026-12-10T22:58:00Z"); // Thu 23:58 local
+  it("counts days in local time", () => {
+    expect(dayOffset("2026-12-10T22:30:00Z", now, tz)).toBe(0);
+    expect(dayOffset("2026-12-11T00:45:00Z", now, tz)).toBe(1);
+    expect(dayOffset("2026-12-12T06:30:00Z", now, tz)).toBe(2);
+  });
+  it("labels a block that runs into the day after tomorrow", () => {
+    // Fri 06:00 – Sat 07:30 local
+    expect(
+      blockDays("2026-12-11T05:00:00Z", "2026-12-12T06:30:00Z", now, tz),
+    ).toEqual({ from: 1, to: 2 });
+    // Sat 07:30 – 11:45
+    expect(
+      blockDays("2026-12-12T06:30:00Z", "2026-12-12T10:45:00Z", now, tz),
+    ).toEqual({ from: 2, to: null });
+    // today to midnight: no day at the end
+    expect(
+      blockDays("2026-12-10T20:00:00Z", "2026-12-10T23:00:00Z", now, tz),
+    ).toEqual({ from: null, to: null });
   });
 });
