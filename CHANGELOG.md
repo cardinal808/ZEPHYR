@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.8.455 — "On · not from the battery" only when it uses power
+- A large consumer without a thermostat (a charge point, a Quooker, a heat pump without a climate entity) no longer shows as *on · not from the battery* on the *Now* card while it uses 0 W. It is on when its meter shows at least 20 W, or, without a meter, when its counter rose in the last quarter. An air conditioner with a thermostat stays as before: its mode counts.
+- *Estimate follows* only shows for a consumer without a power or current meter.
+- The excluded view has `running`, at the top and per consumer.
+
 ### 0.8.454 — House picture: an *Outside* box, empty floors hidden
 - Consumers on *Outside* (*Buiten*), such as a heat pump or charge point outside, now get their own box in the house picture, pointing at the garden. Before, they were only listed in *Consumers today*.
 - *Outside* can also be placed on your own picture in *House picture*.
