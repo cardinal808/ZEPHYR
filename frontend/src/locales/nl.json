@@ -177,7 +177,13 @@
     "force_more": "Laadt de accu vol op de goedkoopste kwartieren van de bekende prijzen, ook als het niet loont. Gaat vanzelf uit als de accu vol is.",
     "force_on": "Laden geforceerd sinds {time} – tot vol.",
     "force_stop": "Stoppen",
-    "force_link": "Toch vol laden"
+    "force_link": "Toch vol laden",
+    "force_now": "Laden geforceerd – laadt nu tot vol.",
+    "force_at": "Laden geforceerd – laadt vanaf {time} tot vol.",
+    "force_at_tomorrow": "Laden geforceerd – laadt morgen vanaf {time} tot vol.",
+    "force_full": "Laden geforceerd – de accu is al vol.",
+    "force_none": "Laden geforceerd, maar het plan heeft geen laadkwartier binnen de bekende prijzen.",
+    "force_since": "Aan sinds {time}"
   },
   "blocks": {
     "title": "Blokken",

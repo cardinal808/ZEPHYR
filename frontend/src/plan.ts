@@ -118,6 +118,7 @@ export type WhyNote =
       to_grid_kwh: number;
     }
   | { code: "day_saving"; day: string; cost: number; cost_no_battery: number }
+  | { code: "force_charge_none"; cause: "full" | "not_planned" }
   | {
       code: "make_room";
       reason: "solar" | "negative";
@@ -143,6 +144,8 @@ export interface PlanView {
   why_notes?: WhyNote[];
   /** OPDRACHT-ui-laden-forceren: since when charging to full is forced; null = off; absent = older backend. */
   force_charge?: string | null;
+  /** OPDRACHT-laden-forceren-alleen-bekende-prijzen: the first planned charging quarter while forced; null = none. */
+  force_charge_at?: string | null;
 }
 
 export interface ForecastSlot {
@@ -692,4 +695,26 @@ export function sunTotals(
     if (!q.past) rest += q.solar ?? 0;
   }
   return { total, rest };
+}
+
+/** The note while charging is forced: when it charges, or why not (OPDRACHT-laden-forceren-alleen-bekende-prijzen). */
+export function forceChargeLine(
+  view: PlanView,
+  now: number,
+  timeZone: string,
+): { key: string; at?: string } | null {
+  if (!view.force_charge) return null;
+  const none = view.why_notes?.find(
+    (n): n is Extract<WhyNote, { code: "force_charge_none" }> =>
+      n.code === "force_charge_none",
+  );
+  if (none) return { key: none.cause === "full" ? "force_full" : "force_none" };
+  const at = view.force_charge_at;
+  if (!at) return { key: "force_on" }; // older backend: only "since"
+  if (Date.parse(at) <= now) return { key: "force_now" };
+  const today = dayKey(new Date(now).toISOString(), timeZone);
+  return {
+    key: dayKey(at, timeZone) === today ? "force_at" : "force_at_tomorrow",
+    at,
+  };
 }

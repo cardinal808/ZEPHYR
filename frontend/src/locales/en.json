@@ -177,7 +177,13 @@
     "force_more": "Charges the battery full on the cheapest quarters of the known prices, also when it does not pay. Switches off by itself when the battery is full.",
     "force_on": "Charging forced since {time} – until full.",
     "force_stop": "Stop",
-    "force_link": "Fill it anyway"
+    "force_link": "Fill it anyway",
+    "force_now": "Charging forced – charging now until full.",
+    "force_at": "Charging forced – charges from {time} until full.",
+    "force_at_tomorrow": "Charging forced – charges tomorrow from {time} until full.",
+    "force_full": "Charging forced – the battery is already full.",
+    "force_none": "Charging forced, but the plan has no charging quarter within the known prices.",
+    "force_since": "On since {time}"
   },
   "blocks": {
     "title": "Blocks",

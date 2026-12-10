@@ -23,6 +23,7 @@ import {
   bar,
   currentIndex,
   dayOf,
+  forceChargeLine,
   pastSocLines,
   days,
   quartersOf,
@@ -344,10 +345,20 @@ export class ZephyrPricesPlan extends LitElement {
     tomorrow: PriceStats | null,
   ): TemplateResult | typeof nothing {
     const notes: TemplateResult[] = [];
-    if (view.force_charge)
+    const forced = forceChargeLine(view, Date.now(), this.timeZone);
+    if (forced && view.force_charge)
       notes.push(
-        html`<p class="note forced">
-          ${this.tr("plan.force_on", { time: clock(view.force_charge, this.locale, this.timeZone) })}
+        html`<p
+          class="note forced"
+          title=${this.tr("plan.force_since", { time: clock(view.force_charge, this.locale, this.timeZone) })}
+        >
+          ${this.tr(`plan.${forced.key}`, {
+            time: clock(
+              forced.at ?? view.force_charge,
+              this.locale,
+              this.timeZone,
+            ),
+          })}
           <button
             type="button"
             class="link"
