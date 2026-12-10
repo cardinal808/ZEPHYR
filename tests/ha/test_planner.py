@@ -1305,6 +1305,13 @@ async def test_force_charging_fills_up_on_the_cheapest_quarters(
     assert battery is not None and battery.max_soc == 100.0
     full = max(step.energy_after for step in outcome.plan.steps)
     assert full >= max(outcome.energy) and full > outcome.energy[0] + 5  # filled up, not a little
+    # OPDRACHT-laden-forceren-alleen-bekende-prijzen §3, §4: the diagnostics show the penalty and its
+    # limit (the known prices), the plan view the first charging quarter.
+    settings = planner.diagnostics()["settings"]
+    known = sum(1 for slot in outcome.slots if not slot.indicative)
+    assert settings["force_charge"] is True and settings["calibration_penalty"] == 50.0 and settings["calibration_by"] == known
+    first = next(s.start for s, a in zip(outcome.slots, outcome.plan.actions, strict=False) if a.value == "L")
+    assert planner.force_charge_at == first
     # Full: off by itself, the user's upper limit back.
     from unittest.mock import patch
 

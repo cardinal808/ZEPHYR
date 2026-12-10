@@ -82,3 +82,31 @@ def test_already_full_needs_nothing_extra() -> None:
     a = plan(slots, battery, 5.0, PlannerSettings())
     b = plan(slots, battery, 5.0, PlannerSettings(calibration_penalty=HARD_PENALTY))
     assert a.actions == b.actions
+
+
+def _forced(known: int, count: int, by: int | None) -> tuple[list[Slot], object]:
+    battery = Battery(capacity_kwh=9.4, charge_kw=2.4, deliver_kw=2.4)
+    slots = [Slot(hours=0.25, buy=0.30 if i < known else 0.21, sell=0.05, load_kwh=0.1, solar_kwh=0.0) for i in range(count)]
+    return slots, plan(slots, battery, 1.3, PlannerSettings(steps=40, calibration_penalty=50.0, calibration_by=by))
+
+
+def test_forced_charging_fills_within_the_known_prices() -> None:
+    """OPDRACHT-laden-forceren-alleen-bekende-prijzen: known €0.30 up to slot 96, a forecast of
+    €0.21 after it. Without the limit the forecast wins; with it the battery is full before 96."""
+    _, free = _forced(96, 160, None)
+    assert max(s.energy_after for s in free.steps[:96]) < 9.0  # waits for the cheap forecast
+    _, forced = _forced(96, 160, 96)
+    assert max(s.energy_after for s in forced.steps[:96]) >= 9.4 - 0.01
+
+
+def test_forced_charging_fills_what_it_can_when_the_known_prices_are_too_short() -> None:
+    """Only 8 known quarters (4.8 kWh at most): as full as it can there, the rest later."""
+    _, forced = _forced(8, 100, 8)
+    assert all(a.value == "L" for a in forced.actions[:8])
+    assert max(s.energy_after for s in forced.steps) >= 9.4 - 0.01
+
+
+def test_without_a_forecast_the_horizon_is_the_limit() -> None:
+    """``calibration_by`` at or past the end: as before, full anywhere in the horizon."""
+    _, forced = _forced(96, 96, 96)
+    assert max(s.energy_after for s in forced.steps) >= 9.4 - 0.01

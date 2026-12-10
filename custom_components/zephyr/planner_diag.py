@@ -31,6 +31,10 @@ class DiagnosticsMixin(PlanRunnerBase):
                 "buffer": self.buffer,
                 "buffer_alert": self.buffer_alert,
                 "steps": self.settings.steps,
+                # OPDRACHT-laden-forceren-alleen-bekende-prijzen §3: what the last run used.
+                "force_charge": self.force_charge,
+                "calibration_penalty": None if self.used_settings is None else self.used_settings.calibration_penalty,
+                "calibration_by": None if self.used_settings is None else self.used_settings.calibration_by,
             },
             "inputs": self.inputs,
             # OPDRACHT-snelle-opstart §5; without the entities of the inputs (B18).

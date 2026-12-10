@@ -167,6 +167,10 @@ class PlannerSettings:
     """Plan with this share more consumption when choosing (not in the costs)."""
     calibration_penalty: float = 0.0
     """€ when the horizon never reaches a full battery (SPEC-planner §3.5); 0 = no calibration due."""
+    calibration_by: int | None = None
+    """Full must be reached within this many slots (forced charging: the known prices only). At
+    that slot a battery not full yet pays the penalty in proportion to what is missing, so the
+    plan fills what it can there; the rest still counts later in the horizon. None: anywhere."""
     wear_cost: float = 0.0
     """€ per kWh delivered by the battery (PU3): weighs wear in the choice, not in the grid costs.
     Keeps the planner from cycling the battery for a few cents (especially with X)."""
@@ -385,8 +389,19 @@ def plan(
             return cfg.hold_start_cost  # H0 too: it is in the group H (audit #11)
         return 0.0
 
+    by = cfg.calibration_by if calibrate and cfg.calibration_by is not None and 0 < cfg.calibration_by < len(slots) else None
+
     def reached(done: bool, energy: float) -> bool:
         return done or not calibrate or energy >= full_at
+
+    def later_value(table: dict[bool, dict[Action, list[float]]], t: int, done: bool, energy: float, group: Action) -> float:
+        """Value after slot ``t``. At the ``by`` boundary a battery not full yet pays the penalty in
+        proportion to what is missing, and full still counts after it (the rest of the horizon)."""
+        after = reached(done, energy)
+        value = _interp(table[after][group], energy, cap, n)
+        if by is not None and t + 1 == by and not after:
+            value += cfg.calibration_penalty * max(cap - energy, 0.0) / cap
+        return value
 
     def allowed(t: int, slot: Slot) -> list[Action]:
         out = options_for(slot, cfg.allow_export, cfg.load_margin)
@@ -403,12 +418,11 @@ def plan(
             after: list[list[tuple[Action, float]]] = []
             for e in grid:
                 row = []
+                t = len(slots) - 1 - t_back
                 for a in options:
                     r = step(slot, battery, e, a, cfg.load_margin, cfg.curtail)
-                    later = future[reached(done, r.energy_after)][_group(a)]
-                    row.append(
-                        (a, r.cost + _choice(cfg, r, slot, battery) + r.drain_short * bottom_price + _interp(later, r.energy_after, cap, n))
-                    )
+                    later = later_value(future, t, done, r.energy_after, _group(a))
+                    row.append((a, r.cost + _choice(cfg, r, slot, battery) + r.drain_short * bottom_price + later))
                 after.append(row)
             current[done] = {prev: [min(v + switch(prev, a) for a, v in row) for row in after] for prev in GROUPS}
         tables.append(current)
@@ -423,14 +437,8 @@ def plan(
         best: tuple[float, Action, Step] | None = None
         for a in options:
             r = step(slot, battery, energy, a, cfg.load_margin, cfg.curtail)
-            later = tables[t + 1][reached(done, r.energy_after)][_group(a)]
-            total = (
-                r.cost
-                + _choice(cfg, r, slot, battery)
-                + r.drain_short * bottom_price
-                + switch(prev, a)
-                + _interp(later, r.energy_after, cap, n)
-            )
+            later = later_value(tables[t + 1], t, done, r.energy_after, _group(a))
+            total = r.cost + _choice(cfg, r, slot, battery) + r.drain_short * bottom_price + switch(prev, a) + later
             if best is None or total < best[0] - 1e-12:
                 best = (total, a, r)
         assert best is not None

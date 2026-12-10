@@ -171,6 +171,10 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         self.calibration_days = float(options.get(CONF_CALIBRATION_DAYS, DEFAULT_INTERVAL_DAYS))
         self.calibration = Calibration(interval_days=self.calibration_days)
         self.force_charge_since: datetime | None = None
+        self.force_charge_at: datetime | None = None
+        """The first planned charging quarter while forced (OPDRACHT-laden-forceren-alleen-bekende-prijzen)."""
+        self.used_settings: PlannerSettings | None = None
+        """The settings of the last plan run, with the calibration it used (diagnostics)."""
         """*Force charging* on since (OPDRACHT-laden-forceren): the plan fills the battery to 100 % on
         the cheapest quarters of the horizon, then this goes off by itself."""
         from .price_forecast_source import PriceForecastSource
@@ -568,6 +572,7 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         view["price_forecast"] = chart
         # OPDRACHT-laden-forceren: on since (None: off).
         view["force_charge"] = None if self.force_charge_since is None else self.force_charge_since.isoformat()
+        view["force_charge_at"] = None if self.force_charge_at is None else self.force_charge_at.isoformat()
         use = self.runtime.temperature_use
         # OPDRACHT-verbruikers-temperatuur: a heat pump the battery may feed, as an ordinary consumer in Plan Nu.
         view["consumers"] = use.plan_consumers() if use is not None and use.enabled else []
@@ -613,16 +618,21 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
             markets = extension.markets
         slots = horizon(markets)
         prev_action = previous.action if previous is not None and previous.slots else Action.DELIVER
+        # Force charging: "full" outweighs any price (the layer of §3.5), and within the known
+        # prices only (OPDRACHT-laden-forceren-alleen-bekende-prijzen): not on the forecast.
+        known = next((i for i, s in enumerate(slots) if s.indicative), len(slots))
         settings = dataclasses.replace(
             self.settings,
-            # Force charging: "full somewhere in the horizon" outweighs any price (the layer of §3.5).
             calibration_penalty=FORCE_CHARGE_PENALTY if self.force_charge else self.calibration.penalty(dt_util.utcnow()),
+            calibration_by=known if self.force_charge else None,
             no_deliver_slots=self._rest_slots(slots),
         )
+        self.used_settings = settings
         began = time.perf_counter()
         slots = await self._with_loads(slots, battery, settings, prev_action, now)
         outcome = await self.hass.async_add_executor_job(make_plan, slots, battery, now, settings, prev_action)
         explain(outcome, settings, dt_util.get_default_time_zone(), indicative=with_forecast and self.price_forecast.mode == MODE_USE)
+        self._note_force_charge(outcome, battery)
         outcome.duration_s = time.perf_counter() - began
         self.price_forecast.compare = None
         if with_forecast and self.price_forecast.mode != MODE_USE:
@@ -636,6 +646,22 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         inputs = self._plan_inputs(now, source, from_reserve, solar_source, tariffs, battery, prev_action)
         self._publish(outcome, inputs)
         return outcome
+
+    def _note_force_charge(self, outcome: Any, battery: BatteryInput) -> None:
+        """``force_charge_at``: the first planned charging quarter while forced (None: none); without
+        one a ``force_charge_none`` note says why (already full, or nothing planned)."""
+        self.force_charge_at = None
+        if not self.force_charge:
+            return
+        first = next(
+            (slot.start for slot, action in zip(outcome.slots, outcome.plan.actions, strict=False) if action is Action.CHARGE), None
+        )
+        if first is not None:
+            self.force_charge_at = first
+            return
+        usable = battery.battery().capacity_kwh
+        full = usable > 0 and battery.energy_now >= usable - max(usable * 1e-6, 0.005)
+        outcome.why_notes.append({"code": "force_charge_none", "cause": "full" if full else "not_planned"})
 
     async def _prices_now(self, now: datetime) -> tuple[list[Any], list[Any], bool]:
         """The prices of the sensor, completed from the kept reserve; whether now comes from the reserve."""
