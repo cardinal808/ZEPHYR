@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.468 — Set edit: *Group* only when it matters, with a clearer explanation
+- The *Group* (*Groep*) choice in the edit dialog of a set only shows when another set is on the same phase (or its phase is unknown), or when the set already has a letter. With one set it is gone.
+- The explanation now says what the letters are for: sets on the same phase but on another circuit in the fuse box get another letter; sets on the same circuit the same letter.
+
 ### 0.8.467 — Own AC meter per set: the efficiency on the screens
 - With a meter, the *Battery* card on *Plan* shows both: "Efficiency 84 % (meter) · 88 % (set)". The tooltip explains the difference, which is mostly the set's own use at rest.
 - *Battery*: the week line shows both too, and a new card *Efficiency per set* lists per set the meter and the set, with the stand-by, and *Together*.
