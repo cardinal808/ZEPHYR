@@ -66,7 +66,9 @@ jobs:
       - name: Mypy (strict)
         run: mypy custom_components/zephyr
       - name: Pytest (Home Assistant)
-        run: pytest tests/ha
+        # In parallel over the runner's cores (4 on ubuntu-latest): the suite took 12+ minutes in a row.
+        # --durations: the slowest tests in the log, to see what grows.
+        run: pytest tests/ha -n auto --durations=15
 
   frontend:
     name: Panel (frontend)
