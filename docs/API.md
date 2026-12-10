@@ -15,7 +15,7 @@ response_variable: api
 ```
 
 ```json
-{"api_version": 1, "zephyr_version": "0.8.x", "features": ["get_plan", "plan_appliance", "clear_appliance", "appliance_start_event", "plan_flexible", "plan_changed_event", "grid_headroom", "register_load", "list_appliances", "appliance_plan", "appliance_preview"]}
+{"api_version": 1, "zephyr_version": "0.8.x", "features": ["get_plan", "plan_appliance", "clear_appliance", "appliance_start_event", "plan_flexible", "plan_changed_event", "grid_headroom", "register_load", "list_appliances", "appliance_plan", "appliance_preview", "fixed_blocks"]}
 ```
 
 - `api_version` changes only when something is **removed** or its **meaning changes**. ZEPHYR
@@ -146,7 +146,33 @@ Response:
 ```
 
 `reachable` false: not all of it fits before the deadline; the blocks hold what does. Errors:
-`deadline_past`, `min_above_max`, `no_planner` (no price sensor, so no plan).
+`deadline_past`, `min_above_max`, `no_planner` (no price sensor, so no plan), `flexible_fields`
+(no `fixed_blocks` and not all of `energy_kwh`, `deadline`, `max_w`), `block_order`.
+
+#### Fixed blocks (feature `fixed_blocks`)
+For a load another planner steers (EVCC plans and drives the charge point): send its plan, and
+ZEPHYR plans the batteries around it. It does not place or move these blocks.
+
+| Field | |
+|---|---|
+| `fixed_blocks` | `[{start, end, power_w}]`, the planned runs |
+| `origin` | who planned them, e.g. `evcc` (for the display) |
+| `consumer` | the id of the large consumer this load is; default with fixed blocks: the only charge point |
+
+- `energy_kwh`, `deadline` and `max_w` are optional: the kWh of the blocks, the end of the last
+  block and the highest power.
+- The blocks are a load the batteries do not feed. The batteries do not charge above the grid limit
+  next to them, and the solar the load takes is not left for the batteries. Flexible loads are placed
+  after them, in the room they leave.
+- Not moved by a new plan; a new request replaces them, `clear_flexible` removes them. Kept over a
+  restart; gone after the last block. Send again whenever the other plan changes, and clear it when
+  the other planner is done (the car is full or unplugged): a block that does not come would keep the
+  batteries waiting.
+- No `target_power` / `run_now` entities: the other planner steers.
+- The large consumer named by `consumer` (it must be *not from the battery*, with a power meter)
+  is no longer learned in the excluded load's profile while requests name it (14 days after the
+  last), so its charging is in the plan once: by the blocks.
+- The answer and `get_plan` → `flexible.loads.<load>` carry `fixed: true` and `origin`.
 
 ### `zephyr.clear_flexible` (feature `plan_flexible`)
 `load`: removes its request.

@@ -958,6 +958,12 @@
     },
     "repair_day": {
       "message": "The day could not be repaired: {reason}."
+    },
+    "block_order": {
+      "message": "A fixed block ends before it starts."
+    },
+    "flexible_fields": {
+      "message": "Give energy_kwh, deadline and max_w, or fixed_blocks."
     }
   },
   "services": {
@@ -1098,6 +1104,18 @@
         "source": {
           "name": "Source",
           "description": "any: grid and solar; solar_only: only solar left over."
+        },
+        "fixed_blocks": {
+          "name": "Fixed blocks",
+          "description": "Blocks planned by another planner (EVCC): [{start, end, power_w}]. ZEPHYR does not move them and plans the batteries around them; energy_kwh, deadline and max_w are then optional."
+        },
+        "origin": {
+          "name": "Origin",
+          "description": "Who planned the fixed blocks, e.g. evcc."
+        },
+        "consumer": {
+          "name": "Large consumer",
+          "description": "The id of the large consumer this load is (the charge point); its use is then not learned in the excluded profile."
         }
       }
     },

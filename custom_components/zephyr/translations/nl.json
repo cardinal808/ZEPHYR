@@ -958,6 +958,12 @@
     },
     "repair_day": {
       "message": "De dag kon niet hersteld worden: {reason}."
+    },
+    "block_order": {
+      "message": "Een vast blok eindigt voordat het begint."
+    },
+    "flexible_fields": {
+      "message": "Geef energy_kwh, deadline en max_w, of fixed_blocks."
     }
   },
   "services": {
@@ -1098,6 +1104,18 @@
         "source": {
           "name": "Bron",
           "description": "any: net en zon; solar_only: alleen zon die over is."
+        },
+        "fixed_blocks": {
+          "name": "Vaste blokken",
+          "description": "Blokken die een andere planner (EVCC) heeft gepland: [{start, end, power_w}]. ZEPHYR verschuift ze niet en plant de accu's eromheen; energy_kwh, deadline en max_w zijn dan optioneel."
+        },
+        "origin": {
+          "name": "Herkomst",
+          "description": "Wie de vaste blokken plande, bijvoorbeeld evcc."
+        },
+        "consumer": {
+          "name": "Grote verbruiker",
+          "description": "Het id van de grote verbruiker die deze last is (de laadpaal); zijn verbruik wordt dan niet geleerd in het profiel van de uitgesloten last."
         }
       }
     },

@@ -8,8 +8,9 @@ planner places them in each plan (``core.flexible``), and the result is in the p
 
 from __future__ import annotations
 
+import contextlib
 from collections.abc import Callable
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Final
 
 from homeassistant.core import HomeAssistant, callback
@@ -21,6 +22,8 @@ from .const import DOMAIN, LOGGER
 from .core.flexible import FlexPlan, FlexRequest, expired
 
 STORAGE_VERSION: Final = 1
+LINK_DAYS: Final = 14
+"""A large consumer stays linked to its requests this long after the last one."""
 EVENT_PLAN_CHANGED: Final = "zephyr_plan_changed"
 """SPEC-zephyr-control Z3: the blocks of a flexible load moved (or it was cleared)."""
 
@@ -37,6 +40,9 @@ class FlexibleManager:
         self._replan: Callable[[], None] = lambda: None
         self._listeners: list[Callable[[], None]] = []
         self._new_load: list[Callable[[str], None]] = []
+        self.linked: dict[str, datetime] = {}
+        """Large consumer id → when a request last named it (IDEE-evcc-plan-in-zephyr Z8): its use
+        comes into the plan by the requests, so it is not learned in the excluded profile."""
         self._fired: dict[str, tuple[Any, ...]] = {}
         """Per load what the last event said (blocks, reachable), so only a change fires one."""
 
@@ -50,6 +56,9 @@ class FlexibleManager:
                 continue
             if not expired(req, dt_util.utcnow()):
                 self.requests[req.load] = req
+        for key, when in (stored.get("linked") or {}).items():
+            with contextlib.suppress(TypeError, ValueError):
+                self.linked[str(key)] = datetime.fromisoformat(str(when))
         # Each quarter the entities say what runs now (the plan itself changes less often).
         return async_track_time_change(self.hass, self._on_quarter, minute=[0, 15, 30, 45], second=1)
 
@@ -90,18 +99,27 @@ class FlexibleManager:
 
     def _save(self) -> None:
         # At once (a request is rare): a reload right after it must still find it.
-        data = {"requests": [r.as_dict() for r in self.requests.values()]}
+        data = {"requests": [r.as_dict() for r in self.requests.values()], "linked": {k: v.isoformat() for k, v in self.linked.items()}}
         self.hass.async_create_task(self._store.async_save(data), "zephyr: save flexible loads")
 
     def request(self, req: FlexRequest) -> None:
         """A new or changed request (one per load): the planner places it in the next plan."""
         new = req.load not in self.requests
         self.requests[req.load] = req
-        if new:
+        if req.consumer:
+            self.linked[req.consumer] = dt_util.utcnow()
+        # Fixed blocks: another planner steers the load, so no target power or run-now entities.
+        if new and not req.fixed:
             for listener in list(self._new_load):
                 listener(req.load)
         self._save()
-        LOGGER.info("Flexible load %s: %.2f kWh before %s", req.load, req.energy_kwh, dt_util.as_local(req.deadline).strftime("%a %H:%M"))
+        LOGGER.info(
+            "Flexible load %s: %.2f kWh before %s%s",
+            req.load,
+            req.energy_kwh,
+            dt_util.as_local(req.deadline).strftime("%a %H:%M"),
+            f" (fixed, {req.origin or 'other planner'})" if req.fixed else "",
+        )
         self._replan()
 
     def clear(self, load: str) -> bool:
@@ -113,6 +131,10 @@ class FlexibleManager:
             self._notify()
             self._replan()
         return found
+
+    def linked_consumers(self, now: datetime) -> set[str]:
+        """Large consumers named by a request in the last ``LINK_DAYS`` days."""
+        return {k for k, when in self.linked.items() if now - when <= timedelta(days=LINK_DAYS)}
 
     def active(self, now: datetime) -> list[FlexRequest]:
         """The requests still ahead; the expired ones are dropped."""
