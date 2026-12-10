@@ -57,7 +57,24 @@ def register_load(hass: HomeAssistant, entry: Any, req: LoadRegistration) -> dic
     _apply(hass, entry, result)
     if result.changed:
         LOGGER.info("Load %s registered by ZEPHYR Control (%s)", result.load, req.kind)
-    return {"load": result.load, "known": result.known, "changed": result.changed, "reload": result.changed}
+    # Control's check before it reports a plan (OPDRACHT-control-evcc-adapter §3): is the consumer
+    # kept off the battery, and does it have a power meter? For the user's own consumer (known) as
+    # ZEPHYR reads it now; for a new one as registered.
+    control = entry.runtime_data.control if getattr(entry, "runtime_data", None) is not None else None
+    consumer = next((c for c in control.consumers if c.id == result.load), None) if control is not None else None
+    if consumer is not None and not result.changed:
+        nfb, has_power = consumer.not_from_battery, consumer.power_entity is not None
+    else:
+        item = next((i for i in result.items if i.get("id") == result.load), {})
+        nfb, has_power = bool(item.get("not_from_battery", True)), bool(item.get("power_entity"))
+    return {
+        "load": result.load,
+        "known": result.known,
+        "changed": result.changed,
+        "reload": result.changed,
+        "not_from_battery": nfb,
+        "has_power": has_power,
+    }
 
 
 def unregister_load(hass: HomeAssistant, entry: Any, load: str) -> dict[str, Any]:

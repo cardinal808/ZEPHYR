@@ -222,7 +222,9 @@ panel (Instellingen → Correcties). The user sets the device up in one place: i
 | `not_from_battery` | optional: the battery does not feed it; default on for `airco` and `ev`, off for the others |
 | `name` | optional: name in the panel (default the id) |
 
-Response: `{"load": "ev", "known": false, "changed": true, "reload": true}`.
+Response: `{"load": "ev", "known": false, "changed": true, "reload": true, "not_from_battery": true, "has_power": true}`.
+`not_from_battery` and `has_power` (it has a power meter) say how ZEPHYR has the consumer, also when it
+is the user's own one (`known`): check them before you report a plan for it.
 
 - **Already known:** when the user already has a consumer with the same `energy_entity`, nothing is
   added and `known` is true: `load` in the response is **that** consumer's id; use it from then on.
