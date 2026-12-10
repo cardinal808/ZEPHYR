@@ -438,6 +438,8 @@ async def ws_settings_set(hass: HomeAssistant, connection: ActiveConnection, msg
                 # OPDRACHT-airco-standen: the modes of this air conditioner (empty = always from the battery).
                 vol.Optional("excluded_modes"): [vol.In(HVAC_MODE_CHOICES)],
                 vol.Optional("energy_entities"): [str],
+                # Z8d: on the sets' breaker (None, a phase or all three).
+                vol.Optional("sets_breaker"): vol.Any(None, vol.In(["L1", "L2", "L3", "all"])),
             }
         ],
         vol.Optional("weather_entity"): vol.Any(None, str),
@@ -514,6 +516,9 @@ def ws_aircos_update(hass: HomeAssistant, connection: ActiveConnection, msg: dic
                 errors[f"{index}.power_entity"] = "bad_unit"
             elif kind != "current":
                 item["voltage_entity"] = None  # a voltage only goes with a current meter
+        item["sets_breaker"] = raw.get("sets_breaker") or None
+        if item["sets_breaker"] and not item["power_entity"]:
+            errors[f"{index}.sets_breaker"] = "needs_meter"
         if before.get("by"):
             item["by"] = before["by"]  # Z5: registered by ZEPHYR Control (the panel does not send it)
         items.append(item)

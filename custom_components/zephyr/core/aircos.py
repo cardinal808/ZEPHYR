@@ -69,6 +69,9 @@ class AircoConfig:
     extra_energy: tuple[str, ...] = ()
     """More counters of the same consumer (a heat pump's indoor unit, backup heater), added up for
     learning its use. The exclusion (B41) uses the first counter only."""
+    sets_breaker: str | None = None
+    """Z8d: on the sets' breaker: ``L1``/``L2``/``L3`` (one phase) or ``all`` (three phases, W ÷ 3
+    per phase); the sets charge only with what it leaves. Needs a power or current meter."""
     by: str | None = None
     """``zephyr_control``: registered by ZEPHYR Control (SPEC-zephyr-control Z5); None: by the user."""
 
@@ -93,8 +96,24 @@ class AircoConfig:
             "not_from_battery": self.not_from_battery,
             "excluded_modes": list(self.excluded_modes),
             "energy_entities": self.energy_entities,
+            "sets_breaker": self.sets_breaker,
             "by": self.by,
         }
+
+
+BREAKER_PHASES: Final = ("L1", "L2", "L3", "all")
+"""Z8d: the values of ``sets_breaker``."""
+
+
+def shared_breaker_w(consumer: AircoConfig, reading: float, kind: str | None, volts: float | None = None) -> dict[str, float]:
+    """Z8d: per phase the W a consumer on the sets' breaker takes. ``reading`` is W (power) or A
+    (current); A counts × the voltage (230 V) on each of its phases, W on three phases ÷ 3."""
+    if consumer.sets_breaker not in BREAKER_PHASES or kind is None:
+        return {}
+    phases = ("L1", "L2", "L3") if consumer.sets_breaker == "all" else (consumer.sets_breaker,)
+    volts = volts if volts and volts > 0 else 230.0
+    per = max(0.0, reading) * volts if kind == CURRENT else max(0.0, reading) / len(phases)
+    return {p: per for p in phases}
 
 
 def _text(value: Any) -> str | None:
@@ -181,6 +200,7 @@ def aircos_from_options(
                 heating_limit_c=_limit(item.get("heating_limit_c")),
                 cooling_limit_c=_cool_limit(item.get("cooling_limit_c")),
                 outdoor_entity=_text(item.get("outdoor_entity")),
+                sets_breaker=item["sets_breaker"] if current and item.get("sets_breaker") in BREAKER_PHASES else None,
                 by=_text(item.get("by")),
             )
         )

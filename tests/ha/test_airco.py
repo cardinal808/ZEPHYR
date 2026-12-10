@@ -544,3 +544,50 @@ def test_rest_of_the_house_keeps_hidden_consumers_but_never_the_charge_point() -
         {"id": "ev", "kind": "ev", "shown": False, "today_kwh": 1.3},
     ]
     assert known_today_kwh(devices) == pytest.approx(20.4)
+
+
+async def test_a_consumer_on_the_sets_breaker_lowers_their_charging(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Z8d: a charge point on the sets' breaker; the sets charge only what it leaves."""
+    from custom_components.zephyr.websocket_api import now_snapshot
+
+    _energy(hass, 115.0)
+    entry = await _install_with_p1(hass, fake_sets)
+    hass.states.async_set("sensor.ev_kwh", "300.0", {"device_class": "energy", "unit_of_measurement": "kWh"})
+    hass.states.async_set("sensor.ev_w", "11040", {"device_class": "power", "unit_of_measurement": "W"})
+    client = await hass_ws_client(hass)
+    ev = {"name": "Laadpaal", "energy_entity": "sensor.ev_kwh", "kind": "ev", "sets_breaker": "all"}
+    await client.send_json_auto_id({"type": "zephyr/aircos/update", "aircos": [{"energy_entity": ENERGY}, ev]})
+    reply = (await client.receive_json())["result"]
+    assert reply["ok"] is False and reply["errors"] == {"1.sets_breaker": "needs_meter"}
+
+    ev["power_entity"] = "sensor.ev_w"
+    await client.send_json_auto_id({"type": "zephyr/aircos/update", "aircos": [{"energy_entity": ENERGY}, ev]})
+    assert (await client.receive_json())["result"]["ok"] is True
+    await hass.async_block_till_done()
+    control = entry.runtime_data.control
+    assert [c.sets_breaker for c in control.consumers] == [None, "all"]
+    # Without a group fuse there is no breaker to share.
+    assert control.breaker_consumers() == [] and now_snapshot(hass, entry)["shared_breaker"] is None
+
+    await client.send_json_auto_id({"type": "zephyr/settings/set", "changes": {"group_fuse": 20, "fuse_margin": 90}})
+    assert (await client.receive_json())["result"]["ok"] is True
+    await hass.async_block_till_done()
+    control = entry.runtime_data.control
+    await _p1(hass, freezer, 0)
+    assert control.engine.shared_breaker_w == pytest.approx({"L1": 3680, "L2": 3680, "L3": 3680})
+    snap = now_snapshot(hass, entry)["shared_breaker"]
+    assert snap["cap_w"] == 4140 and snap["charge_room_w"] == {"L1": 460, "L2": 460, "L3": 460}
+    assert snap["consumers"] == [{"id": "airco_2", "name": "Laadpaal", "w": 11040, "phases": "all", "stale": False}]
+    assert snap["limiting"] is True
+    assert control.sets_charge_cap_kw(control.engine.shared_breaker_w) == pytest.approx(0.46)
+    diag = await async_get_config_entry_diagnostics(hass, entry)
+    assert diag["shared_breaker"]["consumers"] == [{"id": "airco_2", "w": 11040, "phases": "all", "stale": False}]
+    assert "Laadpaal" not in str(diag["shared_breaker"])
+    # The panel does not send the field: it stays.
+    ev.pop("sets_breaker")
+    await client.send_json_auto_id({"type": "zephyr/aircos/update", "aircos": [{"energy_entity": ENERGY}, ev]})
+    assert (await client.receive_json())["result"]["ok"] is True
+    await hass.async_block_till_done()
+    assert [c.sets_breaker for c in entry.runtime_data.control.consumers] == [None, "all"]

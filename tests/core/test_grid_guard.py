@@ -206,7 +206,9 @@ def test_the_default_circuit_is_per_phase_not_over_all_sets() -> None:
     for t in range(0, 60, 2):
         result = e.step(float(t), views)
     assert result is not None and result.setpoint <= 16 * 230
-    assert e.fuse_view() == [{"name": "phase:L3", "sets": [1, 2], "fuse_a": 16.0, "cap_w": 3680, "default": True}]
+    assert e.fuse_view() == [
+        {"name": "phase:L3", "sets": [1, 2], "fuse_a": 16.0, "cap_w": 3680, "default": True, "shared_w": 0, "charge_cap_w": 3680}
+    ]
 
 
 def test_headroom_per_phase_import_and_peak() -> None:
