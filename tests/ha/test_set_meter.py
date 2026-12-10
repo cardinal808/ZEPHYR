@@ -71,3 +71,40 @@ async def test_a_set_meter_is_saved_checked_and_reports_a_mismatch(
     diagnostics = await async_get_config_entry_diagnostics(hass, entry)
     meters = diagnostics["set_meters"]
     assert next(iter(meters.values()))["power_mode"] == "signed" and "sensor." not in str(meters)
+
+
+async def test_the_meter_efficiency_on_the_battery_screen(
+    hass: HomeAssistant, fake_sets: FakeSets, hass_ws_client: WebSocketGenerator
+) -> None:
+    """§C: ``week.efficiency_meter`` and per set the meter efficiency and the stand-by, from HA's
+    hourly statistics of the meter and the set's own sensors."""
+    from datetime import UTC, datetime
+    from unittest.mock import patch
+
+    client = await hass_ws_client(hass)
+    entry = await _install_with_p1(hass, fake_sets)
+    meters = entry.runtime_data.set_meters
+    key = next(iter(entry.runtime_data.coordinators))
+    meters.load(key, {"energy_in_entity": "sensor.socket_in", "energy_out_entity": "sensor.socket_out"})
+    soc = meters._set_entity(key, "state_of_charge")
+    power = meters._set_entity(key, "power")
+    assert soc and power
+    capacity = entry.runtime_data.coordinators[key].snapshot().capacity_kwh
+    t0 = datetime(2026, 12, 1, tzinfo=UTC)
+    hours = [t0 + timedelta(hours=i) for i in range(30)]
+    # 10 kWh in and 8.4 out in the first 20 hours, then 10 rest hours of 12 W stand-by; SoC 50 % at both ends.
+    rows = {
+        "sensor.socket_in": {h: {"change": 0.5 if i < 20 else 0.012} for i, h in enumerate(hours)},
+        "sensor.socket_out": {h: {"change": 0.42 if i < 20 else 0.0} for i, h in enumerate(hours)},
+        soc: {h: {"mean": 50.0} for h in hours},
+        power: {h: {"mean": 400.0 if i < 20 else 2.0} for i, h in enumerate(hours)},
+    }
+    # The stand-by eats the in-energy of the rest hours too: 10 kWh + 0.12 kWh in, 8.4 out.
+    with patch.object(type(meters), "_hourly", return_value=rows):
+        await client.send_json_auto_id({"type": "zephyr/battery_days"})
+        result = (await client.receive_json())["result"]
+    assert capacity > 0
+    assert result["week"]["meter_sets"] == 1
+    assert result["week"]["efficiency_meter"] == round(8.4 / 10.12, 3)
+    one = result["sets"][0]
+    assert one["efficiency_meter"] == round(8.4 / 10.12, 3) and one["standby_w"] == 12

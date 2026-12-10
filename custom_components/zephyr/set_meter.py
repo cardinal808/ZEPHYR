@@ -16,8 +16,18 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
 
-from .const import LOGGER
-from .core.set_meter import MeterConfig, MismatchWatch, Reading, energy_issue, meter_power, power_check
+from .const import DOMAIN, LOGGER
+from .core.set_meter import (
+    MeterConfig,
+    MeterHour,
+    MismatchWatch,
+    Reading,
+    energy_issue,
+    meter_power,
+    meter_together,
+    meter_week,
+    power_check,
+)
 
 if TYPE_CHECKING:
     from .coordinator import SetCoordinator
@@ -150,6 +160,76 @@ class SetMeters:
                 issue = energy_issue(_reading(self.hass, entity))
                 check[field] = {"ok": issue is None, "history_since": self._history_since(entity), "issue": issue}
         return {**cfg.as_data(), "check": check}
+
+    async def _hourly(self, entities: set[str], start: datetime, end: datetime) -> dict[str, dict[datetime, dict[str, Any]]]:
+        """Hourly statistics rows per entity, by the hour's start (UTC)."""
+        try:
+            from homeassistant.components.recorder.statistics import statistics_during_period
+            from homeassistant.helpers.recorder import get_instance
+
+            rows = await get_instance(self.hass).async_add_executor_job(
+                statistics_during_period, self.hass, start, end, entities, "hour", None, {"change", "mean"}
+            )
+        except Exception:
+            LOGGER.debug("No hourly statistics for the set meters", exc_info=True)
+            return {}
+        out: dict[str, dict[datetime, dict[str, Any]]] = {}
+        for entity, items in rows.items():
+            for row in items:
+                begin = row.get("start")
+                moment = begin if isinstance(begin, datetime) else dt_util.utc_from_timestamp(float(begin or 0))
+                out.setdefault(entity, {})[dt_util.as_utc(moment)] = dict(row)
+        return out
+
+    def _set_entity(self, key: str, suffix: str) -> str | None:
+        from homeassistant.helpers import entity_registry as er
+
+        coordinator = self.coordinators.get(key)
+        if coordinator is None:
+            return None
+        return er.async_get(self.hass).async_get_entity_id("sensor", DOMAIN, f"{coordinator.serial}_{suffix}")
+
+    async def async_week(self, start: datetime, end: datetime) -> dict[str, Any]:
+        """OPDRACHT-ac-meter-per-set §C: per set the efficiency from its report and from its meter,
+        and the stand-by; ``together`` over the sets with a meter. From HA's hourly statistics."""
+        wanted: dict[str, tuple[str | None, str | None, str | None, str | None]] = {}
+        for key in self.coordinators:
+            cfg = self.configs.get(key)
+            energy = (cfg.energy_in_entity, cfg.energy_out_entity) if cfg is not None and cfg.has_energy else (None, None)
+            wanted[key] = (*energy, self._set_entity(key, "state_of_charge"), self._set_entity(key, "power"))
+        entities = {e for row in wanted.values() for e in row if e}
+        rows = await self._hourly(entities, start, end) if entities else {}
+        tz = dt_util.get_default_time_zone()
+        sets: dict[str, dict[str, Any]] = {}
+        for key, (e_in, e_out, soc, power) in wanted.items():
+            starts = sorted({moment for e in (e_in, e_out, soc, power) if e for moment in rows.get(e, {})})
+
+            def value(entity: str | None, moment: datetime, field: str) -> float | None:
+                row = rows.get(entity or "", {}).get(moment)
+                raw = row.get(field) if row else None
+                return None if raw is None else float(raw)
+
+            hours = [
+                MeterHour(
+                    start=moment,
+                    meter_in=value(e_in, moment, "change"),
+                    meter_out=value(e_out, moment, "change"),
+                    soc=value(soc, moment, "mean"),
+                    set_w=value(power, moment, "mean"),
+                )
+                for moment in starts
+            ]
+            coordinator = self.coordinators[key]
+            capacity = coordinator.snapshot().capacity_kwh or None
+            week = meter_week(hours, capacity, lambda m: m.astimezone(tz).date())
+            sets[key] = {"id": key, "number": coordinator.number, "name": coordinator.name_own, "meter": key in self.configs, **week}
+        metered = [s for s in sets.values() if s["meter"]]
+        return {
+            "sets": sets,
+            "together": meter_together(metered),
+            "together_days": max((s["efficiency_meter_days"] or 0 for s in metered), default=0) or None,
+            "meter_sets": len(metered),
+        }
 
     def diagnostics(self) -> dict[str, Any]:
         """Per set number (B18: no entity names)."""

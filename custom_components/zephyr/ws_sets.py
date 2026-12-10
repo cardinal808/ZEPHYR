@@ -423,4 +423,18 @@ async def ws_battery_days(hass: HomeAssistant, connection: ActiveConnection, msg
     capacity = runtime.totals().capacity_kwh
     usable = None if not capacity else capacity * max(settings.max_soc - settings.min_soc, 0) / 100
     tz = dt_util.get_default_time_zone()
-    connection.send_result(msg["id"], battery_days(records, today, tz, usable, capacity or None))
+    result = battery_days(records, today, tz, usable, capacity or None)
+    # OPDRACHT-ac-meter-per-set §C: the efficiency from the sets' own meters next to it.
+    meters = runtime.set_meters
+    if meters is not None:
+        start = dt_util.as_utc(dt_util.start_of_local_day(today - timedelta(days=6)))
+        week = await meters.async_week(start, dt_util.utcnow())
+        result["week"]["efficiency_meter"] = week["together"]
+        result["week"]["efficiency_meter_days"] = week["together_days"]
+        result["week"]["meter_sets"] = week["meter_sets"]
+        if len(week["sets"]) > 1 or week["meter_sets"]:
+            result["sets"] = [
+                {k: s[k] for k in ("id", "number", "name", "efficiency", "efficiency_meter", "efficiency_meter_days", "standby_w")}
+                for s in week["sets"].values()
+            ]
+    connection.send_result(msg["id"], result)

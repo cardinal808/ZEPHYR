@@ -98,6 +98,25 @@ class _EntityNames:
         return value
 
 
+async def _set_meters(runtime: Any) -> dict[str, Any] | None:
+    """OPDRACHT-ac-meter-per-set §4: the meter per set and its efficiency over 7 days next to the set's."""
+    meters = runtime.set_meters
+    if meters is None:
+        return None
+    out: dict[str, Any] = meters.diagnostics()
+    if not out:
+        return out
+    from datetime import timedelta
+
+    from homeassistant.util import dt as dt_util
+
+    week = await meters.async_week(dt_util.utcnow() - timedelta(days=7), dt_util.utcnow())
+    for s in week["sets"].values():
+        if str(s["number"]) in out:
+            out[str(s["number"])]["week"] = {k: s[k] for k in ("efficiency", "efficiency_meter", "efficiency_meter_days", "standby_w")}
+    return out
+
+
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any]:
     """The diagnostics, with serials, addresses and entity ids hidden (B18)."""
     data: dict[str, Any] = _EntityNames(hass).redact(await _diagnostics(hass, entry))
@@ -305,7 +324,7 @@ async def _diagnostics(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[st
         "energy_counters": runtime.energy.diagnostics() if runtime.energy is not None else None,
         "curtail": runtime.curtail.diagnostics() if runtime.curtail is not None else None,
         # OPDRACHT-ac-meter-per-set §4: the meter per set (no entity names) and its check.
-        "set_meters": runtime.set_meters.diagnostics() if runtime.set_meters is not None else None,
+        "set_meters": await _set_meters(runtime),
         # MEET-report v2.1.0: gridReverse writes a set did not take (ZEPHYR paused them for an hour).
         "grid_reverse_not_taken": {
             str(runtime.coordinators[key].number): item
