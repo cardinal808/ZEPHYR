@@ -186,7 +186,12 @@
     "force_at_tomorrow": "Laden geforceerd – laadt morgen vanaf {time} tot vol.",
     "force_full": "Laden geforceerd – de accu is al vol.",
     "force_none": "Laden geforceerd, maar het plan heeft geen laadkwartier binnen de bekende prijzen.",
-    "force_since": "Aan sinds {time}"
+    "force_since": "Aan sinds {time}",
+    "spread2": "prijsverschil {diff}",
+    "spread2_from": "loont vanaf {be}",
+    "spread2_how": "Gemiddelde van de {n} duurste min de {n} goedkoopste kwartieren ({kwh}, wat de accu kan laden): {high} − {low} = {diff}.",
+    "spread2_pays": "Laden uit het net loont pas boven ±{be}: verlies, slijtage en netlaadkosten.",
+    "spread2_market": "Op de kale marktprijs: {pct} %."
   },
   "blocks": {
     "title": "Blokken",

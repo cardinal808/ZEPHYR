@@ -30,6 +30,8 @@ import {
   scale,
   socPoints,
   spreadPct,
+  cents,
+  type DaySpread,
   sunLane,
   sunTotals,
   stats,
@@ -278,6 +280,24 @@ export class ZephyrPricesPlan extends LitElement {
       : this.tr("plan.spread", { value: `${pct} %` });
   }
 
+  private spreadTitle(sp: DaySpread): string {
+    const lines = [
+      this.tr("plan.spread2_how", {
+        n: sp.n,
+        kwh: kwh(sp.kwh, this.locale),
+        high: euro(sp.high_avg, this.locale),
+        low: euro(sp.low_avg, this.locale),
+        diff: cents(sp.diff, this.locale),
+      }),
+      this.tr("plan.spread2_pays", { be: cents(sp.break_even, this.locale) }),
+    ];
+    if (sp.market_pct != null)
+      lines.push(
+        this.tr("plan.spread2_market", { pct: Math.round(sp.market_pct) }),
+      );
+    return lines.join("\n");
+  }
+
   private statCell(
     quarters: Quarter[],
     s: PriceStats | null,
@@ -300,14 +320,29 @@ export class ZephyrPricesPlan extends LitElement {
         : "";
     return html`<div class="cell">
       <span class="cap">${this.tr(label)} · ${dayLabel}</span>
-      <span class="value"
-        >${euro(s.min.buy as number, this.locale)} –
-        ${euro(s.max.buy as number, this.locale)}<span
-          class="spread"
-          title=${this.tr("plan.spread_title")}
-          >${this.spreadText(s)}</span
-        ></span
-      >
+      ${(() => {
+        const sp = this.view?.spread?.[tomorrow ? "tomorrow" : "today"] ?? null;
+        const range = html`${euro(s.min.buy as number, this.locale)} –
+        ${euro(s.max.buy as number, this.locale)}`;
+        // OPDRACHT-ui-prijsverschil-maat: an amount with the threshold, under the prices.
+        if (sp)
+          return html`<span class="value">${range}</span>
+            <span
+              class="spread2 ${sp.pays ? "pays" : ""}"
+              title=${this.spreadTitle(sp)}
+              >${this.tr("plan.spread2", { diff: cents(sp.diff, this.locale) })}<span
+                class="th"
+              >
+                ·
+                ${this.tr("plan.spread2_from", { be: cents(sp.break_even, this.locale) })}</span
+              ></span
+            >`;
+        return html`<span class="value"
+          >${range}<span class="spread" title=${this.tr("plan.spread_title")}
+            >${this.spreadText(s)}</span
+          ></span
+        >`;
+      })()}
       <span class="sub"
         >${this.tr("plan.stats", {
           avg: euro(s.avg, this.locale),
@@ -858,6 +893,25 @@ export class ZephyrPricesPlan extends LitElement {
         background: var(--z-sun, #f2c94c);
         margin-right: 6px;
         vertical-align: 0;
+      }
+      .spread2 {
+        display: inline-block;
+        margin: 4px 0 2px;
+        padding: 2px 10px;
+        border-radius: 999px;
+        background: var(--z-chip-bg, rgba(127, 127, 127, 0.14));
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+        align-self: flex-start;
+      }
+      .spread2.pays {
+        background: rgba(95, 192, 139, 0.16);
+        color: #5fc08b;
+      }
+      .spread2 .th {
+        font-weight: 400;
+        opacity: 0.8;
       }
       .spread {
         margin-left: 10px;
