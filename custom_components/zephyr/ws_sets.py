@@ -192,6 +192,8 @@ def sets_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any]:
                     "active": key in dist["active"],
                     **{k: v for k, v in dist["sets"].get(key, {}).items() if k in DIST_FIELDS},
                 },
+                # OPDRACHT-melding-alleen-lezen-elke-herstart: also in the Zendure integration, which only reads.
+                "read_only_elsewhere": runtime.elsewhere is not None and bool(runtime.elsewhere.readers(coordinator.number)),
                 # OPDRACHT-tekort-paneel-data: the set does less than its limit (heat); as in the diagnosis.
                 "shortfall": entry.runtime_data.control.shortfall_view(key) if entry.runtime_data.control is not None else None,
                 # OPDRACHT-verdeler-voorkeursset: the set that works first.

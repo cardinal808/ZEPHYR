@@ -709,11 +709,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrConfigEntry) -> bo
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     from . import foreign
 
+    # Not removed at an unload: made again at the next start, HA would forget an *Ignore*
+    # (OPDRACHT-melding-alleen-lezen-elke-herstart); ``check`` removes it once the cause is gone.
     foreign.check(hass, entry.options)
-    entry.async_on_unload(lambda: ir.async_delete_issue(hass, DOMAIN, foreign.ISSUE_ID))
     from .elsewhere import Elsewhere
 
-    runtime.elsewhere = Elsewhere(hass, runtime)
+    runtime.elsewhere = Elsewhere(hass, runtime, entry.entry_id)
+    await runtime.elsewhere.async_load()
     entry.async_on_unload(runtime.elsewhere.async_start())
     lap("elsewhere")
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -795,6 +797,11 @@ async def async_remove_entry(hass: HomeAssistant, entry: ZephyrConfigEntry) -> N
         await handover.zero()
 
     async_remove_panel(hass, entry.entry_id, final=True)
+    # Removed for good: ZEPHYR's repairs go too (an unload keeps them, so HA keeps an *Ignore*).
+    registry = ir.async_get(hass)
+    for domain, issue_id in list(registry.issues):
+        if domain == DOMAIN:
+            ir.async_delete_issue(hass, DOMAIN, issue_id)
 
 
 async def _async_options_updated(hass: HomeAssistant, entry: ZephyrConfigEntry) -> None:
