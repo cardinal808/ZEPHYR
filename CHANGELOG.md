@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.478 — Price difference in cents, with the break-even
+- The plan view gets `spread` per day (today, tomorrow): the mean of the `n` dearest minus the `n` cheapest quarters of the day on all-in prices, where `n` is the quarters the battery needs to charge its usable energy (at least 4). Beside it is the difference from which grid charging pays with your own efficiency, wear and grid charging cost, whether the day reaches it, and the difference as a percentage of the bare market price.
+- It covers the whole local day and only known prices: tomorrow stays empty until its prices are known. It is in the diagnostics too (`planner.spread`).
+
 ### 0.8.477 — Plan blocks: the right day for blocks after tomorrow
 - A block that runs into the day after tomorrow, or starts there, now shows that day (for example *sat 07:30*) instead of *tomorrow*. Before, a hold from tomorrow 06:00 to Saturday 07:30 read as *tomorrow 06:00–07:30*, and Saturday's blocks looked like tomorrow's, while the chart (today and tomorrow) showed none of them.
 - The same in *Why this plan*.
