@@ -67,6 +67,9 @@ async def test_shadow_mode_computes_and_writes_nothing(hass: HomeAssistant, fake
     headroom = hass.states.get("sensor.zephyr_grid_headroom")
     assert headroom is not None and float(headroom.state) == room["headroom_w"] > 0
     assert room["headroom_w"] == round((control.engine.grid_guard.limit_a - 300 / 230) * 230)
+    # Control's *battery now*: the state of charge, averaged by capacity.
+    soc = control.runtime.totals().soc
+    assert soc is not None and room["battery_soc"] == soc == headroom.attributes["battery_soc"]
     assert hass.states.get("sensor.zephyr_solar_surplus").state == "0"  # the house imports
     assert hass.states.get("binary_sensor.zephyr_negative_price").state == "off"
     reason = hass.states.get("sensor.zephyr_reason")

@@ -1010,6 +1010,8 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
             "surplus_w": None if grid is None else round(max(0.0, battery - grid)),
             "grid_w": None if grid is None else round(grid),
             "battery_w": round(battery),
+            # The state of charge now, averaged over the batteries by capacity (Control's *battery now*).
+            "battery_soc": self.runtime.totals().soc,
             "limits": {
                 "fuse_a": engine.grid_guard.fuse_a,
                 "margin": engine.grid_guard.margin,
