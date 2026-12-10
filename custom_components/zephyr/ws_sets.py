@@ -14,6 +14,7 @@ import voluptuous as vol
 from homeassistant.components.websocket_api.connection import ActiveConnection
 from homeassistant.components.websocket_api.decorators import async_response, require_admin, websocket_command
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
 
 from .const import (
@@ -176,6 +177,8 @@ def sets_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any]:
                 "switches_today_commanded": own_counts.get("power_switches_commanded_today"),
                 "relays_commanded_24h": own_counts.get("relay_commanded_24h"),
                 "packs": packs,
+                # OPDRACHT-ac-meter-per-set: the own AC meter of the set and the line under each field.
+                "meter": runtime.set_meters.view(key) if runtime.set_meters is not None else None,
                 # OPDRACHT-offgrid-paneel-data: the off-grid socket (None without one).
                 "offgrid": entry.runtime_data.control.offgrid_view(key) if entry.runtime_data.control is not None else None,
                 # M7c §11: with more than one set, what the distributor does with this set.
@@ -273,6 +276,22 @@ async def ws_sets_offgrid(hass: HomeAssistant, connection: ActiveConnection, msg
                 # OPDRACHT-groepszekering-per-fase §2: the circuit of the set (empty: by its phase).
                 vol.Optional("group"): vol.Any(None, "", vol.In(["A", "B", "C", "D"])),
                 vol.Optional("capacity_kwh"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0.1, max=100))),
+                # OPDRACHT-ac-meter-per-set §A: the own AC meter (None: no meter).
+                vol.Optional("meter"): vol.Any(
+                    None,
+                    vol.Schema(
+                        {
+                            vol.Optional("power_mode", default="none"): vol.In(["none", "signed", "split"]),
+                            vol.Optional("power_entity"): vol.Any(None, cv.entity_id),
+                            vol.Optional("power_in_entity"): vol.Any(None, cv.entity_id),
+                            vol.Optional("power_out_entity"): vol.Any(None, cv.entity_id),
+                            vol.Optional("invert", default=False): bool,
+                            vol.Optional("energy_in_entity"): vol.Any(None, cv.entity_id),
+                            vol.Optional("energy_out_entity"): vol.Any(None, cv.entity_id),
+                            vol.Optional("soc_entity"): vol.Any(None, cv.entity_id),
+                        }
+                    ),
+                ),
             }
         ],
     }
@@ -283,6 +302,8 @@ def ws_sets_update(hass: HomeAssistant, connection: ActiveConnection, msg: dict[
     """Own name and phase per set (OPDRACHT-sets-naam-fase §1–2). Shown only: no reload."""
     from .config_flow import set_title
     from .coordinator import SetOwn
+    from .core.set_meter import MeterConfig
+    from .set_meter import CONF_SET_METER
 
     entry = _entry(hass)
     if entry is None:
@@ -336,6 +357,14 @@ def ws_sets_update(hass: HomeAssistant, connection: ActiveConnection, msg: dict[
                 data[CONF_SET_CYCLES_BEFORE] = round(float(item["cycles_before"]), 1)
             else:
                 data.pop(CONF_SET_CYCLES_BEFORE, None)
+        if "meter" in item:
+            meter = MeterConfig.from_data(item["meter"])
+            if meter is None:
+                data.pop(CONF_SET_METER, None)
+            else:
+                data[CONF_SET_METER] = meter.as_data()
+            if entry.runtime_data.set_meters is not None:
+                entry.runtime_data.set_meters.load(item["id"], data.get(CONF_SET_METER))
         name = data.get(CONF_SET_NAME) or None
         title = set_title(coordinator.number, coordinator.model_name, name)
         if data == dict(subentry.data) and title == subentry.title:

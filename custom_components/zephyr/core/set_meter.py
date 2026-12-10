@@ -1,0 +1,200 @@
+"""An own AC meter per set (OPDRACHT-ac-meter-per-set): what goes in and out at the socket.
+
+The set reports its AC power itself (``battery_power_ac``, + charging); a meter in front of it (a smart
+plug) shows the real AC, stand-by and the inverter's own use included. This module holds the settings
+of such a meter, reads its power with the set's sign, and compares it with the set's report.
+Pure: the caller passes the states it read.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Any, Final
+
+POWER_MODES: Final = ("none", "signed", "split")
+MISMATCH_W: Final = 30.0
+"""A difference with the set's report counts from this many W …"""
+MISMATCH_PCT: Final = 10.0
+"""… and from this share of the larger of the two."""
+MISMATCH_FOR_S: Final = 600.0
+"""That long without a break: ``set_meter_mismatch``."""
+IDLE_W: Final = 50.0
+"""Below this the set does nothing to compare (both sides)."""
+POWER_UNITS: Final = {"W": 1.0, "kW": 1000.0}
+ENERGY_UNITS: Final = {"kWh": 1.0, "Wh": 0.001, "MWh": 1000.0}
+
+
+@dataclass(frozen=True, slots=True)
+class MeterConfig:
+    """The meter of one set, as stored in the set's subentry (``meter``)."""
+
+    power_mode: str = "none"
+    power_entity: str | None = None
+    power_in_entity: str | None = None
+    power_out_entity: str | None = None
+    invert: bool = False
+    energy_in_entity: str | None = None
+    energy_out_entity: str | None = None
+    soc_entity: str | None = None
+
+    @classmethod
+    def from_data(cls, data: Mapping[str, Any] | None) -> MeterConfig | None:
+        if not data:
+            return None
+        mode = str(data.get("power_mode") or "none")
+        cfg = cls(
+            power_mode=mode if mode in POWER_MODES else "none",
+            power_entity=data.get("power_entity") or None,
+            power_in_entity=data.get("power_in_entity") or None,
+            power_out_entity=data.get("power_out_entity") or None,
+            invert=bool(data.get("invert", False)),
+            energy_in_entity=data.get("energy_in_entity") or None,
+            energy_out_entity=data.get("energy_out_entity") or None,
+            soc_entity=data.get("soc_entity") or None,
+        )
+        return cfg if cfg.has_power or cfg.has_energy else None
+
+    def as_data(self) -> dict[str, Any]:
+        return {
+            "power_mode": self.power_mode,
+            "power_entity": self.power_entity if self.power_mode == "signed" else None,
+            "power_in_entity": self.power_in_entity if self.power_mode == "split" else None,
+            "power_out_entity": self.power_out_entity if self.power_mode == "split" else None,
+            "invert": self.invert if self.power_mode == "signed" else False,
+            "energy_in_entity": self.energy_in_entity,
+            "energy_out_entity": self.energy_out_entity,
+            "soc_entity": self.soc_entity,
+        }
+
+    @property
+    def has_power(self) -> bool:
+        if self.power_mode == "signed":
+            return self.power_entity is not None
+        if self.power_mode == "split":
+            return self.power_in_entity is not None and self.power_out_entity is not None
+        return False
+
+    @property
+    def has_energy(self) -> bool:
+        return self.energy_in_entity is not None and self.energy_out_entity is not None
+
+    def diagnostics(self) -> dict[str, Any]:
+        """B18: no entity names."""
+        return {
+            "power_mode": self.power_mode if self.has_power else "none",
+            "has_energy": self.has_energy,
+            "has_soc": self.soc_entity is not None,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class Reading:
+    """One sensor state as the caller read it."""
+
+    value: float | None
+    unit: str | None = None
+    state_class: str | None = None
+
+
+def _power_issue(reading: Reading | None) -> str | None:
+    if reading is None or reading.value is None:
+        return "unavailable"
+    if reading.unit not in POWER_UNITS:
+        return "unit"
+    if reading.state_class not in (None, "measurement"):
+        return "state_class"
+    return None
+
+
+def energy_issue(reading: Reading | None) -> str | None:
+    """``unavailable``, ``unit`` or ``state_class`` of an energy counter; None when it is usable."""
+    if reading is None or reading.value is None:
+        return "unavailable"
+    if reading.unit not in ENERGY_UNITS:
+        return "unit"
+    if reading.state_class not in ("total_increasing", "total"):
+        return "state_class"
+    return None
+
+
+def meter_power(cfg: MeterConfig, read: Mapping[str, Reading]) -> tuple[float | None, str | None]:
+    """(W with the set's sign: + charging, issue) of the meter; (None, issue) when it cannot be read."""
+    if cfg.power_mode == "signed" and cfg.power_entity:
+        reading = read.get(cfg.power_entity)
+        issue = _power_issue(reading)
+        if issue or reading is None or reading.value is None:
+            return None, issue
+        watts = reading.value * POWER_UNITS[str(reading.unit)]
+        return (-watts if cfg.invert else watts), None
+    if cfg.power_mode == "split" and cfg.power_in_entity and cfg.power_out_entity:
+        parts = []
+        for entity in (cfg.power_in_entity, cfg.power_out_entity):
+            reading = read.get(entity)
+            issue = _power_issue(reading)
+            if issue or reading is None or reading.value is None:
+                return None, issue
+            parts.append(abs(reading.value) * POWER_UNITS[str(reading.unit)])
+        return parts[0] - parts[1], None
+    return None, None
+
+
+def mismatch(meter_w: float, set_w: float) -> bool:
+    """Too far apart: more than ``MISMATCH_W`` and more than ``MISMATCH_PCT`` of the larger one."""
+    diff = abs(meter_w - set_w)
+    return diff > MISMATCH_W and diff > MISMATCH_PCT / 100 * max(abs(meter_w), abs(set_w))
+
+
+def power_check(meter_w: float | None, issue: str | None, set_w: float | None, mismatch_since: float | None, now: float) -> dict[str, Any]:
+    """The line under the power field: ``issue`` is ``unavailable``, ``unit``, ``state_class``,
+    ``idle`` (nothing to compare), ``sign`` (charging shows as delivering), ``mismatch``
+    (too far apart for ``MISMATCH_FOR_S``) or None."""
+    out: dict[str, Any] = {
+        "ok": False,
+        "meter_w": None if meter_w is None else round(meter_w),
+        "set_w": None if set_w is None else round(set_w),
+        "diff_pct": None,
+        "issue": issue,
+    }
+    if issue or meter_w is None:
+        out["issue"] = issue or "unavailable"
+        return out
+    if set_w is None or (abs(set_w) < IDLE_W and abs(meter_w) < IDLE_W):
+        out["issue"] = "idle" if set_w is not None else "unavailable"
+        out["ok"] = set_w is not None
+        return out
+    big = max(abs(meter_w), abs(set_w))
+    out["diff_pct"] = round(abs(meter_w - set_w) / big * 100) if big > 0 else 0
+    if abs(set_w) >= IDLE_W and abs(meter_w) >= IDLE_W and (meter_w > 0) != (set_w > 0):
+        out["issue"] = "sign"
+        return out
+    if mismatch_since is not None and now - mismatch_since >= MISMATCH_FOR_S:
+        out["issue"] = "mismatch"
+        return out
+    out["ok"] = True
+    return out
+
+
+class MismatchWatch:
+    """Since when the meter and the set's report are too far apart (``set_meter_mismatch``)."""
+
+    __slots__ = ("diff_w", "reported", "since")
+
+    def __init__(self) -> None:
+        self.since: float | None = None
+        self.reported = False
+        self.diff_w = 0.0
+
+    def update(self, meter_w: float | None, set_w: float | None, now: float) -> bool:
+        """True once when the mismatch has lasted ``MISMATCH_FOR_S`` (to log it)."""
+        if meter_w is None or set_w is None or (abs(meter_w) < IDLE_W and abs(set_w) < IDLE_W) or not mismatch(meter_w, set_w):
+            self.since = None
+            self.reported = False
+            return False
+        self.diff_w = meter_w - set_w
+        if self.since is None:
+            self.since = now
+        if not self.reported and now - self.since >= MISMATCH_FOR_S:
+            self.reported = True
+            return True
+        return False

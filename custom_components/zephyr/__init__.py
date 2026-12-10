@@ -109,6 +109,8 @@ class ZephyrRuntime:
     house: StroomDevices | None = None
     elsewhere: Elsewhere | None = None
     """The same set as a device of another integration (scan #6)."""
+    set_meters: Any = None
+    """OPDRACHT-ac-meter-per-set: an own AC meter per set (``set_meter.SetMeters``)."""
     temperature_use: TemperatureUse | None = None
     """OPDRACHT-verbruikers-temperatuur: consumers whose use follows the outdoor temperature."""
     shadow_store: ShadowStore | None = None
@@ -680,6 +682,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrConfigEntry) -> bo
 
     runtime.energy = EnergyRecorder(hass, entry.entry_id, runtime)
     entry.async_on_unload(await runtime.energy.async_start())
+    from .set_meter import CONF_SET_METER, SetMeters
+
+    runtime.set_meters = SetMeters(hass, runtime.coordinators, runtime.control._log_event)
+    for key, coordinator in runtime.coordinators.items():
+        if coordinator.subentry_id in entry.subentries:
+            runtime.set_meters.load(key, entry.subentries[coordinator.subentry_id].data.get(CONF_SET_METER))
+    entry.async_on_unload(runtime.set_meters.async_start())
     lap("house")
     entry.runtime_data = runtime
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
