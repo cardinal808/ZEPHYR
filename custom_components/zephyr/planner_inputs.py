@@ -50,6 +50,18 @@ class InputsMixin(PlanRunnerBase):
         )
         energy = self.runtime.energy
         counters = list(energy.counters.sets.values()) if energy is not None else []
+        eta_in, eta_out = effective_eta(counters, "in"), effective_eta(counters, "out")
+        self_use_w = self.runtime.costs.self_use_w()[0] if self.runtime.costs is not None else 0.0
+        bands_in, bands_out = band_etas(counters, "in"), band_etas(counters, "out")
+        # OPDRACHT-ac-meter-per-set §B: the efficiency from a set meter's history, once the user chose it.
+        meters = self.runtime.set_meters
+        if meters is not None:
+            use = meters.planner_efficiency(eta_in, eta_out, self_use_w)
+            if use["source"] != "set":
+                f_in, f_out = use["eta_in"] / eta_in, use["eta_out"] / eta_out
+                bands_in = tuple((lo, hi, round(min(e * f_in, 0.99), 4)) for lo, hi, e in bands_in)
+                bands_out = tuple((lo, hi, round(min(e * f_out, 0.99), 4)) for lo, hi, e in bands_out)
+                eta_in, eta_out, self_use_w = use["eta_in"], use["eta_out"], use["drain_w"]
         return BatteryInput(
             capacity_kwh=totals.capacity_kwh,
             soc=totals.soc,
@@ -59,11 +71,11 @@ class InputsMixin(PlanRunnerBase):
             deliver_kw=deliver_kw,
             buffer=self.buffer,
             grid_limits=limits,
-            drain_kw=self.runtime.costs.self_use_w()[0] / 1000 if self.runtime.costs is not None else 0.0,
-            eta_in=effective_eta(counters, "in"),
-            eta_out=effective_eta(counters, "out"),
-            eta_in_bands=band_etas(counters, "in"),
-            eta_out_bands=band_etas(counters, "out"),
+            drain_kw=self_use_w / 1000,
+            eta_in=eta_in,
+            eta_out=eta_out,
+            eta_in_bands=bands_in,
+            eta_out_bands=bands_out,
             sets=max(totals.sets_online, 1),
             # OPDRACHT-capaciteitstarief §4: a new monthly peak costs, and a reserve for peaks.
             peak_kw=peak.target_kw() if peak.enabled else None,

@@ -18,14 +18,17 @@ from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, LOGGER
 from .core.set_meter import (
+    HISTORY_DAYS,
     MeterConfig,
     MeterHour,
     MismatchWatch,
     Reading,
     energy_issue,
+    history_result,
     meter_power,
     meter_together,
     meter_week,
+    planner_etas,
     power_check,
 )
 
@@ -33,6 +36,7 @@ if TYPE_CHECKING:
     from .coordinator import SetCoordinator
 
 CONF_SET_METER: Final = "meter"
+STORAGE_VERSION: Final = 1
 CHECK_EVERY = timedelta(seconds=30)
 HISTORY_CACHE_S: Final = 3600.0
 
@@ -53,15 +57,29 @@ def _reading(hass: HomeAssistant, entity: str | None) -> Reading | None:
 class SetMeters:
     """The meters of the sets: their settings, the live check and the mismatch log."""
 
-    def __init__(self, hass: HomeAssistant, coordinators: dict[str, SetCoordinator], log_event: Callable[..., None]) -> None:
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        coordinators: dict[str, SetCoordinator],
+        log_event: Callable[..., None],
+        entry_id: str = "",
+        on_use: Callable[[], None] | None = None,
+    ) -> None:
+        from homeassistant.helpers.storage import Store
+
         self.hass = hass
+        self.history: dict[str, dict[str, Any]] = {}
+        """OPDRACHT-ac-meter-per-set §B: per set the result of *Rendement uit historie* (kept)."""
+        self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, f"zephyr.{entry_id}.set_meter_history")
+        self._on_use = on_use or (lambda: None)
+        self._jobs: set[str] = set()
         self.coordinators = coordinators
         self._log_event = log_event
         self.configs: dict[str, MeterConfig] = {}
         self.watches: dict[str, MismatchWatch] = {}
         self.last_mismatch: dict[str, dict[str, Any]] = {}
         """Per set the last ``set_meter_mismatch`` (for the diagnostics)."""
-        self._history: dict[str, tuple[float, str | None]] = {}
+        self._since: dict[str, tuple[float, str | None]] = {}
         self._asking: set[str] = set()
 
     def load(self, key: str, data: Any) -> None:
@@ -74,8 +92,103 @@ class SetMeters:
         self.configs[key] = cfg
         self.watches.setdefault(key, MismatchWatch())
 
+    async def async_load(self) -> None:
+        stored = await self._store.async_load() or {}
+        self.history = {str(k): dict(v) for k, v in (stored.get("sets") or {}).items() if isinstance(v, dict)}
+
+    def _save(self) -> None:
+        self.hass.async_create_task(self._store.async_save({"sets": self.history}), "zephyr: set meter history")
+
     def async_start(self) -> Callable[[], None]:
         return async_track_time_interval(self.hass, self._tick, CHECK_EVERY)
+
+    def start_history(self, key: str) -> bool:
+        """§B: work out the efficiency from the meter's history in the background; False: no meter."""
+        cfg = self.configs.get(key)
+        if cfg is None or not cfg.has_energy:
+            return False
+        if key not in self._jobs:
+            self._jobs.add(key)
+            in_use = bool(self.history.get(key, {}).get("in_use"))
+            self.history[key] = {**self.history.get(key, {}), "state": "running", "in_use": in_use}
+            self.hass.async_create_task(self._history(key, cfg), "zephyr: set meter history")
+        return True
+
+    async def _history(self, key: str, cfg: MeterConfig) -> None:
+        try:
+            end = dt_util.utcnow()
+            start = end - timedelta(days=HISTORY_DAYS)
+            soc = cfg.soc_entity or self._set_entity(key, "state_of_charge")
+            power = self._set_entity(key, "power")
+            entities = {e for e in (cfg.energy_in_entity, cfg.energy_out_entity, soc, power) if e}
+            rows = await self._hourly(entities, start, end)
+
+            def value(entity: str | None, moment: datetime, field: str) -> float | None:
+                row = rows.get(entity or "", {}).get(moment)
+                raw = row.get(field) if row else None
+                return None if raw is None else float(raw)
+
+            starts = sorted(set(rows.get(cfg.energy_in_entity or "", {})) | set(rows.get(cfg.energy_out_entity or "", {})))
+            hours = [
+                MeterHour(
+                    start=moment,
+                    meter_in=value(cfg.energy_in_entity, moment, "change"),
+                    meter_out=value(cfg.energy_out_entity, moment, "change"),
+                    soc=value(soc, moment, "mean"),
+                    set_w=value(power, moment, "mean"),
+                )
+                for moment in starts
+            ]
+            tz = dt_util.get_default_time_zone()
+            result = history_result(hours, lambda m: m.astimezone(tz).strftime("%Y-%m"))
+        except Exception:
+            LOGGER.exception("Set meter history failed")
+            result = {"state": "error", "error": "no_statistics"}
+        finally:
+            self._jobs.discard(key)
+        in_use = bool(self.history.get(key, {}).get("in_use")) and result.get("state") == "done"
+        self.history[key] = {**result, "calculated": dt_util.utcnow().isoformat(timespec="seconds"), "in_use": in_use}
+        self._save()
+        if in_use:
+            self._on_use()
+
+    def history_view(self, key: str) -> dict[str, Any] | None:
+        result = self.history.get(key)
+        return None if result is None else dict(result)
+
+    def use_history(self, key: str, use: bool) -> bool:
+        """§B *Gebruiken in de planner*: False when there is no result to use."""
+        result = self.history.get(key)
+        if result is None or (use and result.get("state") != "done"):
+            return False
+        result["in_use"] = use
+        self._save()
+        self._on_use()
+        return True
+
+    def planner_efficiency(self, learned_in: float, learned_out: float, self_use_w: float) -> dict[str, Any]:
+        """The efficiency and stand-by the planner uses: the history of the sets that use it (by
+        capacity), the learned one for the rest. ``source``: ``set`` or ``history``."""
+        capacities = {k: c.snapshot().capacity_kwh or 0.0 for k, c in self.coordinators.items()}
+        total = sum(capacities.values())
+        used = {k: r for k, r in self.history.items() if r.get("in_use") and r.get("state") == "done" and k in capacities}
+        if not used or total <= 0:
+            return {"eta_in": learned_in, "eta_out": learned_out, "drain_w": self_use_w, "source": "set"}
+        learned = learned_in * learned_out
+        weighted = 0.0
+        drain = 0.0
+        for key, capacity in capacities.items():
+            result = used.get(key)
+            share = capacity / total
+            if result is None:
+                weighted += learned * share
+                drain += self_use_w * share
+                continue
+            weighted += float(result.get("efficiency_ex_standby") or result["efficiency"]) * share
+            standby = result.get("standby_w")
+            drain += float(standby) if standby is not None else self_use_w * share
+        eta_in, eta_out = planner_etas(learned_in, learned_out, weighted)
+        return {"eta_in": eta_in, "eta_out": eta_out, "drain_w": round(drain, 1), "source": "history"}
 
     def _set_power(self, key: str) -> float | None:
         coordinator = self.coordinators.get(key)
@@ -111,7 +224,7 @@ class SetMeters:
         """The first month of the counter in HA's long-term statistics (cached; fetched in the background)."""
         if not entity:
             return None
-        cached = self._history.get(entity)
+        cached = self._since.get(entity)
         if (cached is None or time.monotonic() - cached[0] > HISTORY_CACHE_S) and entity not in self._asking:
             self._asking.add(entity)
             self.hass.async_create_task(self._ask_history(entity), "zephyr: meter history")
@@ -142,7 +255,7 @@ class SetMeters:
             LOGGER.debug("No statistics of a set meter counter", exc_info=True)
         finally:
             self._asking.discard(entity)
-        self._history[entity] = (time.monotonic(), since)
+        self._since[entity] = (time.monotonic(), since)
 
     def view(self, key: str) -> dict[str, Any] | None:
         """``meter`` of a set in ``zephyr/sets``: the settings and ``check`` per field (None: no meter)."""

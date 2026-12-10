@@ -634,7 +634,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrConfigEntry) -> bo
     entry.async_on_unload(await runtime.energy.async_start())
     from .set_meter import CONF_SET_METER, SetMeters
 
-    runtime.set_meters = SetMeters(hass, runtime.coordinators, runtime.control._log_event)
+    def _replan_for_meters() -> None:
+        if runtime.planner is not None:
+            runtime.planner.async_request("settings")
+
+    runtime.set_meters = SetMeters(hass, runtime.coordinators, runtime.control._log_event, entry.entry_id, _replan_for_meters)
+    await runtime.set_meters.async_load()
     for key, coordinator in runtime.coordinators.items():
         if coordinator.subentry_id in entry.subentries:
             runtime.set_meters.load(key, entry.subentries[coordinator.subentry_id].data.get(CONF_SET_METER))

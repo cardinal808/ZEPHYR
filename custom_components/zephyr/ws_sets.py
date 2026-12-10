@@ -179,6 +179,9 @@ def sets_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any]:
                 "packs": packs,
                 # OPDRACHT-ac-meter-per-set: the own AC meter of the set and the line under each field.
                 "meter": runtime.set_meters.view(key) if runtime.set_meters is not None else None,
+                # §B: the result of *Rendement uit historie* and what the planner uses now.
+                "meter_history": runtime.set_meters.history_view(key) if runtime.set_meters is not None else None,
+                "planner_efficiency": _planner_efficiency(runtime, key),
                 # OPDRACHT-offgrid-paneel-data: the off-grid socket (None without one).
                 "offgrid": entry.runtime_data.control.offgrid_view(key) if entry.runtime_data.control is not None else None,
                 # M7c §11: with more than one set, what the distributor does with this set.
@@ -211,6 +214,17 @@ def sets_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any]:
         # OPDRACHT-verdeler-voorkeursset: the order per direction (set numbers), with more than one set.
         "distributor_rank": rank if rank and (rank["deliver"] or rank["charge"]) else None,
     }
+
+
+def _planner_efficiency(runtime: Any, key: str) -> dict[str, Any] | None:
+    """§B: the efficiency the planner uses now, and whether it comes from this set's meter history."""
+    planner = runtime.planner
+    battery = planner.outcome.battery if planner is not None and planner.outcome is not None else None
+    if battery is None:
+        return None
+    history = runtime.set_meters.history.get(key, {}) if runtime.set_meters is not None else {}
+    source = "history" if history.get("in_use") and history.get("state") == "done" else "set"
+    return {"eta_in": battery.eta_in, "eta_out": battery.eta_out, "source": source}
 
 
 def _set_numbers(runtime: Any, options: Mapping[str, Any]) -> list[str]:
@@ -438,3 +452,46 @@ async def ws_battery_days(hass: HomeAssistant, connection: ActiveConnection, msg
                 for s in week["sets"].values()
             ]
     connection.send_result(msg["id"], result)
+
+
+@websocket_command({vol.Required("type"): "zephyr/sets/meter_history", vol.Required("set_id"): str})
+@require_admin
+@callback
+def ws_meter_history(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """OPDRACHT-ac-meter-per-set §B: work out the efficiency from the meter's history (in the background)."""
+    entry = _entry(hass)
+    meters = entry.runtime_data.set_meters if entry is not None else None
+    if meters is None:
+        connection.send_error(msg["id"], "not_loaded", "ZEPHYR is not loaded")
+        return
+    if not meters.start_history(msg["set_id"]):
+        connection.send_error(msg["id"], "not_found", "No meter with energy counters on this set")
+        return
+    connection.send_result(msg["id"], {"job": msg["set_id"]})
+
+
+@websocket_command({vol.Required("type"): "zephyr/sets/meter_history/status", vol.Required("job"): str})
+@callback
+def ws_meter_history_status(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    entry = _entry(hass)
+    meters = entry.runtime_data.set_meters if entry is not None else None
+    if meters is None:
+        connection.send_error(msg["id"], "not_loaded", "ZEPHYR is not loaded")
+        return
+    connection.send_result(msg["id"], {"meter_history": meters.history_view(msg["job"])})
+
+
+@websocket_command({vol.Required("type"): "zephyr/sets/meter_history/use", vol.Required("set_id"): str, vol.Required("use"): bool})
+@require_admin
+@callback
+def ws_meter_history_use(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """§B *Gebruiken in de planner* (or not)."""
+    entry = _entry(hass)
+    meters = entry.runtime_data.set_meters if entry is not None else None
+    if meters is None:
+        connection.send_error(msg["id"], "not_loaded", "ZEPHYR is not loaded")
+        return
+    if not meters.use_history(msg["set_id"], msg["use"]):
+        connection.send_error(msg["id"], "not_found", "No finished result for this set")
+        return
+    connection.send_result(msg["id"], {"meter_history": meters.history_view(msg["set_id"])})

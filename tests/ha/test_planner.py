@@ -1394,3 +1394,25 @@ async def test_the_engine_keeps_the_plans_buffer(hass: HomeAssistant, fake_sets:
     await hass.async_block_till_done()
     await _tick(hass, freezer, 70)
     assert entry.runtime_data.planner.hold_buffer_at(dt_util.utcnow()) == 0.0
+
+
+async def test_the_planner_uses_a_set_meters_history_once_chosen(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """OPDRACHT-ac-meter-per-set §B: *Gebruiken in de planner* puts the meter's round trip and
+    stand-by into the planner's battery."""
+    _set_prices(hass)
+    entry = await _setup(hass, fake_sets, freezer, (17, 30), price_entity=PRICE)
+    await _tick(hass, freezer, 10)
+    planner = entry.runtime_data.planner
+    learned = planner.outcome.battery
+    assert learned is not None
+    key = next(iter(entry.runtime_data.coordinators))
+    meters = entry.runtime_data.set_meters
+    meters.history[key] = {"state": "done", "efficiency": 0.75, "efficiency_ex_standby": 0.78, "standby_w": 15, "in_use": False}
+    assert meters.use_history(key, True)
+    await planner.async_wait()
+    battery = planner.outcome.battery
+    assert round(battery.eta_in * battery.eta_out, 2) == 0.78  # without the stand-by: that is the drain
+    assert battery.drain_kw == pytest.approx(0.015)
+    assert round(battery.eta_in / battery.eta_out, 3) == round(learned.eta_in / learned.eta_out, 3)
