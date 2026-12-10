@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.8.454 — House picture: an *Outside* box, empty floors hidden
+- Consumers on *Outside* (*Buiten*), such as a heat pump or charge point outside, now get their own box in the house picture, pointing at the garden. Before, they were only listed in *Consumers today*.
+- *Outside* can also be placed on your own picture in *House picture*.
+- A floor without consumers no longer shows an empty box.
+
 ### 0.8.453 — Force charging: say when it charges
 - The *Force charging* note on the plan now says when charging starts: *now*, *from HH:MM* or *tomorrow from HH:MM*, until full.
 - Without a charging quarter it says why: the battery is already full, or the plan has no charging quarter within the known prices.
