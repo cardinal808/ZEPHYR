@@ -1,9 +1,9 @@
 <p align="center">
-  <a href="https://ko-fi.com/cardinal808"><img src="docs/kofi-qr.png" alt="Support ZEPHYR on Ko-fi" width="120" align="right"></a>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.png">
-    <img src="docs/logo.png" alt="ZEPHYR" width="280">
-  </picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/cardinal808/zephyr/main/docs/logo-dark.png">
+    <img src="https://raw.githubusercontent.com/cardinal808/zephyr/main/docs/logo.png" alt="ZEPHYR" width="280">
+  </picture>&emsp;
+  <a href="https://ko-fi.com/cardinal808"><img src="https://raw.githubusercontent.com/cardinal808/zephyr/main/docs/kofi-qr.png" alt="Support ZEPHYR on Ko-fi" width="120"></a>
 </p>
 
 # ZEPHYR
