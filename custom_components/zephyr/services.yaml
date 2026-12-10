@@ -101,7 +101,6 @@ plan_flexible:
       selector:
         text:
     energy_kwh:
-      required: true
       selector:
         number:
           min: 0
@@ -110,11 +109,9 @@ plan_flexible:
           unit_of_measurement: kWh
           mode: box
     deadline:
-      required: true
       selector:
         datetime:
     max_w:
-      required: true
       selector:
         number:
           min: 0
@@ -158,6 +155,15 @@ plan_flexible:
           options:
             - any
             - solar_only
+    fixed_blocks:
+      selector:
+        object:
+    origin:
+      selector:
+        text:
+    consumer:
+      selector:
+        text:
 clear_flexible:
   fields:
     load:

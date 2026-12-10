@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### 0.8.461 — An own AC meter per set (step 2: efficiency on the battery screen)
+- `zephyr/battery_days` now gives the efficiency of the last 7 days from the sets' own meters, next to the efficiency from the sets' reports, and how many sets have a meter.
+- Per set: the efficiency from its own report, from its meter, and its stand-by (what the meter counts while the set rests). With more than one set, *together* covers only the sets with a meter.
+- It comes from Home Assistant's hourly statistics of the meter's counters and of the set's own SoC and power sensors.
+- Diagnostics: per set meter, the week's efficiency from the meter and from the set, and the stand-by.
+
+### 0.8.460 — An own AC meter per set (step 1: settings and check)
+- Per set an optional AC meter in front of it, for example a smart plug: power as one signed sensor or as separate charge and deliver sensors, energy counters in and out, and optionally a SoC sensor for the history. Saved with `zephyr/sets/update` (`meter`, or `null` to remove it), without a reload.
+- `zephyr/sets` shows the meter per set with a check per field: the unit, the state class, the sign compared with the set's own report, a difference with that report, and since when the counters have history in Home Assistant.
+- When the meter and the set's report differ by more than 10 % and 30 W for 10 minutes, `set_meter_mismatch` goes into the log. It shows only in the diagnostics, without a notice.
+- Diagnostics: `set_meters` per set, without entity names.
+
+### 0.8.459 — Fixed blocks of another planner (EVCC) in the plan
+- `zephyr.plan_flexible` takes `fixed_blocks: [{start, end, power_w}]`, with `origin` (for example `evcc`) and `consumer`. ZEPHYR does not move these blocks. It plans the batteries around them: the batteries do not feed the load, do not charge above the grid limit next to it, and the solar the load takes is not left for them. With fixed blocks, `energy_kwh`, `deadline` and `max_w` are optional. New feature `fixed_blocks` in `get_api`.
+- A fixed load gets no `target_power` or `run_now` entities, because the other planner steers it.
+- The large consumer of such a load (given in `consumer`, or the only charge point) is no longer learned in the profile of loads the battery does not feed, so the car's charging is in the plan once: by the blocks.
+- `docs/API.md` describes how to send and clear the blocks.
+
 ### 0.8.458 — README: logo and QR code also in Home Assistant
 - The logo and the Ko-fi QR code at the top of the README now sit side by side in Home Assistant (*Marketplace*) too, and the logo for a dark theme shows there as well.
 

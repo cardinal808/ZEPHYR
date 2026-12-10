@@ -34,6 +34,11 @@ class LearningMixin(PlanRunnerBase):
         appliances = self.runtime.appliances
         energy = appliances.take_energy() if appliances is not None else 0.0
         double = appliances.take_double_energy() if appliances is not None else 0.0
+        # IDEE-evcc-plan-in-zephyr Z8: a charge point whose charging comes in by requests (fixed
+        # blocks of EVCC) is not learned in the excluded profile, so it is not in the plan twice.
+        linked = self._linked_consumers()
+        by_id = record.get("aircos_excluded_kwh") or {}
+        double += sum(float(by_id.get(key) or 0.0) for key in linked)
         self._learn_quarter(start, record, solar_known, energy, double)
         self._save(30)
         key = dt_util.as_utc(start).isoformat()
@@ -46,6 +51,10 @@ class LearningMixin(PlanRunnerBase):
             if len(planned) > 2 and planned[2] is not None:
                 fields["plan_soc"] = planned[2]  # what the plan valid at the start expected at the end
         return fields
+
+    def _linked_consumers(self) -> set[str]:
+        flexible = self.runtime.flexible
+        return flexible.linked_consumers(dt_util.utcnow()) if flexible is not None else set()
 
     def _plugs(self) -> list[str]:
         appliances = self.runtime.appliances
@@ -174,6 +183,7 @@ class LearningMixin(PlanRunnerBase):
             LOGGER.debug("Recorder has no hourly statistics of the battery power: no consumption profile from it")
             return 0
         groups = meter_groups(self.aircos)
+        linked = self._linked_consumers()
         excluded_rows = {g.key: by_hour(g.energy_entity, "change") for g in groups}
         hours: list[HourEnergy] = []
         for key, mean_w in battery_rows.items():
@@ -187,6 +197,7 @@ class LearningMixin(PlanRunnerBase):
             if vacation is not None and vacation.was(begin):
                 continue  # B42: not into the normal profile
             aside = 0.0
+            linked_kwh = 0.0
             used_all = [(g, excluded_rows[g.key].get(key)) for g in groups]
             if any(used is None for _, used in used_all):
                 continue  # the house without the excluded loads is unknown for this hour
@@ -206,7 +217,10 @@ class LearningMixin(PlanRunnerBase):
                             if h is not None
                         ),
                     )
-                aside += max(used or 0.0, 0.0) * share
+                part = max(used or 0.0, 0.0) * share
+                aside += part
+                if any(a.id in linked for a in group.members):
+                    linked_kwh += part  # Z8: its charging comes in by requests
             n = len(imports)
             hours.append(
                 HourEnergy(
@@ -219,7 +233,7 @@ class LearningMixin(PlanRunnerBase):
                     # B36: the plugs' use in real runs (known from the recorder's raw history);
                     # pulses of something else on a plug (a boiling-water tap) stay in the house.
                     appliance_kwh=runs.get(begin, 0.0),
-                    double_kwh=min(doubles.get(begin, 0.0), aside),
+                    double_kwh=min(doubles.get(begin, 0.0) + linked_kwh, aside),
                 )
             )
         if len(hours) < MIN_FILL_HOURS:
