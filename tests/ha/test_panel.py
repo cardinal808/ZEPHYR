@@ -213,6 +213,14 @@ async def test_plan_command(
     assert quarters[0]["past"] is True and quarters[0]["action"] is None and quarters[0]["buy"] > quarters[0]["market"]
     assert quarters[80]["past"] is False and quarters[80]["action"] in ("charge", "hold", "deliver")
     assert quarters[80]["soc"] is not None
+    # OPDRACHT-ui-prijsverschil-maat: today and tomorrow, both known here.
+    spread = view["spread"]
+    assert set(spread) == {"today", "tomorrow"}
+    for day in spread.values():
+        assert day is not None and day["diff"] == pytest.approx(day["high_avg"] - day["low_avg"], abs=0.0002)
+        assert day["n"] >= 4 and isinstance(day["pays"], bool)
+    planner = entry.runtime_data.planner
+    assert planner.diagnostics()["spread"] == spread
     # C8 (feature ``plan_view``): the same card through the contract, for ZEPHYR Control's panel.
     api = await hass.services.async_call("zephyr", "get_api", {}, blocking=True, return_response=True)
     assert "plan_view" in api["features"] and api["api_version"] == 1
