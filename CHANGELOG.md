@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### 0.8.461 — An own AC meter per set (step 2: efficiency on the battery screen)
+- `zephyr/battery_days` now gives the efficiency of the last 7 days from the sets' own meters, next to the efficiency from the sets' reports, and how many sets have a meter.
+- Per set: the efficiency from its own report, from its meter, and its stand-by (what the meter counts while the set rests). With more than one set, *together* covers only the sets with a meter.
+- It comes from Home Assistant's hourly statistics of the meter's counters and of the set's own SoC and power sensors.
+- Diagnostics: per set meter, the week's efficiency from the meter and from the set, and the stand-by.
+
 ### 0.8.460 — An own AC meter per set (step 1: settings and check)
 - Per set an optional AC meter in front of it, for example a smart plug: power as one signed sensor or as separate charge and deliver sensors, energy counters in and out, and optionally a SoC sensor for the history. Saved with `zephyr/sets/update` (`meter`, or `null` to remove it), without a reload.
 - `zephyr/sets` shows the meter per set with a check per field: the unit, the state class, the sign compared with the set's own report, a difference with that report, and since when the counters have history in Home Assistant.
