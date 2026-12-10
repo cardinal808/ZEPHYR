@@ -9,9 +9,11 @@ from zephyr_core.set_meter import (
     MismatchWatch,
     Reading,
     energy_issue,
+    history_result,
     meter_power,
     meter_together,
     meter_week,
+    planner_etas,
     power_check,
     round_trip,
 )
@@ -96,3 +98,50 @@ def test_together_adds_the_sets_up() -> None:
     b = {"efficiency_meter": 0.80, "meter_in_kwh": 5.0, "meter_out_kwh": 4.0, "stored_kwh": 0.0}
     assert meter_together([a, b]) == round(12.4 / 15.0, 3)
     assert meter_together([{"efficiency_meter": None}]) is None
+
+
+def _cycles(days: int, eff: float, standby_kwh: float = 0.0, with_soc: bool = True) -> list[MeterHour]:
+    """Each day: 4 hours charging 0.75 kWh, 4 hours delivering, back to 50 % at midnight; rest hours
+    with a little stand-by."""
+    from datetime import UTC, datetime, timedelta
+
+    t0 = datetime(2026, 9, 1, tzinfo=UTC)
+    out = []
+    for d in range(days):
+        for h in range(24):
+            moment = t0 + timedelta(days=d, hours=h)
+            if 2 <= h < 6:
+                row = MeterHour(moment, 0.75, 0.0, 50.0 + (h - 1) * 6 if with_soc else None, 750.0)
+            elif 18 <= h < 22:
+                row = MeterHour(moment, 0.0, 0.75 * eff, 74.0 - (h - 18) * 6 if with_soc else None, -700.0)
+            else:
+                soc = (74.0 if 6 <= h < 18 else 50.0) if with_soc else None
+                row = MeterHour(moment, standby_kwh, 0.0, soc, 0.0)
+            out.append(row)
+    return out
+
+
+def test_history_over_periods_with_the_same_soc() -> None:
+    result = history_result(_cycles(90, 0.84), lambda m: m.strftime("%Y-%m"))
+    assert result["state"] == "done" and result["method"] == "same_soc"
+    assert result["efficiency"] == 0.84 and result["periods"] >= 12
+    assert result["spread"] == [0.84, 0.84]
+    assert [m["month"] for m in result["months"]] == ["2026-09", "2026-10", "2026-11"]
+
+
+def test_history_takes_the_stand_by_apart_for_the_planner() -> None:
+    result = history_result(_cycles(30, 0.84, standby_kwh=0.011), lambda m: m.strftime("%Y-%m"))
+    assert result["standby_w"] == 11
+    assert result["efficiency"] < 0.84 < result["efficiency_ex_standby"] + 0.001
+
+
+def test_history_without_soc_or_too_short() -> None:
+    total = history_result(_cycles(30, 0.84, with_soc=False), lambda m: m.strftime("%Y-%m"))
+    assert total["method"] == "total" and total["efficiency"] == 0.84 and total["spread"] is None
+    assert history_result(_cycles(3, 0.84), lambda m: m.strftime("%Y-%m"))["error"] == "too_short"
+    assert history_result([], lambda m: m)["error"] == "no_statistics"
+
+
+def test_a_round_trip_split_like_the_learned_one() -> None:
+    eta_in, eta_out = planner_etas(0.95, 0.90, 0.81)
+    assert round(eta_in * eta_out, 3) == 0.81 and round(eta_in / eta_out, 3) == round(0.95 / 0.90, 3)

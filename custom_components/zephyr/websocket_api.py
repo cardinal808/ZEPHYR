@@ -15,7 +15,17 @@ from homeassistant.core import HomeAssistant, callback
 
 from .ws_common import _entry
 from .ws_now import _excluded, now_snapshot, ws_plan, ws_subscribe
-from .ws_sets import sets_view, ws_battery_days, ws_peak, ws_sets, ws_sets_offgrid, ws_sets_update
+from .ws_sets import (
+    sets_view,
+    ws_battery_days,
+    ws_meter_history,
+    ws_meter_history_status,
+    ws_meter_history_use,
+    ws_peak,
+    ws_sets,
+    ws_sets_offgrid,
+    ws_sets_update,
+)
 from .ws_settings import (
     settings_view,
     tariff_country,
@@ -82,6 +92,9 @@ def async_setup(hass: HomeAssistant) -> None:
     async_register_command(hass, ws_sets)
     async_register_command(hass, ws_sets_offgrid)
     async_register_command(hass, ws_battery_days)
+    async_register_command(hass, ws_meter_history)
+    async_register_command(hass, ws_meter_history_status)
+    async_register_command(hass, ws_meter_history_use)
     async_register_command(hass, ws_peak)
     async_register_command(hass, ws_settings_get)
     async_register_command(hass, ws_settings_set)

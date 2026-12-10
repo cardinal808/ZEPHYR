@@ -108,3 +108,53 @@ async def test_the_meter_efficiency_on_the_battery_screen(
     assert result["week"]["efficiency_meter"] == round(8.4 / 10.12, 3)
     one = result["sets"][0]
     assert one["efficiency_meter"] == round(8.4 / 10.12, 3) and one["standby_w"] == 12
+
+
+async def test_the_efficiency_from_the_history_is_shown_first_and_used_after_the_button(
+    hass: HomeAssistant, fake_sets: FakeSets, hass_ws_client: WebSocketGenerator
+) -> None:
+    """§B: the job reads 90 days of hourly statistics; the result is kept and shown; the planner
+    uses it only after *Gebruiken in de planner*."""
+    from unittest.mock import patch
+
+    client = await hass_ws_client(hass)
+    entry = await _install_with_p1(hass, fake_sets)
+    meters = entry.runtime_data.set_meters
+    key = next(iter(entry.runtime_data.coordinators))
+    hass.states.async_set("sensor.socket_in", "120.5", ENERGY)
+    hass.states.async_set("sensor.socket_out", "98.1", ENERGY)
+    meter = {"energy_in_entity": "sensor.socket_in", "energy_out_entity": "sensor.socket_out"}
+    await client.send_json_auto_id({"type": "zephyr/sets/update", "sets": [{"id": key, "meter": meter}]})
+    assert (await client.receive_json())["success"]
+    soc = meters._set_entity(key, "state_of_charge")
+    from tests.core.test_set_meter import _cycles
+
+    hours = _cycles(60, 0.75)
+    rows = {
+        "sensor.socket_in": {h.start: {"change": h.meter_in} for h in hours},
+        "sensor.socket_out": {h.start: {"change": h.meter_out} for h in hours},
+        soc: {h.start: {"mean": h.soc} for h in hours},
+    }
+    with patch.object(type(meters), "_hourly", return_value=rows):
+        await client.send_json_auto_id({"type": "zephyr/sets/meter_history", "set_id": key})
+        assert (await client.receive_json())["result"] == {"job": key}
+        await hass.async_block_till_done()
+    await client.send_json_auto_id({"type": "zephyr/sets/meter_history/status", "job": key})
+    result = (await client.receive_json())["result"]["meter_history"]
+    assert result["state"] == "done" and result["efficiency"] == 0.75 and result["in_use"] is False
+    planner = entry.runtime_data.planner
+    usable = meters.planner_efficiency(0.95, 0.9, 10.0)
+    assert usable["source"] == "set"
+    await client.send_json_auto_id({"type": "zephyr/sets/meter_history/use", "set_id": key, "use": True})
+    assert (await client.receive_json())["result"]["meter_history"]["in_use"] is True
+    usable = meters.planner_efficiency(0.95, 0.9, 10.0)
+    assert usable["source"] == "history" and round(usable["eta_in"] * usable["eta_out"], 2) == 0.75
+    if planner is not None:
+        await planner.async_wait()
+    battery = planner.outcome.battery if planner is not None and planner.outcome is not None else None
+    if battery is not None:  # the plan runs with it (one set: all of the capacity)
+        assert round(battery.eta_in * battery.eta_out, 2) == 0.75
+    # Kept over a reload.
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.runtime_data.set_meters.history[key]["in_use"] is True
