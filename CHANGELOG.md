@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.474 — The plan card through the API
+- New action `zephyr.get_plan_view` (feature `plan_view`): the panel's *Prices and plan* card (today and tomorrow per quarter, the blocks, the notes and the price forecast) for other integrations, so ZEPHYR Control's panel can show the same card. The fields are described in docs/API.md. The API version stays 1.
+
 ### 0.8.473 — Fewer false alarms about a day's solar
 - A day's solar is only reported as suspect once at least 14 days with solar are known. It must also be above 3 kWh, more than 1.5 × the highest of the 30 days before, and, when a forecast was recorded, more than 2 × the forecast. A few grey December days no longer set it off; a counter jump such as 139 kWh is still found.
 - A suspect day no longer raises the bar for the days after it.
