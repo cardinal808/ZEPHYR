@@ -174,6 +174,7 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         self.force_charge_at: datetime | None = None
         """The first planned charging quarter while forced (OPDRACHT-laden-forceren-alleen-bekende-prijzen)."""
         self.used_settings: PlannerSettings | None = None
+        self.spread: dict[str, Any] | None = None
         """The settings of the last plan run, with the calibration it used (diagnostics)."""
         """*Force charging* on since (OPDRACHT-laden-forceren): the plan fills the battery to 100 % on
         the cheapest quarters of the horizon, then this goes off by itself."""
@@ -576,7 +577,42 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         use = self.runtime.temperature_use
         # OPDRACHT-verbruikers-temperatuur: a heat pump the battery may feed, as an ordinary consumer in Plan Nu.
         view["consumers"] = use.plan_consumers() if use is not None and use.enabled else []
+        # OPDRACHT-ui-prijsverschil-maat: the day's price difference and from when grid charging pays.
+        view["spread"] = self._spread(view["quarters"], tz)
         return view
+
+    def _spread(self, quarters: list[dict[str, Any]], tz: Any) -> dict[str, Any]:
+        """Per local day (today, tomorrow): the ``n`` dearest minus the ``n`` cheapest quarters, on
+        known prices only (a day with a quarter without one, or from the forecast: None)."""
+        from .core.spread import day_spread
+
+        outcome = self.outcome
+        battery = None if outcome is None else outcome.battery
+        days: dict[str, list[tuple[float, float | None]]] = {}
+        missing: set[str] = set()
+        for q in quarters:
+            day = datetime.fromisoformat(q["start"]).astimezone(tz).date().isoformat()
+            if q.get("buy") is None or q.get("indicative"):
+                missing.add(day)
+                continue
+            days.setdefault(day, []).append((float(q["buy"]), None if q.get("market") is None else float(q["market"])))
+        today = dt_util.now(tz).date()
+        out: dict[str, Any] = {}
+        for name, when in (("today", today), ("tomorrow", today + timedelta(days=1))):
+            key = when.isoformat()
+            if battery is None or key in missing or key not in days:
+                out[name] = None
+                continue
+            out[name] = day_spread(
+                days[key],
+                battery.capacity_kwh,
+                battery.charge_kw,
+                battery.eta_in * battery.eta_out,
+                self.settings.wear_cost,
+                self.settings.grid_charge_cost,
+            )
+        self.spread = out
+        return out
 
     async def async_calculate(self) -> PlanOutcome | None:
         """One plan (audit §4: in steps): prices, battery and horizon; planned and flexible loads;

@@ -38,6 +38,8 @@ class DiagnosticsMixin(PlanRunnerBase):
                 "buffer_by": None if self.used_settings is None else self.used_settings.buffer_by,
             },
             "inputs": self.inputs,
+            # OPDRACHT-ui-prijsverschil-maat: as the panel showed it last.
+            "spread": self.spread,
             # OPDRACHT-snelle-opstart §5; without the entities of the inputs (B18).
             "profile_fill": {k: v for k, v in self.profile_fill.items() if k != "inputs"}
             | {"running": self._fill_task is not None and not self._fill_task.done()},

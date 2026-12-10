@@ -61,6 +61,8 @@ class PlanRunnerBase:
     force_charge_since: datetime | None
     force_charge_at: datetime | None
     used_settings: PlannerSettings | None
+    spread: dict[str, Any] | None
+    """OPDRACHT-ui-prijsverschil-maat: the last ``spread`` of the view (diagnostics)."""
     hass: HomeAssistant
     inputs: dict[str, Any]
     known_at: dict[date, datetime]
