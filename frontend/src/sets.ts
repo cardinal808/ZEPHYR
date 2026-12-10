@@ -337,9 +337,25 @@ export interface BatteryDaysView {
     efficiency: number | null;
     /** Days the efficiency covers (from the first to the last quarter with a SoC); null without efficiency. */
     efficiency_days?: number | null;
+    /** OPDRACHT-ac-meter-per-set §C: the efficiency at the sockets of the sets with a meter; null without. */
+    efficiency_meter?: number | null;
+    efficiency_meter_days?: number | null;
+    meter_sets?: number;
     grid_price: number | null;
   };
   usable_kwh: number | null;
+  /** §C: per set, with more than one set or with a meter. */
+  sets?: BatteryDaysSet[];
+}
+
+export interface BatteryDaysSet {
+  id: string;
+  number: number;
+  name: string | null;
+  efficiency: number | null;
+  efficiency_meter: number | null;
+  efficiency_meter_days?: number | null;
+  standby_w: number | null;
 }
 
 /** Heights (px) of the four parts of each day's bar: charged up, delivered down, on one scale. */
@@ -582,6 +598,7 @@ export class ZephyrSets extends LitElement {
             )
       }
       ${this.days ? this.renderDays(this.days) : nothing}
+      ${this.days ? this.renderSetEfficiency(this.days) : nothing}
       ${view.sets.length === 1 ? this.renderActivity(view) : nothing}
       ${
         editing
@@ -1362,6 +1379,67 @@ export class ZephyrSets extends LitElement {
     </section>`;
   }
 
+  /** OPDRACHT-ac-meter-per-set §C: the efficiency per set, at the socket and as the set reports it. */
+  private renderSetEfficiency(
+    v: BatteryDaysView,
+  ): TemplateResult | typeof nothing {
+    const list = v.sets ?? [];
+    if (!list.length || !v.week.meter_sets) return nothing;
+    const pct = (x: number | null | undefined) =>
+      x == null ? "–" : percent(x * 100, this.locale);
+    const nameOf = (s: BatteryDaysSet) =>
+      s.name || this.tr("sets.set", { n: s.number });
+    const w = v.week;
+    return html`<section
+      class="card seteff"
+      aria-label=${this.tr("sets.eff_title")}
+    >
+      <h2>${this.tr("sets.eff_title")}</h2>
+      <span class="muted">${this.tr("sets.eff_note")}</span>
+      <div class="effrows">
+        ${list.map(
+          (s) =>
+            html`<div class="effrow">
+              <span>${nameOf(s)}</span>
+              <span>
+                ${
+                  s.efficiency_meter == null
+                    ? html`<span class="muted"
+                        >${this.tr("sets.eff_no_meter", { set: pct(s.efficiency) })}</span
+                      >`
+                    : html`${this.tr("sets.eff_both", {
+                        meter: pct(s.efficiency_meter),
+                        set: pct(s.efficiency),
+                      })}
+                      ${
+                        s.standby_w == null
+                          ? nothing
+                          : html`<span class="pill"
+                              >${this.tr("sets.eff_standby", { w: Math.round(s.standby_w) })}</span
+                            >`
+                      }`
+                }
+              </span>
+            </div>`,
+        )}
+        ${
+          list.length > 1
+            ? html`<div class="effrow total">
+                <b>${this.tr("sets.eff_together")}</b>
+                <b
+                  >${this.tr("sets.eff_together_value", {
+                    meter: pct(w.efficiency_meter),
+                    n: w.meter_sets ?? 0,
+                    set: pct(w.efficiency),
+                  })}</b
+                >
+              </div>`
+            : nothing
+        }
+      </div>
+    </section>`;
+  }
+
   private renderDays(v: BatteryDaysView): TemplateResult {
     const HALF = 80;
     const bars = dayBars(v.days, HALF);
@@ -1399,11 +1477,19 @@ export class ZephyrSets extends LitElement {
       w.cycles === null
         ? null
         : this.tr("sets.days_week_cycles", { n: this.num(w.cycles, 1) }),
-      w.efficiency === null
+      w.efficiency === null && w.efficiency_meter == null
         ? null
-        : this.tr("sets.days_week_efficiency", {
-            pct: percent(w.efficiency * 100, this.locale),
-          }) +
+        : (w.efficiency_meter != null
+            ? this.tr("sets.days_week_efficiency_meter", {
+                meter: percent(w.efficiency_meter * 100, this.locale),
+                set:
+                  w.efficiency === null
+                    ? "–"
+                    : percent(w.efficiency * 100, this.locale),
+              })
+            : this.tr("sets.days_week_efficiency", {
+                pct: percent((w.efficiency ?? 0) * 100, this.locale),
+              })) +
           (w.efficiency_days && w.efficiency_days < 7
             ? ` (${this.tr("sets.days_n", { n: w.efficiency_days })})`
             : ""),
@@ -1538,6 +1624,24 @@ export class ZephyrSets extends LitElement {
   }
 
   static override styles = css`
+    .seteff .effrows {
+      margin-top: 8px;
+    }
+    .seteff .effrow {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 7px 0;
+      border-top: 1px solid var(--divider-color, #2b312e);
+    }
+    .seteff .pill {
+      margin-left: 6px;
+      font-size: 0.75rem;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: rgba(95, 192, 139, 0.15);
+      color: #5fc08b;
+    }
     :host {
       display: flex;
       flex-direction: column;

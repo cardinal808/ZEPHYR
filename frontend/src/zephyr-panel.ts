@@ -2224,11 +2224,23 @@ export class ZephyrPanel extends LitElement {
       week.efficiency === null
         ? "–"
         : percent(week.efficiency * 100, this.locale);
-    return html`<span class="rte" title=${this.tr("battery.rte_title")}
-      >${this.tr("battery.rte", { value })}
-      <span class="muted"
-        >· ${this.tr("sets.days_n", { n: week.efficiency_days ?? 7 })}</span
-      ></span
+    // OPDRACHT-ac-meter-per-set §C: with a meter both, the socket first.
+    const meter = week.efficiency_meter;
+    const days =
+      meter != null
+        ? (week.efficiency_meter_days ?? week.efficiency_days ?? 7)
+        : (week.efficiency_days ?? 7);
+    return html`<span
+      class="rte"
+      title=${this.tr(meter != null ? "battery.rte_meter_title" : "battery.rte_title")}
+      >${
+        meter != null
+          ? html`${this.tr("battery.rte_label")}
+              <b>${percent(meter * 100, this.locale)}</b>
+              ${this.tr("battery.rte_meter_rest", { value })}`
+          : this.tr("battery.rte", { value })
+      }
+      <span class="muted">· ${this.tr("sets.days_n", { n: days })}</span></span
     >`;
   }
 

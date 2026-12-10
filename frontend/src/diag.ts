@@ -1,6 +1,6 @@
 // Screen "Diagnose" and the controls (SPEC-ui §4.1, §4.2 point 4, §4.5; UI-8). Pure helpers.
 import { kindText } from "./airco";
-import { watts } from "./format";
+import { signedWatts, watts } from "./format";
 import { t, type Lang } from "./i18n";
 import type { Localized } from "./types";
 
@@ -19,7 +19,8 @@ export interface DiagEvent {
     | "excluded_off"
     | "flash"
     | "max_limit"
-    | "packs";
+    | "packs"
+    | "set_meter_mismatch";
   code?: string;
   text?: Localized | null;
   setpoint?: number | null;
@@ -29,6 +30,9 @@ export interface DiagEvent {
   by?: [string, string][];
   cause?: string;
   set?: number;
+  /** set_meter_mismatch (OPDRACHT-ac-meter-per-set §D): meter − report, W and %. */
+  diff_w?: number;
+  diff_pct?: number;
   /** smartmode_reverted: fall-backs in the last hour (0.8.188). */
   count?: number;
   /** max_limit: [old, new] W per direction, null when unchanged (0.8.175). */
@@ -248,6 +252,12 @@ export function eventText(
       });
     case "excluded_off":
       return t(lang, "diag.event.excluded_off", { name: excludedWho(e, lang) });
+    case "set_meter_mismatch":
+      return t(lang, "diag.event.set_meter_mismatch", {
+        set: setText(e.set, lang, names),
+        w: signedWatts(e.diff_w ?? 0, locale),
+        pct: e.diff_pct ?? 0,
+      });
     case "flash":
       return t(lang, "diag.event.flash", {
         set: setText(e.set, lang, names),
