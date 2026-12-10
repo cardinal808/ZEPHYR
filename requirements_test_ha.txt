@@ -2,3 +2,4 @@
 # release does not turn CI red on an unrelated pull request. Raise it on purpose.
 -r requirements_test.txt
 pytest-homeassistant-custom-component==0.13.316
+pytest-xdist==3.8.0
