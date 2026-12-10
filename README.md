@@ -1,4 +1,5 @@
 <p align="center">
+  <a href="https://ko-fi.com/cardinal808"><img src="docs/kofi-qr.png" alt="Support ZEPHYR on Ko-fi" width="120" align="right"></a>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.png">
     <img src="docs/logo.png" alt="ZEPHYR" width="280">
@@ -10,7 +11,7 @@
 *Zendure Energy Planning, Home Yield & Regulation*  
 **Forecasting Tomorrow. Planning Today.**
 
-[Nederlands](README.nl.md)
+[Nederlands](README.nl.md) &nbsp; [![Support ZEPHYR on Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20ZEPHYR-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/cardinal808)
 
 **ZEPHYR** is a Home Assistant integration (HACS) for Zendure home batteries. It talks to your Zendure set directly on your own network (the local zenSDK API, no cloud), keeps your grid meter at zero, and plans per quarter hour when the battery should charge, hold or deliver, based on dynamic energy prices, the solar forecast and what your house usually uses.
 
@@ -105,6 +106,11 @@ recorder:
 ```
 
 Do not exclude the energy counters: without the recorder their long-term statistics, and the Energy dashboard, stop.
+
+## Support
+ZEPHYR is free and open source, and built in spare time. If it is useful to you, you can support its development with a small donation on Ko-fi. It is optional: ZEPHYR stays free.
+
+[![Support ZEPHYR on Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20ZEPHYR-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/cardinal808)
 
 ## Origin
 ZEPHYR is a new implementation. It contains no code or text from other Zendure integrations or packages. Where other projects were consulted, only their behaviour was compared, after our own specification was written.
