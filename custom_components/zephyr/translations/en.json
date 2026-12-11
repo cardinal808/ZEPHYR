@@ -570,7 +570,7 @@
     },
     "tariff_contract_start_missing": {
       "title": "Fill in the start date of your contract",
-      "description": "{supplier} gives the solar bonus over the first {kwh} kWh of export per delivery year. Without the start date of your dynamic contract (Settings → Tariffs), ZEPHYR counts the bonus as if the cap has not been reached yet."
+      "description": "{supplier} gives the solar bonus up to {kwh} per delivery year. Without the start date of your dynamic contract (Settings → Tariffs), ZEPHYR counts the bonus as if the cap has not been reached yet."
     },
     "tariff_certificates_missing": {
       "title": "Fill in the green power and CHP contribution",
@@ -591,6 +591,10 @@
     "pack_added_capacity_fixed": {
       "title": "Set {number}: a pack added, but the capacity is filled in by hand",
       "description": "Set {number} now has {new} packs instead of {old}. Its capacity is filled in by hand ({override} kWh), so ZEPHYR does not count the new pack. Measured from the packs: {measured} kWh. Clear or change the capacity under Settings → Sets → set {number}."
+    },
+    "tariff_bonus_battery_household": {
+      "title": "No solar bonus with a home battery",
+      "description": "{supplier} gives no solar bonus to households with a home battery. ZEPHYR therefore calculates without the bonus."
     }
   },
   "options": {

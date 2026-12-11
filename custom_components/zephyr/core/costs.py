@@ -125,6 +125,18 @@ class Tariffs:
     """False: the bonus is only for solar export, not for export from the home battery."""
     bonus_used_kwh: float | None = None
     """Export counted towards the yearly cap so far (ZEPHYR counts it); None: not known (bonus counts)."""
+    # Core 0.15 (VERZOEK-zephyr-kern-0.15-bonusregels): a cap in euros, and no bonus at all for a
+    # household with a home battery (NextEnergy).
+    bonus_eur_year: float | None = None
+    """€ of bonus per counting year; None: no cap in euros."""
+    bonus_battery_household: bool = True
+    """False: a household with a home battery gets no bonus at all."""
+    bonus_used_eur: float | None = None
+    """Bonus received in the counting year so far (ZEPHYR counts it); None: not known."""
+    has_battery: bool = True
+    """ZEPHYR's household has a home battery (the sets): always, outside tests."""
+    contract_start: date | None = None
+    """The contract start, for a cap in euros counted pro rata (core ``bonus_cap_eur``)."""
 
     @property
     def vat_factor(self) -> float:
@@ -175,6 +187,8 @@ class Tariffs:
             bonus_year=self.bonus_year,
             bonus_from=self.bonus_from,
             bonus_battery=self.bonus_battery,
+            bonus_eur_year=self.bonus_eur_year,
+            bonus_battery_household=self.bonus_battery_household,
         )
 
     def _point(self, market: float, daylight: bool, saldering: bool, start: datetime | None = None) -> tuple[Any, Any]:
@@ -185,9 +199,15 @@ class Tariffs:
         # (core 0.14), where the core decides by the quarter's start.
         begin = start if start is not None and start.tzinfo is not None else _ANY_QUARTER
         rates = self._rates(saldering)
-        point = price_points([MarketPrice(begin, begin + QUARTER, market)], rates, lambda _t: daylight, bonus_used_kwh=self.bonus_used_kwh)[
-            0
-        ]
+        point = price_points(
+            [MarketPrice(begin, begin + QUARTER, market)],
+            rates,
+            lambda _t: daylight,
+            bonus_used_kwh=self.bonus_used_kwh,
+            bonus_used_eur=self.bonus_used_eur,
+            has_battery=self.has_battery,
+            contract_start=self.contract_start,
+        )[0]
         return point, rates
 
     def _fixed_point(self, start: datetime | None, saldering: bool) -> tuple[Any, Any]:
@@ -665,7 +685,7 @@ def evaluate(q: QuarterInput, tariffs: Tariffs, pools: Pools, days_in_month: int
             pools.grid_value *= scale
 
     cost = cost_nb = cost_ns = sal = sal_nb = via = None
-    sun_direct = sun_export = sun_bonus = None
+    sun_direct = sun_export = sun_bonus = bonus_value = None
     if buy is not None and sell is not None and sal_part is not None:
         cost = imp * buy - exp * sell
         cost_nb = imp_nb * buy - exp_nb * sell
@@ -673,11 +693,15 @@ def evaluate(q: QuarterInput, tariffs: Tariffs, pools: Pools, days_in_month: int
         sal = exp * sal_part
         sal_nb = exp_nb * sal_part
         via = from_solar * buy - released - lost
+        rate = tariffs.bonus(billed if billed is not None else q.market, q.daylight, q.start) if q.market is not None else 0.0
         if direct is not None and q.market is not None:
             # OPDRACHT-besparing-zon: what the panels saved, split (Z0 − Z1 = direct + export).
             sun_direct = direct * buy
             sun_export = exp_nb * sell
-            sun_bonus = exp_nb * tariffs.bonus(billed if billed is not None else q.market, q.daylight, q.start)
+            sun_bonus = exp_nb * rate
+        # Core 0.15: the bonus received on the real export (towards a cap in euros); without a bonus
+        # for the battery, at most the export the panels would have had without it.
+        bonus_value = (exp if tariffs.bonus_battery else min(exp, exp_nb)) * rate
 
     return {
         "start": q.start.isoformat(),
@@ -705,6 +729,7 @@ def evaluate(q: QuarterInput, tariffs: Tariffs, pools: Pools, days_in_month: int
         "solar_direct_value": _r(sun_direct, 5),
         "solar_export_value": _r(sun_export, 5),
         "solar_bonus_value": _r(sun_bonus, 5),
+        "bonus_value": _r(bonus_value, 5),
         "fixed": round(tariffs.fixed_month / days_in_month * q.minutes / 1440, 5),
         "content": {"solar": round(pools.solar_value, 5), "grid": round(pools.grid_value, 5)},
         "plan_action": None,
@@ -723,7 +748,7 @@ SUM_FIELDS: Final = (
     "export_no_battery_kwh",
     "fixed",
 )
-PRICED_FIELDS: Final = ("cost", "cost_no_battery", "saldering", "saldering_no_battery", "solar_via_battery", "buy")
+PRICED_FIELDS: Final = ("cost", "cost_no_battery", "saldering", "saldering_no_battery", "solar_via_battery", "buy", "bonus_value")
 SOLAR_FIELDS: Final = ("solar_kwh", "house_kwh", "solar_direct_kwh")
 SOLAR_VALUE_FIELDS: Final = ("solar_direct_value", "solar_export_value", "solar_bonus_value")
 """€ per priced quarter with solar (OPDRACHT-besparing-zon); direct + export = Z0 − Z1."""

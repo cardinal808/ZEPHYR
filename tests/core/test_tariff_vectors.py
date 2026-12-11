@@ -32,6 +32,14 @@ def test_zephyr_tariffs_match_the_vectors(vector: dict) -> None:
     assert tariffs is not None
     if vector.get("bonus_used_kwh") is not None:  # core 0.14: the export counted towards the yearly cap
         tariffs = dataclasses.replace(tariffs, bonus_used_kwh=vector["bonus_used_kwh"])
+    # Core 0.15: a home battery in the household, the bonus received, the contract start.
+    args = vector.get("bonus_args") or {}
+    tariffs = dataclasses.replace(
+        tariffs,
+        has_battery=bool(args.get("has_battery", False)),
+        bonus_used_eur=args.get("bonus_used_eur"),
+        contract_start=dt.date.fromisoformat(args["contract_start"]) if args.get("contract_start") else None,
+    )
     market = {dt.datetime.fromisoformat(m["start"]): m["price"] for m in vector["market"]}
     tol = VECTORS["tolerance"] * 10
     for expected in vector["expected"]:
