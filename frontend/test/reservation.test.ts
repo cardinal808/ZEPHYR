@@ -2,10 +2,15 @@ import { describe, expect, it } from "vitest";
 
 import {
   defaultWindow,
+  type FlexLoad,
   fromLocalInput,
+  loadKey,
   localInput,
+  type ReserveDraft,
   reserveDraft,
   reservePayload,
+  span,
+  takeBest,
 } from "../src/reservation";
 
 const tz = "Europe/Amsterdam";
@@ -68,5 +73,47 @@ describe("reservation", () => {
     expect(
       reservePayload("x", { ...d, battery: "hold" }, tz),
     ).not.toHaveProperty("battery_max_charge_w");
+  });
+});
+
+describe("plan feedback", () => {
+  it("spans a list of blocks", () => {
+    expect(span([])).toBeNull();
+    expect(
+      span([
+        { start: "2026-01-02T01:00:00Z", end: "2026-01-02T02:00:00Z" },
+        { start: "2026-01-02T02:00:00Z", end: "2026-01-02T04:00:00Z" },
+      ]),
+    ).toEqual({ start: "2026-01-02T01:00:00Z", end: "2026-01-02T04:00:00Z" });
+  });
+
+  it("takes the cheaper blocks and keeps the battery choice", () => {
+    const best = {
+      blocks: [
+        {
+          start: "2026-01-02T02:00:00Z",
+          end: "2026-01-02T06:00:00Z",
+          power_w: 7400,
+        },
+      ],
+      cost: 6.8,
+      solar_kwh: 0,
+    };
+    const d = {
+      start: "",
+      end: "",
+      power_w: 7400,
+      battery: "limit",
+      battery_max_charge_w: 1200.4,
+    } as unknown as ReserveDraft;
+    expect(takeBest("airco_2", { best } as FlexLoad, d)).toEqual({
+      load: loadKey("airco_2"),
+      consumer: "airco_2",
+      origin: "manual",
+      fixed_blocks: best.blocks,
+      battery: "limit",
+      battery_max_charge_w: 1200,
+    });
+    expect(takeBest("airco_2", { best: null } as FlexLoad, d)).toBeNull();
   });
 });
