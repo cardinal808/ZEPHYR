@@ -59,6 +59,7 @@ from .core.calibration import DEFAULT_INTERVAL_DAYS, REST_MAX, Calibration
 from .core.engine import Mode
 from .core.forecast_plan import (
     QUARTER,
+    ApplianceCache,
     BatteryInput,
     HorizonSlot,
     PlanOutcome,
@@ -174,6 +175,8 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         self.force_charge_at: datetime | None = None
         """The first planned charging quarter while forced (OPDRACHT-laden-forceren-alleen-bekende-prijzen)."""
         self.used_settings: PlannerSettings | None = None
+        self._appliance_cache = ApplianceCache()
+        """The last best starts of the planned appliances, reused within a quarter."""
         self.forecast_margins: dict[str, float] = {}
         """OPDRACHT-plan-wacht-op-verwachte-prijs: per day the margin (all-in) on forecast prices."""
         self.spread: dict[str, Any] | None = None
@@ -754,7 +757,14 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         if appliances is not None and appliances.planned:
             # B36: best start of every planned run on the whole plan, then plan with them.
             extra = await self.hass.async_add_executor_job(
-                plan_appliances, slots, battery, now, settings, list(appliances.planned), appliances.planning_profiles(), prev_action
+                self._appliance_cache.plan,
+                slots,
+                battery,
+                now,
+                settings,
+                list(appliances.planned),
+                appliances.planning_profiles(),
+                prev_action,
             )
             slots = with_appliances(slots, extra, appliances.excluded_run_energy())
             appliances.published()

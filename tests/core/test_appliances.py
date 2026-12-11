@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -291,3 +292,30 @@ def test_solar_share_is_the_part_the_expected_solar_covers() -> None:
     solar_shares(slots, [first, second], {"a": profile, "b": profile})
     assert first.details["solar_share"] == 0.5  # 4 × 0.125 kWh of 1 kWh
     assert second.details["solar_share"] == 0.0
+
+
+def test_the_appliance_starts_are_reused_within_a_quarter() -> None:
+    """CI profiling 10-12: the same horizon, battery and runs within a quarter: no new search."""
+    from zephyr_core.forecast_plan import ApplianceCache, BatteryInput, HorizonSlot
+    from zephyr_core.planner import PlannerSettings
+
+    slots = [
+        HorizonSlot(
+            T0 + timedelta(minutes=15 * q), 0.2, 0.30, 0.05, 0.1, 1.5 if 11 <= (T0 + timedelta(minutes=15 * q)).hour < 14 else 0.0, False
+        )
+        for q in range(48)
+    ]
+    bat = BatteryInput(capacity_kwh=11.04, soc=10.0, min_soc=10.0, max_soc=95.0, charge_kw=2.4, deliver_kw=2.4)
+    profiles = {"Wasmachine": default_profile(WASHER)}
+    cache = ApplianceCache()
+    run = PlannedRun("Wasmachine", T0, T0 + timedelta(hours=12))
+    first = cache.plan(slots, bat, T0, PlannerSettings(), [run], profiles)
+    start = run.best_start
+    again = PlannedRun("Wasmachine", T0, T0 + timedelta(hours=12))
+    second = cache.plan(slots, bat, T0 + timedelta(minutes=5), PlannerSettings(), [again], profiles)  # same quarter
+    assert (cache.hits, cache.misses) == (1, 1) and second == first and again.best_start == start and again.details == run.details
+    cache.plan(slots, replace(bat, soc=10.4), T0 + timedelta(minutes=6), PlannerSettings(), [again], profiles)
+    assert cache.hits == 2  # the SOC within the rounding
+    cache.plan(slots, replace(bat, soc=20.0), T0 + timedelta(minutes=7), PlannerSettings(), [again], profiles)
+    cache.plan(slots, replace(bat, soc=20.0), T0 + timedelta(minutes=16), PlannerSettings(), [again], profiles)  # a new quarter
+    assert cache.misses == 3
