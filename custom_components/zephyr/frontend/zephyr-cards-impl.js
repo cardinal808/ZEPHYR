@@ -835,7 +835,8 @@ var Ve = {
 				no_grid_charge_full: "Laden uit het net is niet nodig: de accu is (bijna) vol.",
 				no_grid_charge_covered: "Laden uit het net is niet nodig: wat nu in de accu zit, dekt de dure kwartieren al.",
 				deliver_small: "De accu gebruikt hier zijn laatste lading ({later}); de winst is klein.",
-				deliver_empty: "Leeg vanaf {time}; daarna draait het huis op het net."
+				deliver_empty: "Leeg vanaf {time}; daarna draait het huis op het net.",
+				hold_for_forecast: "Vasthouden voor {day}: verwacht {forecast} (± {margin}), {when} kan {known}."
 			}
 		},
 		sets: {
@@ -1416,7 +1417,8 @@ var Ve = {
 			rp_err_bad_date: "Ongeldige datum.",
 			rp_err_no_connection: "Geen verbinding met Home Assistant.",
 			rp_pick: "Kies een dag",
-			rp_other: "Andere datum…"
+			rp_other: "Andere datum…",
+			rp_confirm: "Klopt, niet meer melden"
 		},
 		flow: {
 			title: "Nu",
@@ -2315,7 +2317,8 @@ var Ve = {
 				no_grid_charge_full: "Charging from the grid is not needed: the battery is (nearly) full.",
 				no_grid_charge_covered: "Charging from the grid is not needed: what is in the battery now already covers the dear quarters.",
 				deliver_small: "The battery uses its last charge here ({later}); the gain is small.",
-				deliver_empty: "Empty from {time}; after that the house runs on the grid."
+				deliver_empty: "Empty from {time}; after that the house runs on the grid.",
+				hold_for_forecast: "Holding for {day}: expected {forecast} (± {margin}), {when} could get {known}."
 			}
 		},
 		sets: {
@@ -2896,7 +2899,8 @@ var Ve = {
 			rp_err_bad_date: "Invalid date.",
 			rp_err_no_connection: "No connection with Home Assistant.",
 			rp_pick: "Pick a day",
-			rp_other: "Another date…"
+			rp_other: "Another date…",
+			rp_confirm: "It is right, don't report again"
 		},
 		flow: {
 			title: "Now",

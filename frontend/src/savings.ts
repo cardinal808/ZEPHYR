@@ -190,6 +190,10 @@ export class ZephyrSavings extends LitElement {
     req: BackfillRequest | null,
   ) => Promise<BackfillResult>;
 
+  /** OPDRACHT-teller-dag-corrigeren: *Klopt, niet meer melden*. */
+  @property({ attribute: false }) confirmDay?: (
+    date: string,
+  ) => Promise<boolean>;
   @property({ attribute: false }) repair?: (
     req: RepairRequest,
   ) => Promise<RepairResult>;
@@ -906,6 +910,25 @@ export class ZephyrSavings extends LitElement {
             >
               ${this.tr("savings.rp_button")}
             </button>
+            ${
+              this.confirmDay
+                ? html`<button
+                    type="button"
+                    class="ghost"
+                    ?disabled=${this.repairBusy}
+                    @click=${async () => {
+                      this.repairBusy = true;
+                      try {
+                        await this.confirmDay?.(d.date);
+                      } finally {
+                        this.repairBusy = false;
+                      }
+                    }}
+                  >
+                    ${this.tr("savings.rp_confirm")}
+                  </button>`
+                : nothing
+            }
           </p>`,
       )}
       <p class="muted">${this.tr("savings.rp_intro")}</p>
