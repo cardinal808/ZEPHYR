@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.506 — Breaker current L2 and L3 only with three phases
+- *Current L2/L3 of the sets' group* (*Stroom L2/L3 van de groep van de sets*) are hidden with a single-phase connection, like the other per-phase sensors.
+
 ### 0.8.505 — Reservation feedback and the irregular checkbox
 - The reservation dialog shows what the fixed charge costs, a cheaper choice from ZEPHYR with the saving, and where it goes over the grid limit together with the house. *Take it* (*Neem over*) replaces the reservation with the cheaper blocks.
 - The charge-point tile under the plan says when the reservation clashes with the grid limit, or how much cheaper it could be.
