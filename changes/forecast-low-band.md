@@ -1,0 +1,2 @@
+### Price forecast with *Low*: the band widens at most 1.5×
+- With *Low* the planner takes the bottom of the forecast band. When the learned band was widened up to 4× (few real prices fell inside it), that bottom came near € 0 all-in and the planner saw nights as almost free. With *Low* the band now widens at most 1.5×; the margin on forecast prices already makes the planner careful. The diagnostics show the factor used next to the learned one.
