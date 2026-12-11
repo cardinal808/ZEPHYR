@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     pass
 
 from . import planner_const
-from .planner_const import LEARN_FROM_DAYS, MIN_FILL_HOURS, day_type, house_kwh
+from .planner_const import HOUSE_HOURS_DAYS, LEARN_FROM_DAYS, MIN_FILL_HOURS, day_type, house_kwh
 from .planner_runner_base import PlanRunnerBase
 
 
@@ -67,6 +67,15 @@ class LearningMixin(PlanRunnerBase):
             if learned_sparse(group.members) and not any(a.id in linked for a in group.members):
                 total += float(by_id.get(group.members[0].id) or 0.0)
         return total
+
+    def _keep_house_hour(self, start: datetime, kwh: float) -> None:
+        """The house use of a complete hour, kept ``HOUSE_HOURS_DAYS`` days (the line against the
+        outdoor temperature; IDEE-huis-op-buitentemperatuur-zonder-meter)."""
+        key = dt_util.as_utc(start).replace(minute=0, second=0, microsecond=0).isoformat()
+        self.house_hours[key] = round(max(kwh, 0.0), 4)
+        if len(self.house_hours) > HOUSE_HOURS_DAYS * 24 + 48:
+            for old in sorted(self.house_hours)[: len(self.house_hours) - HOUSE_HOURS_DAYS * 24]:
+                del self.house_hours[old]
 
     def _double_ids(self) -> set[str]:
         """Large consumers that are also a planned appliance: their runs are in ``double_kwh``."""
@@ -119,6 +128,7 @@ class LearningMixin(PlanRunnerBase):
                 self.vacation_profile.learn(day_type(local, self.workdays), local.hour, total)
             elif self.hour["quarters"] == 4:
                 self.profile.learn(day_type(local, self.workdays), local.hour, self.hour["kwh"], local.date().isoformat())
+                self._keep_house_hour(local, self.hour["kwh"])
                 self._check_profile()
                 if self.excluded_entity:
                     aside = max(self.hour.get("excluded_kwh", 0.0) - self.hour.get("double_kwh", 0.0), 0.0)
@@ -280,6 +290,8 @@ class LearningMixin(PlanRunnerBase):
             LOGGER.debug("Recorder gave %s complete hours for the consumption profile: too few", len(hours))
             return len(hours)
         self.profile = profile_from_history(hours, workdays=self.workdays)
+        for hour in hours:
+            self._keep_house_hour(hour.start, hour.house_kwh)
         if excluded:
             self.excluded_profile = profile_from_history(hours, excluded=True, workdays=self.workdays)
             self.rare_profile = profile_from_history(hours, workdays=self.workdays, rare=True)

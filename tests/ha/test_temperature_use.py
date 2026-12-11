@@ -455,3 +455,74 @@ async def test_the_statistics_of_last_year_fill_both_datasets_once(
     assert learned["imported"] is True and learned["import"]["days_heat"] > 30 and learned["import"]["days_cool"] > 30
     assert learned["modes"]["heat"]["fit"]["active"] and learned["modes"]["cool"]["fit"]["active"]
     assert abs(learned["modes"]["cool"]["fit"]["kwh_per_degree_day"] - AC) < 0.1
+
+
+async def test_the_house_itself_on_the_outdoor_temperature(
+    hass: HomeAssistant, fake_sets: FakeSets, hass_ws_client: WebSocketGenerator
+) -> None:
+    """IDEE-huis-op-buitentemperatuur-zonder-meter: a heat pump without a meter, in the house use.
+    The line comes from the house use per day the planner learned, the correction goes to the house."""
+    from custom_components.zephyr.core.degree_days import daily_degree_days
+
+    hass.states.async_set(WEATHER, "cloudy", {"temperature": 4.0, "temperature_unit": "°C"})
+    entry = await _install_with_p1(hass, fake_sets)
+    client = await hass_ws_client(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    await hass.config_entries.options.async_configure(
+        result["flow_id"], {"p1_entity": P1, "house_temperature": "heat", "house_heating_limit_c": 16.0}
+    )
+    await hass.async_block_till_done()
+    from custom_components.zephyr.planner_runner import PlanRunner
+
+    use = entry.runtime_data.temperature_use
+    assert use is not None and use.enabled and use.house_on
+    if entry.runtime_data.planner is None:  # no price sensor in this setup: a planner of its own
+        entry.runtime_data.planner = PlanRunner(hass, entry.entry_id, dict(entry.options), entry.runtime_data)
+    planner = entry.runtime_data.planner
+
+    # 31 days of house use: 8 kWh + 1.2 kWh per degree day, evenly over the hours.
+    today = dt_util.now().date()
+    start = dt_util.start_of_local_day(today - timedelta(days=31))
+    dd = daily_degree_days(await _temps(hass, None, start, dt_util.start_of_local_day(today)))
+    hour = start
+    while hour < dt_util.start_of_local_day(today):
+        day = dt_util.as_local(hour).date().isoformat()
+        planner.house_hours[dt_util.as_utc(hour).isoformat()] = (8.0 + 1.2 * dd.get(day, 0.0)) / 24
+        hour += timedelta(hours=1)
+    with (
+        patch("custom_components.zephyr.temperature_use.async_temperature_per_hour", _temps),
+        patch("custom_components.zephyr.temperature_use.async_hourly_forecast", _forecast),
+    ):
+        await use.async_run(learn=True)
+    fit: dict[str, Any] = use.house["fit"]
+    assert fit["active"] and abs(fit["kwh_per_degree_day"] - 1.2) < 0.05, fit
+    tomorrow = (today + timedelta(days=1)).isoformat()
+    delta = use.house_delta(tomorrow)
+    assert delta is not None and delta > 5  # −2 °C all day: far colder than the month
+    corr = use.corrections(tomorrow)
+    assert corr is not None and abs(sum(corr["house_hours"]) - delta) < 0.01 and sum(corr["hours"]) == 0.0
+
+    await client.send_json_auto_id({"type": "zephyr/settings/get"})
+    view = (await client.receive_json())["result"]["house_temperature"]
+    assert view["mode"] == "heat" and view["fit"]["active"] and len(view["points"]) >= 28
+    assert view["tomorrow_kwh"] == pytest.approx(delta)
+
+    from custom_components.zephyr.core.forecast_plan import PlanOutcome
+
+    outcome = PlanOutcome.__new__(PlanOutcome)
+    outcome.why_notes = []
+    planner._note_house_temperature(outcome)
+    assert outcome.why_notes[0]["code"] == "house_temperature" and outcome.why_notes[0]["kwh"] >= 1.5
+    diag = await async_get_config_entry_diagnostics(hass, entry)
+    assert diag["temperature_use"]["house"]["fit"]["active"]
+
+    # A heat pump with its own counter in the house (from the battery) and its own line: its use
+    # comes out of the house days, so the house line no longer finds it (it counts once).
+    from custom_components.zephyr.core.aircos import AircoConfig
+
+    pump = AircoConfig(id="wp", name="", energy_entity="sensor.wp", kind="heat_pump", not_from_battery=False, temperature=True)
+    use.consumers = [pump]
+    use.learned["wp"] = {"days": {d: [x, 1.2 * x] for d, x in dd.items()}, "shape": [1.0] * 24}
+    with patch("custom_components.zephyr.temperature_use.async_temperature_per_hour", _temps):
+        await use._learn_house(today)
+    assert not use.house["fit"]["active"]

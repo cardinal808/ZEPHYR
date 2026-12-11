@@ -23,12 +23,24 @@ from homeassistant.helpers.event import async_call_later, async_track_time_chang
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_EXCLUDED_AIRCOS, CONF_EXCLUDED_CLIMATE, CONF_EXCLUDED_ENERGY, CONF_WEATHER_ENTITY, DOMAIN, LOGGER
+from .const import (
+    CONF_EXCLUDED_AIRCOS,
+    CONF_EXCLUDED_CLIMATE,
+    CONF_EXCLUDED_ENERGY,
+    CONF_HOUSE_COOLING_LIMIT,
+    CONF_HOUSE_HEATING_LIMIT,
+    CONF_HOUSE_TEMPERATURE,
+    CONF_WEATHER_ENTITY,
+    DOMAIN,
+    LOGGER,
+)
 from .core.aircos import AircoConfig, aircos_from_options
 from .core.degree_days import (
     BASELINE_DAYS,
     COLD_DAY_DD,
     COOL,
+    DEFAULT_COOLING_LIMIT_C,
+    DEFAULT_HEATING_LIMIT_C,
     HEAT,
     KEEP_DAYS,
     MODES,
@@ -41,6 +53,10 @@ from .core.degree_days import (
     split_day,
     spread_over_hours,
 )
+from .core.house_temperature import MIN_HOURS as HOUSE_MIN_HOURS
+from .core.house_temperature import OFF, HouseDay, cools, day_delta, days_from, fit_house, heats
+from .core.house_temperature import shape as house_shape
+from .core.load_profile import day_type_of
 from .core.plan_check import consumer_check
 
 if TYPE_CHECKING:
@@ -77,6 +93,14 @@ class TemperatureUse:
             if a.temperature
         ]
         self.weather_entity: str | None = options.get(CONF_WEATHER_ENTITY) or None
+        # IDEE-huis-op-buitentemperatuur-zonder-meter: the house itself against the temperature.
+        self.house_mode: str = str(options.get(CONF_HOUSE_TEMPERATURE) or OFF)
+        self.house_heating_limit = float(options.get(CONF_HOUSE_HEATING_LIMIT, DEFAULT_HEATING_LIMIT_C))
+        self.house_cooling_limit = float(options.get(CONF_HOUSE_COOLING_LIMIT, DEFAULT_COOLING_LIMIT_C))
+        self.house: dict[str, Any] = {}
+        """What was learned of the house: ``fit``, ``days`` (day → [kind, dd, cdd, kWh, 24 hours]), ``shape_heat``, ``shape_cool``."""
+        self.house_forecast: dict[str, Any] = {}
+        """Per day ahead: ``degree_days``, ``cooling_degree_days``, ``delta`` (kWh more than the profile)."""
         self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry_id}.temperature_use")
         self.learned: dict[str, dict[str, Any]] = {}
         """Per consumer id: the fit, the days behind it and its hourly shape."""
@@ -90,7 +114,11 @@ class TemperatureUse:
 
     @property
     def enabled(self) -> bool:
-        return bool(self.consumers)
+        return bool(self.consumers) or self.house_on
+
+    @property
+    def house_on(self) -> bool:
+        return self.house_mode != OFF
 
     async def async_start(self) -> Callable[[], None]:
         stored = await self._store.async_load() or {}
@@ -98,6 +126,7 @@ class TemperatureUse:
         self.expected = {k: dict(v) for k, v in (stored.get("expected") or {}).items()}
         self.last_learn = stored.get("last_learn")
         self.hour_modes = {k: {h: dict(c) for h, c in v.items()} for k, v in (stored.get("hour_modes") or {}).items()}
+        self.house = dict(stored.get("house") or {})
         unsubs = [
             async_call_later(self.hass, FIRST_RUN_S, self._on_first),
             async_track_time_interval(self.hass, self._on_mode, MODE_EVERY),
@@ -156,7 +185,7 @@ class TemperatureUse:
         return states[0].entity_id if states else None
 
     async def async_run(self, learn: bool) -> None:
-        if not self.consumers:
+        if not self.enabled:
             return
         try:
             if learn:
@@ -169,7 +198,13 @@ class TemperatureUse:
         self._store.async_delay_save(self._data, 30)
 
     def _data(self) -> dict[str, Any]:
-        return {"learned": self.learned, "expected": self.expected, "last_learn": self.last_learn, "hour_modes": self.hour_modes}
+        return {
+            "learned": self.learned,
+            "expected": self.expected,
+            "last_learn": self.last_learn,
+            "hour_modes": self.hour_modes,
+            "house": self.house,
+        }
 
     # --- learning ------------------------------------------------------------------------
 
@@ -202,7 +237,62 @@ class TemperatureUse:
             heat = learned["modes"][HEAT]
             learned["fit"] = heat.get("fit") or fit({}).as_dict()
             learned["shape"] = heat.get("shape") or _shape(kwh_hours)
+        if self.house_on:
+            await self._learn_house(today)
         self.last_learn = dt_util.utcnow().isoformat(timespec="seconds")
+
+    async def _learn_house(self, today: Any) -> None:
+        """The house use per day (as the planner learned it, without the consumers in the house that
+        have their own line) against the degree days of the last ``LEARN_DAYS`` days."""
+        planner = self.runtime.planner
+        if planner is None:
+            return
+        start = dt_util.start_of_local_day(today - timedelta(days=LEARN_DAYS))
+        end = dt_util.start_of_local_day(today)
+        temps = await async_temperature_per_hour(self.hass, self._weather(), start, end)
+        dd = daily_degree_days(temps, self.house_heating_limit)
+        cdd = daily_degree_days(temps, self.house_cooling_limit, cooling=True)
+        by_day: dict[str, list[float | None]] = {}
+        for key, kwh in planner.house_hours.items():
+            at = dt_util.parse_datetime(key)
+            if at is None or not start <= at < end:
+                continue
+            local = dt_util.as_local(at)
+            hours = by_day.setdefault(local.date().isoformat(), [None] * 24)
+            hours[local.hour] = (hours[local.hour] or 0.0) + kwh  # the hour that comes twice in autumn
+        own = self._own_in_house()
+        days: list[HouseDay] = []
+        for day, hours in sorted(by_day.items()):
+            known = [h for h in hours if h is not None]
+            if len(known) < HOUSE_MIN_HOURS or day not in dd:
+                continue
+            mean = sum(known) / len(known)
+            filled = [h if h is not None else mean for h in hours]
+            for kwh_day, shape in own.get(day, []):
+                filled = [max(0.0, h - part) for h, part in zip(filled, spread_over_hours(kwh_day, shape), strict=True)]
+            noon = dt_util.start_of_local_day(datetime.fromisoformat(day).date()) + timedelta(hours=12)
+            kind = day_type_of(noon, planner.workdays)
+            days.append(HouseDay(day, kind, dd[day], cdd.get(day, 0.0), round(sum(filled), 3), tuple(round(h, 4) for h in filled)))
+        result = fit_house(days, self.house_mode)
+        self.house = {
+            "fit": result.as_dict(),
+            "days": {d.day: [d.kind, d.dd, d.cdd, d.kwh, list(d.hours)] for d in days},
+            "shape_heat": house_shape(days) if heats(self.house_mode) else None,
+            "shape_cool": house_shape(days, cooling=True) if cools(self.house_mode) else None,
+            "at": today.isoformat(),
+        }
+
+    def _own_in_house(self) -> dict[str, list[tuple[float, list[float]]]]:
+        """Per day the use of the consumers that may run from the battery and have their own line
+        against the temperature: they are in the house use, and their correction comes already."""
+        out: dict[str, list[tuple[float, list[float]]]] = {}
+        for consumer in self.consumers:
+            if consumer.not_from_battery:
+                continue
+            learned = self.learned.get(consumer.id) or {}
+            for day, value in (learned.get("days") or {}).items():
+                out.setdefault(day, []).append((float(value[1]), list(learned.get("shape") or [])))
+        return out
 
     def _learn_modes(
         self,
@@ -331,6 +421,29 @@ class TemperatureUse:
                 for old in sorted(bucket)[:-KEEP_EXPECTED]:
                     del bucket[old]
             self.forecast[consumer.id] = out
+        if self.house_on:
+            await self._forecast_house(now)
+
+    async def _forecast_house(self, now: datetime) -> None:
+        today = now.date()
+        planner = self.runtime.planner
+        entity = self._weather()
+        past = await async_temperature_per_hour(self.hass, entity, dt_util.start_of_local_day(today - timedelta(days=1)), now)
+        temps = _merge(past, await async_hourly_forecast(self.hass, entity))
+        dd = daily_degree_days(temps, self.house_heating_limit)
+        cdd = daily_degree_days(temps, self.house_cooling_limit, cooling=True)
+        days = days_from(self.house.get("days") or {})
+        out: dict[str, Any] = {"degree_days": {}, "cooling_degree_days": {}, "delta": {}}
+        for day in sorted(d for d in dd if d >= today.isoformat()):
+            noon = dt_util.start_of_local_day(datetime.fromisoformat(day).date()) + timedelta(hours=12)
+            kind = day_type_of(noon, planner.workdays if planner is not None else None)
+            x, y = dd[day] if heats(self.house_mode) else 0.0, cdd.get(day, 0.0) if cools(self.house_mode) else 0.0
+            out["degree_days"][day], out["cooling_degree_days"][day] = x, y
+            delta = day_delta(self.house.get("fit") or {}, days, kind, x, y)
+            if delta is not None:
+                out["delta"][day] = round(delta, 3)
+                out.setdefault("kind", {})[day] = kind
+        self.house_forecast = out
 
     # --- for the planner -----------------------------------------------------------------
 
@@ -364,9 +477,51 @@ class TemperatureUse:
                 shape = ((learned.get("modes") or {}).get(mode) or {}).get("shape") or learned.get("shape") or []
                 for h, kwh in enumerate(spread_over_hours(delta, shape)):
                     target[h] += kwh
+        house_delta = self.house_delta(day)
+        if house_delta is not None:
+            # IDEE-huis-op-buitentemperatuur-zonder-meter: the house itself, all in the house profile.
+            used = True
+            delta_day += house_delta
+            for h, kwh in enumerate(spread_over_hours(house_delta, self._house_shape(day, house_delta))):
+                house_hours[h] += kwh
         if not used:
             return None
         return {"hours": hours, "house_hours": house_hours, "delta_kwh": round(delta_day, 3), "baseline_kwh": round(baseline, 3)}
+
+    def house_delta(self, day: str) -> float | None:
+        """kWh the house uses more (or less) on ``day`` than its profile expects; None without a line."""
+        if not self.house_on:
+            return None
+        value = (self.house_forecast.get("delta") or {}).get(day)
+        return float(value) if value is not None else None
+
+    def _house_shape(self, day: str, delta: float) -> list[float]:
+        """When the house's extra use falls: the cold days' extra (or the hot days'), else the house profile."""
+        forecast = self.house_forecast
+        cooling = (forecast.get("cooling_degree_days") or {}).get(day, 0.0) > (forecast.get("degree_days") or {}).get(day, 0.0)
+        learned = self.house.get("shape_cool" if cooling else "shape_heat")
+        if learned and delta > 0:
+            return list(learned)
+        planner = self.runtime.planner
+        kind = (forecast.get("kind") or {}).get(day)
+        if planner is not None and kind:
+            return [planner.profile.expected(kind, h) for h in range(24)]
+        return []
+
+    def house_view(self) -> dict[str, Any]:
+        """For the panel (settings/get): the line, its points and the correction of today and tomorrow."""
+        today = dt_util.now().date()
+        days = (self.house.get("days") or {}).items()
+        return {
+            "mode": self.house_mode,
+            "heating_limit_c": self.house_heating_limit,
+            "cooling_limit_c": self.house_cooling_limit,
+            "fit": self.house.get("fit"),
+            "points": [[day, v[0], v[1], v[2], v[3]] for day, v in sorted(days)],
+            "today_kwh": self.house_delta(today.isoformat()),
+            "tomorrow_kwh": self.house_delta((today + timedelta(days=1)).isoformat()),
+            "learned_at": self.house.get("at"),
+        }
 
     # --- views ---------------------------------------------------------------------------
 
@@ -445,6 +600,14 @@ class TemperatureUse:
             "weather_entity": self._weather(),
             "last_learn": self.last_learn,
             "error": self.error,
+            "house": {
+                "mode": self.house_mode,
+                "fit": self.house.get("fit"),
+                "days": len(self.house.get("days") or {}),
+                "shape_heat": self.house.get("shape_heat"),
+                "shape_cool": self.house.get("shape_cool"),
+                "forecast": self.house_forecast,
+            },
             "corrections": {
                 d: {k: v for k, v in (self.corrections(d) or {}).items() if k not in ("hours", "house_hours")}
                 for d in (dt_util.now().date().isoformat(), (dt_util.now().date() + timedelta(days=1)).isoformat())

@@ -1032,6 +1032,21 @@
         "label": "Taal",
         "help": "De taal van het paneel en van de teksten die ZEPHYR zelf maakt, voor iedereen gelijk.",
         "more": "Zoals Home Assistant volgt de taal van je HA-profiel. Namen van entiteiten, de opties onder Configureren en reparaties vertaalt Home Assistant zelf; die volgen altijd de taal van je profiel. Datum- en getalnotatie blijven die van Home Assistant."
+      },
+      "house_temperature": {
+        "label": "Huis op buitentemperatuur",
+        "help": "Leer uit het huisverbruik hoeveel meer het op een koude (of warme) dag gebruikt, zonder meter op de warmtepomp.",
+        "more": "Voor een warmtepomp of elektrische verwarming zonder eigen energieteller. ZEPHYR vergelijkt het huisverbruik per dag (zonder de verbruikers die het al apart telt) met de graaddagen van de buitentemperatuur. Alleen als er een duidelijk verband is (minstens 10 dagen, genoeg verschil in temperatuur) corrigeert het het plan met de weersverwachting: morgen kouder dan deze week betekent meer verbruik. De weer-entiteit is die van de verbruikers. Heeft de warmtepomp een eigen energieteller? Gebruik dan *Op buitentemperatuur* bij die verbruiker: dat is preciezer."
+      },
+      "house_heating_limit_c": {
+        "label": "Stookgrens van het huis",
+        "help": "Onder deze buitentemperatuur stookt het huis.",
+        "more": "Standaard 16 °C. De graaddagen tellen vanaf hier: bij 6 °C heeft een dag 10 graaddagen."
+      },
+      "house_cooling_limit_c": {
+        "label": "Koelgrens van het huis",
+        "help": "Boven deze buitentemperatuur koelt het huis.",
+        "more": "Standaard 22 °C. De koelgraaddagen tellen vanaf hier."
       }
     },
     "restarting": "ZEPHYR start opnieuw met de nieuwe instellingen…",

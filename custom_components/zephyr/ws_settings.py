@@ -91,6 +91,11 @@ def _aircos_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> list[dict[str
     return out
 
 
+def _house_temperature_view(entry: ZephyrConfigEntry) -> dict[str, Any] | None:
+    use = entry.runtime_data.temperature_use
+    return use.house_view() if use is not None and use.house_on else None
+
+
 def _weather_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, str | None]:
     from .const import CONF_WEATHER_ENTITY
 
@@ -307,6 +312,8 @@ def settings_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, An
         "airco_modes": list(HVAC_MODE_CHOICES),
         # OPDRACHT-verbruikers-temperatuur: the forecast for the outdoor temperature (chosen, or the first weather.*).
         "weather": _weather_view(hass, entry),
+        # IDEE-huis-op-buitentemperatuur-zonder-meter: the house's own line (None: off).
+        "house_temperature": _house_temperature_view(entry),
         # OPDRACHT-zonneladen-instelbaar: for the hint below the solar thresholds.
         "min_power": runtime.control.engine.settings.min_power if runtime.control is not None else None,
         # The panel hides the markup within saldering once it has ended (as in zephyr/savings).

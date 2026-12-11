@@ -35,6 +35,9 @@ from .const import (
     CONF_GROUP_CURRENT,
     CONF_GROUP_FUSE,
     CONF_HA_NOTIFICATIONS,
+    CONF_HOUSE_COOLING_LIMIT,
+    CONF_HOUSE_HEATING_LIMIT,
+    CONF_HOUSE_TEMPERATURE,
     CONF_LIVE_OFF_AFTER_RESTART,
     CONF_MAIN_FUSE,
     CONF_MAX_CHARGE_POWER,
@@ -194,6 +197,9 @@ _HAS_FORECAST: Final = (CONF_PRICE_FORECAST_SOURCE, ("sensor", "dyntarnl", "epex
 _FORECAST_SENSOR: Final = (CONF_PRICE_FORECAST_SOURCE, ("sensor",))
 _FIXED: Final = (CONF_TARIFF_SUPPLIER, (TARIFF_FIXED,))
 _BELGIUM: Final = (CONF_TARIFF_COUNTRY, ("BE",))
+_HOUSE_HEATS: Final = (CONF_HOUSE_TEMPERATURE, ("heat", "heat_cool"))
+_HOUSE_COOLS: Final = (CONF_HOUSE_TEMPERATURE, ("cool", "heat_cool"))
+HOUSE_TEMPERATURE_MODES: Final = ("off", "heat", "cool", "heat_cool")
 
 _S = Settings()
 
@@ -297,6 +303,10 @@ FIELDS: Final[tuple[Field, ...]] = (
     Field(CONF_SOLAR_MIN_ON, "sources", "number", round(_S.solar_min_on / 60), "min", 0, 30, 1, section="solar"),
     Field(CONF_EXCLUDED_ENERGY, "corrections", "entity", device_class="energy", optional=True, reload=True),
     Field(CONF_EXCLUDED_CLIMATE, "corrections", "entity", optional=True, reload=True, domain="climate", show_if=_HAS_COUNTER),
+    # IDEE-huis-op-buitentemperatuur-zonder-meter: the house itself against the outdoor temperature.
+    Field(CONF_HOUSE_TEMPERATURE, "corrections", "select", "off", options=HOUSE_TEMPERATURE_MODES, reload=True),
+    Field(CONF_HOUSE_HEATING_LIMIT, "corrections", "number", 16.0, "°C", 10, 22, 0.5, reload=True, show_if=_HOUSE_HEATS),
+    Field(CONF_HOUSE_COOLING_LIMIT, "corrections", "number", 22.0, "°C", 18, 28, 0.5, reload=True, show_if=_HOUSE_COOLS),
     Field(
         CONF_EXCLUDED_MODES,
         "corrections",
