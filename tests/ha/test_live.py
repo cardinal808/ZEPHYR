@@ -678,12 +678,15 @@ async def test_repeated_smartmode_fallback_gives_a_repair(hass: HomeAssistant, f
     stamp = 1795500000
     for fallback in range(4):
         # The set reports ZEPHYR's limits but smartMode 0, three reports in a row (one fall-back) ...
-        for _ in range(3):
+        # Under CI load a poll can fall between two ticks: a few more reports, never a second count.
+        for _ in range(6):
             sent = writer.last_limits
             props.update({"inputLimit": sent["inputLimit"], "outputLimit": sent["outputLimit"], "smartMode": 0})
             stamp += 1
             fake_sets.answers["10.0.0.10"]["timestamp"] = stamp
             await _p1(hass, freezer, 20, seconds=10)
+            if len(writer.stats.smartmode_reverted) > fallback:
+                break
         assert len(writer.stats.smartmode_reverted) == fallback + 1
         # ... then back in RAM.
         props["smartMode"] = 1

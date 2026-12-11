@@ -1121,6 +1121,7 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
                 fuse_group=c.own.group,
                 cap=self.shortfalls[key].cap() if key in self.shortfalls else None,
                 charge_ceiling=self.charge_ceilings[key].learned_w() if key in self.charge_ceilings else None,
+                deliver_ceiling=self._deliver_ceiling(key),
                 eta_charge=eta(c.serial, "in"),
                 eta_deliver=eta(c.serial, "out"),
             )
@@ -1204,7 +1205,10 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
             watch = self.shortfalls.setdefault(key, ShortfallWatch())
             ceiling = self.charge_ceilings.setdefault(key, ChargeCeiling())
             ceiling.check_packs(packs_signature(p.serial for p in report.packs) if report.packs else None)
-            learned_before = ceiling.learned_w()
+            versions = [str(p.firmware) for p in report.packs if p.firmware is not None]
+            ceiling.check_firmware(",".join(versions) if versions else None)
+            deliver = ceiling.deliver_side()
+            learned_before, deliver_before = ceiling.learned_w(), deliver.learned_w()
             watch.set_limit_w = ceiling.reference_w()
             watch.update(sample_from(report, now, dt_util.utcnow().isoformat(timespec="seconds"), s.min_soc, s.max_soc))
             ended = watch.ended
@@ -1216,18 +1220,31 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
                     ended.temp_max[0],
                     ended.pv_max_w,
                 )
-            ceiling.observe(now, float(report.grid_input_power) if report.input_limit > 0 else 0.0)
-            learned = ceiling.learned_w()
-            if (learned is None) != (learned_before is None) or (
-                learned is not None and learned_before is not None and abs(learned - learned_before) >= 25
-            ):
-                self._log_event(
-                    "charge_ceiling",
-                    set=c.number,
-                    learned_w=None if learned is None else round(learned),
-                    limit_w=report.charge_max_limit,
-                    forgotten=ceiling.forgotten if learned is None else None,
+            elif ended is not None and ended.direction < 0:
+                # Delivering: the set's AC output; solar in the set does not limit it.
+                deliver.note(
+                    dt_util.now().date().isoformat(),
+                    ended.sum_w / ended.count if ended.count else None,
+                    ended.cause,
+                    ended.temp_max[0],
+                    0.0,
                 )
+            ceiling.observe(now, float(report.grid_input_power) if report.input_limit > 0 else 0.0)
+            deliver.observe(now, float(report.output_home_power) if report.output_limit > 0 else 0.0)
+            for side, before, cap, forgot in (
+                ("charge", learned_before, report.charge_max_limit, ceiling),
+                ("deliver", deliver_before, report.inverse_max_power, deliver),
+            ):
+                learned = forgot.learned_w()
+                if (learned is None) != (before is None) or (learned is not None and before is not None and abs(learned - before) >= 25):
+                    self._log_event(
+                        "charge_ceiling",
+                        set=c.number,
+                        side=side,
+                        learned_w=None if learned is None else round(learned),
+                        limit_w=cap,
+                        forgotten=forgot.forgotten if learned is None else None,
+                    )
             for kind, period in (("start", watch.started), ("end", watch.ended)):
                 if period is not None:
                     info = period.as_dict()
@@ -1474,6 +1491,8 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
             limit = 2400 if value is None else int(value)
             if kind == "charge" and v.charge_ceiling is not None:
                 limit = min(limit, round(v.charge_ceiling))  # OPDRACHT-laadmaximum-per-set-leren
+            if kind == "deliver" and v.deliver_ceiling is not None:
+                limit = min(limit, round(v.deliver_ceiling))
             out.append(limit)
         return out
 
@@ -1497,6 +1516,11 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
         if settings_max is not None:
             total = min(total, float(settings_max))
         return total / 1000
+
+    def _deliver_ceiling(self, key: str) -> float | None:
+        """OPDRACHT-laadmaximum-per-set-leren: the set's learned delivering maximum."""
+        ceiling = self.charge_ceilings.get(key)
+        return None if ceiling is None or ceiling.deliver is None else ceiling.deliver.learned_w()
 
     def _block_rule(self) -> tuple[str, float] | None:
         """Z8b: the battery rule of the fixed block (``plan_flexible``) running now."""

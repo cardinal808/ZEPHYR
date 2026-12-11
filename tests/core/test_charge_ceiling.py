@@ -113,3 +113,19 @@ def test_the_engine_asks_a_little_more_than_the_learned_value() -> None:
         view = SetView("1", 1, parse_report(data), True, capacity_kwh=1.92, charge_ceiling=548.0)
         result = e.step(float(t), [view])
     assert result is not None and 500 <= result.setpoint <= 548 * 1.2 + 1
+
+
+def test_delivering_is_learned_apart_and_new_firmware_forgets_both() -> None:
+    c = _learned()
+    side = c.deliver_side()
+    for day, w in (("2026-12-06", 610), ("2026-12-07", 600), ("2026-12-08", 590)):
+        assert side.note(day, w, "unknown", 20.0, 0.0)
+    assert side.learned_w() == pytest.approx(600) and c.learned_w() == pytest.approx(548)
+    view = c.view()
+    assert view["learned_deliver_max_w"] == 600 and view["learned_charge_max_w"] == 548
+    back = ChargeCeiling.restore(c.export())
+    assert back.deliver is not None and back.deliver.learned_w() == pytest.approx(600)
+    c.check_firmware("1022,1022")
+    assert c.learned_w() is not None
+    c.check_firmware("1030,1022")
+    assert c.learned_w() is None and side.learned_w() is None and c.forgotten == "firmware" and side.forgotten == "firmware"
