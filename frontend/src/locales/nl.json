@@ -192,7 +192,9 @@
     "spread2_how": "Gemiddelde van de {n} duurste min de {n} goedkoopste kwartieren ({kwh}, wat de accu kan laden): {high} − {low} = {diff}.",
     "spread2_pays": "Laden uit het net loont pas boven ±{be}: verlies, slijtage en netlaadkosten.",
     "spread2_market": "Op de kale marktprijs: {pct} %.",
-    "spread2_later": "Het plan kan de lading ook vasthouden voor een duurdere dag."
+    "spread2_later": "Het plan kan de lading ook vasthouden voor een duurdere dag.",
+    "spread2_gain": "Volle accu ({kwh}) laden en leveren: ± {eur} winst",
+    "spread2_loss": "Volle accu ({kwh}) laden en leveren: ± {eur} verlies"
   },
   "blocks": {
     "title": "Blokken",
