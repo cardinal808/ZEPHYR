@@ -270,8 +270,9 @@ panel (Instellingen → Correcties). The user sets the device up in one place: i
 | `power_entity` | optional: its power (W, kW or A) |
 | `not_from_battery` | optional: the battery does not feed it; default on for `airco` and `ev`, off for the others |
 | `name` | optional: name in the panel (default the id) |
+| `sets_breaker` | optional: `L1`, `L2`, `L3` or `all` (three phases): the device is on the same breaker as the sets, which give it priority (needs `power_entity` and the user's *circuit of the sets*); `none` clears it; left out: unchanged |
 
-Response: `{"load": "ev", "known": false, "changed": true, "reload": true, "not_from_battery": true, "has_power": true}`.
+Response: `{"load": "ev", "known": false, "changed": true, "reload": true, "not_from_battery": true, "has_power": true, "sets_breaker": "all"}`.
 `not_from_battery` and `has_power` (it has a power meter) say how ZEPHYR has the consumer, also when it
 is the user's own one (`known`): check them before you report a plan for it.
 

@@ -862,6 +862,21 @@
         "help": "Empty: one 16 A circuit per phase (sets on different phases never share a circuit). Filled in without a group per set: all sets together on one circuit of that many A.",
         "more": "When you give the sets a group (A–D) under Sets, the sets in the same group share its fuse, and this number is the fuse of each group. Sets with an unknown phase count as one group. Per group the sets together charge and deliver no more than circuit × 230 V × margin (16 A: about 3.7 kW at 100 %)."
       },
+      "group_l1_current_entity": {
+        "label": "Current L1 of the sets' circuit",
+        "help": "A current sensor on L1 of the sets' own breaker; what is not the sets lowers what they may charge.",
+        "more": "The breaker the sets share with, for example, the charge point. ZEPHYR takes the AC power of the sets on that phase off what the sensor measures; the rest is another consumer, and the sets give it room. Sets with an unknown phase are not taken off (careful). Only with *Circuit of the sets* filled in."
+      },
+      "group_l2_current_entity": {
+        "label": "Current L2 of the sets' circuit",
+        "help": "A current sensor on L2 of the sets' own breaker; what is not the sets lowers what they may charge.",
+        "more": "The breaker the sets share with, for example, the charge point. ZEPHYR takes the AC power of the sets on that phase off what the sensor measures; the rest is another consumer, and the sets give it room. Sets with an unknown phase are not taken off (careful). Only with *Circuit of the sets* filled in."
+      },
+      "group_l3_current_entity": {
+        "label": "Current L3 of the sets' circuit",
+        "help": "A current sensor on L3 of the sets' own breaker; what is not the sets lowers what they may charge.",
+        "more": "The breaker the sets share with, for example, the charge point. ZEPHYR takes the AC power of the sets on that phase off what the sensor measures; the rest is another consumer, and the sets give it room. Sets with an unknown phase are not taken off (careful). Only with *Circuit of the sets* filled in."
+      },
       "p1_l1_current_entity": {
         "label": "Current phase L1",
         "help": "Optional: the current (A) on phase L1, e.g. Current phase 1 of the HomeWizard P1.",

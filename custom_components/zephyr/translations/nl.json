@@ -659,6 +659,9 @@
           "fuse_margin": "Marge op de zekering",
           "max_grid_import": "Maximale netafname",
           "group_fuse": "Groep van de sets",
+          "group_l1_current_entity": "Stroom L1 van de groep van de sets",
+          "group_l2_current_entity": "Stroom L2 van de groep van de sets",
+          "group_l3_current_entity": "Stroom L3 van de groep van de sets",
           "p1_l1_current_entity": "Stroom fase L1",
           "p1_l2_current_entity": "Stroom fase L2",
           "p1_l3_current_entity": "Stroom fase L3",
@@ -754,6 +757,9 @@
           "fuse_margin": "Welk deel van de hoofdzekering ZEPHYR mag gebruiken bij laden uit het net.",
           "max_grid_import": "Optioneel, in W: de totale afname die ZEPHYR niet overschrijdt tijdens laden uit het net. Leeg = geen grens.",
           "group_fuse": "Optioneel: de groep (A) waarop de sets samen zitten, bijv. 16. Leeg = geen grens.",
+          "group_l1_current_entity": "Optioneel: een stroomsensor (A) op L1 van de eigen groep van de sets. Wat niet van de sets is (een andere verbruiker op dezelfde automaat), verlaagt wat de sets mogen laden.",
+          "group_l2_current_entity": "Optioneel: een stroomsensor (A) op L2 van de eigen groep van de sets. Wat niet van de sets is (een andere verbruiker op dezelfde automaat), verlaagt wat de sets mogen laden.",
+          "group_l3_current_entity": "Optioneel: een stroomsensor (A) op L3 van de eigen groep van de sets. Wat niet van de sets is (een andere verbruiker op dezelfde automaat), verlaagt wat de sets mogen laden.",
           "p1_l1_current_entity": "Optioneel: de stroom (A) op fase L1, bijv. Stroom fase 1 van de HomeWizard P1.",
           "p1_l2_current_entity": "Optioneel: de stroom (A) op fase L2.",
           "p1_l3_current_entity": "Optioneel: de stroom (A) op fase L3.",
@@ -1180,6 +1186,10 @@
         "name": {
           "name": "Naam",
           "description": "Naam in het paneel (standaard het id)."
+        },
+        "sets_breaker": {
+          "name": "Op de automaat van de sets",
+          "description": "none, L1, L2, L3 of all: de verbruiker zit op dezelfde automaat als de sets (die geven hem voorrang). Heeft de vermogensmeter nodig. Weglaten laat de instelling staan."
         }
       }
     },

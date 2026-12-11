@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 from datetime import UTC, datetime
 
 import pytest
@@ -118,3 +119,13 @@ def test_control_states_keep_the_last_one_per_load() -> None:
     view = states.view()
     assert view["ev"] == {"state": "running", "power_w": 7200.0, "by": "user", "at": now.isoformat()}
     assert view["wm"]["by"] == "control" and view["wm"]["power_w"] is None
+
+
+def test_sets_breaker_by_control_is_set_kept_and_cleared() -> None:
+    """Z8d: Control can put its charge point on the sets' breaker."""
+    first = register([], None, None, dataclasses.replace(EV, sets_breaker="all"))
+    assert first.items[0]["sets_breaker"] == "all"
+    again = register(first.items, first.first_energy, first.first_climate, EV)  # not sent: unchanged
+    assert again.items[0]["sets_breaker"] == "all" and not again.changed
+    cleared = register(first.items, first.first_energy, first.first_climate, dataclasses.replace(EV, sets_breaker="none"))
+    assert cleared.items[0]["sets_breaker"] is None and cleared.changed
