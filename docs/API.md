@@ -210,17 +210,28 @@ raises a `ServiceValidationError`.
 
 ### Event `zephyr_plan_feedback` (feature `plan_feedback`)
 For a load with fixed blocks: where its plan and the house together go over the grid limit (main
-fuse, maximum import, peak target). Fired after a plan in which this changed, and with an empty
-list when the conflicts are gone (or the load was cleared). Not fired when nothing changed.
+fuse, maximum import, peak target), and whether ZEPHYR would charge the same kWh cheaper. Fired
+after a plan in which the conflicts changed, or a cheaper plan appeared, moved or went; with an
+empty list and `best: null` when the load was cleared. Not fired when nothing changed.
 
 ```json
 {"load": "control_evcc_1",
- "conflicts": [{"start": "2026-12-11T00:15:00+00:00", "end": "2026-12-11T01:00:00+00:00", "kind": "grid_limit", "over_w": 1400}]}
+ "conflicts": [{"start": "2026-12-11T00:15:00+00:00", "end": "2026-12-11T01:00:00+00:00", "kind": "grid_limit", "over_w": 1400}],
+ "cost": 3.33, "solar_kwh": 0.0, "saving": 1.11,
+ "best": {"blocks": [{"start": "2026-12-10T22:00:00+00:00", "end": "2026-12-11T01:00:00+00:00", "power_w": 3700}], "cost": 2.22, "solar_kwh": 0.0}}
 ```
 
 - `conflicts[].kind`: `grid_limit` for now; ignore kinds you do not know.
 - `conflicts[].over_w`: the most W over the limit in that stretch, with the house.
-- The same list is in `get_plan` → `flexible.loads.<load>.conflicts`.
+- `cost`: what the fixed blocks still ahead cost (€, all-in; the solar left over after the house
+  at the export price). `solar_kwh`: how much of them the solar left over covers.
+- `best`: ZEPHYR's own choice for the same kWh, at most the highest block power, between
+  `earliest` of the request (else now) and its deadline, within the grid room. Only when it saves at
+  least € 0.10, else `null`. Give `earliest` when the car is not there before a certain time.
+- `saving`: `cost − best.cost` (€, 0 when not cheaper).
+- The same object is in `get_plan` → `flexible.loads.<load>` (fields `conflicts`, `cost`,
+  `solar_kwh`, `saving`, `best`), and in `sensor.zephyr_<load>_plan_feedback` (state: the saving
+  in €, 0 below € 0.10; attributes `cost`, `solar_kwh`, `best`, `conflicts`).
 - ZEPHYR changes nothing about the blocks: the other planner (or the user) decides.
 
 ### `zephyr.clear_flexible` (feature `plan_flexible`)

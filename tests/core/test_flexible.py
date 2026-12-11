@@ -210,3 +210,30 @@ def test_the_planner_holds_in_a_hold_block_and_charges_before_it() -> None:
     limited = [Slot(0.25, 0.10, 0.05, 0.0, 0.0, battery_rule="limit", grid_charge_cap_kwh=0.2)] * 4
     capped = plan(limited + evening, bat, 0.0, PlannerSettings(steps=40))
     assert all(st.grid_charged <= 0.2 + 1e-9 for st in capped.steps[:4])
+
+
+def test_feedback_on_a_fixed_plan_names_a_cheaper_one() -> None:
+    """Z9: EVCC charges 01:00–04:00 at € 0.30 while 22:00–24:00 is € 0.10: ZEPHYR's choice for the
+    same 11.1 kWh before 04:00, and the saving. With ``earliest`` after the cheap hours: none."""
+    prices = [0.40] * 16 + [0.10] * 8 + [0.30] * 24
+    plan = place_all(_slots(prices), [_fixed(28, 40)], (), NOW)[1]["ev"]
+    assert plan.best is not None and plan.best.kwh == pytest.approx(3.7 * 3)
+    assert plan.best.cost < plan.cost and plan.saving == pytest.approx(plan.cost - plan.best.cost)
+    feedback = plan.feedback()
+    assert feedback["saving"] == round(plan.saving, 2) and feedback["best"]["blocks"][0]["start"] == (NOW + 16 * QUARTER).isoformat()
+    assert plan.as_dict()["best"] == feedback["best"]
+    late = _fixed(28, 40, earliest=NOW + 24 * QUARTER)
+    plan = place_all(_slots(prices), [late], (), NOW)[1]["ev"]
+    assert plan.saving == pytest.approx(0.0) and plan.feedback()["best"] is None
+
+
+def test_feedback_counts_the_sun_and_hides_a_small_saving() -> None:
+    """Z9: the solar left over is counted at the export price; a saving under € 0.10 is not shown."""
+    prices = [0.30] * 48
+    sunny = _slots(prices[:8], solar_kw=4.4) + _slots(prices[8:])[:40]
+    sunny = [HorizonSlot(NOW + i * QUARTER, s.market, s.buy, s.sell, s.load_kwh, s.solar_kwh, False) for i, s in enumerate(sunny)]
+    plan = place_all(sunny, [_fixed(8, 20)], (), NOW)[1]["ev"]
+    assert plan.solar_kwh == pytest.approx(0.0)
+    assert plan.best is not None and plan.best.solar_kwh > 1.0 and plan.feedback()["best"] is not None
+    flat = place_all(_slots([0.30] * 16 + [0.29] * 32), [_fixed(4, 8)], (), NOW)[1]["ev"]
+    assert 0.0 <= flat.saving < 0.10 and flat.feedback()["best"] is None

@@ -379,6 +379,9 @@
       "month_peak": {
         "name": "Maandpiek"
       },
+      "flexible_plan_feedback": {
+        "name": "Feedback op plan {load}"
+      },
       "flexible_target_power": {
         "name": "Gewenst vermogen {load}"
       },

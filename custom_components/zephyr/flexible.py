@@ -42,6 +42,9 @@ class FlexibleManager:
         self._replan: Callable[[], None] = lambda: None
         self._listeners: list[Callable[[], None]] = []
         self._new_load: list[Callable[[str], None]] = []
+        self._new_fixed: list[Callable[[str], None]] = []
+        self._fixed_announced: set[str] = set()
+        """Loads with fixed blocks that have their feedback sensor (Z9)."""
         self.linked: dict[str, datetime] = {}
         """Large consumer id → when a request last named it (IDEE-evcc-plan-in-zephyr Z8): its use
         comes into the plan by the requests, so it is not learned in the excluded profile."""
@@ -81,6 +84,16 @@ class FlexibleManager:
         self._new_load.append(listener)
         return lambda: self._new_load.remove(listener)
 
+    @callback
+    def async_on_new_fixed_load(self, listener: Callable[[str], None]) -> Callable[[], None]:
+        """Z9: a load with fixed blocks gets its feedback sensor (the ones known now at once)."""
+        self._new_fixed.append(listener)
+        for load, req in list(self.requests.items()):
+            if req.fixed:
+                self._fixed_announced.add(load)
+                listener(load)
+        return lambda: self._new_fixed.remove(listener)
+
     def _notify(self) -> None:
         for listener in list(self._listeners):
             listener()
@@ -115,6 +128,10 @@ class FlexibleManager:
         # Fixed blocks: another planner steers the load, so no target power or run-now entities.
         if new and not req.fixed:
             for listener in list(self._new_load):
+                listener(req.load)
+        if req.fixed and req.load not in self._fixed_announced:
+            self._fixed_announced.add(req.load)
+            for listener in list(self._new_fixed):
                 listener(req.load)
         self._save()
         LOGGER.info(
@@ -151,12 +168,19 @@ class FlexibleManager:
             self._save()
         return list(self.requests.values())
 
-    def _fire_feedback(self, load: str, conflicts: list[dict[str, Any]]) -> None:
-        key = tuple((c["start"], c["end"], c["kind"], c["over_w"]) for c in conflicts)
-        if self._feedback.get(load, ()) == key and (load in self._feedback or not key):
+    def _fire_feedback(self, load: str, plan: FlexPlan | None) -> None:
+        """Z9: fired when the conflicts change, or a cheaper plan appears, moves or goes."""
+        data = plan.feedback() if plan is not None else {"conflicts": [], "cost": 0.0, "solar_kwh": 0.0, "saving": 0.0, "best": None}
+        best = data["best"]
+        key = (
+            tuple((c["start"], c["end"], c["kind"], c["over_w"]) for c in data["conflicts"]),
+            tuple((b["start"], b["end"], b["power_w"]) for b in best["blocks"]) if best else (),
+        )
+        empty: tuple[Any, ...] = ((), ())
+        if self._feedback.get(load, empty) == key and (load in self._feedback or key == empty):
             return
         self._feedback[load] = key
-        self.hass.bus.async_fire(EVENT_PLAN_FEEDBACK, {"load": load, "conflicts": conflicts})
+        self.hass.bus.async_fire(EVENT_PLAN_FEEDBACK, {"load": load, **data})
 
     def published(self, plans: dict[str, FlexPlan], now: datetime) -> None:
         self.plans = plans
@@ -164,11 +188,11 @@ class FlexibleManager:
         for load, plan in plans.items():
             self._fire(load, plan.as_dict() | {"load": load})
             if plan.fixed:
-                self._fire_feedback(load, plan.conflicts)
+                self._fire_feedback(load, plan)
         # A load with fixed blocks that is gone: its conflicts are gone too.
         for load in [k for k in self._feedback if k not in plans]:
-            if self._feedback[load]:
-                self._fire_feedback(load, [])
+            if self._feedback[load] != ((), ()):
+                self._fire_feedback(load, None)
             self._feedback.pop(load, None)
         self._notify()
 

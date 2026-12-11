@@ -314,6 +314,11 @@ def _flexible_entities(runtime: ZephyrRuntime, entry: ZephyrConfigEntry, async_a
         add(load)
     entry.async_on_unload(flexible.async_on_new_load(add))
 
+    def add_feedback(load: str) -> None:
+        async_add_entities([ZephyrPlanFeedbackSensor(runtime, entry, load)])
+
+    entry.async_on_unload(flexible.async_on_new_fixed_load(add_feedback))
+
 
 class ZephyrFlexiblePowerSensor(ZephyrFlexibleEntity, SensorEntity):
     """W the plan has for the flexible load in this quarter (0: not now)."""
@@ -341,6 +346,41 @@ class ZephyrFlexiblePowerSensor(ZephyrFlexibleEntity, SensorEntity):
             "reachable": plan.reachable if plan is not None else False,
             "deadline": request.deadline.isoformat() if request is not None else None,
         } | self._control_attributes()
+
+
+class ZephyrPlanFeedbackSensor(ZephyrFlexibleEntity, SensorEntity):
+    """IDEE-evcc-plan-in-zephyr Z9: € a fixed plan of another planner costs more than ZEPHYR's own
+    choice for the same kWh (0: not cheaper, or less than ``SAVING_SHOW_EUR``), with the cheaper
+    blocks and the conflicts with the grid limit."""
+
+    _attr_device_class = SensorDeviceClass.MONETARY
+    _attr_native_unit_of_measurement = "EUR"
+    _attr_suggested_display_precision = 2
+    _unrecorded_attributes = frozenset({"best", "conflicts"})
+
+    def __init__(self, runtime: ZephyrRuntime, entry: ZephyrConfigEntry, load: str) -> None:
+        super().__init__(runtime, entry, load, "plan_feedback", "sensor")
+
+    def _data(self) -> dict[str, Any] | None:
+        plan = self._flexible.plans.get(self._load)
+        return plan.feedback() if plan is not None and plan.fixed else None
+
+    @property
+    def native_value(self) -> float | None:
+        data = self._data()
+        if data is None:
+            return None
+        return data["saving"] if data["best"] is not None else 0.0
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        data = self._data() or {}
+        return {
+            "cost": data.get("cost"),
+            "solar_kwh": data.get("solar_kwh"),
+            "best": data.get("best"),
+            "conflicts": data.get("conflicts", []),
+        }
 
 
 POWER_KEYS = frozenset(
