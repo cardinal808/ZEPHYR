@@ -5,7 +5,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 import pytest
@@ -339,6 +339,12 @@ async def test_solar_bonus_cap_per_delivery_year(hass: HomeAssistant, fake_sets:
     costs.days["2027-01-04"]["export_kwh"] = 3800.0
     provider.apply_options({"tariff_supplier": "budget_thuis", "tariff_markup_import": 0.02, "tariff_contract_start": "2026-03-15"})
     assert provider.tariffs_for(today).sell(0.10, noon)[0] == pytest.approx(0.10)  # 5,000 kWh reached
+    # A new delivery year starts tomorrow (the day-ahead prices): counted from that day, so 0 used.
+    provider.apply_options({"tariff_supplier": "budget_thuis", "tariff_markup_import": 0.02, "tariff_contract_start": "2026-01-06"})
+    tomorrow = today + timedelta(days=1)
+    assert provider.tariffs_for(today).bonus_used_kwh == pytest.approx(5000.0)  # since 1-1-2027: the cap reached today
+    assert provider.tariffs_for(tomorrow).bonus_used_kwh == 0.0
+    assert provider.tariffs_for(tomorrow).sell(0.10, noon + timedelta(days=1))[0] == pytest.approx(0.13)
     diag = provider.diagnostics()
     assert diag["bonus"]["contract_start_set"] is True and "2026-03-15" not in json.dumps(diag["bonus"])
 
