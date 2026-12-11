@@ -92,7 +92,10 @@ def test_history_hour_and_blocked_share() -> None:
     t0 = datetime(2026, 11, 25, 12, tzinfo=UTC)
     hour = HourEnergy(t0, import_kwh=2.5, export_kwh=0.0, solar_kwh=0.3, battery_kwh=0.0, excluded_kwh=1.8)
     assert hour.house_kwh == pytest.approx(1.0)
-    assert profile_from_history([hour], excluded=True).expected("workday", 12) == pytest.approx(1.8)
+    # One hour is no pattern yet (OPDRACHT-onregelmatige-verbruiker-niet-voorspellen §2); three days are.
+    assert profile_from_history([hour], excluded=True).expected("workday", 12) == 0.0
+    days = [HourEnergy(t0 - timedelta(days=d), 2.5, 0.0, 0.3, 0.0, excluded_kwh=1.8) for d in (0, 1, 2)]
+    assert profile_from_history(days, excluded=True).expected("workday", 12) == pytest.approx(1.8)
     changes = [(t0 - timedelta(hours=1), "heat"), (t0 + timedelta(minutes=45), "off")]
     assert blocked_share(changes, t0, t0 + timedelta(hours=1), ["heat"]) == pytest.approx(0.75)
     assert blocked_share(changes, t0, t0 + timedelta(hours=1), ["cool"]) == 0

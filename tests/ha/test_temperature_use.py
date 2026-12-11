@@ -106,6 +106,7 @@ async def test_learns_the_line_and_forecasts_tomorrow(hass: HomeAssistant, fake_
     day = sum(planner._temperature_part(dt_util.as_local(noon.replace(hour=h)))[0] for h in range(24)) * 4
     assert abs(day - corr["delta_kwh"]) < 0.01
     # With an excluded profile that holds half of the consumer's mean day, half goes to each part.
+    planner.excluded_profile.sparse = False  # a flat mean (a sparse profile never predicts from the mean)
     planner.excluded_profile.mean = corr["baseline_kwh"] / 2 / 24
     planner.excluded_profile.mean_count = 1
     house, excluded = planner._temperature_part(dt_util.as_local(noon))

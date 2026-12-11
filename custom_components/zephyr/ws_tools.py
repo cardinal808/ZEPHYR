@@ -137,6 +137,7 @@ KEEP_FIELDS: Final = (
     "excluded_modes",
     "energy_entities",
     "sets_breaker",
+    "irregular",
 )
 
 

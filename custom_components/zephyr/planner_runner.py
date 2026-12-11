@@ -198,7 +198,7 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         """Their energy counters (one: the counter itself, as before); a change fills the profile again."""
         self.excluded_climate: str | None = self.aircos[0].climate_entity if self.aircos else None
         self.excluded_modes: list[str] = list(options.get(CONF_EXCLUDED_MODES, DEFAULT_EXCLUDED_MODES))
-        self.excluded_profile = LoadProfile()
+        self.excluded_profile = LoadProfile(sparse=True)
         """That load's use per hour while excluded; the house profile is without it."""
         self.workday_entity: str | None = options.get(CONF_WORKDAY_ENTITY)
         self.workdays: dict[date, bool] = {}
@@ -264,6 +264,7 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         self.reserve = _slots_from_store(stored.get("reserve"))
         self.profile_source = str(stored.get("profile_source") or ("stored" if self.profile.mean_count else "none"))
         self.excluded_profile = LoadProfile.from_dict(stored.get("excluded_profile"))
+        self.excluded_profile.sparse = True  # OPDRACHT-onregelmatige-verbruiker-niet-voorspellen §2
         self.vacation_profile = LoadProfile.from_dict(stored.get("vacation_profile"))
         self.calibration = Calibration.from_dict(stored.get("calibration"), self.calibration_days)
         forced = stored.get("force_charge_since")
@@ -276,13 +277,19 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         # B41: a profile learned with another (or no) excluded load mixes it in: fill again.
         changed = stored.get("profile", None) is not None and stored.get("excluded_entity") != self.excluded_entity
         plugs_changed = stored.get("profile", None) is not None and stored.get("appliance_plugs", []) != self._plugs()
+        # OPDRACHT-onregelmatige-verbruiker-niet-voorspellen: a consumer set to irregular (or back):
+        # the excluded profile is built again from the history without (or with) it.
+        irregular_changed = stored.get("profile", None) is not None and sorted(stored.get("irregular") or []) != sorted(
+            self.irregular_ids()
+        )
+        plugs_changed = plugs_changed or irregular_changed
         if plugs_changed:
             LOGGER.debug("Appliance plugs changed: consumption profile filled again without them")
         if changed:
             LOGGER.debug(
                 "Excluded load changed (%s → %s): consumption profile filled again", stored.get("excluded_entity"), self.excluded_entity
             )
-            self.excluded_profile = LoadProfile()
+            self.excluded_profile = LoadProfile(sparse=True)
         self.profile_fill = dict(stored.get("profile_fill") or {})
         if (self.profile.mean_count < FILL_BELOW_HOURS or changed or plugs_changed) and not self._fill_tried_lately():
             # OPDRACHT-snelle-opstart §1: in the background; the planner runs on the stored (or
@@ -323,6 +330,7 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
             "aircos": sorted({a.energy_entity for a in self.aircos if a.energy_entity}),
             "plugs": self._plugs(),
             "excluded": self.excluded_entity,
+            "irregular": sorted(self.irregular_ids()),
         }
 
     def _fill_tried_lately(self) -> bool:
@@ -374,7 +382,7 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
 
     async def async_reset_profile(self, refill: bool = True) -> dict[str, Any]:
         """Action ``zephyr.reset_profile`` (PT9): forget the learned consumption, optionally fill it again."""
-        self.profile, self.excluded_profile, self.hour = LoadProfile(), LoadProfile(), {}
+        self.profile, self.excluded_profile, self.hour = LoadProfile(), LoadProfile(sparse=True), {}
         self.profile_source = "none"
         if refill:
             await self._fill_profile()
@@ -1058,6 +1066,7 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
             "profile_source": self.profile_source,
             "excluded_entity": self.excluded_entity,
             "appliance_plugs": self._plugs(),
+            "irregular": sorted(self.irregular_ids()),
             "excluded_profile": self.excluded_profile.as_dict(),
             "vacation_profile": self.vacation_profile.as_dict(),
             "ahead": self.ahead,

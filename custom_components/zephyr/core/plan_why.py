@@ -17,6 +17,7 @@ from __future__ import annotations
 from collections import deque
 from dataclasses import dataclass, replace
 from datetime import timedelta, tzinfo
+from itertools import pairwise
 from typing import Any, Final
 
 from .forecast_plan import Block, PlanOutcome, excluded_import_kwh
@@ -274,6 +275,9 @@ def _notes(
                     }
                 )
                 break
+    paused = _paused_for_excluded(outcome)
+    if paused is not None:
+        notes.append(paused)
     held = _held_for_forecast(outcome, reserve, tz)
     if held is not None:
         notes.append(held)
@@ -521,6 +525,34 @@ def _block_index(outcome: PlanOutcome) -> list[int | None]:
 def _span(index: list[int | None], n: int) -> tuple[int, int]:
     members = [i for i, b in enumerate(index) if b == n]
     return (members[0], members[-1]) if members else (0, 0)
+
+
+PAUSE_MAX_QUARTERS: Final = 8
+PAUSE_MIN_KWH: Final = 0.5
+
+
+def _paused_for_excluded(outcome: PlanOutcome) -> dict[str, Any] | None:
+    """OPDRACHT-onregelmatige-verbruiker-niet-voorspellen §3: grid charging pauses (at most 2 h,
+    between two charging quarters) where the expected use of the loads the battery does not feed
+    takes the grid room: "expected {kWh} not-from-battery use {from}–{to}; so less charging"."""
+    slots, actions = outcome.slots, outcome.plan.actions
+    charging = [i for i, a in enumerate(actions) if a is Action.CHARGE and not slots[i].indicative]
+    best: tuple[float, int, int] | None = None
+    for a, b in pairwise(charging):
+        if b - a <= 1 or b - a - 1 > PAUSE_MAX_QUARTERS:
+            continue
+        kwh = sum(slots[i].excluded_kwh for i in range(a + 1, b))
+        if kwh >= PAUSE_MIN_KWH and (best is None or kwh > best[0]):
+            best = (kwh, a + 1, b)
+    if best is None:
+        return None
+    kwh, first, end = best
+    return {
+        "code": "paused_for_excluded",
+        "kwh": round(kwh, 2),
+        "from": slots[first].start.isoformat(),
+        "to": slots[end].start.isoformat(),
+    }
 
 
 def _held_for_forecast(outcome: PlanOutcome, reserve: float, tz: tzinfo) -> dict[str, Any] | None:

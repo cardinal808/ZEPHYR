@@ -157,3 +157,37 @@ def test_three_days_above_the_profile_warn() -> None:
     for h in range(24):
         again.learn(WORKDAY, h, 0.4, "2026-12-06")  # closes day 5: within the profile
     assert not again.too_low
+
+
+def test_a_sparse_profile_predicts_only_a_regular_load() -> None:
+    """OPDRACHT-onregelmatige-verbruiker-niet-voorspellen §2: 3 kWh on 1 of 7 nights → 0; on 5 of 7 → ±3."""
+    from zephyr_core.load_profile import WORKDAY, LoadProfile
+
+    once = LoadProfile(sparse=True)
+    for night in range(7):
+        once.learn(WORKDAY, 3, 3.0 if night == 2 else 0.0)
+    assert once.expected(WORKDAY, 3) == 0.0
+    often = LoadProfile(sparse=True)
+    for night in range(7):
+        often.learn(WORKDAY, 3, 3.0 if night not in (1, 4) else 0.0)
+    assert often.expected(WORKDAY, 3) == pytest.approx(3.0)
+    young = LoadProfile(sparse=True)
+    young.learn(WORKDAY, 3, 11.0)  # one night in three days of history
+    assert young.expected(WORKDAY, 3) == 0.0
+    daily = LoadProfile(sparse=True)
+    for _ in range(5):
+        daily.learn(WORKDAY, 19, 1.5)
+    assert daily.expected(WORKDAY, 19) == pytest.approx(1.5)  # an air conditioner every evening stays
+    back = LoadProfile.from_dict(often.as_dict())
+    assert back.sparse and back.expected(WORKDAY, 3) == pytest.approx(3.0)
+
+
+def test_a_stored_profile_without_presence_keeps_its_mean() -> None:
+    from zephyr_core.load_profile import WORKDAY, LoadProfile
+
+    old = LoadProfile()
+    for _ in range(5):
+        old.learn(WORKDAY, 19, 1.5)
+    migrated = LoadProfile.from_dict(old.as_dict())
+    migrated.sparse = True
+    assert migrated.expected(WORKDAY, 19) == pytest.approx(1.5)
