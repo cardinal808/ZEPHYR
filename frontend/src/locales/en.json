@@ -276,7 +276,8 @@
       "no_grid_charge_full": "Charging from the grid is not needed: the battery is (nearly) full.",
       "no_grid_charge_covered": "Charging from the grid is not needed: what is in the battery now already covers the dear quarters.",
       "deliver_small": "The battery uses its last charge here ({later}); the gain is small.",
-      "deliver_empty": "Empty from {time}; after that the house runs on the grid."
+      "deliver_empty": "Empty from {time}; after that the house runs on the grid.",
+      "hold_for_forecast": "Holding for {day}: expected {forecast} (± {margin}), {when} could get {known}."
     }
   },
   "sets": {
@@ -1669,7 +1670,8 @@
     "rp_err_bad_date": "Invalid date.",
     "rp_err_no_connection": "No connection with Home Assistant.",
     "rp_pick": "Pick a day",
-    "rp_other": "Another date…"
+    "rp_other": "Another date…",
+    "rp_confirm": "It is right, don't report again"
   },
   "flow": {
     "title": "Now",

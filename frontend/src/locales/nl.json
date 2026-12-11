@@ -276,7 +276,8 @@
       "no_grid_charge_full": "Laden uit het net is niet nodig: de accu is (bijna) vol.",
       "no_grid_charge_covered": "Laden uit het net is niet nodig: wat nu in de accu zit, dekt de dure kwartieren al.",
       "deliver_small": "De accu gebruikt hier zijn laatste lading ({later}); de winst is klein.",
-      "deliver_empty": "Leeg vanaf {time}; daarna draait het huis op het net."
+      "deliver_empty": "Leeg vanaf {time}; daarna draait het huis op het net.",
+      "hold_for_forecast": "Vasthouden voor {day}: verwacht {forecast} (± {margin}), {when} kan {known}."
     }
   },
   "sets": {
@@ -1669,7 +1670,8 @@
     "rp_err_bad_date": "Ongeldige datum.",
     "rp_err_no_connection": "Geen verbinding met Home Assistant.",
     "rp_pick": "Kies een dag",
-    "rp_other": "Andere datum…"
+    "rp_other": "Andere datum…",
+    "rp_confirm": "Klopt, niet meer melden"
   },
   "flow": {
     "title": "Nu",

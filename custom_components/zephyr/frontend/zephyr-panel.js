@@ -954,7 +954,8 @@ var rt = {
 				no_grid_charge_full: "Laden uit het net is niet nodig: de accu is (bijna) vol.",
 				no_grid_charge_covered: "Laden uit het net is niet nodig: wat nu in de accu zit, dekt de dure kwartieren al.",
 				deliver_small: "De accu gebruikt hier zijn laatste lading ({later}); de winst is klein.",
-				deliver_empty: "Leeg vanaf {time}; daarna draait het huis op het net."
+				deliver_empty: "Leeg vanaf {time}; daarna draait het huis op het net.",
+				hold_for_forecast: "Vasthouden voor {day}: verwacht {forecast} (± {margin}), {when} kan {known}."
 			}
 		},
 		sets: {
@@ -1529,7 +1530,8 @@ var rt = {
 			rp_err_bad_date: "Ongeldige datum.",
 			rp_err_no_connection: "Geen verbinding met Home Assistant.",
 			rp_pick: "Kies een dag",
-			rp_other: "Andere datum…"
+			rp_other: "Andere datum…",
+			rp_confirm: "Klopt, niet meer melden"
 		},
 		flow: {
 			title: "Nu",
@@ -2428,7 +2430,8 @@ var rt = {
 				no_grid_charge_full: "Charging from the grid is not needed: the battery is (nearly) full.",
 				no_grid_charge_covered: "Charging from the grid is not needed: what is in the battery now already covers the dear quarters.",
 				deliver_small: "The battery uses its last charge here ({later}); the gain is small.",
-				deliver_empty: "Empty from {time}; after that the house runs on the grid."
+				deliver_empty: "Empty from {time}; after that the house runs on the grid.",
+				hold_for_forecast: "Holding for {day}: expected {forecast} (± {margin}), {when} could get {known}."
 			}
 		},
 		sets: {
@@ -3003,7 +3006,8 @@ var rt = {
 			rp_err_bad_date: "Invalid date.",
 			rp_err_no_connection: "No connection with Home Assistant.",
 			rp_pick: "Pick a day",
-			rp_other: "Another date…"
+			rp_other: "Another date…",
+			rp_confirm: "It is right, don't report again"
 		},
 		flow: {
 			title: "Now",
@@ -18497,6 +18501,21 @@ var Q = class extends w {
             >
               ${this.tr("savings.rp_button")}
             </button>
+            ${this.confirmDay ? b`<button
+                    type="button"
+                    class="ghost"
+                    ?disabled=${this.repairBusy}
+                    @click=${async () => {
+			this.repairBusy = !0;
+			try {
+				await this.confirmDay?.(e.date);
+			} finally {
+				this.repairBusy = !1;
+			}
+		}}
+                  >
+                    ${this.tr("savings.rp_confirm")}
+                  </button>` : C}
           </p>`)}
       <p class="muted">${this.tr("savings.rp_intro")}</p>
       <div class="form">
@@ -19486,7 +19505,7 @@ var Q = class extends w {
   `;
 	}
 };
-R([T({ attribute: !1 })], Q.prototype, "view", void 0), R([T({ attribute: !1 })], Q.prototype, "uiLang", void 0), R([T()], Q.prototype, "locale", void 0), R([T()], Q.prototype, "timeZone", void 0), R([T({ type: Boolean })], Q.prototype, "admin", void 0), R([T({ attribute: !1 })], Q.prototype, "states", void 0), R([T({ attribute: !1 })], Q.prototype, "backfill", void 0), R([T({ attribute: !1 })], Q.prototype, "repair", void 0), R([E()], Q.prototype, "period", void 0), R([E()], Q.prototype, "repairForm", void 0), R([E()], Q.prototype, "repairOther", void 0), R([E()], Q.prototype, "repairAsk", void 0), R([E()], Q.prototype, "repairBusy", void 0), R([E()], Q.prototype, "repairResult", void 0), R([E()], Q.prototype, "form", void 0), R([E()], Q.prototype, "busy", void 0), R([E()], Q.prototype, "result", void 0), R([E()], Q.prototype, "batteryOnly", void 0), R([E()], Q.prototype, "billYear", void 0), Q = ho = R([r("zephyr-savings")], Q);
+R([T({ attribute: !1 })], Q.prototype, "view", void 0), R([T({ attribute: !1 })], Q.prototype, "uiLang", void 0), R([T()], Q.prototype, "locale", void 0), R([T()], Q.prototype, "timeZone", void 0), R([T({ type: Boolean })], Q.prototype, "admin", void 0), R([T({ attribute: !1 })], Q.prototype, "states", void 0), R([T({ attribute: !1 })], Q.prototype, "backfill", void 0), R([T({ attribute: !1 })], Q.prototype, "confirmDay", void 0), R([T({ attribute: !1 })], Q.prototype, "repair", void 0), R([E()], Q.prototype, "period", void 0), R([E()], Q.prototype, "repairForm", void 0), R([E()], Q.prototype, "repairOther", void 0), R([E()], Q.prototype, "repairAsk", void 0), R([E()], Q.prototype, "repairBusy", void 0), R([E()], Q.prototype, "repairResult", void 0), R([E()], Q.prototype, "form", void 0), R([E()], Q.prototype, "busy", void 0), R([E()], Q.prototype, "result", void 0), R([E()], Q.prototype, "batteryOnly", void 0), R([E()], Q.prototype, "billYear", void 0), Q = ho = R([r("zephyr-savings")], Q);
 // src/zephyr-panel.ts
 var vo = "/zephyr_static", yo = [
 	[
@@ -19590,6 +19609,13 @@ var $ = class extends w {
 				...e
 			});
 			return t.ok && await this.loadSavings(), t;
+		}, this.confirmDay = async (e) => {
+			if (!this.hass) return !1;
+			let t = await this.hass.callWS({
+				type: "zephyr/savings/confirm_day",
+				date: e
+			});
+			return t.ok && await this.loadSavings(), t.ok;
 		}, this.settingsAsked = !1, this.smallPowerAct = async (e) => {
 			this.hass && (this.smallPower = oo(await this.hass.callWS({ type: `zephyr/measure_small_power/${e.kind}` })), this.smallPower?.running && await this.loadSmallPower());
 		}, this.selfUseAct = async (e) => {
@@ -20199,6 +20225,7 @@ var $ = class extends w {
         .states=${this.hass?.states}
         .backfill=${this.backfillSavings}
         .repair=${this.repairDay}
+        .confirmDay=${this.confirmDay}
         @zephyr-open-settings=${(e) => {
 			this.openGroup = e.detail, this.show("settings");
 		}}
@@ -20418,6 +20445,19 @@ var $ = class extends w {
 				})), n.code === "export_room_negative" && (n.gain ?? 0) >= .05 && a.push(this.tr("why.b.room_gain", { gain: r(n.gain) }));
 				break;
 			default: a.push(this.tr(`why.b.${n.code}`));
+		}
+		if (e.action === "hold") {
+			let n = t.find((e) => e.code === "hold_for_forecast"), i = Date.parse(e.start);
+			n && i <= Date.parse(n.known_at) && Date.parse(n.known_at) < Date.parse(e.end) && a.push(this.tr("why.b.hold_for_forecast", {
+				day: new Date(n.at).toLocaleDateString(this.locale, {
+					weekday: "long",
+					timeZone: this.timeZone
+				}),
+				forecast: r(n.forecast_price),
+				margin: `${Math.round(n.margin * 100)} ct`,
+				known: r(n.known_price),
+				when: this.when(n.known_at)
+			}));
 		}
 		return a.join(" ");
 	}

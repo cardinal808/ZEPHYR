@@ -560,6 +560,17 @@ export class ZephyrPanel extends LitElement {
     return result;
   };
 
+  /** OPDRACHT-teller-dag-corrigeren: a suspect solar day is right; do not report it again. */
+  private confirmDay = async (date: string): Promise<boolean> => {
+    if (!this.hass) return false;
+    const result = await this.hass.callWS<{ ok: boolean }>({
+      type: "zephyr/savings/confirm_day",
+      date,
+    });
+    if (result.ok) await this.loadSavings();
+    return result.ok;
+  };
+
   private settingsAsked = false;
 
   private async loadSettings(): Promise<void> {
@@ -1307,6 +1318,7 @@ export class ZephyrPanel extends LitElement {
         .states=${this.hass?.states}
         .backfill=${this.backfillSavings}
         .repair=${this.repairDay}
+        .confirmDay=${this.confirmDay}
         @zephyr-open-settings=${(e: CustomEvent<string>) => {
           this.openGroup = e.detail;
           this.show("settings");
@@ -1651,6 +1663,31 @@ export class ZephyrPanel extends LitElement {
         break;
       default:
         out.push(this.tr(`why.b.${w.code}`));
+    }
+    // OPDRACHT-plan-wacht-op-verwachte-prijs: a hold for a forecast price says so, with its margin.
+    if (b.action === "hold") {
+      const hold = notes.find(
+        (n): n is Extract<WhyNote, { code: "hold_for_forecast" }> =>
+          n.code === "hold_for_forecast",
+      );
+      const start = Date.parse(b.start);
+      if (
+        hold &&
+        start <= Date.parse(hold.known_at) &&
+        Date.parse(hold.known_at) < Date.parse(b.end)
+      )
+        out.push(
+          this.tr("why.b.hold_for_forecast", {
+            day: new Date(hold.at).toLocaleDateString(this.locale, {
+              weekday: "long",
+              timeZone: this.timeZone,
+            }),
+            forecast: e(hold.forecast_price),
+            margin: `${Math.round(hold.margin * 100)} ct`,
+            known: e(hold.known_price),
+            when: this.when(hold.known_at),
+          }),
+        );
     }
     return out.join(" ");
   }

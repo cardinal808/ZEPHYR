@@ -119,6 +119,16 @@ export type WhyNote =
     }
   | { code: "day_saving"; day: string; cost: number; cost_no_battery: number }
   | { code: "force_charge_none"; cause: "full" | "not_planned" }
+  /** OPDRACHT-plan-wacht-op-verwachte-prijs: holding the charge for a forecast price, with its margin. */
+  | {
+      code: "hold_for_forecast";
+      day: string;
+      at: string;
+      forecast_price: number;
+      margin: number;
+      known_price: number;
+      known_at: string;
+    }
   | {
       code: "make_room";
       reason: "solar" | "negative";
