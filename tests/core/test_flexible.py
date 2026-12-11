@@ -174,3 +174,39 @@ def test_fixed_blocks_over_the_grid_limit_are_a_conflict() -> None:
     ]
     assert plans["ev"].as_dict()["conflicts"] == plans["ev"].conflicts
     assert grid_conflicts({NOW: 1.85}, slots, ()) == []  # no limit known
+
+
+def test_battery_rules_in_fixed_blocks() -> None:
+    """Z8b: hold, no_charge and limit on the quarters of the blocks; the strictest wins."""
+    from zephyr_core.flexible import active_charge_cap_w, with_battery_rules
+
+    slots = _slots([0.2] * 8)
+    hold = _fixed(2, 4, battery="hold")
+    out = with_battery_rules(slots, [hold])
+    assert [s.battery_rule for s in out] == [None, None, "hold", "hold", None, None, None, None]
+    assert out[2].rule_charge_cap_kw == 0.0 and out[2].planner_slot().grid_charge_cap_kwh == 0.0
+    limit = _fixed(3, 6, battery="limit", battery_max_charge_w=800.0)
+    out = with_battery_rules(slots, [hold, limit])
+    assert [s.battery_rule for s in out][2:6] == ["hold", "hold", "limit", "limit"]
+    assert out[4].planner_slot().grid_charge_cap_kwh == pytest.approx(0.2)
+    assert with_battery_rules(slots, [_fixed(2, 4)]) == slots  # free: nothing
+    assert active_charge_cap_w([limit], NOW + 3 * QUARTER) == ("limit", 800.0)
+    assert active_charge_cap_w([hold, limit], NOW + 3 * QUARTER) == ("hold", 0.0)
+    assert active_charge_cap_w([limit], NOW) is None
+    back = FlexRequest.from_dict(limit.as_dict())
+    assert back.battery == "limit" and back.battery_max_charge_w == 800.0
+
+
+def test_the_planner_holds_in_a_hold_block_and_charges_before_it() -> None:
+    """Z8b: cheap night, hold 02:00–04:00 → no L or N in the block, the battery fills around it."""
+    from zephyr_core.planner import Action, Battery, PlannerSettings, Slot, plan
+
+    bat = Battery(capacity_kwh=4.0, charge_kw=2.4, deliver_kw=2.4)
+    night = [Slot(0.25, 0.10, 0.05, 0.3, 0.0, battery_rule="hold" if 8 <= i < 16 else None) for i in range(24)]
+    evening = [Slot(0.25, 0.45, 0.05, 0.6, 0.0) for _ in range(8)]
+    result = plan(night + evening, bat, 0.0, PlannerSettings(steps=40))
+    assert all(a in (Action.HOLD, Action.HOLD_EXPORT) for a in result.actions[8:16])
+    assert any(a is Action.CHARGE for a in result.actions[:8] + result.actions[16:24])
+    limited = [Slot(0.25, 0.10, 0.05, 0.0, 0.0, battery_rule="limit", grid_charge_cap_kwh=0.2)] * 4
+    capped = plan(limited + evening, bat, 0.0, PlannerSettings(steps=40))
+    assert all(st.grid_charged <= 0.2 + 1e-9 for st in capped.steps[:4])

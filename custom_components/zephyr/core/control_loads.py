@@ -50,6 +50,8 @@ class LoadRegistration:
     not_from_battery: bool | None = None
     """None: the default of the kind (an air conditioner and a charge point not, others may)."""
     name: str | None = None
+    sets_breaker: str | None = None
+    """Z8d: on the sets' breaker (``L1``/``L2``/``L3``/``all``, or ``none`` to clear); None: unchanged."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,9 +124,12 @@ def register(raw_items: Any, energy: str | None, climate: str | None, req: LoadR
     }
     if own is not None:
         # Fields the user set in the panel on this consumer stay (floor, temperature, limits).
-        for key in ("floor", "temperature", "heating_limit_c", "cooling_limit_c", "outdoor_entity", "voltage_entity"):
+        for key in ("floor", "temperature", "heating_limit_c", "cooling_limit_c", "outdoor_entity", "voltage_entity", "sets_breaker"):
             if key in own:
                 item[key] = own[key]
+    if req.sets_breaker is not None:
+        item["sets_breaker"] = None if req.sets_breaker == "none" else req.sets_breaker
+    if own is not None:
         items[items.index(own)] = item
     else:
         items.append(item)

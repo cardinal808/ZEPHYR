@@ -592,6 +592,9 @@ class ZephyrEngine:
         self._twin_resyncs_kept: list[dict[str, Any]] = []
         self.twin_self_use_w = 0.0
         self.shared_breaker_w: dict[str, float] = {}
+        self.block_rule: tuple[str, float] | None = None
+        """Z8b (set by control): the battery rule of the fixed block running now, and the W the
+        batteries may charge from the grid in it."""
         """Z8d: per phase the W of the large consumers on the sets' breaker (set by control)."""
         """Own use of all sets together (W), shared over the twins (§A)."""
         self._twin_empty: deque[tuple[float, float]] = deque()
@@ -1562,6 +1565,11 @@ class ZephyrEngine:
         r = primary.report
         assert r is not None
         plan = self._plan
+        rule = self.block_rule
+        # Z8b: a fixed block of another planner with a battery rule, also when the plan lags.
+        held = rule is not None and rule[0] == "hold" and plan in (PlanAction.CHARGE, PlanAction.DELIVER, PlanAction.EXPORT)
+        if held or (rule is not None and rule[0] == "no_charge" and plan is PlanAction.CHARGE):
+            plan = PlanAction.HOLD
         if plan is PlanAction.CHARGE:
             self._plan_l_seen = now
         elif self._grid_charging and now - self._plan_l_seen < PLAN_CHARGE_GRACE:
@@ -1581,6 +1589,8 @@ class ZephyrEngine:
                 return self._zero_meter(now, primary, usable, True)
             self._grid_charging = True
             self.controller.reset(now)
+            if rule is not None and rule[0] == "limit":
+                charge = min(charge, rule[1])  # Z8b: at most the block's limit from the grid
             power = int(charge) // 10 * 10
             return power, Reason(ReasonCode.PLAN_CHARGE, {"power": power})
         if plan is PlanAction.EXPORT:

@@ -46,6 +46,7 @@ from .const import (
     CONF_EXCLUDED_MODES,
     CONF_FUSE_MARGIN,
     CONF_GRID_PHASES,
+    CONF_GROUP_CURRENT,
     CONF_GROUP_FUSE,
     CONF_HA_NOTIFICATIONS,
     CONF_HOST,
@@ -834,6 +835,13 @@ class ZephyrOptionsFlow(OptionsFlow):
                 1000, 50000, 10, "W"
             ),
             vol.Optional(CONF_GROUP_FUSE, description={"suggested_value": options.get(CONF_GROUP_FUSE)}): _box(6, 63, 1, "A"),
+        }
+        # Z8d: current sensors per phase of the sets' own breaker.
+        phase_fields |= {
+            vol.Optional(key, description={"suggested_value": options.get(key)}): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.CURRENT)
+            )
+            for key in CONF_GROUP_CURRENT
         }
         phases = options.get(CONF_GRID_PHASES) or (
             GRID_PHASES_THREE if any(options.get(k) for k in (*CONF_P1_PHASE, *CONF_P1_PHASE_EXPORT)) else GRID_PHASES_ONE

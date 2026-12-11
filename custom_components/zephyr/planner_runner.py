@@ -773,6 +773,9 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
                 from .core.flexible import with_breaker
 
                 slots = with_breaker(slots, flex_plans, requests, breaker, control.sets_charge_cap_kw)
+            from .core.flexible import with_battery_rules
+
+            slots = with_battery_rules(slots, requests)  # Z8b: the battery rule of fixed blocks
             flexible.published(flex_plans, now)
         return slots
 

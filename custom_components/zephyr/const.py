@@ -51,6 +51,8 @@ CONF_MAIN_FUSE: Final = "main_fuse"
 CONF_FUSE_MARGIN: Final = "fuse_margin"
 CONF_MAX_GRID_IMPORT: Final = "max_grid_import"
 CONF_GROUP_FUSE: Final = "group_fuse"
+CONF_GROUP_CURRENT: Final = ("group_l1_current_entity", "group_l2_current_entity", "group_l3_current_entity")
+"""Z8d: current sensors (A) per phase of the sets' own breaker (all on it, the sets included)."""
 CONF_SWAP_KWH: Final = "swap_kwh"
 CONF_ALL_SETS_ACTIVE: Final = "all_sets_active"
 CONF_EQUAL_POWER: Final = "equal_power"

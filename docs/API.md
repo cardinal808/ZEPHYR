@@ -15,7 +15,7 @@ response_variable: api
 ```
 
 ```json
-{"api_version": 1, "zephyr_version": "0.8.x", "features": ["get_plan", "plan_appliance", "clear_appliance", "appliance_start_event", "plan_flexible", "plan_changed_event", "grid_headroom", "register_load", "list_appliances", "appliance_plan", "appliance_preview", "fixed_blocks", "plan_feedback", "plan_view"]}
+{"api_version": 1, "zephyr_version": "0.8.x", "features": ["get_plan", "plan_appliance", "clear_appliance", "appliance_start_event", "plan_flexible", "plan_changed_event", "grid_headroom", "register_load", "list_appliances", "appliance_plan", "appliance_preview", "fixed_blocks", "plan_feedback", "plan_view", "fixed_block_battery"]}
 ```
 
 - `api_version` changes only when something is **removed** or its **meaning changes**. ZEPHYR
@@ -192,7 +192,21 @@ ZEPHYR plans the batteries around it. It does not place or move these blocks.
 - The large consumer named by `consumer` (it must be *not from the battery*, with a power meter)
   is no longer learned in the excluded load's profile while requests name it (14 days after the
   last), so its charging is in the plan once: by the blocks.
-- The answer and `get_plan` → `flexible.loads.<load>` carry `fixed: true`, `origin` and `conflicts` (see below).
+- The answer and `get_plan` → `flexible.loads.<load>` carry `fixed: true`, `origin`, `conflicts` (see below), `battery` and `battery_max_charge_w`.
+
+#### The batteries in the blocks (feature `fixed_block_battery`)
+With `fixed_blocks` only, the field `battery` says what the batteries do in the blocks:
+
+| `battery` | In the blocks |
+|---|---|
+| `free` (default) | the planner chooses, within the grid limit |
+| `no_charge` | no charging from the grid (from solar may); delivering to the house may |
+| `hold` | no charging from the grid and no delivering, also live without a meter on the load: for a charge point the batteries must never feed. The planner may charge the batteries before the block. |
+| `limit` | charging from the grid at most `battery_max_charge_w` (total, W), or `battery_max_charge_a` (A per phase per set: × 230 V × the sets) |
+
+The plan and the live control both follow it: a plan that lags behind a new request does not
+charge or deliver in a `hold` block. `battery` without `fixed_blocks`, or `limit` without a value,
+raises a `ServiceValidationError`.
 
 ### Event `zephyr_plan_feedback` (feature `plan_feedback`)
 For a load with fixed blocks: where its plan and the house together go over the grid limit (main
@@ -256,8 +270,9 @@ panel (Instellingen → Correcties). The user sets the device up in one place: i
 | `power_entity` | optional: its power (W, kW or A) |
 | `not_from_battery` | optional: the battery does not feed it; default on for `airco` and `ev`, off for the others |
 | `name` | optional: name in the panel (default the id) |
+| `sets_breaker` | optional: `L1`, `L2`, `L3` or `all` (three phases): the device is on the same breaker as the sets, which give it priority (needs `power_entity` and the user's *circuit of the sets*); `none` clears it; left out: unchanged |
 
-Response: `{"load": "ev", "known": false, "changed": true, "reload": true, "not_from_battery": true, "has_power": true}`.
+Response: `{"load": "ev", "known": false, "changed": true, "reload": true, "not_from_battery": true, "has_power": true, "sets_breaker": "all"}`.
 `not_from_battery` and `has_power` (it has a power meter) say how ZEPHYR has the consumer, also when it
 is the user's own one (`known`): check them before you report a plan for it.
 

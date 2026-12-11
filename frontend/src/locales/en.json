@@ -192,7 +192,9 @@
     "spread2_how": "Mean of the {n} most expensive minus the {n} cheapest quarters ({kwh}, what the battery can charge): {high} − {low} = {diff}.",
     "spread2_pays": "Charging from the grid only pays above about {be}: losses, wear and grid charging costs.",
     "spread2_market": "On the bare market price: {pct} %.",
-    "spread2_later": "The plan may also keep the charge for a more expensive day."
+    "spread2_later": "The plan may also keep the charge for a more expensive day.",
+    "spread2_gain": "Full battery ({kwh}) charged and delivered: about {eur} gain",
+    "spread2_loss": "Full battery ({kwh}) charged and delivered: about {eur} loss"
   },
   "blocks": {
     "title": "Blocks",
@@ -274,7 +276,8 @@
       "no_grid_charge_full": "Charging from the grid is not needed: the battery is (nearly) full.",
       "no_grid_charge_covered": "Charging from the grid is not needed: what is in the battery now already covers the dear quarters.",
       "deliver_small": "The battery uses its last charge here ({later}); the gain is small.",
-      "deliver_empty": "Empty from {time}; after that the house runs on the grid."
+      "deliver_empty": "Empty from {time}; after that the house runs on the grid.",
+      "hold_for_forecast": "Holding for {day}: expected {forecast} (± {margin}), {when} could get {known}."
     }
   },
   "sets": {
@@ -467,7 +470,12 @@
     "eff_no_meter": "no meter · {set} (set)",
     "eff_standby": "stand-by {w} W",
     "eff_together": "Together",
-    "eff_together_value": "{meter} (meter, {n} sets) · {set} (set)"
+    "eff_together_value": "{meter} (meter, {n} sets) · {set} (set)",
+    "read_only_elsewhere": "Also in Zendure-HA (read only). Do not change settings of the set there. When Operation is no longer Off, ZEPHYR goes back to shadow.",
+    "ceiling": "Charges up to about {w}",
+    "ceiling_learned": "(learned)",
+    "ceiling_limit": "(learned; limit {limit})",
+    "ceiling_title": "This set charged no faster than about {w}, {n} times on {days} days, also when cool and well below full. Probably because of the number of batteries. ZEPHYR plans with it."
   },
   "settings": {
     "title": "Settings",
@@ -853,6 +861,21 @@
         "label": "Circuit of the sets",
         "help": "Empty: one 16 A circuit per phase (sets on different phases never share a circuit). Filled in without a group per set: all sets together on one circuit of that many A.",
         "more": "When you give the sets a group (A–D) under Sets, the sets in the same group share its fuse, and this number is the fuse of each group. Sets with an unknown phase count as one group. Per group the sets together charge and deliver no more than circuit × 230 V × margin (16 A: about 3.7 kW at 100 %)."
+      },
+      "group_l1_current_entity": {
+        "label": "Current L1 of the sets' circuit",
+        "help": "A current sensor on L1 of the sets' own breaker; what is not the sets lowers what they may charge.",
+        "more": "The breaker the sets share with, for example, the charge point. ZEPHYR takes the AC power of the sets on that phase off what the sensor measures; the rest is another consumer, and the sets give it room. Sets with an unknown phase are not taken off (careful). Only with *Circuit of the sets* filled in."
+      },
+      "group_l2_current_entity": {
+        "label": "Current L2 of the sets' circuit",
+        "help": "A current sensor on L2 of the sets' own breaker; what is not the sets lowers what they may charge.",
+        "more": "The breaker the sets share with, for example, the charge point. ZEPHYR takes the AC power of the sets on that phase off what the sensor measures; the rest is another consumer, and the sets give it room. Sets with an unknown phase are not taken off (careful). Only with *Circuit of the sets* filled in."
+      },
+      "group_l3_current_entity": {
+        "label": "Current L3 of the sets' circuit",
+        "help": "A current sensor on L3 of the sets' own breaker; what is not the sets lowers what they may charge.",
+        "more": "The breaker the sets share with, for example, the charge point. ZEPHYR takes the AC power of the sets on that phase off what the sensor measures; the rest is another consumer, and the sets give it room. Sets with an unknown phase are not taken off (careful). Only with *Circuit of the sets* filled in."
       },
       "p1_l1_current_entity": {
         "label": "Current phase L1",
@@ -1544,7 +1567,8 @@
     "status_switches": "Status changes (set)",
     "status_switches_tip": "what the set reported itself (acStatus, else packState)",
     "full_idle": "of which full at rest",
-    "full_idle_tip": "status changes the set made itself with a full battery at rest (0 W, limits 0)"
+    "full_idle_tip": "status changes the set made itself with a full battery at rest (0 W, limits 0)",
+    "read_only_elsewhere": "Also in Zendure-HA (read only): {sets}. Do not change settings of the set there. When Operation is no longer Off, ZEPHYR goes back to shadow."
   },
   "savings": {
     "title": "Savings from the battery",
@@ -1667,7 +1691,8 @@
     "rp_err_bad_date": "Invalid date.",
     "rp_err_no_connection": "No connection with Home Assistant.",
     "rp_pick": "Pick a day",
-    "rp_other": "Another date…"
+    "rp_other": "Another date…",
+    "rp_confirm": "It is right, don't report again"
   },
   "flow": {
     "title": "Now",

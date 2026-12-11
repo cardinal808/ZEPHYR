@@ -233,3 +233,21 @@ def test_each_set_stops_at_its_own_buffer() -> None:
     assert deliver == 0
     _charge, deliver, _why = e._limits(high, False)
     assert deliver > 0
+
+
+def test_a_block_rule_overrides_a_lagging_plan() -> None:
+    """Z8b live: in a hold block no delivering and no grid charging; in a limit block at most the limit."""
+    e = _engine()
+    e.block_rule = ("hold", 0.0)
+    r = _step(e, 0, Plan.DELIVER, grid=7000.0)  # the car charges without a meter: still no delivering
+    assert r.setpoint >= 0 and r.reason.code is not ReasonCode.PLAN_CHARGE
+    r = _step(e, 2, Plan.CHARGE, grid=7000.0)
+    assert r.setpoint <= 0 or r.reason.code is not ReasonCode.PLAN_CHARGE
+    e = _engine()
+    e.block_rule = ("limit", 800.0)
+    r = _step(e, 0, Plan.CHARGE)
+    assert r.reason.code is ReasonCode.PLAN_CHARGE and r.setpoint == 800
+    e = _engine()
+    e.block_rule = ("no_charge", 0.0)
+    r = _step(e, 0, Plan.CHARGE)
+    assert r.reason.code is not ReasonCode.PLAN_CHARGE and r.setpoint <= 0

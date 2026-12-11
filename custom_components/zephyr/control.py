@@ -37,6 +37,7 @@ from .const import (
     CONF_EXCLUDED_MODES,
     CONF_FUSE_MARGIN,
     CONF_GRID_PHASES,
+    CONF_GROUP_CURRENT,
     CONF_GROUP_FUSE,
     CONF_HA_NOTIFICATIONS,
     CONF_MAIN_FUSE,
@@ -322,6 +323,8 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
         """All large consumers in the list (OPDRACHT-verbruikers-temperatuur)."""
         self.aircos: list[AircoConfig] = not_from_battery(self.consumers)
         self.shared_breaker_rows: list[dict[str, Any]] = []
+        self.breaker_sensor_w: dict[str, float] = {}
+        """Z8d: per phase what the breaker's current sensors see that is not the sets."""
         """Z8d: per consumer on the sets' breaker its last reading (for the panel)."""
         """Those the battery may not feed (B41); a heat pump that may run from the battery is not here."""
         modes = options.get(CONF_EXCLUDED_MODES, DEFAULT_EXCLUDED_MODES)
@@ -1341,6 +1344,7 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
         curtail = self.runtime.curtail
         self.engine.count_commands = self.shadow  # live: counted once the set accepted the write
         self.engine.shared_breaker_w = self._read_shared_breaker()
+        self.engine.block_rule = self._block_rule()
         result = self.engine.step(
             now,
             views,
@@ -1518,8 +1522,19 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
         ceiling = self.charge_ceilings.get(key)
         return None if ceiling is None or ceiling.deliver is None else ceiling.deliver.learned_w()
 
+    def _block_rule(self) -> tuple[str, float] | None:
+        """Z8b: the battery rule of the fixed block (``plan_flexible``) running now."""
+        flexible = self.runtime.flexible
+        if flexible is None or not flexible.requests:
+            return None
+        from .core.flexible import active_charge_cap_w
+
+        now = dt_util.utcnow()
+        return active_charge_cap_w(flexible.active(now), now)
+
     def breaker_consumers(self) -> list[AircoConfig]:
-        """Z8d: the large consumers on the sets' breaker (only with a filled-in group fuse)."""
+        """Z8d: the large consumers on the sets' breaker (only with a filled-in group fuse); the
+        breaker's own current sensors work live only (the planner knows the consumers' blocks)."""
         if self.engine.settings.group_fuse is None:
             return []
         return [c for c in self.consumers if c.sets_breaker and c.power_entity]
@@ -1542,14 +1557,42 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
                 total[phase] = total.get(phase, 0.0) + w
             rows.append({"id": c.id, "name": c.name, "w": round(sum(per.values())), "phases": c.sets_breaker, "stale": value is None})
         self.shared_breaker_rows = rows
+        sensed = self._breaker_sensors_w()
+        self.breaker_sensor_w = sensed
+        for phase, w in sensed.items():
+            total[phase] = max(total.get(phase, 0.0), w)  # the same load seen twice: the larger
         return total
+
+    def _breaker_sensors_w(self) -> dict[str, float]:
+        """Z8d: per phase what is on the sets' breaker that is not the sets: the current sensor of
+        that phase × 230 V, less the AC power of the sets on that phase (a set with an unknown phase
+        is not taken off: careful). A sensor without a value: that phase is left out."""
+        if self.engine.settings.group_fuse is None:
+            return {}
+        options = self.entry.options
+        out: dict[str, float] = {}
+        views = [v for v in self._views() if v.report is not None]
+        for phase, key in zip(("L1", "L2", "L3"), CONF_GROUP_CURRENT, strict=True):
+            entity = options.get(key)
+            state = self.hass.states.get(entity) if entity else None
+            if state is None:
+                continue
+            amps = meter_value(state.state, state.attributes.get("unit_of_measurement"))
+            if amps is None:
+                continue
+            sets_w = 0.0
+            for v in views:
+                if v.phase == phase and v.report is not None:
+                    sets_w += max(float(v.report.grid_input_power or 0.0), float(v.report.output_home_power or 0.0))
+            out[phase] = max(0.0, abs(amps) * NOMINAL_V - sets_w)
+        return out
 
     def shared_breaker_view(self) -> dict[str, Any] | None:
         """Z8d for the panel: the consumers on the sets' breaker and what the sets may still charge
         per phase. None without such consumers or without a group fuse."""
         s = self.engine.settings
         rows = self.shared_breaker_rows
-        if s.group_fuse is None or not self.breaker_consumers():
+        if s.group_fuse is None or not (self.breaker_consumers() or self.breaker_sensor_w):
             return None
         cap = s.group_fuse * NOMINAL_V * s.fuse_margin / 100
         shared = self.engine.shared_breaker_w
@@ -1560,6 +1603,7 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
             "margin": s.fuse_margin,
             "cap_w": round(cap),
             "consumers": rows,
+            "sensors_w": {p: round(w) for p, w in self.breaker_sensor_w.items()},
             "shared_w": {p: round(w) for p, w in shared.items()},
             "charge_room_w": room,
             "limiting": limited is not None and limited < self.power_limits_kw()[0] - 0.001,

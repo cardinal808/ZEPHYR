@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+### 0.8.487 — The sets' breaker: its own current sensors, and set by ZEPHYR Control
+- Under *Circuit of the sets* you can give a current sensor (A) per phase of the sets' own breaker. What it measures that is not the sets (another consumer on the same breaker) lowers what the sets may charge on that phase, live. Together with a large consumer on the breaker, the larger of the two counts.
+- `zephyr.register_load` gets `sets_breaker` (`L1`, `L2`, `L3`, `all` or `none`), so ZEPHYR Control can put its charge point on the sets' breaker.
+
+### 0.8.486 — Savings and plan: *It is right* for a suspect day, and why the plan holds for a forecast
+- *Savings → Repair a day*: next to *Work out this day again*, a button *It is right, don't report again* (*Klopt, niet meer melden*) for a suspect solar day.
+- *Why this plan*: a hold for a forecast price now says so, for example *Holding for Saturday: expected € 0.44 (± 10 ct), tomorrow 17:45 could get € 0.39.*
+
+### 0.8.485 — Sets: the learned charging ceiling, and a fixed line for Zendure-HA read only
+- *Battery*: a set that keeps charging slower than its limit shows *Charges up to about 550 W (learned; limit 1,000 W)* (*Laadt tot ±550 W*), with a tooltip on how often it was seen.
+- A set that Zendure-HA also reads (with *Operation* on *Off*) shows a fixed information line in its edit dialog and in *Diagnostics*, instead of a repair after every restart.
+
+### 0.8.484 — What the batteries do during another planner's blocks
+- `zephyr.plan_flexible` with `fixed_blocks` gets the field `battery` (feature `fixed_block_battery`): `free` (as before), `no_charge` (no charging from the grid), `hold` (no charging from the grid and no delivering) or `limit` (charging from the grid at most `battery_max_charge_w`, or `battery_max_charge_a` per phase per set).
+- The planner keeps to it in those quarters and may charge the batteries before the block. Live, the control keeps to it as well, also when the plan lags behind a new request: with `hold` the batteries do not feed a charge point that has no meter.
+
+### 0.8.483 — Plan: what a full battery earns, in the spread tooltip
+- The tooltip of the spread label now says what charging and delivering a full battery that day earns or costs, for example *Full battery (9.9 kWh) charged and delivered: about € 0.12 gain*.
+
 ### 0.8.482 — A forecast price no longer pushes aside a known gain
 - With the price forecast counted in the plan, a forecast quarter now carries how much its price may be off: the measured mean error of that day ahead for the source in use (5 ct without measurements yet), × 1.5 for a run older than 24 hours, with VAT. In the choice only, delivering in such a quarter is worth that much less and grid charging there costs that much more. So the plan only keeps the battery full for tomorrow's forecast when it beats today's known peak by more than the forecast's error. The costs shown do not change.
 - When the plan still holds charge for a forecast price, the plan notes say so (`hold_for_forecast`): the forecast price, its margin and the known price it leaves.

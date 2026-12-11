@@ -192,7 +192,9 @@
     "spread2_how": "Gemiddelde van de {n} duurste min de {n} goedkoopste kwartieren ({kwh}, wat de accu kan laden): {high} − {low} = {diff}.",
     "spread2_pays": "Laden uit het net loont pas boven ±{be}: verlies, slijtage en netlaadkosten.",
     "spread2_market": "Op de kale marktprijs: {pct} %.",
-    "spread2_later": "Het plan kan de lading ook vasthouden voor een duurdere dag."
+    "spread2_later": "Het plan kan de lading ook vasthouden voor een duurdere dag.",
+    "spread2_gain": "Volle accu ({kwh}) laden en leveren: ± {eur} winst",
+    "spread2_loss": "Volle accu ({kwh}) laden en leveren: ± {eur} verlies"
   },
   "blocks": {
     "title": "Blokken",
@@ -274,7 +276,8 @@
       "no_grid_charge_full": "Laden uit het net is niet nodig: de accu is (bijna) vol.",
       "no_grid_charge_covered": "Laden uit het net is niet nodig: wat nu in de accu zit, dekt de dure kwartieren al.",
       "deliver_small": "De accu gebruikt hier zijn laatste lading ({later}); de winst is klein.",
-      "deliver_empty": "Leeg vanaf {time}; daarna draait het huis op het net."
+      "deliver_empty": "Leeg vanaf {time}; daarna draait het huis op het net.",
+      "hold_for_forecast": "Vasthouden voor {day}: verwacht {forecast} (± {margin}), {when} kan {known}."
     }
   },
   "sets": {
@@ -467,7 +470,12 @@
     "eff_no_meter": "geen meter · {set} (set)",
     "eff_standby": "stand-by {w} W",
     "eff_together": "Samen",
-    "eff_together_value": "{meter} (meter, {n} sets) · {set} (set)"
+    "eff_together_value": "{meter} (meter, {n} sets) · {set} (set)",
+    "read_only_elsewhere": "Ook in Zendure-HA (alleen lezen). Verander daar geen instellingen van de set. Staat Operation niet meer op Off, dan gaat ZEPHYR terug naar schaduw.",
+    "ceiling": "Laadt tot ±{w}",
+    "ceiling_learned": "(geleerd)",
+    "ceiling_limit": "(geleerd; grens {limit})",
+    "ceiling_title": "Deze set laadde {n} keer op {days} dagen niet sneller dan ±{w}, ook koel en ruim onder vol. Waarschijnlijk door het aantal accu's. ZEPHYR plant ermee."
   },
   "settings": {
     "title": "Instellingen",
@@ -853,6 +861,21 @@
         "label": "Groep van de sets",
         "help": "Leeg: per fase een groep van 16 A (sets op verschillende fasen zitten nooit op één groep). Ingevuld zonder groep per set: alle sets samen op één groep van zoveel A.",
         "more": "Geef je de sets bij Sets een groep (A–D), dan delen de sets in dezelfde groep hun zekering, en is dit getal de zekering per groep. Sets met een onbekende fase tellen samen als één groep. Per groep laden en leveren de sets samen niet meer dan groep × 230 V × marge (16 A: ongeveer 3,7 kW bij 100 %)."
+      },
+      "group_l1_current_entity": {
+        "label": "Stroom L1 van de groep van de sets",
+        "help": "Een stroomsensor op L1 van de eigen automaat van de sets; wat niet van de sets is, verlaagt wat ze mogen laden.",
+        "more": "De automaat die de sets bijvoorbeeld met de laadpaal delen. ZEPHYR haalt het AC-vermogen van de sets op die fase van de meting af; de rest is een andere verbruiker, en de sets geven die ruimte. Sets met een onbekende fase worden niet afgetrokken (voorzichtig). Alleen met *Groep van de sets* ingevuld."
+      },
+      "group_l2_current_entity": {
+        "label": "Stroom L2 van de groep van de sets",
+        "help": "Een stroomsensor op L2 van de eigen automaat van de sets; wat niet van de sets is, verlaagt wat ze mogen laden.",
+        "more": "De automaat die de sets bijvoorbeeld met de laadpaal delen. ZEPHYR haalt het AC-vermogen van de sets op die fase van de meting af; de rest is een andere verbruiker, en de sets geven die ruimte. Sets met een onbekende fase worden niet afgetrokken (voorzichtig). Alleen met *Groep van de sets* ingevuld."
+      },
+      "group_l3_current_entity": {
+        "label": "Stroom L3 van de groep van de sets",
+        "help": "Een stroomsensor op L3 van de eigen automaat van de sets; wat niet van de sets is, verlaagt wat ze mogen laden.",
+        "more": "De automaat die de sets bijvoorbeeld met de laadpaal delen. ZEPHYR haalt het AC-vermogen van de sets op die fase van de meting af; de rest is een andere verbruiker, en de sets geven die ruimte. Sets met een onbekende fase worden niet afgetrokken (voorzichtig). Alleen met *Groep van de sets* ingevuld."
       },
       "p1_l1_current_entity": {
         "label": "Stroom fase L1",
@@ -1544,7 +1567,8 @@
     "status_switches": "Statuswissels (set)",
     "status_switches_tip": "wat de set zelf meldde (acStatus, anders packState)",
     "full_idle": "waarvan vol in rust",
-    "full_idle_tip": "statuswissels die de set zelf maakte met een volle accu in rust (0 W, limieten 0)"
+    "full_idle_tip": "statuswissels die de set zelf maakte met een volle accu in rust (0 W, limieten 0)",
+    "read_only_elsewhere": "Ook in Zendure-HA (alleen lezen): {sets}. Verander daar geen instellingen van de set. Staat Operation niet meer op Off, dan gaat ZEPHYR terug naar schaduw."
   },
   "savings": {
     "title": "Besparing door de accu",
@@ -1667,7 +1691,8 @@
     "rp_err_bad_date": "Ongeldige datum.",
     "rp_err_no_connection": "Geen verbinding met Home Assistant.",
     "rp_pick": "Kies een dag",
-    "rp_other": "Andere datum…"
+    "rp_other": "Andere datum…",
+    "rp_confirm": "Klopt, niet meer melden"
   },
   "flow": {
     "title": "Nu",

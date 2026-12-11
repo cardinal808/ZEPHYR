@@ -119,6 +119,16 @@ export type WhyNote =
     }
   | { code: "day_saving"; day: string; cost: number; cost_no_battery: number }
   | { code: "force_charge_none"; cause: "full" | "not_planned" }
+  /** OPDRACHT-plan-wacht-op-verwachte-prijs: holding the charge for a forecast price, with its margin. */
+  | {
+      code: "hold_for_forecast";
+      day: string;
+      at: string;
+      forecast_price: number;
+      margin: number;
+      known_price: number;
+      known_at: string;
+    }
   | {
       code: "make_room";
       reason: "solar" | "negative";
@@ -768,4 +778,12 @@ export interface DaySpread {
 /** Cents with one decimal: 0.142 → "14,2 ct". */
 export function cents(value: number, locale: string): string {
   return `${(value * 100).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ct`;
+}
+
+/**
+ * What a full battery earns (or loses) that day: charging in the cheapest and delivering in the
+ * most expensive quarters, after losses, wear and grid charging costs. €; an estimate per kWh charged.
+ */
+export function spreadGain(sp: DaySpread): number {
+  return (sp.diff - sp.break_even) * sp.kwh;
 }
