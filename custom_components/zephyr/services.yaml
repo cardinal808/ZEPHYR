@@ -203,6 +203,15 @@ register_load:
     name:
       selector:
         text:
+    sets_breaker:
+      selector:
+        select:
+          options:
+            - none
+            - L1
+            - L2
+            - L3
+            - all
 unregister_load:
   fields:
     load:

@@ -585,6 +585,21 @@ async def test_a_consumer_on_the_sets_breaker_lowers_their_charging(
     diag = await async_get_config_entry_diagnostics(hass, entry)
     assert diag["shared_breaker"]["consumers"] == [{"id": "airco_2", "w": 11040, "phases": "all", "stale": False}]
     assert "Laadpaal" not in str(diag["shared_breaker"])
+    # The breaker's own current sensor: what is not the sets counts too (the larger of the two).
+    hass.states.async_set("sensor.breaker_l1", "20", {"device_class": "current", "unit_of_measurement": "A"})
+    await client.send_json_auto_id({"type": "zephyr/settings/set", "changes": {"group_l1_current_entity": "sensor.breaker_l1"}})
+    assert (await client.receive_json())["result"]["ok"] is True
+    await hass.async_block_till_done()
+    control = entry.runtime_data.control
+    await _p1(hass, freezer, 0)
+    assert control.breaker_sensor_w["L1"] == pytest.approx(
+        4600
+        - sum(  # 20 A × 230 V less the sets on L1
+            max(v.report.grid_input_power, v.report.output_home_power) for v in control._views() if v.phase == "L1" and v.report is not None
+        )
+    )
+    assert control.engine.shared_breaker_w["L2"] == pytest.approx(3680)
+    assert now_snapshot(hass, entry)["shared_breaker"]["sensors_w"]["L1"] == round(control.breaker_sensor_w["L1"])
     # The panel does not send the field: it stays.
     ev.pop("sets_breaker")
     await client.send_json_auto_id({"type": "zephyr/aircos/update", "aircos": [{"energy_entity": ENERGY}, ev]})

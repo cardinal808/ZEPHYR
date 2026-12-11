@@ -1201,7 +1201,15 @@ async def test_a_load_of_zephyr_control_is_registered_and_reports_its_state(
     assert "register_load" in api["features"]
     data = {"load": "ev", "kind": "ev", "energy_entity": "sensor.charger_energy", "power_entity": "sensor.charger_power"}
     result = await hass.services.async_call(DOMAIN, "register_load", data, blocking=True, return_response=True)
-    assert result == {"load": "ev", "known": False, "changed": True, "reload": True, "not_from_battery": True, "has_power": True}
+    assert result == {
+        "load": "ev",
+        "known": False,
+        "changed": True,
+        "reload": True,
+        "not_from_battery": True,
+        "has_power": True,
+        "sets_breaker": None,
+    }
     await hass.async_block_till_done()
     consumers = entry.runtime_data.control.consumers
     assert [(c.id, c.kind, c.not_from_battery, c.by) for c in consumers] == [("ev", "ev", True, "zephyr_control")]

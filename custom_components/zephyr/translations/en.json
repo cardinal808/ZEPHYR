@@ -659,6 +659,9 @@
           "fuse_margin": "Margin on the fuse",
           "max_grid_import": "Maximum grid import",
           "group_fuse": "Circuit of the sets",
+          "group_l1_current_entity": "Current L1 of the sets' circuit",
+          "group_l2_current_entity": "Current L2 of the sets' circuit",
+          "group_l3_current_entity": "Current L3 of the sets' circuit",
           "p1_l1_current_entity": "Current phase L1",
           "p1_l2_current_entity": "Current phase L2",
           "p1_l3_current_entity": "Current phase L3",
@@ -754,6 +757,9 @@
           "fuse_margin": "How much of the main fuse ZEPHYR may use while charging from the grid.",
           "max_grid_import": "Optional, in W: the total import ZEPHYR does not exceed while charging from the grid. Empty = no limit.",
           "group_fuse": "Optional: the circuit (A) the sets share, e.g. 16. Empty = no limit.",
+          "group_l1_current_entity": "Optional: a current sensor (A) on L1 of the sets' own circuit. What is not the sets (another consumer on the same breaker) lowers what the sets may charge.",
+          "group_l2_current_entity": "Optional: a current sensor (A) on L2 of the sets' own circuit. What is not the sets (another consumer on the same breaker) lowers what the sets may charge.",
+          "group_l3_current_entity": "Optional: a current sensor (A) on L3 of the sets' own circuit. What is not the sets (another consumer on the same breaker) lowers what the sets may charge.",
           "p1_l1_current_entity": "Optional: the current (A) on phase L1, e.g. Current phase 1 of the HomeWizard P1.",
           "p1_l2_current_entity": "Optional: the current (A) on phase L2.",
           "p1_l3_current_entity": "Optional: the current (A) on phase L3.",
@@ -1162,6 +1168,10 @@
         "name": {
           "name": "Name",
           "description": "Name in the panel (default: the id)."
+        },
+        "sets_breaker": {
+          "name": "On the sets' breaker",
+          "description": "none, L1, L2, L3 or all: the consumer is on the same breaker as the sets (they give it priority). Needs the power meter. Leave out to keep what is set."
         }
       }
     },

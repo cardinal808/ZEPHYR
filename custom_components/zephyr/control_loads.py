@@ -63,10 +63,11 @@ def register_load(hass: HomeAssistant, entry: Any, req: LoadRegistration) -> dic
     control = entry.runtime_data.control if getattr(entry, "runtime_data", None) is not None else None
     consumer = next((c for c in control.consumers if c.id == result.load), None) if control is not None else None
     if consumer is not None and not result.changed:
-        nfb, has_power = consumer.not_from_battery, consumer.power_entity is not None
+        nfb, has_power, breaker = consumer.not_from_battery, consumer.power_entity is not None, consumer.sets_breaker
     else:
         item = next((i for i in result.items if i.get("id") == result.load), {})
         nfb, has_power = bool(item.get("not_from_battery", True)), bool(item.get("power_entity"))
+        breaker = item.get("sets_breaker")
     return {
         "load": result.load,
         "known": result.known,
@@ -74,6 +75,7 @@ def register_load(hass: HomeAssistant, entry: Any, req: LoadRegistration) -> dic
         "reload": result.changed,
         "not_from_battery": nfb,
         "has_power": has_power,
+        "sets_breaker": breaker,
     }
 
 

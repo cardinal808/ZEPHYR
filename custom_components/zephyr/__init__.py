@@ -196,6 +196,8 @@ REGISTER_LOAD_SCHEMA = vol.Schema(
         vol.Optional("power_entity"): cv.entity_id,
         vol.Optional("not_from_battery"): cv.boolean,
         vol.Optional("name"): vol.All(cv.string, vol.Length(max=64)),
+        # Z8d: on the sets' breaker; "none" clears it.
+        vol.Optional("sets_breaker"): vol.In(["none", "L1", "L2", "L3", "all"]),
     }
 )
 PLAN_APPLIANCE_SCHEMA = vol.Schema(
@@ -505,6 +507,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             power_entity=call.data.get("power_entity"),
             not_from_battery=None if nfb is None else bool(nfb),
             name=call.data.get("name"),
+            sets_breaker=call.data.get("sets_breaker"),
         )
         return register(hass, _entry(), req)
 

@@ -32,6 +32,7 @@ from .const import (
     CONF_EXCLUDED_MODES,
     CONF_FUSE_MARGIN,
     CONF_GRID_PHASES,
+    CONF_GROUP_CURRENT,
     CONF_GROUP_FUSE,
     CONF_HA_NOTIFICATIONS,
     CONF_LIVE_OFF_AFTER_RESTART,
@@ -239,6 +240,8 @@ FIELDS: Final[tuple[Field, ...]] = (
     Field(CONF_FUSE_MARGIN, "sources", "number", _S.fuse_margin, "%", 50, 100, 1, section="meter"),
     Field(CONF_MAX_GRID_IMPORT, "sources", "number", None, "W", 1000, 50000, 10, optional=True, section="meter"),
     Field(CONF_GROUP_FUSE, "sources", "number", None, "A", 6, 63, 1, optional=True, section="meter"),
+    # Z8d: the current per phase of the sets' breaker; what is not the sets is room taken.
+    *(Field(key, "sources", "entity", device_class="current", optional=True, section="meter") for key in CONF_GROUP_CURRENT),
     *(
         Field(
             key,
