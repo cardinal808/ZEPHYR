@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.486 — Savings and plan: *It is right* for a suspect day, and why the plan holds for a forecast
+- *Savings → Repair a day*: next to *Work out this day again*, a button *It is right, don't report again* (*Klopt, niet meer melden*) for a suspect solar day.
+- *Why this plan*: a hold for a forecast price now says so, for example *Holding for Saturday: expected € 0.44 (± 10 ct), tomorrow 17:45 could get € 0.39.*
+
 ### 0.8.485 — Sets: the learned charging ceiling, and a fixed line for Zendure-HA read only
 - *Battery*: a set that keeps charging slower than its limit shows *Charges up to about 550 W (learned; limit 1,000 W)* (*Laadt tot ±550 W*), with a tooltip on how often it was seen.
 - A set that Zendure-HA also reads (with *Operation* on *Off*) shows a fixed information line in its edit dialog and in *Diagnostics*, instead of a repair after every restart.
