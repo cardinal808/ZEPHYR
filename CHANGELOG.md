@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.500 — Irregular only where it has an effect
+- The consumer view says whether the *irregular* setting applies: only for a consumer kept off the battery. A consumer that may run from the battery is part of the house, and its use is learned with the house.
+
 ### 0.8.499 — Appliances planned around fixed blocks
 - Fixed blocks of another planner or a reservation, and what the batteries may do in them, are now in the horizon before the planned appliances are placed. An appliance is no longer placed in a quarter where a charging car already takes the grid room, or where the batteries are held.
 
