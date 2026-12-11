@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.8.497 — Air conditioners keep their plain profile
+- The rule that an hour is only predicted when a consumer ran on at least half of the days now applies to the other large consumers only (a sauna, a welder, a charge point not set to irregular), in a profile of their own.
+- Air conditioners and heat pumps are learned as a plain mean again, with the temperature correction on top; the temperature correction is split with their profile only.
+- The consumption profile is filled again once after the update to split the two.
+
 ### 0.8.496 — Battery export shown at its own price
 - The plan's export revenue, the price of an export block, the reason text and the why-notes now price battery export without a solar bonus that does not count for battery export, as the planner already did.
 - The buffer is released for a refill on a forecast price only when the forecast still wins after its margin.
