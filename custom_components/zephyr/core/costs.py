@@ -111,6 +111,20 @@ class Tariffs:
     certificates_kwh: float = 0.0
     """BE (core 0.13): the supplier's contribution for green power and CHP certificates, excl. VAT."""
     grid_area: str | None = None
+    # Core 0.14 (VERZOEK-zephyr-kern-0.14-zonnebonus): the bonus by fixed hours per month, a yearly
+    # cap and no bonus on battery export.
+    bonus_hours: tuple[tuple[int, int], ...] | None = None
+    """12 × (from, to) minutes, local time (``bonus_window`` "monthly_hours"); the core decides."""
+    bonus_kwh_year: float | None = None
+    """kWh of export per counting year with the bonus; None: no cap."""
+    bonus_year: str | None = None
+    """``delivery_year`` (from the contract start) or ``calendar_year``."""
+    bonus_from: date | None = None
+    """First day of the period with the bonus (export before it does not count towards the cap)."""
+    bonus_battery: bool = True
+    """False: the bonus is only for solar export, not for export from the home battery."""
+    bonus_used_kwh: float | None = None
+    """Export counted towards the yearly cap so far (ZEPHYR counts it); None: not known (bonus counts)."""
 
     @property
     def vat_factor(self) -> float:
@@ -156,15 +170,24 @@ class Tariffs:
             resolution_minutes=15,  # the caller already averaged the hour (billed_market)
             meta=(),
             missing=self.missing,
+            bonus_hours=self.bonus_hours,
+            bonus_kwh_year=self.bonus_kwh_year,
+            bonus_year=self.bonus_year,
+            bonus_from=self.bonus_from,
+            bonus_battery=self.bonus_battery,
         )
 
-    def _point(self, market: float, daylight: bool, saldering: bool) -> tuple[Any, Any]:
+    def _point(self, market: float, daylight: bool, saldering: bool, start: datetime | None = None) -> tuple[Any, Any]:
         from .vendor.energieprijzen_core.contract import QUARTER, MarketPrice
         from .vendor.energieprijzen_core.pricing import price_points
 
-        begin = _ANY_QUARTER  # the time only matters through ``daylight``, which is given
+        # The time matters through ``daylight`` (given), and for a bonus by fixed hours per month
+        # (core 0.14), where the core decides by the quarter's start.
+        begin = start if start is not None and start.tzinfo is not None else _ANY_QUARTER
         rates = self._rates(saldering)
-        point = price_points([MarketPrice(begin, begin + QUARTER, market)], rates, lambda _t: daylight)[0]
+        point = price_points([MarketPrice(begin, begin + QUARTER, market)], rates, lambda _t: daylight, bonus_used_kwh=self.bonus_used_kwh)[
+            0
+        ]
         return point, rates
 
     def _fixed_point(self, start: datetime | None, saldering: bool) -> tuple[Any, Any]:
@@ -194,12 +217,21 @@ class Tariffs:
         point, _ = self._point(market, False, False)
         return float(point.buy)
 
-    def bonus(self, market: float, daylight: bool) -> float:
+    def bonus(self, market: float, daylight: bool, start: datetime | None = None) -> float:
         """Solar bonus per exported kWh (€); a fixed contract has none."""
         if self.fixed is not None:
             return 0.0
-        point, _ = self._point(market, daylight, False)
+        point, _ = self._point(market, daylight, False, start)
         return 0.0 if point.sell_parts is None else float(point.sell_parts.bonus)
+
+    def sell_battery(self, market: float, start: datetime, daylight: bool = False) -> float:
+        """Export price for energy from the home battery: ``sell`` without the bonus when the supplier
+        excludes battery export from it (core 0.14, ``bonus_battery`` false). The planner prices
+        battery export with this, so it never discharges into the window for the bonus."""
+        sell, _ = self.sell(market, start, daylight)
+        if self.bonus_battery or self.fixed is not None:
+            return sell
+        return sell - self.bonus(market, daylight, start)
 
     def sell(self, market: float, start: datetime, daylight: bool = False) -> tuple[float, float]:
         """Export price and the part of it that exists only through net metering.
@@ -221,7 +253,7 @@ class Tariffs:
             if within_fixed is None:
                 return outside_fixed, 0.0
             return float(within_fixed), float(within_fixed) - outside_fixed
-        point, rates = self._point(market, daylight, saldering)
+        point, rates = self._point(market, daylight, saldering, start)
         outside = market if point.sell is None else float(point.sell)
         if not saldering:
             return outside, 0.0
@@ -235,6 +267,8 @@ class Tariffs:
         data["fixed"] = None if self.fixed is None else asdict(self.fixed)
         data["saldering_until"] = self.saldering_until.isoformat()
         data["missing"] = list(self.missing)
+        data["bonus_from"] = None if self.bonus_from is None else self.bonus_from.isoformat()
+        data["bonus_hours"] = None if self.bonus_hours is None else [list(h) for h in self.bonus_hours]
         return data
 
 
@@ -643,7 +677,7 @@ def evaluate(q: QuarterInput, tariffs: Tariffs, pools: Pools, days_in_month: int
             # OPDRACHT-besparing-zon: what the panels saved, split (Z0 − Z1 = direct + export).
             sun_direct = direct * buy
             sun_export = exp_nb * sell
-            sun_bonus = exp_nb * tariffs.bonus(billed if billed is not None else q.market, q.daylight)
+            sun_bonus = exp_nb * tariffs.bonus(billed if billed is not None else q.market, q.daylight, q.start)
 
     return {
         "start": q.start.isoformat(),

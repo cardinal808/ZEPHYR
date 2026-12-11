@@ -564,6 +564,10 @@
       "title": "De tarieventabel vraagt een nieuwere ZEPHYR",
       "description": "De tarieventabel vraagt een nieuwere versie van ZEPHYR (rekenkern {needs_core}). ZEPHYR rekent tot de update met de laatst goede tabel. Werk ZEPHYR bij via Marketplace."
     },
+    "tariff_contract_start_missing": {
+      "title": "Vul de startdatum van je contract in",
+      "description": "{supplier} geeft de ZonneBonus over de eerste {kwh} kWh teruglevering per leveringsjaar. Zonder de startdatum van je dynamische contract (Instellingen → Tarieven) rekent ZEPHYR met de bonus alsof de grens nog niet bereikt is."
+    },
     "tariff_certificates_missing": {
       "title": "Vul de bijdrage groene stroom en WKK in",
       "description": "{supplier} vermeldt die op de tariefkaart, meestal rond 1,5 c€/kWh (0,015 €/kWh). Tot je die invult onder Instellingen → Tarieven, is je afnameprijs iets te laag."
@@ -639,6 +643,7 @@
           "p1_l3_entity": "Vermogen fase L3 (optioneel)",
           "p1_l3_export_entity": "Teruglevering fase L3 (optioneel)",
           "tariff_markup_export_in_saldo": "Opslag teruglevering binnen saldering (excl. btw, leeg = tabel)",
+          "tariff_contract_start": "Startdatum contract (ZonneBonus per leveringsjaar)",
           "tariff_certificates_kwh": "Certificaten groene stroom en WKK (€/kWh)",
           "grid_phases": "Netaansluiting",
           "target_grid_deliver": "Doel net bij leveren",
@@ -733,6 +738,7 @@
           "p1_l3_entity": "Alleen voor de diagnose. Eén P1-sensor: vermogen op L3 (+ afname, − teruglevering). Twee P1-sensoren: de afname op L3.",
           "p1_l3_export_entity": "Alleen met twee P1-sensoren: teruglevering op L3.",
           "tariff_markup_export_in_saldo": "Binnen de saldering (tot 2027). Leeg: de waarde uit de tabel, anders de inkoopvergoeding.",
+          "tariff_contract_start": "Alleen bij een ZonneBonus met een grens per leveringsjaar (Budget Thuis vanaf 2027): de start van je dynamische contract op dit adres. Leeg: de bonus telt alsof de grens nog niet bereikt is.",
           "tariff_certificates_kwh": "België: bijdrage groene stroom en WKK van je leverancier, excl. btw (meestal rond 0,015). Leeg: de waarde uit de tarieventabel.",
           "grid_phases": "Hoeveel fasen je aansluiting heeft (op de meter: 1×35 A of 3×25 A). De sensoren per fase tellen alleen bij 3 fasen.",
           "target_grid_deliver": "Wat de meter laat zien terwijl de accu levert, in W (+ afname, − teruglevering). Standaard 5 W. Kies bijvoorbeeld +25 W als je meter het slecht doet wanneer hij steeds tussen afname en teruglevering wisselt; dan blijft hij aan de afnamekant. Bij een negatieve terugleverprijs geldt altijd minstens 0 W.",

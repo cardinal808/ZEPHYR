@@ -119,6 +119,15 @@ class TariffTable:
     def has(self, supplier: str) -> bool:
         return supplier in self.data["suppliers"]
 
+    def delivery_year_suppliers(self) -> list[str]:
+        """Core 0.14: the suppliers with a solar bonus capped per delivery year (a contract start is needed)."""
+        out = []
+        for key, s in self.data["suppliers"].items():
+            periods = ((s.get("contracts") or {}).get("dynamic") or {}).get("periods") or []
+            if any(p.get("solar_bonus_year") == "delivery_year" for p in periods):
+                out.append(key)
+        return sorted(out)
+
     def saldering_until(self) -> date:
         value = self.data["countries"]["NL"].get("saldering_until")
         return date.fromisoformat(value) if value else date.max
@@ -166,6 +175,11 @@ class TariffTable:
             resolution_minutes=rates.resolution_minutes,
             source=f"{name} (table {self.updated.isoformat()})",
             missing=rates.missing,
+            bonus_hours=rates.bonus_hours,
+            bonus_kwh_year=rates.bonus_kwh_year,
+            bonus_year=rates.bonus_year,
+            bonus_from=rates.bonus_from,
+            bonus_battery=rates.bonus_battery,
         )
 
     def _be_tariffs(self, supplier: str, day: date, values: dict[str, float], fixed_month: float, grid_area: str | None) -> Tariffs | None:

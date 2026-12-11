@@ -112,7 +112,7 @@ const RESET = Symbol("reset");
 
 export interface SettingField {
   key: string;
-  kind: "number" | "bool" | "select" | "entity" | "entities";
+  kind: "number" | "bool" | "select" | "entity" | "entities" | "date";
   default: unknown;
   unit: string | null;
   min: number | null;
@@ -3575,6 +3575,11 @@ export class ZephyrSettings extends LitElement {
       return this.tr(value ? "settings.yes" : "settings.no");
     if (f.kind === "number")
       return `${formatNumber(Number(value), f.step, this.locale)}${f.unit ? ` ${f.unit}` : ""}`;
+    if (f.kind === "date")
+      return new Date(`${String(value)}T12:00:00`).toLocaleDateString(
+        this.locale,
+        { day: "numeric", month: "long", year: "numeric" },
+      );
     if (f.kind === "select") {
       if (f.key === "tariff_supplier")
         return (
@@ -3726,6 +3731,16 @@ export class ZephyrSettings extends LitElement {
             @keydown=${(e: KeyboardEvent) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
           />${f.unit ? html`<span class="unit">${f.unit}</span>` : nothing}
         </span>`;
+      case "date":
+        // Core 0.14: the contract start (a solar bonus capped per delivery year).
+        return html`<input
+          id=${id}
+          type="date"
+          .value=${live(String(value ?? ""))}
+          ?disabled=${disabled}
+          aria-invalid=${this.errors[f.key] ? "true" : "false"}
+          @change=${(e: Event) => this.change(f, (e.target as HTMLInputElement).value || null)}
+        />`;
       case "select":
         // OPDRACHT-tarieven-land-netgebied: country and region as buttons, the grid area of the
         // region only, the supplier as a search list of the country.

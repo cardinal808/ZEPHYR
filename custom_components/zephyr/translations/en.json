@@ -564,6 +564,10 @@
       "title": "The tariff table needs a newer ZEPHYR",
       "description": "The tariff table needs a newer version of ZEPHYR (calculation core {needs_core}). Until the update ZEPHYR calculates with the last good table. Update ZEPHYR via Marketplace."
     },
+    "tariff_contract_start_missing": {
+      "title": "Fill in the start date of your contract",
+      "description": "{supplier} gives the solar bonus over the first {kwh} kWh of export per delivery year. Without the start date of your dynamic contract (Settings → Tariffs), ZEPHYR counts the bonus as if the cap has not been reached yet."
+    },
     "tariff_certificates_missing": {
       "title": "Fill in the green power and CHP contribution",
       "description": "{supplier} lists it on the tariff card, usually around 1.5 c€/kWh (0.015 €/kWh). Until you fill it in under Settings → Tariffs, your import price is a bit low."
@@ -639,6 +643,7 @@
           "p1_l3_entity": "Power phase L3 (optional)",
           "p1_l3_export_entity": "Export phase L3 (optional)",
           "tariff_markup_export_in_saldo": "Export margin within net metering (excl. VAT, empty = table)",
+          "tariff_contract_start": "Contract start date (solar bonus per delivery year)",
           "tariff_certificates_kwh": "Green power and CHP certificates (€/kWh)",
           "grid_phases": "Grid connection",
           "target_grid_deliver": "Grid target while delivering",
@@ -733,6 +738,7 @@
           "p1_l3_entity": "Diagnostics only. One P1 sensor: power on L3 (+ import, − export). Two P1 sensors: the import on L3.",
           "p1_l3_export_entity": "Only with two P1 sensors: export on L3.",
           "tariff_markup_export_in_saldo": "Within net metering (until 2027). Empty: the table's value, otherwise the import margin.",
+          "tariff_contract_start": "Only for a solar bonus capped per delivery year (Budget Thuis from 2027): the start of your dynamic contract at this address. Empty: the bonus counts as if the cap has not been reached.",
           "tariff_certificates_kwh": "Belgium: your supplier's contribution for green power and CHP, excl. VAT (usually around 0.015). Empty: the value from the tariff table.",
           "grid_phases": "How many phases your connection has (on the meter: 1×35 A or 3×25 A). The per-phase sensors only count with 3 phases.",
           "target_grid_deliver": "What the meter shows while the battery delivers, in W (+ import, − export). Default 5 W. Choose e.g. +25 W if your meter misbehaves when it keeps switching between import and export; it then stays on the import side. At a negative export price at least 0 W always applies.",

@@ -624,6 +624,11 @@
         "help": "Until 2027, excl. VAT. Empty = the table.",
         "more": "What you get per exported kWh within net metering on top of the market price, excl. VAT. Usually the import margin (the supplier gives it back). Empty: the table's value, otherwise the import margin."
       },
+      "tariff_contract_start": {
+        "label": "Contract start date",
+        "help": "Start of your dynamic contract at this address.",
+        "more": "Your supplier gives the solar bonus over the first kWh of export per delivery year: 12 months from the start of your dynamic contract at this address. ZEPHYR counts your export from that day and calculates without the bonus once the cap is reached. Empty: ZEPHYR counts the bonus as if the cap has not been reached yet."
+      },
       "tariff_certificates_kwh": {
         "label": "Green power and CHP certificates",
         "help": "Your supplier's contribution per kWh, excl. VAT.",
@@ -1028,6 +1033,7 @@
       "draft_refused": "Not saved. {fields}",
       "not_a_number": "Not a number.",
       "not_a_bool": "Invalid value.",
+      "not_a_date": "Not a valid date.",
       "required": "May not be empty.",
       "unknown_choice": "Unknown choice.",
       "choose_one": "Choose at least one.",

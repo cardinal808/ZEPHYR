@@ -154,6 +154,7 @@ def settings_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, An
     from .const import (
         CONF_PEAK_RESERVE,
         CONF_PEAK_TARGET,
+        CONF_TARIFF_CONTRACT_START,
         CONF_TARIFF_COUNTRY,
         CONF_TARIFF_FIXED_MONTH,
         CONF_TARIFF_FIXED_SUPPLY,
@@ -209,6 +210,10 @@ def settings_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, An
                 item["auto_value"] = table.grid_area_region(area)
             if field.key == CONF_TARIFF_GRID_AREA:
                 item["grid_areas"] = grid_areas
+            if field.key == CONF_TARIFF_CONTRACT_START:
+                # Core 0.14: only with a supplier whose solar bonus is capped per delivery year.
+                item["show_if"] = {"key": CONF_TARIFF_SUPPLIER, "values": table.delivery_year_suppliers() if table is not None else []}
+                item["bonus"] = provider.bonus_status() if provider is not None else None
             if field.key == CONF_SOLAR_ENERGY:
                 # OPDRACHT-zonteller-dagreset §2: the chosen counters that look like a counter of
                 # today (the panel hints that a lifetime counter is more reliable; still allowed).
