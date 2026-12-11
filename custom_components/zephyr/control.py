@@ -274,6 +274,8 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
         """OPDRACHT-mix-pv-in-ac-poort: per Mix set the highest AC-coupled solar seen (W, when)."""
         self._ac_pv_checked = -1e9
         self._ac_pv_issue = False
+        self.energy_room: dict[str, Any] | None = None
+        """Issue #572: what the sets can still deliver and take (``_energy_room``), each tick."""
         self.charge_ceilings: dict[str, ChargeCeiling] = {}
         """OPDRACHT-laadmaximum-per-set-leren: per set its learned charging maximum."""
         self._message_ids: dict[str, tuple[int, int | None]] = {}
@@ -1398,6 +1400,7 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
         self._watch_starts(now)
         self._watch_ac_pv(now)
         views = self._views()
+        self.energy_room = self._energy_room(views)
         plan_action = None
         plan_idle = False
         hold_buffer = 0.0
@@ -1611,6 +1614,44 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
         """OPDRACHT-laadmaximum-per-set-leren: the set's learned delivering maximum."""
         ceiling = self.charge_ceilings.get(key)
         return None if ceiling is None or ceiling.deliver is None else ceiling.deliver.learned_w()
+
+    DEFAULT_ETA: Final = 0.93
+
+    def _energy_room(self, views: list[SetView]) -> dict[str, Any] | None:
+        """Issue #572: kWh the online sets can still deliver (above the floor) and take (until the
+        ceiling), per set and in total, in the batteries; the AC side with the learned efficiency.
+        None when no set reports."""
+        sets: dict[str, dict[str, Any]] = {}
+        for v in views:
+            if not (v.online and v.enabled) or v.report is None or not v.capacity_kwh:
+                continue
+            bounds = self.engine.soc_bounds(v)
+            if bounds is None:
+                continue
+            floor, ceil = bounds
+            available = max(0.0, v.report.soc - floor) / 100 * v.capacity_kwh
+            to_full = max(0.0, ceil - v.report.soc) / 100 * v.capacity_kwh
+            eta_out, eta_in = v.eta_deliver or self.DEFAULT_ETA, v.eta_charge or self.DEFAULT_ETA
+            sets[v.key] = {
+                "available_kwh": round(available, 3),
+                "to_full_kwh": round(to_full, 3),
+                "floor_soc": floor,
+                "ceil_soc": ceil,
+                "available_ac_kwh": round(available * eta_out, 3),
+                "to_full_ac_kwh": round(to_full / max(eta_in, 0.5), 3),
+                "capacity_kwh": v.capacity_kwh,
+            }
+        if not sets:
+            return None
+        total = {
+            k: round(sum(x[k] for x in sets.values()), 3) for k in ("available_kwh", "to_full_kwh", "available_ac_kwh", "to_full_ac_kwh")
+        }
+        planner = self.runtime.planner
+        buffer = planner.buffer if planner is not None else 0.0
+        if buffer > 0:
+            kept = sum(min(buffer, x["ceil_soc"] - x["floor_soc"]) / 100 * x["capacity_kwh"] for x in sets.values())
+            total["above_buffer_kwh"] = round(max(0.0, total["available_kwh"] - kept), 3)
+        return {**total, "sets": sets}
 
     def _no_battery_export(self) -> bool:
         """OPDRACHT-zonnebonus-geen-accu-export-in-tijdvak: the planner's quarter of now says the

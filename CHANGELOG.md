@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.512 — Sensors for the energy available and the room to full
+- New sensors *Energy available* (kWh the batteries can still deliver above the minimum) and *Energy to full* (kWh until the maximum), in total and per set, between the limits that apply to each set (ZEPHYR's and the set's own). The values at the socket and, with a buffer, what lies above it are attributes.
+
 ### 0.8.511 — Core 0.15: solar bonus rules of Zonneplan and NextEnergy
 - The tariff core 0.15.0 and the new table (Zonneplan and NextEnergy with their bonus rules).
 - NextEnergy gives no solar bonus to a household with a home battery: ZEPHYR calculates without the bonus and a repair says so.

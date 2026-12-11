@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 from datetime import timedelta
 from ipaddress import IPv4Address
 from typing import Any
@@ -337,3 +338,30 @@ async def test_a_closed_pv_in_ac_port_gives_a_repair_while_sun_is_expected(hass:
         control._ac_pv_checked = -1e9
         await _tick(hass)
     assert issues.async_get_issue(DOMAIN, "ac_pv_port_closed") is None
+
+
+async def test_energy_available_and_to_full(hass: HomeAssistant, fake_sets: FakeSets) -> None:
+    """Issue #572: kWh above the minimum and until the maximum, in total and per set, with the
+    limits used; the AC side as attributes; a set's own minimum counts."""
+    fake_sets.add("10.0.0.10", "deliver_760")  # 54 %, 11.04 kWh, the set's own limits 10–100 %
+    entry = await _install(hass)
+    await _tick(hass)
+    control = entry.runtime_data.control
+    s = control.engine.settings
+    floor, ceil = max(s.min_soc, 10.0), min(s.max_soc, 100.0)
+    available = (54 - floor) / 100 * 11.04
+    to_full = (ceil - 54) / 100 * 11.04
+    total = hass.states.get("sensor.zephyr_energy_available")
+    assert float(total.state) == pytest.approx(available, abs=0.01)
+    assert float(total.attributes["available_ac_kwh"]) < available
+    assert float(hass.states.get("sensor.zephyr_energy_to_full").state) == pytest.approx(to_full, abs=0.01)
+    per_set = hass.states.get("sensor.zephyr_set_1_energy_available")
+    assert float(per_set.state) == pytest.approx(available, abs=0.01)
+    assert per_set.attributes["floor_soc"] == floor and per_set.attributes["ceil_soc"] == ceil
+    assert float(hass.states.get("sensor.zephyr_set_1_energy_to_full").state) == pytest.approx(to_full, abs=0.01)
+    # A set's own minimum of 25 %: the floor for that set.
+    key = next(iter(entry.runtime_data.coordinators))
+    entry.runtime_data.coordinators[key].own = dataclasses.replace(entry.runtime_data.coordinators[key].own, min_soc=25.0)
+    await _tick(hass)
+    per_set = hass.states.get("sensor.zephyr_set_1_energy_available")
+    assert per_set.attributes["floor_soc"] == 25.0 and float(per_set.state) == pytest.approx((54 - 25) / 100 * 11.04, abs=0.01)
