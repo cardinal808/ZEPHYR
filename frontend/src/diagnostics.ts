@@ -113,6 +113,8 @@ export class ZephyrDiagnostics extends LitElement {
   @property({ attribute: false }) setNumbers: Record<string, number> = {};
   /** Own names by set number (0.8.142), for the tables, gaps, events and the measurement. */
   @property({ attribute: false }) setNames: Record<number, string> = {};
+  /** OPDRACHT-melding-alleen-lezen-elke-herstart: names of the sets that Zendure-HA also reads. */
+  @property({ attribute: false }) readOnlySets: string[] = [];
   @property({ attribute: false }) selfUseAct?: (
     a: SelfUseAction,
   ) => Promise<void>;
@@ -177,6 +179,13 @@ export class ZephyrDiagnostics extends LitElement {
         <div class="intro">
           <h2>${this.tr("diag.title")}</h2>
           <p class="muted">${this.tr("diag.intro")}</p>
+          ${
+            this.readOnlySets.length
+              ? html`<p class="infoline" role="note">
+                  ${this.tr("diag.read_only_elsewhere", { sets: this.readOnlySets.join(", ") })}
+                </p>`
+              : nothing
+          }
         </div>
         <div class="buttons">
           <button
@@ -1853,6 +1862,14 @@ export class ZephyrDiagnostics extends LitElement {
   }
 
   static override styles = css`
+    .infoline {
+      margin: 8px 0 0;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(59, 167, 196, 0.1);
+      font-size: 0.85rem;
+      line-height: 1.45;
+    }
     :host {
       display: block;
       color: var(--z-text);

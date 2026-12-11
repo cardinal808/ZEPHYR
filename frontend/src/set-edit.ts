@@ -642,6 +642,13 @@ export class ZephyrSetEdit extends LitElement {
         ${this.renderMeter(s)}
         <div class="ident">
           <h3>${this.tr("sets.recognise")}</h3>
+          ${
+            s.read_only_elsewhere
+              ? html`<p class="infoline" role="note">
+                  ${this.tr("sets.read_only_elsewhere")}
+                </p>`
+              : nothing
+          }
           <dl>
             <dt>${this.tr("sets.model")}</dt>
             <dd>
@@ -705,6 +712,14 @@ export class ZephyrSetEdit extends LitElement {
   }
 
   static override styles = css`
+    .infoline {
+      margin: 0 0 10px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(59, 167, 196, 0.1);
+      font-size: 0.85rem;
+      line-height: 1.45;
+    }
     details.meter {
       margin-top: 16px;
       border: 1px solid var(--divider-color, #2b312e);

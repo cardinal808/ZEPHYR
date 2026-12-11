@@ -469,7 +469,12 @@
     "eff_no_meter": "geen meter · {set} (set)",
     "eff_standby": "stand-by {w} W",
     "eff_together": "Samen",
-    "eff_together_value": "{meter} (meter, {n} sets) · {set} (set)"
+    "eff_together_value": "{meter} (meter, {n} sets) · {set} (set)",
+    "read_only_elsewhere": "Ook in Zendure-HA (alleen lezen). Verander daar geen instellingen van de set. Staat Operation niet meer op Off, dan gaat ZEPHYR terug naar schaduw.",
+    "ceiling": "Laadt tot ±{w}",
+    "ceiling_learned": "(geleerd)",
+    "ceiling_limit": "(geleerd; grens {limit})",
+    "ceiling_title": "Deze set laadde {n} keer op {days} dagen niet sneller dan ±{w}, ook koel en ruim onder vol. Waarschijnlijk door het aantal accu's. ZEPHYR plant ermee."
   },
   "settings": {
     "title": "Instellingen",
@@ -1546,7 +1551,8 @@
     "status_switches": "Statuswissels (set)",
     "status_switches_tip": "wat de set zelf meldde (acStatus, anders packState)",
     "full_idle": "waarvan vol in rust",
-    "full_idle_tip": "statuswissels die de set zelf maakte met een volle accu in rust (0 W, limieten 0)"
+    "full_idle_tip": "statuswissels die de set zelf maakte met een volle accu in rust (0 W, limieten 0)",
+    "read_only_elsewhere": "Ook in Zendure-HA (alleen lezen): {sets}. Verander daar geen instellingen van de set. Staat Operation niet meer op Off, dan gaat ZEPHYR terug naar schaduw."
   },
   "savings": {
     "title": "Besparing door de accu",
