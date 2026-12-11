@@ -379,6 +379,9 @@
       "month_peak": {
         "name": "Month peak"
       },
+      "flexible_plan_feedback": {
+        "name": "Plan feedback {load}"
+      },
       "flexible_target_power": {
         "name": "Target power {load}"
       },

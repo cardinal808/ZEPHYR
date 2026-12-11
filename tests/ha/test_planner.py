@@ -1605,7 +1605,12 @@ async def test_fixed_blocks_over_the_grid_limit_give_feedback(
         DOMAIN, "plan_flexible", {"load": "ev", "fixed_blocks": blocks(3700), "origin": "evcc"}, blocking=True, return_response=True
     )
     await hass.async_block_till_done()
-    assert events[-1] == {"load": "ev", "conflicts": []}
+    assert events[-1]["load"] == "ev" and events[-1]["conflicts"] == []
+    assert set(events[-1]) == {"load", "conflicts", "cost", "solar_kwh", "saving", "best"}
+    # The feedback sensor of the fixed load (Z9).
+    state = hass.states.get("sensor.zephyr_ev_plan_feedback")
+    assert state is not None and float(state.state) >= 0.0
+    assert state.attributes["conflicts"] == [] and "best" in state.attributes
 
 
 async def test_an_irregular_charge_point_is_not_learned(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:

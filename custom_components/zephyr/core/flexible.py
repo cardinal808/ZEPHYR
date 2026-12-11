@@ -30,6 +30,8 @@ REACHED_KWH: Final = 0.01
 HOLD_SAVING_EUR: Final = 0.05
 """A run that has started moves only for at least this much less cost (SPEC-zephyr-control §4.2.4)."""
 HOURS: Final = QUARTER.total_seconds() / 3600
+SAVING_SHOW_EUR: Final = 0.10
+"""Z9: a cheaper plan for a fixed load is reported from this saving on (smaller is noise)."""
 
 
 BATTERY_FREE: Final = "free"
@@ -129,6 +131,31 @@ class FlexPlan:
     battery: str = "free"
     """Z8b: the battery rule of the fixed blocks."""
     battery_max_charge_w: float | None = None
+    solar_kwh: float = 0.0
+    """kWh of the plan from solar left over after the house (Z9)."""
+    best: FlexPlan | None = None
+    """Z9: what ZEPHYR would choose for the same kWh between ``earliest`` (else now) and the
+    deadline, within the grid room (None: no such plan, or nothing left to charge)."""
+
+    @property
+    def saving(self) -> float:
+        """Z9: € the fixed plan costs more than ``best`` (0 without one or when it is not cheaper)."""
+        return max(self.cost - self.best.cost, 0.0) if self.best is not None else 0.0
+
+    def feedback(self) -> dict[str, Any]:
+        """Z9: the feedback on a fixed plan (``get_plan``, the event and the sensor)."""
+        shown = self.best is not None and self.saving >= SAVING_SHOW_EUR
+        return {
+            "conflicts": self.conflicts,
+            "cost": round(self.cost, 2),
+            "solar_kwh": round(self.solar_kwh, 3),
+            "saving": round(self.saving, 2),
+            "best": (
+                {"blocks": self.best.blocks(), "cost": round(self.best.cost, 2), "solar_kwh": round(self.best.solar_kwh, 3)}
+                if shown and self.best is not None
+                else None
+            ),
+        }
 
     @property
     def kwh(self) -> float:
@@ -162,7 +189,7 @@ class FlexPlan:
                 {
                     "fixed": True,
                     "origin": self.origin,
-                    "conflicts": self.conflicts,
+                    **self.feedback(),
                     "battery": self.battery,
                     "battery_max_charge_w": self.battery_max_charge_w,
                 }
@@ -515,7 +542,43 @@ def place_fixed(slots: Sequence[HorizonSlot], req: FlexRequest, now: datetime, l
         conflicts=conflicts,
         battery=req.battery,
         battery_max_charge_w=req.battery_max_charge_w,
+        solar_kwh=solar_used(quarters, slots),
+        best=best_for_fixed(slots, req, now, limits),
     )
+
+
+def solar_used(quarters: Mapping[datetime, float], slots: Sequence[HorizonSlot]) -> float:
+    """kWh of a load's quarters that the solar left over after the house covers."""
+    by_start = {s.start: s for s in slots}
+    total = 0.0
+    for start, kwh in quarters.items():
+        slot = by_start.get(start)
+        if slot is not None:
+            total += min(kwh, max(0.0, slot.solar_kwh - slot.load_kwh - slot.excluded_kwh))
+    return total
+
+
+def best_for_fixed(slots: Sequence[HorizonSlot], req: FlexRequest, now: datetime, limits: Sequence[GridLimit] = ()) -> FlexPlan | None:
+    """Z9: ZEPHYR's own choice for what the fixed blocks still hold: the same kWh, at most the
+    highest block power, between ``earliest`` of the request (else now: another planner plans
+    while the car is plugged in) and the deadline, within the grid room. None: nothing left, or
+    not reachable."""
+    ahead = [(max(a, now), b, w) for a, b, w in req.fixed_blocks if b > now and w > 0]
+    need = fixed_energy(req, now, req.deadline)
+    if not ahead or need <= REACHED_KWH:
+        return None
+    alt = FlexRequest(
+        load=req.load,
+        energy_kwh=need,
+        deadline=req.deadline,
+        max_w=max(w for _, _, w in ahead),
+        earliest=req.earliest,
+    )
+    plan = place_flexible(slots, alt, limits, now)
+    if not plan.reachable:
+        return None
+    plan.solar_kwh = solar_used(plan.quarters, slots)
+    return plan
 
 
 def place_all(
