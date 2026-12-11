@@ -180,6 +180,8 @@ class TariffTable:
             bonus_year=rates.bonus_year,
             bonus_from=rates.bonus_from,
             bonus_battery=rates.bonus_battery,
+            bonus_eur_year=rates.bonus_eur_year,
+            bonus_battery_household=rates.bonus_battery_household,
         )
 
     def _be_tariffs(self, supplier: str, day: date, values: dict[str, float], fixed_month: float, grid_area: str | None) -> Tariffs | None:

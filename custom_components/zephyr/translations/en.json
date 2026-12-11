@@ -570,7 +570,7 @@
     },
     "tariff_contract_start_missing": {
       "title": "Fill in the start date of your contract",
-      "description": "{supplier} gives the solar bonus over the first {kwh} kWh of export per delivery year. Without the start date of your dynamic contract (Settings → Tariffs), ZEPHYR counts the bonus as if the cap has not been reached yet."
+      "description": "{supplier} gives the solar bonus up to {kwh} per delivery year. Without the start date of your dynamic contract (Settings → Tariffs), ZEPHYR counts the bonus as if the cap has not been reached yet."
     },
     "tariff_certificates_missing": {
       "title": "Fill in the green power and CHP contribution",
@@ -595,6 +595,10 @@
     "ac_pv_port_closed": {
       "title": "PV-IN AC port closed",
       "description": "The PV-IN AC port of set {sets} is closed: the inverter on it delivers nothing. Turn on the PV-IN AC switch in the Zendure app."
+    },
+    "tariff_bonus_battery_household": {
+      "title": "No solar bonus with a home battery",
+      "description": "{supplier} gives no solar bonus to households with a home battery. ZEPHYR therefore calculates without the bonus."
     }
   },
   "options": {

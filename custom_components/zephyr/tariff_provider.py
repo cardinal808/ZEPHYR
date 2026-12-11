@@ -79,6 +79,17 @@ ISSUE_CORE: Final = "tariff_table_needs_core"
 ISSUE_CONTRACT_START: Final = "tariff_contract_start_missing"
 """Core 0.14: the solar bonus has a cap per delivery year, and the contract start is not filled in."""
 BONUS_USED_TTL_S: Final = 900.0
+ISSUE_BONUS_HOUSEHOLD: Final = "tariff_bonus_battery_household"
+"""Core 0.15: the supplier gives no solar bonus to a household with a home battery."""
+
+
+def _cap_text(status: Mapping[str, Any]) -> str:
+    """The yearly cap as the repair names it: kWh, or euros (core 0.15)."""
+    if status.get("kwh_year") is not None:
+        return f"{status['kwh_year']:.0f} kWh"
+    return f"€ {status['eur_year']:.0f}"
+
+
 FIXED_KEYS: Final = {
     "supply": CONF_TARIFF_FIXED_SUPPLY,
     "supply_offpeak": CONF_TARIFF_FIXED_SUPPLY_OFFPEAK,
@@ -165,6 +176,9 @@ class TariffProvider:
         """Core 0.14: export (kWh) from the grid meter since a day, through today (set by the setup)."""
         self._used: tuple[date, float, float] | None = None
         """(count from, at, kWh): the export counted towards the bonus cap, cached for a quarter."""
+        self.bonus_since: Callable[[date], float] | None = None
+        """Core 0.15: the bonus received (€) since a day, through today (set by the setup)."""
+        self._used_eur: tuple[date, float, float] | None = None
         # Own key for the format-2 table: the old store (format 1) would need a migration that HA
         # cannot do without code, and that stopped ZEPHYR from loading in 0.8.146 (0.8.148).
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}.tariff_table_v2")
@@ -201,6 +215,7 @@ class TariffProvider:
         self.grid_area = options.get(CONF_TARIFF_GRID_AREA) or None
         self.contract_start = _date(options.get(CONF_TARIFF_CONTRACT_START))
         self._used = None
+        self._used_eur = None
         self._cache.clear()
         self._update_issue()
 
@@ -333,25 +348,33 @@ class TariffProvider:
         without a cap, or when the cap counts per delivery year and the contract start is unknown."""
         from .core.vendor.energieprijzen_core.pricing import bonus_count_from
 
-        if tariffs.bonus_kwh_year is None:
+        if tariffs.bonus_kwh_year is None and tariffs.bonus_eur_year is None:
             return None
         if tariffs.bonus_year == "delivery_year" and self.contract_start is None:
             return None
-        # Duck-typed: the core reads ``bonus_kwh_year``, ``bonus_year`` and ``bonus_from`` only.
+        # Duck-typed: the core reads the caps, ``bonus_year`` and ``bonus_from`` only.
         return bonus_count_from(tariffs, day, self.contract_start)  # type: ignore[arg-type]
 
     def _with_bonus_used(self, tariffs: Tariffs, day: date) -> Tariffs:
-        """Today and later: the export counted so far towards the yearly bonus cap (core 0.14). Past
-        days keep the bonus as it was (the cap applies from the moment it is reached)."""
-        if tariffs.bonus_kwh_year is None or self.export_since is None or day < dt_util.now().date():
-            return tariffs
+        """Today and later: the export (core 0.14) and the bonus in euros (core 0.15) counted so far
+        towards the yearly bonus cap. Past days keep the bonus as it was (the cap applies from the
+        moment it is reached). Always with the contract start (a cap in euros pro rata)."""
+        tariffs = replace(tariffs, contract_start=self.contract_start)
+        if day < dt_util.now().date() or not tariffs.bonus_battery_household:
+            return tariffs  # (no bonus at all with the battery: nothing to count)
         start = self.bonus_count_from(tariffs, day)
         if start is None:
             return tariffs
         now = dt_util.utcnow().timestamp()
-        if self._used is None or self._used[0] != start or now - self._used[1] > BONUS_USED_TTL_S:
-            self._used = (start, now, float(self.export_since(start)))
-        return replace(tariffs, bonus_used_kwh=round(self._used[2], 3))
+        if tariffs.bonus_kwh_year is not None and self.export_since is not None:
+            if self._used is None or self._used[0] != start or now - self._used[1] > BONUS_USED_TTL_S:
+                self._used = (start, now, float(self.export_since(start)))
+            tariffs = replace(tariffs, bonus_used_kwh=round(self._used[2], 3))
+        if tariffs.bonus_eur_year is not None and self.bonus_since is not None:
+            if self._used_eur is None or self._used_eur[0] != start or now - self._used_eur[1] > BONUS_USED_TTL_S:
+                self._used_eur = (start, now, float(self.bonus_since(start)))
+            tariffs = replace(tariffs, bonus_used_eur=round(self._used_eur[2], 4))
+        return tariffs
 
     def bonus_status(self) -> dict[str, Any] | None:
         """Core 0.14, for the panel and the diagnostics: the yearly bonus cap and what is used of it.
@@ -359,16 +382,21 @@ class TariffProvider:
         today = dt_util.now().date()
         for day in (today, today + timedelta(days=31)):
             tariffs = self.tariffs_for(day)
-            if tariffs.bonus_kwh_year is None:
+            if tariffs.bonus_kwh_year is None and tariffs.bonus_eur_year is None:
                 continue
             start = self.bonus_count_from(tariffs, day)
+            excluded = not tariffs.bonus_battery_household
             return {
                 "kwh_year": tariffs.bonus_kwh_year,
+                # Core 0.15: a cap in euros, and no bonus at all for a household with a home battery.
+                "eur_year": tariffs.bonus_eur_year,
+                "used_eur": tariffs.bonus_used_eur,
+                "household_battery_excluded": excluded,
                 "year": tariffs.bonus_year,
                 "from": None if tariffs.bonus_from is None else tariffs.bonus_from.isoformat(),
                 "counted_from": None if start is None else start.isoformat(),
                 "used_kwh": tariffs.bonus_used_kwh,
-                "contract_start_needed": tariffs.bonus_year == "delivery_year",
+                "contract_start_needed": tariffs.bonus_year == "delivery_year" and not excluded,
                 "contract_start": None if self.contract_start is None else self.contract_start.isoformat(),
                 "battery": tariffs.bonus_battery,
                 "hours": None if tariffs.bonus_hours is None else [list(h) for h in tariffs.bonus_hours],
@@ -506,10 +534,24 @@ class TariffProvider:
                 is_fixable=False,
                 severity=ir.IssueSeverity.WARNING,
                 translation_key=ISSUE_CONTRACT_START,
-                translation_placeholders={"supplier": name, "kwh": f"{status['kwh_year']:.0f}"},
+                translation_placeholders={"supplier": name, "kwh": _cap_text(status)},
             )
         else:
             ir.async_delete_issue(self.hass, DOMAIN, ISSUE_CONTRACT_START)
+        # Core 0.15: the supplier gives no bonus at all to a household with a home battery.
+        today = self.tariffs_for(dt_util.now().date()) if self.table is not None else None
+        if today is not None and today.solar_bonus > 0 and not today.bonus_battery_household:
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                ISSUE_BONUS_HOUSEHOLD,
+                is_fixable=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key=ISSUE_BONUS_HOUSEHOLD,
+                translation_placeholders={"supplier": name},
+            )
+        else:
+            ir.async_delete_issue(self.hass, DOMAIN, ISSUE_BONUS_HOUSEHOLD)
 
     @callback
     def _update_core_issue(self) -> None:
