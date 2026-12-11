@@ -57,6 +57,8 @@ async def test_same_keys_and_ranges_as_the_options_flow(hass: HomeAssistant, fak
         elif isinstance(sel, selector.EntitySelector):
             assert field.kind == ("entities" if sel.config.get("multiple") else "entity"), key
             assert sel.config["domain"] == [field.domain], key
+        elif isinstance(sel, selector.DateSelector):
+            assert field.kind == "date", key
         elif isinstance(sel, selector.SelectSelector):
             assert field.kind == "select", key
             assert bool(sel.config.get("multiple")) == field.multiple, key
@@ -181,6 +183,8 @@ def _example(hass: HomeAssistant, key: str, suppliers: list[str]) -> dict[str, A
         return {key: field.maximum if field.default in (None, field.minimum) else field.minimum}
     if field.kind == "bool":
         return {key: not field.default}
+    if field.kind == "date":
+        return {key: "2026-03-15"}
     if field.kind == "select":
         if field.multiple:
             return {key: ["cool"]}

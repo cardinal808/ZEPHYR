@@ -136,6 +136,8 @@ class HorizonSlot:
     """Planned appliance runs in this quarter (B36); already in ``load_kwh``."""
     uncertainty: float = 0.0
     """OPDRACHT-plan-wacht-op-verwachte-prijs: €/kWh a forecast price may be off (0: a known price)."""
+    sell_battery: float | None = None
+    """Core 0.14: export price of battery energy when it differs from ``sell`` (no solar bonus)."""
     breaker_charge_cap_kw: float | None = None
     """Z8d: the sets charge at most this from the grid: a consumer on their breaker runs."""
 
@@ -148,6 +150,7 @@ class HorizonSlot:
             solar_for_planner(self),
             other_import_kwh=excluded_import_kwh(self),
             uncertainty=self.uncertainty,
+            sell_battery=self.sell_battery,
             grid_charge_cap_kwh=None if self.breaker_charge_cap_kw is None else self.breaker_charge_cap_kw * QUARTER.total_seconds() / 3600,
         )
 

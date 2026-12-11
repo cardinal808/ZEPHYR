@@ -188,10 +188,11 @@
     "force_none": "Laden geforceerd, maar het plan heeft geen laadkwartier binnen de bekende prijzen.",
     "force_since": "Aan sinds {time}",
     "spread2": "prijsverschil {diff}",
-    "spread2_from": "loont vanaf {be}",
+    "spread2_from": "laden en leveren loont vanaf {be}",
     "spread2_how": "Gemiddelde van de {n} duurste min de {n} goedkoopste kwartieren ({kwh}, wat de accu kan laden): {high} − {low} = {diff}.",
     "spread2_pays": "Laden uit het net loont pas boven ±{be}: verlies, slijtage en netlaadkosten.",
-    "spread2_market": "Op de kale marktprijs: {pct} %."
+    "spread2_market": "Op de kale marktprijs: {pct} %.",
+    "spread2_later": "Het plan kan de lading ook vasthouden voor een duurdere dag."
   },
   "blocks": {
     "title": "Blokken",
@@ -623,6 +624,11 @@
         "help": "Tot 2027, zonder btw. Leeg = de tabel.",
         "more": "Wat je per teruggeleverde kWh binnen de saldering bovenop de marktprijs krijgt, zonder btw. Meestal gelijk aan de inkoopvergoeding (de leverancier geeft die terug). Leeg: de waarde uit de tabel, anders de inkoopvergoeding."
       },
+      "tariff_contract_start": {
+        "label": "Startdatum contract",
+        "help": "Start van je dynamische contract op dit adres.",
+        "more": "Je leverancier geeft de ZonneBonus over de eerste kWh's teruglevering per leveringsjaar: 12 maanden vanaf de start van je dynamische contract op dit adres. ZEPHYR telt je teruglevering vanaf die dag en rekent zonder bonus zodra de grens bereikt is. Leeg: ZEPHYR rekent met de bonus alsof de grens nog niet bereikt is."
+      },
       "tariff_certificates_kwh": {
         "label": "Certificaten groene stroom en WKK",
         "help": "Bijdrage van je leverancier per kWh, excl. btw.",
@@ -1027,6 +1033,7 @@
       "draft_refused": "Niet bewaard. {fields}",
       "not_a_number": "Geen getal.",
       "not_a_bool": "Ongeldige waarde.",
+      "not_a_date": "Ongeldige datum.",
       "required": "Mag niet leeg zijn.",
       "unknown_choice": "Onbekende keuze.",
       "choose_one": "Kies minstens één.",

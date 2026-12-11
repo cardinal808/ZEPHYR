@@ -656,15 +656,17 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         solar_fn, solar_source = self._solar()
 
         def horizon(markets_: Sequence[tuple[datetime, float, bool]]) -> list[Any]:
-            return build_horizon(
-                markets_,
-                now,
-                buy=self._buy,
-                sell=self._sell,
-                load=self._load,
-                solar=solar_fn,
-                daylight=self._daylight,
-                excluded=self._excluded if self.excluded_entity else None,
+            return self._with_battery_sell(
+                build_horizon(
+                    markets_,
+                    now,
+                    buy=self._buy,
+                    sell=self._sell,
+                    load=self._load,
+                    solar=solar_fn,
+                    daylight=self._daylight,
+                    excluded=self._excluded if self.excluded_entity else None,
+                )
             )
 
         extension = self.price_forecast.extend(markets, now, tz)

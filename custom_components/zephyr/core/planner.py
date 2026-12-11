@@ -91,6 +91,9 @@ class Slot:
     """OPDRACHT-plan-wacht-op-verwachte-prijs: €/kWh the price of this quarter may be off (a
     forecast price). In the choice only: delivering here is worth this much less, charging from the
     grid here costs this much more, so a forecast does not push aside a known gain."""
+    sell_battery: float | None = None
+    """Core 0.14: the export price of energy from the battery when it differs from ``sell`` (a solar
+    bonus that does not count for battery export); None: ``sell``."""
     grid_charge_cap_kwh: float | None = None
     """Z8d: at most this much grid charging, as a consumer on the sets' breaker leaves."""
 
@@ -273,12 +276,14 @@ def step(slot: Slot, battery: Battery, energy: float, action: Action, load_margi
         exp += out - house
         delivered = out
     # A negative export price: surplus solar is either curtailed (earns nothing) or exported and
-    # pays the negative price. Battery export (X) always pays the price it gets.
+    # pays the negative price. Battery export (X) always pays the price it gets: core 0.14, without
+    # a solar bonus the supplier does not give on battery export (``sell_battery``).
+    battery_export = exp - spill if action is Action.EXPORT else 0.0
+    battery_sell = slot.sell if slot.sell_battery is None else slot.sell_battery
     if slot.sell >= 0 or not curtail:
-        cost = imp * slot.buy - exp * slot.sell
+        cost = imp * slot.buy - (exp - battery_export) * slot.sell - battery_export * battery_sell
     else:
-        battery_export = exp - spill if action is Action.EXPORT else 0.0
-        cost = imp * slot.buy - battery_export * slot.sell
+        cost = imp * slot.buy - battery_export * battery_sell
         exp = battery_export
     drain = battery.drain_kw * slot.hours  # the set's own use (§3.2.3)
     short = max(drain - max(s1, 0.0), 0.0)

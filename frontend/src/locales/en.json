@@ -188,10 +188,11 @@
     "force_none": "Charging forced, but the plan has no charging quarter within the known prices.",
     "force_since": "On since {time}",
     "spread2": "spread {diff}",
-    "spread2_from": "pays from {be}",
+    "spread2_from": "charging and delivering pays from {be}",
     "spread2_how": "Mean of the {n} most expensive minus the {n} cheapest quarters ({kwh}, what the battery can charge): {high} − {low} = {diff}.",
     "spread2_pays": "Charging from the grid only pays above about {be}: losses, wear and grid charging costs.",
-    "spread2_market": "On the bare market price: {pct} %."
+    "spread2_market": "On the bare market price: {pct} %.",
+    "spread2_later": "The plan may also keep the charge for a more expensive day."
   },
   "blocks": {
     "title": "Blocks",
@@ -623,6 +624,11 @@
         "help": "Until 2027, excl. VAT. Empty = the table.",
         "more": "What you get per exported kWh within net metering on top of the market price, excl. VAT. Usually the import margin (the supplier gives it back). Empty: the table's value, otherwise the import margin."
       },
+      "tariff_contract_start": {
+        "label": "Contract start date",
+        "help": "Start of your dynamic contract at this address.",
+        "more": "Your supplier gives the solar bonus over the first kWh of export per delivery year: 12 months from the start of your dynamic contract at this address. ZEPHYR counts your export from that day and calculates without the bonus once the cap is reached. Empty: ZEPHYR counts the bonus as if the cap has not been reached yet."
+      },
       "tariff_certificates_kwh": {
         "label": "Green power and CHP certificates",
         "help": "Your supplier's contribution per kWh, excl. VAT.",
@@ -1027,6 +1033,7 @@
       "draft_refused": "Not saved. {fields}",
       "not_a_number": "Not a number.",
       "not_a_bool": "Invalid value.",
+      "not_a_date": "Not a valid date.",
       "required": "May not be empty.",
       "unknown_choice": "Unknown choice.",
       "choose_one": "Choose at least one.",

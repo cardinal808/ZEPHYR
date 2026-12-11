@@ -531,7 +531,7 @@ def _held_for_forecast(outcome: PlanOutcome, reserve: float, tz: tzinfo) -> dict
     best: tuple[float, int] | None = None
     for i, (slot, st, a) in enumerate(zip(slots, steps, actions, strict=False)):
         if slot.indicative and st.delivered > EPS_KWH and a in (Action.DELIVER, Action.EXPORT):
-            price = slot.buy if a is Action.DELIVER else slot.sell
+            price = slot.buy if a is Action.DELIVER else (slot.sell if slot.sell_battery is None else slot.sell_battery)
             if best is None or price > best[0]:
                 best = (price, i)
     if best is None:
