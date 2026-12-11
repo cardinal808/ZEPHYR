@@ -128,11 +128,15 @@ class InputsMixin(PlanRunnerBase):
 
     def _excluded(self, start: datetime, ahead: float) -> float:
         """Expected use of the excluded load (B41) in this quarter."""
-        if self.excluded_profile.mean_count == 0 or self._on_vacation(start):
+        if self._on_vacation(start):
             return 0.0  # B42: the air conditioner is off while away
         local = dt_util.as_local(start)
-        base = self.excluded_profile.forecast(day_type(local, self.workdays), local.hour, ahead) * QUARTER.total_seconds() / 3600
-        return max(base + self._temperature_part(local)[1], 0.0)
+        kind, q = day_type(local, self.workdays), QUARTER.total_seconds() / 3600
+        rare = self.rare_profile.forecast(kind, local.hour, ahead) * q if self.rare_profile.mean_count else 0.0
+        if self.excluded_profile.mean_count == 0:
+            return rare
+        base = self.excluded_profile.forecast(kind, local.hour, ahead) * q
+        return max(base + self._temperature_part(local)[1], 0.0) + rare
 
     def _temperature_part(self, local: datetime) -> tuple[float, float]:
         """OPDRACHT-verbruikers-temperatuur step 2: kWh to add in this quarter for the outdoor

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 from datetime import datetime, timedelta
 from typing import Any
 from unittest.mock import MagicMock, patch
@@ -1620,7 +1621,12 @@ async def test_an_irregular_charge_point_is_not_learned(hass: HomeAssistant, fak
     await hass.async_block_till_done()
     planner = entry.runtime_data.planner
     assert "charger" in planner.irregular_ids() and planner._data()["irregular"] == ["charger"]
-    assert planner.excluded_profile.sparse
+    assert planner.rare_profile.sparse and not planner.excluded_profile.sparse
+    # Another consumer (not an air conditioner or heat pump) goes to the sparse profile.
+    sauna = dataclasses.replace(planner.aircos[0], id="sauna", kind="other", energy_entity="sensor.sauna_energy", irregular=None)
+    planner.aircos = [*planner.aircos, sauna]
     planner._learn_quarter = MagicMock()  # type: ignore[method-assign]
-    planner.quarter_closed(dt_util.utcnow(), {"excluded_kwh": 2.0, "aircos_excluded_kwh": {"charger": 2.0}}, True)
-    assert planner._learn_quarter.call_args.args[4] == pytest.approx(2.0)  # all of it aside: not learned
+    record = {"excluded_kwh": 3.5, "aircos_excluded_kwh": {"charger": 2.0, "sauna": 1.5}}
+    planner.quarter_closed(dt_util.utcnow(), record, True)
+    assert planner._learn_quarter.call_args.args[4] == pytest.approx(2.0)  # the charger aside: not learned
+    assert planner._learn_quarter.call_args.args[5] == pytest.approx(1.5)  # the sauna: sparse
