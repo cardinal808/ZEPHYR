@@ -742,13 +742,19 @@ export class ZephyrPanel extends LitElement {
     }
   }
 
-  private evConsumers(): { id: string; name: string; hasMeter: boolean }[] {
+  private evConsumers(): {
+    id: string;
+    name: string;
+    hasMeter: boolean;
+    maxW: number | null;
+  }[] {
     return (this.settingsView?.aircos ?? [])
       .filter((a) => a.kind === "ev")
       .map((a) => ({
         id: a.id,
         name: a.name || this.tr("aircos.kinds.ev"),
         hasMeter: Boolean(a.power_entity),
+        maxW: a.max_power_w ?? null,
       }));
   }
 
@@ -812,6 +818,7 @@ export class ZephyrPanel extends LitElement {
               .consumerId=${open.id}
               .name=${open.name}
               .hasMeter=${open.hasMeter}
+              .measuredMaxW=${open.maxW}
               .saved=${this.flexLoads[loadKey(open.id)] ?? null}
               .save=${this.saveReservation}
               .clear=${this.clearReservation}
@@ -1359,6 +1366,10 @@ export class ZephyrPanel extends LitElement {
     }
     if (this.view === "settings") {
       return html`<zephyr-settings
+        @zephyr-reserve=${(e: CustomEvent<string>) => {
+          this.reserveFor = e.detail;
+          this.show("plan");
+        }}
         class=${this.status === "ok" ? "" : "stale"}
         ?reloading=${this.status === "reloading"}
         .view=${this.settingsView}
