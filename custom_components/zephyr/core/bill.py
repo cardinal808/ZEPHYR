@@ -123,6 +123,10 @@ def bill(
         "capacity_month": _r(cap_month) if capacity else None,
         "capacity_avg_kw": capacity["avg_kw"] if capacity else None,
         "advance_month": _r(advance_month) if advance_month else None,
+        # VERZOEK-zephyr-kern-0.14-zonnebonus: the solar bonus in the costs above; with a yearly cap
+        # (Budget Thuis) it is settled on the annual bill, not per month (``annual``, by the caller).
+        "solar_bonus_month": _r(month.totals.get("solar_bonus_value")),
+        "solar_bonus_year": _r(year.totals.get("solar_bonus_value")),
         "import_kwh": _r(month.totals.get("import_kwh")),
         "export_kwh": _r(month.totals.get("export_kwh")),
         "year": {

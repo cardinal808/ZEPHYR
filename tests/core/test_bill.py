@@ -84,3 +84,13 @@ def test_year_from_the_first_day_with_data() -> None:
     assert b["year"]["fixed"] == pytest.approx(n * 1.0)
     assert b["year"]["total"] == pytest.approx(b["year"]["cost"] + n * 1.0)
     assert isinstance(Summary(), Summary)
+
+
+def test_the_solar_bonus_is_shown_apart() -> None:
+    """VERZOEK-zephyr-kern-0.14-zonnebonus: the bonus in the costs, apart (settled on the annual bill)."""
+    today = date(2027, 1, 15)
+    days = _days(date(2027, 1, 1), today)
+    for v in days.values():
+        v["solar_bonus_value"] = 0.25
+    b = _bill(days, today, fixed=30.0)
+    assert b["solar_bonus_month"] == pytest.approx(15 * 0.25) and b["solar_bonus_year"] == pytest.approx(15 * 0.25)
