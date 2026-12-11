@@ -95,7 +95,11 @@ def register(raw_items: Any, energy: str | None, climate: str | None, req: LoadR
     before = _with_first(_items(raw_items), energy, climate)
     items = [dict(i) for i in before]
     own = next((i for i in items if i.get("id") == req.load), None)
-    same_meter = next((i for i in items if i.get("energy_entity") == req.energy_entity), None)
+    # The main counter, or one of the extra counters the user added to a consumer.
+    same_meter = next(
+        (i for i in items if i.get("energy_entity") == req.energy_entity or req.energy_entity in (i.get("energy_entities") or [])),
+        None,
+    )
     if same_meter is not None and same_meter.get("by") != BY_CONTROL:
         # The user's own consumer: Control uses its id, ZEPHYR changes nothing.
         return Registered(items, *_first(items), load=str(same_meter.get("id")), known=True, changed=False)

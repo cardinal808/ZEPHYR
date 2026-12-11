@@ -79,6 +79,10 @@ def test_an_id_of_the_user_or_another_loads_counter_is_refused() -> None:
     boiler = LoadRegistration(load="boiler", kind="other", energy_entity="sensor.charger_energy")
     with pytest.raises(LoadError, match="meter_taken"):
         register(first.items, first.first_energy, first.first_climate, boiler)
+    # One of the extra counters of the user's consumer: that consumer, nothing changed.
+    own = [{"id": "airco", "energy_entity": "sensor.airco_energy", "energy_entities": ["sensor.airco_energy", "sensor.backup"]}]
+    result = register(own, "sensor.airco_energy", None, LoadRegistration(load="wp", kind="heat_pump", energy_entity="sensor.backup"))
+    assert result.known and result.load == "airco" and not result.changed
 
 
 def test_a_new_registration_keeps_what_the_user_set_in_the_panel() -> None:

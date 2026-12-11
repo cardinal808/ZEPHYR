@@ -85,6 +85,7 @@ class ExcludedLoad:
         "_meter_lost",
         "_mode",
         "_over",
+        "_pf_skip",
         "_power",
         "_step_at",
         "_step_kwh",
@@ -143,6 +144,8 @@ class ExcludedLoad:
         self._va_kwh = 0.0
         self._va_at: float | None = None
         self._over = 0
+        self._pf_skip = False
+        """The mode changed within the running counter step: its kWh hold time outside the measurement."""
 
     # --- inputs -----------------------------------------------------------
 
@@ -181,6 +184,8 @@ class ExcludedLoad:
         self._mode, self._action = mode, action
         self._climates[source] = (mode, action)
         now_running = self._running_blocked()
+        if now_running != was:
+            self._pf_skip = True  # the next counter step is partly outside the integrated current
         if now_running and not was:
             # Start: measure the next step from now (not from the idle time before), and begin
             # with the power of the previous run.
@@ -223,7 +228,8 @@ class ExcludedLoad:
         if self._meter_kind != "current":
             return
         measured, self._va_kwh = self._va_kwh, 0.0
-        if measured < PF_MIN_KWH or not self.active():
+        skip, self._pf_skip = self._pf_skip, False
+        if skip or measured < PF_MIN_KWH or not self.active():
             return
         ratio = delta / measured
         self._over = self._over + 1 if ratio > PF_MAX else 0
