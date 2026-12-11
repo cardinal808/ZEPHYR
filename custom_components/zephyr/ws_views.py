@@ -279,16 +279,20 @@ def _bill(entry: ZephyrConfigEntry, costs: Any, today: Any) -> dict[str, Any]:
     now = dt_util.now()
     midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
     advance = entry.options.get(CONF_TARIFF_ADVANCE_MONTH)
-    return bill(
+    tariffs = costs.tariffs.tariffs_for(today)
+    out = bill(
         costs.days,
         today,
         (now - midnight).total_seconds() / 86400,
         costs.summary("month"),
         costs.summary("year"),
-        costs.tariffs.tariffs_for(today).fixed_month,
+        tariffs.fixed_month,
         float(advance) if advance else None,
         _capacity(entry, today),
     )
+    # The bonus of a supplier with a yearly cap is settled on the annual bill (core 0.14).
+    out["solar_bonus_annual"] = tariffs.bonus_kwh_year is not None
+    return out
 
 
 def _capacity(entry: ZephyrConfigEntry, today: Any) -> dict[str, Any] | None:

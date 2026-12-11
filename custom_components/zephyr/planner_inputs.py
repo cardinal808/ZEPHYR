@@ -182,6 +182,37 @@ class InputsMixin(PlanRunnerBase):
             billed = billed_market(slot.start, slot.market, rates.resolution_minutes, self._markets_by_start.get)
             daylight = self._daylight(slot.start + timedelta(minutes=7, seconds=30))
             out.append(dataclasses.replace(slot, sell_battery=rates.sell_battery(billed, slot.start, daylight)))
+        return self._with_bonus_cap(out)
+
+    def _with_bonus_cap(self, slots: list[Any]) -> list[Any]:
+        """Core 0.14: a solar bonus over the first N kWh of export per year. Counting the expected
+        solar export (solar above the house, quarter by quarter) on top of what is used, the
+        quarters after the cap get the export price without the bonus. Only with a known count
+        (the contract start filled in); a new counting year starts again from what it counted."""
+        provider = self.runtime.tariffs
+        if provider is None:
+            return slots
+        out: list[Any] = []
+        year: date | None = None
+        counted = 0.0
+        for slot in slots:
+            day = dt_util.as_local(slot.start).date()
+            rates = provider.tariffs_for(day)
+            if rates.bonus_kwh_year is None or rates.bonus_used_kwh is None or not rates.solar_bonus:
+                out.append(slot)
+                continue
+            start = provider.bonus_count_from(rates, day)
+            if start != year:
+                year, counted = start, float(rates.bonus_used_kwh)
+            if counted >= rates.bonus_kwh_year:
+                billed = billed_market(slot.start, slot.market, rates.resolution_minutes, self._markets_by_start.get)
+                daylight = self._daylight(slot.start + timedelta(minutes=7, seconds=30))
+                bonus = rates.bonus(billed, daylight, slot.start)
+                if bonus:
+                    battery = slot.sell_battery if slot.sell_battery is not None else slot.sell
+                    slot = dataclasses.replace(slot, sell=slot.sell - bonus, sell_battery=min(battery, slot.sell - bonus))
+            counted += max(slot.solar_kwh - slot.load_kwh, 0.0)
+            out.append(slot)
         return out
 
     def _remember_markets(self, pairs: Iterable[tuple[datetime, float]]) -> None:

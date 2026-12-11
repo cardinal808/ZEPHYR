@@ -339,6 +339,19 @@ async def test_solar_bonus_cap_per_delivery_year(hass: HomeAssistant, fake_sets:
     costs.days["2027-01-04"]["export_kwh"] = 3800.0
     provider.apply_options({"tariff_supplier": "budget_thuis", "tariff_markup_import": 0.02, "tariff_contract_start": "2026-03-15"})
     assert provider.tariffs_for(today).sell(0.10, noon)[0] == pytest.approx(0.10)  # 5,000 kWh reached
+    # The planner: with 4,900 kWh used, the quarters after another 100 kWh of solar export get no bonus.
+    from custom_components.zephyr.core.forecast_plan import QUARTER, HorizonSlot
+
+    costs.days["2027-01-04"]["export_kwh"] = 3700.0
+    provider.apply_options({"tariff_supplier": "budget_thuis", "tariff_markup_import": 0.02, "tariff_contract_start": "2026-03-15"})
+    assert provider.tariffs_for(today).bonus_used_kwh == pytest.approx(4900.0)
+    first = dt_util.as_utc(noon)
+    slots = [HorizonSlot(first + i * QUARTER, 0.10, 0.30, 0.13, 0.0, 60.0, False) for i in range(3)]
+    capped = entry.runtime_data.planner._with_bonus_cap(slots)
+    assert [round(s.sell, 3) for s in capped] == [0.13, 0.13, 0.10]  # 4,900 + 60 + 60 ≥ 5,000 from the third
+    assert capped[2].sell_battery == pytest.approx(0.10)
+    costs.days["2027-01-04"]["export_kwh"] = 3800.0
+    provider.apply_options({"tariff_supplier": "budget_thuis", "tariff_markup_import": 0.02, "tariff_contract_start": "2026-03-15"})
     # A new delivery year starts tomorrow (the day-ahead prices): counted from that day, so 0 used.
     provider.apply_options({"tariff_supplier": "budget_thuis", "tariff_markup_import": 0.02, "tariff_contract_start": "2026-01-06"})
     tomorrow = today + timedelta(days=1)
