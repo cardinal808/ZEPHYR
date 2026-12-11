@@ -361,3 +361,19 @@ def test_a_charge_point_is_irregular_by_default() -> None:
     assert not is_irregular(AircoConfig("airco", "Airco", "sensor.a", kind="airco"))
     assert not is_irregular(AircoConfig("airco_2", "Laadpaal", "sensor.e", kind="ev", irregular=False))
     assert is_irregular(AircoConfig("airco_3", "Sauna", "sensor.s", kind="other", irregular=True))
+
+
+def test_a_mode_change_within_a_counter_step_teaches_no_power_factor() -> None:
+    """Consumer review: the counter step holds kWh from before the start (or after the stop), while
+    the current is only integrated while it runs: no power factor from that step."""
+    load = ExcludedLoad(has_climate=True)
+    load.set_meter("current")
+    load.observe_climate("heat", "heating", 0.0)
+    load.observe_counter(100.0, 0.0)
+    load.observe_meter(10.0, 0.0)
+    load.observe_counter(100.0 + 10 * 230 * 600 / 3_600_000 * 0.83, 600.0)
+    learned = load.power_factor
+    load.observe_climate("off", "off", 900.0)
+    load.observe_climate("heat", "heating", 1000.0)  # back on within the step
+    load.observe_counter(100.0 + 2 * 10 * 230 * 600 / 3_600_000 * 0.83 + 0.5, 1200.0)  # 0.5 kWh while off
+    assert load.power_factor == learned
