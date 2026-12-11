@@ -1458,6 +1458,9 @@ async def test_fixed_blocks_of_evcc_are_planned_around_and_not_learned_twice(
     assert plan["flexible"]["loads"]["ev"]["fixed"] is True
     timeline = {q["start"]: q for q in plan["timeline"]}
     assert timeline[dt_util.as_utc(start).isoformat()]["excluded"] >= 0.92  # 3.7 kW for a quarter, not fed
+    # Appliances are placed on a horizon that has the fixed blocks already (they do not move).
+    seen = {s.start: s for s in entry.runtime_data.planner._appliance_inputs[0]}
+    assert seen[dt_util.as_utc(start)].excluded_kwh >= 0.92
     assert hass.states.get("sensor.zephyr_ev_target_power") is None  # EVCC steers
     flexible = entry.runtime_data.flexible
     assert flexible.requests["ev"].consumer == "charger" and "charger" in flexible.linked_consumers(dt_util.utcnow())
