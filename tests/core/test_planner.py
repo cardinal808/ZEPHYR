@@ -409,3 +409,18 @@ def test_the_sets_own_use_does_not_push_the_buffer_refill_to_the_end() -> None:
     tonight, end = _empty_buffer_case(0.0108)
     assert tonight == pytest.approx(3.6, abs=0.05)  # as without own use
     assert end == pytest.approx(0.0, abs=0.05)  # no refill at the end
+
+
+def test_no_x_where_the_solar_bonus_forbids_battery_export() -> None:
+    """OPDRACHT-zonnebonus-geen-accu-export-in-tijdvak: a dear evening in the bonus window: N to the
+    house, no X; the same evening outside the window: X when it pays."""
+    from zephyr_core.planner import Action
+
+    bat = Battery(capacity_kwh=5.0, charge_kw=2.4, deliver_kw=2.4)
+    cheap = [Slot(0.25, 0.10, 0.05, 0.1, 0.0)] * 8
+    evening = [Slot(0.25, 0.30, 0.60, 0.1, 0.0, no_battery_export=True)] * 4
+    cfg = PlannerSettings(allow_export=True)
+    result = plan(cheap + evening, bat, 4.0, cfg)
+    assert Action.EXPORT not in result.actions
+    free = [Slot(0.25, 0.30, 0.60, 0.1, 0.0)] * 4
+    assert Action.EXPORT in plan(cheap + free, bat, 4.0, cfg).actions

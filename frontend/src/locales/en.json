@@ -280,7 +280,13 @@
       "deliver_small": "The battery uses its last charge here ({later}); the gain is small.",
       "deliver_empty": "Empty from {time}; after that the house runs on the grid.",
       "hold_for_forecast": "Holding for {day}: expected {forecast} (± {margin}), {when} could get {known}.",
-      "paused_for_excluded": "Expected {kwh} of not-from-battery use {from}–{to}; so the battery does not charge from the grid then."
+      "paused_for_excluded": "Expected {kwh} of not-from-battery use {from}–{to}; so the battery does not charge from the grid then.",
+      "no_export_bonus": "No export from the battery: inside the window of the solar bonus ({from}–{to}) the terms of {supplier} do not allow it.",
+      "no_export_bonus_plain": "No export from the battery: inside the window of the solar bonus ({from}–{to}) your supplier's terms do not allow it.",
+      "house_temperature_more_tomorrow": "Colder tomorrow: about {kwh} more use expected.",
+      "house_temperature_less_tomorrow": "Milder tomorrow: about {kwh} less use expected.",
+      "house_temperature_more_today": "Colder today: about {kwh} more use expected.",
+      "house_temperature_less_today": "Milder today: about {kwh} less use expected."
     }
   },
   "sets": {
@@ -1337,7 +1343,10 @@
     "table_missing_import": "{supplier} does not publish the markup on purchase (only in the app or on the invoice). Fill it in here, excluding VAT. Until then ZEPHYR counts no markup: your purchase price is about 1–3 ct too low.",
     "table_missing_other": "Not published by {supplier}; fill in the amount.",
     "supplier_note_missing": "{supplier} does not publish everything: fill in the fields with a warning yourself. For those you stay on {supplier}.",
-    "table_missing_import_top": "The markup on purchase is missing: {supplier} does not publish it. Fill it in at Purchase markup; until then your purchase prices are about 1–3 ct too low."
+    "table_missing_import_top": "The markup on purchase is missing: {supplier} does not publish it. Fill it in at Purchase markup; until then your purchase prices are about 1–3 ct too low.",
+    "bonus_no_export": "ZEPHYR does not export from the battery to the grid inside the window ({window} this month), so your solar bonus stays safe. Supplying your own house goes on as usual.",
+    "house_temp_own_line": "Your heat pump already has its own line; it does not count twice here.",
+    "house_temp_own_line_other": "A consumer with On outdoor temperature already has its own line; it does not count twice here."
   },
   "airco": {
     "blocked": "{name} {kw} · not from the battery",
@@ -1572,7 +1581,8 @@
       "peak_exceeded": "peak exceeded",
       "plan_hold_export": "holding",
       "plan_buffer_hold": "keeping the buffer",
-      "reserve_charge": "reserve"
+      "reserve_charge": "reserve",
+      "bonus_no_export": "solar bonus: house only"
     },
     "exec_changed": "Plan adjusted: {n} quarters different from the day plan",
     "changed_by": "by {why}",
@@ -1596,7 +1606,23 @@
     "status_switches_tip": "what the set reported itself (acStatus, else packState)",
     "full_idle": "of which full at rest",
     "full_idle_tip": "status changes the set made itself with a full battery at rest (0 W, limits 0)",
-    "read_only_elsewhere": "Also in Zendure-HA (read only): {sets}. Do not change settings of the set there. When Operation is no longer Off, ZEPHYR goes back to shadow."
+    "read_only_elsewhere": "Also in Zendure-HA (read only): {sets}. Do not change settings of the set there. When Operation is no longer Off, ZEPHYR goes back to shadow.",
+    "ht_title": "House on outdoor temperature",
+    "ht_sub": "House use per day (without the consumers counted apart) against the degree days below {c} °C.",
+    "ht_sub_cool": "House use per day (without the consumers counted apart) against the cooling degree days above {c} °C.",
+    "ht_active": "About {a} kWh extra per degree day.",
+    "ht_more_tomorrow": "Tomorrow +{kwh} kWh expected (colder than these weeks).",
+    "ht_less_tomorrow": "Tomorrow −{kwh} kWh expected (milder than these weeks).",
+    "ht_more_today": "Today +{kwh} kWh expected (colder than these weeks).",
+    "ht_less_today": "Today −{kwh} kWh expected (milder than these weeks).",
+    "ht_days": "{n} of {of} days so far; then the plan uses it.",
+    "ht_spread": "Not enough difference in temperature seen yet.",
+    "ht_no_slope": "No clear link with the outdoor temperature; the plan does not use it.",
+    "ht_x": "degree days",
+    "ht_x_cool": "cooling degree days",
+    "ht_point": "{date}: {x} degree days, {kwh} kWh",
+    "ht_removed": "left out",
+    "ht_n": "{n} days"
   },
   "savings": {
     "title": "Savings from the battery",

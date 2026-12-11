@@ -1,5 +1,6 @@
 // Screen "Instellingen" (SPEC-ui §4.4; UI-6 reading, UI-7 changing).
 // Live fields save at once; sources and corrections are collected and saved together, because ZEPHYR restarts for them.
+import type { HouseTemperature } from "./house-temp";
 import { DONATE_URL, REPO_URL, donateQr } from "./about";
 import { kindText } from "./airco";
 import {
@@ -111,7 +112,52 @@ export type SaveSettings = (
 ) => Promise<SetResult>;
 const RESET = Symbol("reset");
 
+/** Core 0.14: the solar bonus with a yearly cap (on `tariff_contract_start`). */
+export interface BonusStatus {
+  kwh_year: number;
+  used_kwh?: number | null;
+  /** false: the bonus is not for battery export (Budget Thuis). */
+  battery?: boolean;
+  /** 12 × [from, to] minutes, local time; null without a window per month. */
+  hours?: [number, number][] | null;
+}
+
+/** "08:00–17:00" for minutes after midnight. */
+export function minutesRange(from: number, to: number): string {
+  const hm = (m: number) =>
+    `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  return `${hm(from)}–${hm(to)}`;
+}
+
+/** The supplier's name from the choices of `tariff_supplier`, else the key. */
+export function supplierLabel(
+  view: SettingsView | undefined | null,
+  key: string | null | undefined,
+): string {
+  if (!key) return "";
+  for (const g of view?.groups ?? [])
+    for (const f of g.fields)
+      if (f.key === "tariff_supplier")
+        return f.choices?.find((c) => c.value === key)?.label ?? key;
+  return key;
+}
+
+/** The window this month when the bonus is not for the battery; null otherwise. */
+export function bonusNoExportWindow(
+  view: SettingsView | undefined | null,
+  month: number,
+): string | null {
+  let bonus: BonusStatus | null | undefined;
+  for (const g of view?.groups ?? [])
+    for (const f of g.fields)
+      if (f.key === "tariff_contract_start") bonus = f.bonus;
+  const h = bonus?.battery === false ? bonus.hours?.[month] : null;
+  return h ? minutesRange(h[0], h[1]) : null;
+}
+
 export interface SettingField {
+  /** Core 0.14, on `tariff_contract_start`: the bonus status (null without a capped bonus). */
+  bonus?: BonusStatus | null;
   key: string;
   kind: "number" | "bool" | "select" | "entity" | "entities" | "date";
   default: unknown;
@@ -491,6 +537,8 @@ export function sourceLabel(c: PriceSource): {
 }
 
 export interface SettingsView {
+  /** IDEE-huis-op-buitentemperatuur-zonder-meter: the house's own line (null: off). */
+  house_temperature?: HouseTemperature | null;
   /** OPDRACHT-tarieven-land-netgebied: the country the supplier list shows (#359). */
   tariff_country?: string;
   /** The capacity tariff of the chosen Flemish grid area, or null. */
@@ -3163,7 +3211,8 @@ export class ZephyrSettings extends LitElement {
           }
           ${this.meta(f)} ${this.tariffSource(f)} ${this.autoLine(f)}
           ${this.preferredOverruled(f)} ${this.gridImportTip(f)}
-          ${this.breakerList(f)} ${this.p1Notice(f)}
+          ${this.breakerList(f)} ${this.p1Notice(f)} ${this.houseTempHint(f)}
+          ${this.bonusNoExport(f)}
           ${this.errors[f.key] ? html`<span class="error" role="alert">${this.errorText(f, this.errors[f.key])}</span>` : nothing}
         </div>
         <div class="control">
@@ -3545,6 +3594,23 @@ export class ZephyrSettings extends LitElement {
     >`;
   }
 
+  /** IDEE-huis-op-buitentemperatuur: a consumer with its own line does not count twice. */
+  private houseTempHint(f: SettingField): TemplateResult | typeof nothing {
+    if (f.key !== "house_temperature") return nothing;
+    // Only a consumer that may run from the battery is in the house use; one that may not is outside it already.
+    const own = (this.view?.aircos ?? []).filter(
+      (a) => a.temperature && !a.not_from_battery,
+    );
+    if (!own.length) return nothing;
+    return html`<span class="src"
+      >${this.tr(
+        own.some((a) => a.kind === "heat_pump")
+          ? "settings.house_temp_own_line"
+          : "settings.house_temp_own_line_other",
+      )}</span
+    >`;
+  }
+
   /** "Automatisch: 2 400 W (3 × 800 W, zoals de sets melden)", or a hint when the own value is higher. */
   private autoLine(f: SettingField): TemplateResult | typeof nothing {
     if (typeof f.auto_value !== "number") return nothing;
@@ -3613,6 +3679,16 @@ export class ZephyrSettings extends LitElement {
           f.table.value === null &&
           (f.in_use === null || f.in_use === undefined),
       );
+  }
+
+  /** OPDRACHT-zonnebonus-geen-accu-export: no battery export inside the bonus window. */
+  private bonusNoExport(f: SettingField): TemplateResult | typeof nothing {
+    if (f.key !== "tariff_supplier") return nothing;
+    const window = bonusNoExportWindow(this.view, new Date().getMonth());
+    if (!window) return nothing;
+    return html`<span class="src"
+      >${this.tr("settings.bonus_no_export", { window })}</span
+    >`;
   }
 
   private supplierName(): string {

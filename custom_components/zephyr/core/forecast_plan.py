@@ -144,6 +144,8 @@ class HorizonSlot:
     """Z8b: the ``battery`` rule of a fixed block in this quarter (``no_charge``, ``hold``, ``limit``)."""
     rule_charge_cap_kw: float | None = None
     """Z8b: the batteries charge at most this from the grid in this quarter (the rule's limit)."""
+    no_battery_export: bool = False
+    """OPDRACHT-zonnebonus-geen-accu-export-in-tijdvak: the solar bonus (not for the battery) runs."""
 
     @property
     def battery_sell(self) -> float:
@@ -163,6 +165,7 @@ class HorizonSlot:
             sell_battery=self.sell_battery,
             grid_charge_cap_kwh=_charge_cap_kwh(self.breaker_charge_cap_kw, self.rule_charge_cap_kw),
             battery_rule=self.battery_rule,
+            no_battery_export=self.no_battery_export,
         )
 
 
