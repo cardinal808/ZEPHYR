@@ -420,6 +420,12 @@ class ReportsMixin(CostRecorderBase):
         first = start.isoformat()
         return sum(float(v.get("export_kwh") or 0.0) for day, v in self.days.items() if day >= first)
 
+    def bonus_since(self, start: date) -> float:
+        """€ of solar bonus received from ``start`` through the last closed quarter (core 0.15: a
+        cap in euros). Days from before 0.8.5xx have only the bonus on solar export: that one."""
+        first = start.isoformat()
+        return sum(float(v.get("bonus_value", v.get("solar_bonus_value")) or 0.0) for day, v in self.days.items() if day >= first)
+
     def suspect_solar_days(self) -> list[dict[str, Any]]:
         """OPDRACHT-teller-dag-corrigeren §3: days of the last 30 whose solar cannot be right (a
         counter jump, not sun); see ``suspect_solar`` for the rules."""
