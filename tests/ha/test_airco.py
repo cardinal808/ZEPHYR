@@ -606,3 +606,34 @@ async def test_a_consumer_on_the_sets_breaker_lowers_their_charging(
     assert (await client.receive_json())["result"]["ok"] is True
     await hass.async_block_till_done()
     assert [c.sets_breaker for c in entry.runtime_data.control.consumers] == [None, "all"]
+
+
+async def test_the_highest_power_of_a_consumer_is_in_the_view(
+    hass: HomeAssistant, fake_sets: FakeSets, hass_ws_client: WebSocketGenerator, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """OPDRACHT-ui-reservering: the default power of a reservation, from 30 days of statistics."""
+    from custom_components.zephyr import planner_const
+
+    _energy(hass, 115.0)
+    client = await hass_ws_client(hass)
+    entry = await _install_with_p1(hass, fake_sets)
+    hass.states.async_set("sensor.ev_kwh", "300.0", {"device_class": "energy", "unit_of_measurement": "kWh"})
+    hass.states.async_set("sensor.ev_w", "0", {"device_class": "power", "unit_of_measurement": "W"})
+    ev = {"name": "Laadpaal", "energy_entity": "sensor.ev_kwh", "power_entity": "sensor.ev_w", "kind": "ev"}
+    await client.send_json_auto_id({"type": "zephyr/aircos/update", "aircos": [{"energy_entity": ENERGY}, ev]})
+    assert (await client.receive_json())["result"]["ok"] is True
+    await hass.async_block_till_done()
+    asked: list[list[str]] = []
+
+    async def fake_max(_hass: HomeAssistant, _start: object, _end: object, ids: list[str]) -> dict[str, float]:
+        asked.append(ids)
+        return {"sensor.ev_w": 7380.4}
+
+    monkeypatch.setattr(planner_const, "max_statistics", fake_max)
+    hass.config.components.add("recorder")
+    control = entry.runtime_data.control
+    await control._refresh_max_power()
+    assert asked == [["sensor.ev_w"]] and control.consumer_max_w == {"airco_2": 7380}
+    await client.send_json_auto_id({"type": "zephyr/settings/get"})
+    aircos = (await client.receive_json())["result"]["aircos"]
+    assert [a.get("max_power_w") for a in aircos] == [None, 7380]

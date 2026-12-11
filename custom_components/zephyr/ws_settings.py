@@ -79,6 +79,8 @@ def _aircos_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> list[dict[str
                 "power_shared_with": (control.power_shared_with() if control is not None else {}).get(airco.id, {}).get("with", []),
                 "meter_warning": warnings.get(airco.id),
                 "also_appliance": also.get(airco.id),
+                # OPDRACHT-ui-reservering: the highest W of the last 30 days, the default of a reservation.
+                "max_power_w": control.consumer_max_w.get(airco.id) if control is not None else None,
                 "suggestions": _airco_suggestions(hass, [airco.energy_entity, airco.climate_entity or ""]),
             }
         )
