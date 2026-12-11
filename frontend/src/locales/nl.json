@@ -2325,5 +2325,29 @@
       "planner_meter": "De planner rekent nu met {pct} uit de meter.",
       "planner_history": "De planner rekent nu met {pct} uit de historie."
     }
+  },
+  "reserve": {
+    "title": "Reservering",
+    "close": "Sluiten",
+    "help": "Laadt de auto op een vast moment (gepland vanuit de auto of de laadpaal)? Zet het hier, dan plant ZEPHYR de accu eromheen.",
+    "from": "Van",
+    "to": "Tot",
+    "power": "Vermogen",
+    "measured": "hoogst gemeten: {w}",
+    "battery": "De accu in deze tijd",
+    "battery_free": "Vrij",
+    "battery_no_charge": "Niet uit het net laden",
+    "battery_hold": "Vasthouden",
+    "battery_limit": "Beperken tot … W",
+    "hold_hint": "Zonder meter op de laadpaal ziet ZEPHYR de auto als huisverbruik: kies dan Vasthouden, anders kan de accu de auto voeden.",
+    "result": "Gereserveerd: {kwh} · ± {cost} · de accu: {battery}.",
+    "conflict": "Boven de netgrens van {start} tot {end}: de auto en het huis samen komen boven de maximale netafname.",
+    "save": "Opslaan",
+    "clear": "Wissen",
+    "tile_add": "+ reservering",
+    "tile_on": "gereserveerd {from}–{to}",
+    "err_block_order": "Het einde ligt vóór het begin.",
+    "err_deadline_past": "Deze tijd is al voorbij.",
+    "err_battery_limit_value": "Vul bij Beperken een vermogen in."
   }
 }

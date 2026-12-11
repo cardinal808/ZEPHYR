@@ -59,6 +59,8 @@ import type {
 import type { SetResult } from "./settings-edit";
 import { blockerText, type EventsView } from "./diag";
 import { setLabel, setNames, socBand, socFill } from "./sets";
+import "./reservation";
+import { type FlexLoad, loadKey } from "./reservation";
 import "./diagnostics";
 import "./savings";
 import "./appliances";
@@ -346,6 +348,8 @@ export class ZephyrPanel extends LitElement {
     try {
       this.planView = await this.hass.callWS<PlanView>({ type: "zephyr/plan" });
       this.planFor = key;
+      void this.loadFlexible();
+      if (!this.settingsView) void this.loadSettings();
     } catch {
       // Not loaded or no price source: the cards above already say so.
     } finally {
@@ -714,6 +718,108 @@ export class ZephyrPanel extends LitElement {
     } finally {
       this.controlBusy = false;
     }
+  }
+
+  /** OPDRACHT-ui-reservering: the fixed charging reservations (``get_plan`` → ``flexible.loads``). */
+  @state() private flexLoads: Record<string, FlexLoad> = {};
+  @state() private reserveFor: string | null = null;
+
+  private async loadFlexible(): Promise<void> {
+    if (!this.hass) return;
+    try {
+      const r = await this.hass.callWS<{
+        response?: { flexible?: { loads?: Record<string, FlexLoad> } | null };
+      }>({
+        type: "call_service",
+        domain: "zephyr",
+        service: "get_plan",
+        service_data: {},
+        return_response: true,
+      });
+      this.flexLoads = r.response?.flexible?.loads ?? {};
+    } catch {
+      // An older backend or no plan yet: no reservations to show.
+    }
+  }
+
+  private evConsumers(): { id: string; name: string; hasMeter: boolean }[] {
+    return (this.settingsView?.aircos ?? [])
+      .filter((a) => a.kind === "ev")
+      .map((a) => ({
+        id: a.id,
+        name: a.name || this.tr("aircos.kinds.ev"),
+        hasMeter: Boolean(a.power_entity),
+      }));
+  }
+
+  private saveReservation = async (
+    data: Record<string, unknown>,
+  ): Promise<void> => {
+    if (!this.hass) return;
+    await this.hass.callWS({
+      type: "call_service",
+      domain: "zephyr",
+      service: "plan_flexible",
+      service_data: data,
+      return_response: true,
+    });
+    await this.loadFlexible();
+  };
+
+  private clearReservation = async (load: string): Promise<void> => {
+    if (!this.hass) return;
+    await this.hass.callWS({
+      type: "call_service",
+      domain: "zephyr",
+      service: "clear_flexible",
+      service_data: { load },
+    });
+    await this.loadFlexible();
+  };
+
+  /** One tile per charge point under the appliances; a tap opens the reservation. */
+  private renderReserveTiles(): TemplateResult | typeof nothing {
+    const evs = this.evConsumers();
+    if (!evs.length) return nothing;
+    const open = evs.find((e) => e.id === this.reserveFor);
+    return html`<div class="reserve-row">
+      ${evs.map((e) => {
+        const block = this.flexLoads[loadKey(e.id)]?.request?.fixed_blocks?.[0];
+        return html`<button
+          type="button"
+          class=${block ? "rtile on" : "rtile"}
+          @click=${() => (this.reserveFor = e.id)}
+        >
+          <b>${e.name}</b>
+          <span
+            >${
+              block
+                ? this.tr("reserve.tile_on", {
+                    from: this.when(block.start),
+                    to: clock(block.end, this.locale, this.timeZone),
+                  })
+                : this.tr("reserve.tile_add")
+            }</span
+          >
+        </button>`;
+      })}
+      ${
+        open
+          ? html`<zephyr-reservation
+              .uiLang=${this.uiLang}
+              .locale=${this.locale}
+              .timeZone=${this.timeZone}
+              .consumerId=${open.id}
+              .name=${open.name}
+              .hasMeter=${open.hasMeter}
+              .saved=${this.flexLoads[loadKey(open.id)] ?? null}
+              .save=${this.saveReservation}
+              .clear=${this.clearReservation}
+              @close=${() => (this.reserveFor = null)}
+            ></zephyr-reservation>`
+          : nothing
+      }
+    </div>`;
   }
 
   private setMode(mode: string): void {
@@ -1435,7 +1541,8 @@ export class ZephyrPanel extends LitElement {
           .plan=${this.planAppliance}
           .clear=${this.clearAppliance}
         ></zephyr-appliances
-      ></zephyr-prices-plan>
+        >${this.renderReserveTiles()}</zephyr-prices-plan
+      >
       ${this.planView ? html`<section class="duo ${stale}">${this.renderBlocks(this.planView)} ${this.renderWhy(this.planView)}</section>` : nothing}`;
   }
 
@@ -2372,6 +2479,35 @@ export class ZephyrPanel extends LitElement {
   static override styles = [
     theme,
     css`
+      .reserve-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 10px;
+      }
+      .rtile {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1px;
+        min-width: 150px;
+        padding: 9px 16px;
+        border-radius: 14px;
+        border: 1px solid var(--z-border);
+        background: var(--z-card);
+        color: var(--z-text);
+        font: inherit;
+        cursor: pointer;
+        text-align: left;
+      }
+      .rtile span {
+        color: var(--z-muted);
+        font-size: 0.82rem;
+      }
+      .rtile.on {
+        background: color-mix(in srgb, var(--z-charge) 10%, var(--z-card));
+        border-color: color-mix(in srgb, var(--z-charge) 50%, var(--z-card));
+      }
       :host {
         display: block;
         min-height: 100%;

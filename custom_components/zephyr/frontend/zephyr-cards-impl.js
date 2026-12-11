@@ -2049,6 +2049,30 @@ var Ve = {
 				planner_meter: "De planner rekent nu met {pct} uit de meter.",
 				planner_history: "De planner rekent nu met {pct} uit de historie."
 			}
+		},
+		reserve: {
+			title: "Reservering",
+			close: "Sluiten",
+			help: "Laadt de auto op een vast moment (gepland vanuit de auto of de laadpaal)? Zet het hier, dan plant ZEPHYR de accu eromheen.",
+			from: "Van",
+			to: "Tot",
+			power: "Vermogen",
+			measured: "hoogst gemeten: {w}",
+			battery: "De accu in deze tijd",
+			battery_free: "Vrij",
+			battery_no_charge: "Niet uit het net laden",
+			battery_hold: "Vasthouden",
+			battery_limit: "Beperken tot … W",
+			hold_hint: "Zonder meter op de laadpaal ziet ZEPHYR de auto als huisverbruik: kies dan Vasthouden, anders kan de accu de auto voeden.",
+			result: "Gereserveerd: {kwh} · ± {cost} · de accu: {battery}.",
+			conflict: "Boven de netgrens van {start} tot {end}: de auto en het huis samen komen boven de maximale netafname.",
+			save: "Opslaan",
+			clear: "Wissen",
+			tile_add: "+ reservering",
+			tile_on: "gereserveerd {from}–{to}",
+			err_block_order: "Het einde ligt vóór het begin.",
+			err_deadline_past: "Deze tijd is al voorbij.",
+			err_battery_limit_value: "Vul bij Beperken een vermogen in."
 		}
 	},
 	en: {
@@ -3543,6 +3567,30 @@ var Ve = {
 				planner_meter: "The planner now uses {pct} from the meter.",
 				planner_history: "The planner now uses {pct} from the history."
 			}
+		},
+		reserve: {
+			title: "Reservation",
+			close: "Close",
+			help: "Does the car charge at a fixed time (planned in the car or the charge point)? Put it here and ZEPHYR plans the battery around it.",
+			from: "From",
+			to: "To",
+			power: "Power",
+			measured: "highest measured: {w}",
+			battery: "The battery in this time",
+			battery_free: "Free",
+			battery_no_charge: "No charging from the grid",
+			battery_hold: "Hold",
+			battery_limit: "Limit to … W",
+			hold_hint: "Without a meter on the charge point ZEPHYR sees the car as house use: choose Hold, or the battery may feed the car.",
+			result: "Reserved: {kwh} · about {cost} · the battery: {battery}.",
+			conflict: "Above the grid limit from {start} to {end}: the car and the house together exceed the maximum grid import.",
+			save: "Save",
+			clear: "Clear",
+			tile_add: "+ reservation",
+			tile_on: "reserved {from}–{to}",
+			err_block_order: "The end is before the start.",
+			err_deadline_past: "This time has passed.",
+			err_battery_limit_value: "Fill in a power for Limit."
 		}
 	}
 };
