@@ -83,7 +83,7 @@ async def test_supplier_from_table_and_own_override(hass: HomeAssistant, fake_se
 async def test_missing_export_margin_raises_a_repair(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
     entry = await _setup(hass, fake_sets, freezer, tariff_supplier="frank_energie")
     issue = ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_MISSING)
-    assert issue is not None and issue.translation_placeholders == {"supplier": "Frank Energie (per uur)", "fields": "markup_export"}
+    assert issue is not None and issue.translation_placeholders == {"supplier": "Frank Energie (per uur)", "fields": "export margin"}
     entry.runtime_data.tariffs.apply_options({"tariff_supplier": "frank_energie", "tariff_markup_export": -0.02})  # type: ignore[union-attr]
     assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_MISSING) is None
 
@@ -209,7 +209,7 @@ async def test_supplier_without_import_margin_asks_for_it(hass: HomeAssistant, f
     provider = entry.runtime_data.tariffs
     provider.apply_options({"tariff_supplier": "greenchoice"})
     issue = ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_MISSING)
-    assert issue is not None and "markup_import" in issue.translation_placeholders["fields"]
+    assert issue is not None and "import margin" in issue.translation_placeholders["fields"]
     provider.apply_options({"tariff_supplier": "greenchoice", "tariff_markup_import": 0.02, "tariff_markup_export": 0.0})
     assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_MISSING) is None
 
@@ -247,7 +247,7 @@ async def test_fixed_contract(hass: HomeAssistant, fake_sets: FakeSets, freezer:
     # Without a feed-in: a repair asks for it.
     provider.apply_options({k: v for k, v in options.items() if k != "tariff_fixed_feed_in"})
     issue = ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_MISSING)
-    assert issue is not None and issue.translation_placeholders["fields"] == "feed_in"
+    assert issue is not None and issue.translation_placeholders["fields"] == "feed-in rate"
 
 
 async def test_supplier_from_the_table_ignores_own_amounts_it_knows(
@@ -433,3 +433,26 @@ async def test_no_battery_export_while_the_solar_bonus_runs(
     # A bonus that counts for the battery too (Zonneplan): no restriction.
     provider.apply_options({"tariff_supplier": "zonneplan", "tariff_markup_import": 0.02})
     assert not any(s.no_battery_export for s in planner._with_battery_sell(slots))
+
+
+async def test_an_unpublished_import_margin_keeps_the_supplier_rules(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """OPDRACHT-ui-opslag-niet-gepubliceerd §4: Budget Thuis publishes no import margin. Without one
+    ZEPHYR keeps Budget Thuis (its bonus, its rules) with the margin at 0 and asks for it."""
+    from custom_components.zephyr.tariff_provider import ISSUE_MISSING
+
+    entry = await _setup(hass, fake_sets, freezer)
+    freezer.move_to("2027-01-05T11:00:00+00:00")
+    provider = entry.runtime_data.tariffs
+    assert provider is not None
+    provider.apply_options({"tariff_supplier": "budget_thuis"})
+    tariffs = provider.tariffs_for(dt_util.now().date())
+    assert tariffs.source != "fallback" and "markup_import" in tariffs.missing
+    assert tariffs.solar_bonus > 0  # the supplier's bonus stays
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_MISSING)
+    assert issue is not None and issue.translation_placeholders is not None
+    assert "import margin" in issue.translation_placeholders["fields"]  # words, not the field name
+    assert "markup_import" not in issue.translation_placeholders["fields"]
+    provider.apply_options({"tariff_supplier": "budget_thuis", "tariff_markup_import": 0.02})
+    assert "markup_import" not in provider.tariffs_for(dt_util.now().date()).missing
