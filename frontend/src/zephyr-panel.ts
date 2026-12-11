@@ -1238,6 +1238,7 @@ export class ZephyrPanel extends LitElement {
         class=${this.status === "ok" ? "" : "stale"}
         .view=${this.setsView}
         .fuseGroups=${this.now?.fuse_groups ?? null}
+        .sharedBreaker=${this.now?.shared_breaker ?? null}
         .days=${this.batteryDays}
         .uiLang=${this.uiLang}
         .locale=${this.locale}

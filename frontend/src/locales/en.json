@@ -475,7 +475,11 @@
     "ceiling": "Charges up to about {w}",
     "ceiling_learned": "(learned)",
     "ceiling_limit": "(learned; limit {limit})",
-    "ceiling_title": "This set charged no faster than about {w}, {n} times on {days} days, also when cool and well below full. Probably because of the number of batteries. ZEPHYR plans with it."
+    "ceiling_title": "This set charged no faster than about {w}, {n} times on {days} days, also when cool and well below full. Probably because of the number of batteries. ZEPHYR plans with it.",
+    "breaker_limiting": "Breaker shared with {names} ({w}): sets charge at most {room} per phase.",
+    "breaker_calm": "Breaker shared with {names} ({w}).",
+    "breaker_stale": "Meter {name} gives no value: ZEPHYR counts 0 W.",
+    "breaker_sensors": "other consumers on the circuit"
   },
   "settings": {
     "title": "Settings",
@@ -1309,7 +1313,9 @@
       "support_text": "ZEPHYR is free and open source, and built in spare time. If it is useful to you, you can support its development with a small donation. It is optional: ZEPHYR stays free.",
       "donate": "Donate on Ko-fi",
       "scan": "Or scan with your phone"
-    }
+    },
+    "breaker_also": "Also on this breaker:",
+    "breaker_needs_fuse": "Fill in the sets' group fuse, otherwise this does nothing."
   },
   "airco": {
     "blocked": "{name} {kw} · not from the battery",
@@ -2074,7 +2080,15 @@
       "summer": "summer",
       "autumn": "autumn"
     },
-    "also_appliance": "{name} is also under Appliances, on the same meter. ZEPHYR counts it once, but choose one: Appliances to plan it (delayed start, cost per run), Large consumers to keep it off the battery."
+    "also_appliance": "{name} is also under Appliances, on the same meter. ZEPHYR counts it once, but choose one: Appliances to plan it (delayed start, cost per run), Large consumers to keep it off the battery.",
+    "sets_breaker": "On the sets' breaker",
+    "sets_breaker_no": "No",
+    "sets_breaker_L1": "L1",
+    "sets_breaker_L2": "L2",
+    "sets_breaker_L3": "L3",
+    "sets_breaker_all": "3-phase",
+    "sets_breaker_hint": "The sets give this consumer priority: they only charge with what the breaker leaves.",
+    "sets_breaker_meter": "Needs a power sensor."
   },
   "bill": {
     "title": "Energy bill · {period}",

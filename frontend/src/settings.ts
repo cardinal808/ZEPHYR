@@ -72,6 +72,7 @@ import {
   type AircoField,
   type ConsumerKind,
   type AircoSetting,
+  type SetsBreaker,
 } from "./aircos-edit";
 import {
   choiceLabel,
@@ -1487,6 +1488,42 @@ export class ZephyrSettings extends LitElement {
   private sharedNames: (j: number) => string = () => "";
 
   /** "Shares the meter with …": one meter for more units (e.g. a Shelly for two indoor units). */
+  /** OPDRACHT-ui-gedeelde-automaat: *Op de automaat van de sets*; grey without a power meter. */
+  private renderSetsBreaker(
+    i: number,
+    d: AircoDraft,
+    canEdit: boolean,
+  ): TemplateResult | typeof nothing {
+    if (d.sets_breaker === undefined) return nothing;
+    const meter = Boolean(d.power_entity);
+    const value = meter ? d.sets_breaker : "";
+    const opts: ("" | SetsBreaker)[] = ["", "L1", "L2", "L3", "all"];
+    return html`<span class="alabel">${this.tr("aircos.sets_breaker")}</span>
+      <div class="afield">
+        <div
+          class="chips"
+          role="group"
+          aria-label=${this.tr("aircos.sets_breaker")}
+        >
+          ${opts.map((o) => {
+            const on = value === o;
+            return html`<button
+              type="button"
+              class=${on ? "chip on" : "chip"}
+              aria-pressed=${on ? "true" : "false"}
+              ?disabled=${!canEdit || this.aircoBusy || !meter}
+              @click=${() => this.setAirco(i, { sets_breaker: o })}
+            >
+              ${this.tr(`aircos.sets_breaker_${o || "no"}`)}
+            </button>`;
+          })}
+        </div>
+        <span class="hint"
+          >${this.tr(meter ? "aircos.sets_breaker_hint" : "aircos.sets_breaker_meter")}</span
+        >
+      </div>`;
+  }
+
   private renderSharedMeter(
     i: number,
     canEdit: boolean,
@@ -2137,6 +2174,7 @@ export class ZephyrSettings extends LitElement {
                       })}
                     </div>`
               }
+              ${this.renderSetsBreaker(i, d, canEdit)}
               ${
                 choosesModes(d)
                   ? this.renderAircoModes(i, d, canEdit)
@@ -3059,7 +3097,7 @@ export class ZephyrSettings extends LitElement {
           }
           ${this.meta(f)} ${this.tariffSource(f)} ${this.autoLine(f)}
           ${this.preferredOverruled(f)} ${this.gridImportTip(f)}
-          ${this.p1Notice(f)}
+          ${this.breakerList(f)} ${this.p1Notice(f)}
           ${this.errors[f.key] ? html`<span class="error" role="alert">${this.errorText(f, this.errors[f.key])}</span>` : nothing}
         </div>
         <div class="control">
@@ -3396,6 +3434,40 @@ export class ZephyrSettings extends LitElement {
     return html`<span class="warnline" role="note"
       >${this.tr("settings.p1_on_change")}</span
     >`;
+  }
+
+  /** OPDRACHT-ui-gedeelde-automaat: under *Groep van de sets*, the consumers on the same breaker. */
+  private breakerList(f: SettingField): TemplateResult | typeof nothing {
+    if (f.key !== "group_fuse") return nothing;
+    const on = (this.view?.aircos ?? []).filter((a) => a.sets_breaker);
+    if (!on.length) return nothing;
+    const groupIndex = (this.view?.groups ?? []).findIndex(
+      (g) => g.key === "corrections",
+    );
+    const empty = f.value === null || f.value === "" || f.value === undefined;
+    return html`<span class="tip on"
+        >${this.tr("settings.breaker_also")}
+        ${on.map(
+          (a, k) =>
+            html`${k ? ", " : ""}<button
+                type="button"
+                class="linkish"
+                @click=${() => {
+                  if (groupIndex >= 0) this.group = groupIndex;
+                }}
+              >
+                ${a.name}
+              </button>
+              (${this.tr(`aircos.sets_breaker_${a.sets_breaker}`)})`,
+        )}</span
+      >
+      ${
+        empty
+          ? html`<span class="warnline" role="note"
+              >${this.tr("settings.breaker_needs_fuse")}</span
+            >`
+          : nothing
+      }`;
   }
 
   /** Under *Maximale netafname*: recommended with a charge point (blue when ZEPHYR knows one). */
@@ -4317,6 +4389,15 @@ export class ZephyrSettings extends LitElement {
   }
 
   static override styles = css`
+    button.linkish {
+      background: none;
+      border: 0;
+      padding: 0;
+      color: var(--primary-color, #3ba7c4);
+      font: inherit;
+      cursor: pointer;
+      text-decoration: underline;
+    }
     .about a {
       color: var(--primary-color, #3ba7c4);
     }

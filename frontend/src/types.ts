@@ -110,6 +110,8 @@ export interface Now {
   } | null;
   /** The circuits that limit the sets now (OPDRACHT-groepszekering-per-fase). */
   fuse_groups?: import("./sets").FuseGroup[];
+  /** OPDRACHT-ui-gedeelde-automaat: consumers on the sets' breaker; null without. */
+  shared_breaker?: import("./sets").SharedBreaker | null;
   /** Quiet because the demand was too small, the last 24 h (0.8.214). */
   idle_small_24h?: { seconds: number; kwh: number; times: number };
 }

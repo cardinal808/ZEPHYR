@@ -475,7 +475,11 @@
     "ceiling": "Laadt tot ±{w}",
     "ceiling_learned": "(geleerd)",
     "ceiling_limit": "(geleerd; grens {limit})",
-    "ceiling_title": "Deze set laadde {n} keer op {days} dagen niet sneller dan ±{w}, ook koel en ruim onder vol. Waarschijnlijk door het aantal accu's. ZEPHYR plant ermee."
+    "ceiling_title": "Deze set laadde {n} keer op {days} dagen niet sneller dan ±{w}, ook koel en ruim onder vol. Waarschijnlijk door het aantal accu's. ZEPHYR plant ermee.",
+    "breaker_limiting": "Automaat gedeeld met {names} ({w}): sets laden hooguit {room} per fase.",
+    "breaker_calm": "Automaat gedeeld met {names} ({w}).",
+    "breaker_stale": "Meter {name} geeft geen waarde: ZEPHYR rekent met 0 W.",
+    "breaker_sensors": "andere verbruikers op de groep"
   },
   "settings": {
     "title": "Instellingen",
@@ -1309,7 +1313,9 @@
       "support_text": "ZEPHYR is gratis en open source, en wordt in de vrije tijd gemaakt. Heb je er wat aan, dan kun je de ontwikkeling steunen met een kleine donatie. Het is niet verplicht: ZEPHYR blijft gratis.",
       "donate": "Doneren via Ko-fi",
       "scan": "Of scan met je telefoon"
-    }
+    },
+    "breaker_also": "Ook op deze automaat:",
+    "breaker_needs_fuse": "Vul de groep van de sets in, anders doet dit niets."
   },
   "airco": {
     "blocked": "{name} {kw} · niet uit de accu",
@@ -2074,7 +2080,15 @@
       "summer": "zomer",
       "autumn": "najaar"
     },
-    "also_appliance": "{name} staat ook bij Apparaten, op dezelfde meter. ZEPHYR telt hem één keer, maar kies er één: Apparaten om hem te plannen (uitgesteld starten, kosten per programma), Grote verbruikers om hem niet uit de accu te laten draaien."
+    "also_appliance": "{name} staat ook bij Apparaten, op dezelfde meter. ZEPHYR telt hem één keer, maar kies er één: Apparaten om hem te plannen (uitgesteld starten, kosten per programma), Grote verbruikers om hem niet uit de accu te laten draaien.",
+    "sets_breaker": "Op de automaat van de sets",
+    "sets_breaker_no": "Nee",
+    "sets_breaker_L1": "L1",
+    "sets_breaker_L2": "L2",
+    "sets_breaker_L3": "L3",
+    "sets_breaker_all": "3-fase",
+    "sets_breaker_hint": "De sets geven deze verbruiker voorrang: ze laden alleen met wat de automaat overlaat.",
+    "sets_breaker_meter": "Heeft een vermogenssensor nodig."
   },
   "bill": {
     "title": "Energierekening · {period}",

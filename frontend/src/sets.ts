@@ -79,6 +79,28 @@ export interface FuseGroup {
   cap_w: number;
   /** The 16 A assumed without a group fuse filled in. */
   default: boolean;
+  /** OPDRACHT-ui-gedeelde-automaat: what the consumers on this breaker use; charging room left. */
+  shared_w?: number;
+  charge_cap_w?: number;
+}
+
+/** ``now.shared_breaker``: consumers on the sets' breaker (OPDRACHT-ui-gedeelde-automaat §2). */
+export interface SharedBreaker {
+  fuse_a: number;
+  margin: number;
+  cap_w: number;
+  consumers: {
+    id: string;
+    name: string;
+    w: number;
+    phases: string;
+    stale: boolean;
+  }[];
+  shared_w: Record<string, number>;
+  charge_room_w: Record<string, number>;
+  limiting: boolean;
+  /** #552: what the group's current sensors see besides the sets, per phase. */
+  sensors_w?: Record<string, number> | null;
 }
 
 export interface SetInfo {
@@ -522,6 +544,7 @@ export class ZephyrSets extends LitElement {
   @property({ attribute: false }) view?: SetsView;
   /** The circuits that limit the sets now (OPDRACHT-groepszekering-per-fase §3). */
   @property({ attribute: false }) fuseGroups?: FuseGroup[] | null;
+  @property({ attribute: false }) sharedBreaker?: SharedBreaker | null;
   @property({ attribute: false }) uiLang: Lang = "en";
   @property() locale = "en";
   @property() timeZone = "UTC";
@@ -585,7 +608,7 @@ export class ZephyrSets extends LitElement {
       : undefined;
     const editing = view.sets.find((s) => s.id === this.editing);
     return html`
-      ${this.renderSummary(sum)}
+      ${this.renderSummary(sum)} ${this.renderBreaker()}
       ${
         many
           ? html`${this.renderPhases(view.sets)} ${this.renderTotal(view.sets)}
@@ -837,6 +860,47 @@ export class ZephyrSets extends LitElement {
             html`<span class="warnl">${this.tr(`sets.blocked_${k}`)}</span>`,
         )}`
       : nothing;
+  }
+
+  /** OPDRACHT-ui-gedeelde-automaat §2: the breaker shared with a consumer, and what it leaves the sets. */
+  private renderBreaker(): TemplateResult | typeof nothing {
+    const b = this.sharedBreaker;
+    const sensors = b?.sensors_w ? Object.values(b.sensors_w) : [];
+    if (!b || (!b.consumers.length && !sensors.length)) return nothing;
+    // #552: the group's own current sensors can share the breaker too, without a named consumer.
+    const names = b.consumers.length
+      ? b.consumers.map((c) => c.name).join(", ")
+      : this.tr("sets.breaker_sensors");
+    const total = b.consumers.length
+      ? b.consumers.reduce((t, c) => t + c.w, 0)
+      : sensors.reduce((t, w) => t + Math.max(0, w), 0);
+    const room = Object.values(b.charge_room_w);
+    const minRoom = room.length ? Math.min(...room) : b.cap_w;
+    const stale = b.consumers.filter((c) => c.stale);
+    return html`<section
+      class="card phases breaker ${b.limiting ? "limiting" : ""}"
+    >
+      <span
+        >${
+          b.limiting
+            ? this.tr("sets.breaker_limiting", {
+                names,
+                w: watts(total, this.locale),
+                room: watts(Math.max(0, minRoom), this.locale),
+              })
+            : this.tr("sets.breaker_calm", {
+                names,
+                w: watts(total, this.locale),
+              })
+        }</span
+      >
+      ${stale.map(
+        (c) =>
+          html`<span class="fuse warn"
+            >${this.tr("sets.breaker_stale", { name: c.name })}</span
+          >`,
+      )}
+    </section>`;
   }
 
   /** With 2 or more sets: what they can together (as the planner uses it). */
@@ -1662,6 +1726,10 @@ export class ZephyrSets extends LitElement {
     .ceiling {
       font-size: 0.85rem;
       margin-top: 4px;
+    }
+    .breaker.limiting {
+      border-color: rgba(224, 166, 74, 0.5);
+      color: #ecc27e;
     }
     .seteff .effrows {
       margin-top: 8px;
