@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.483 — Plan: what a full battery earns, in the spread tooltip
+- The tooltip of the spread label now says what charging and delivering a full battery that day earns or costs, for example *Full battery (9.9 kWh) charged and delivered: about € 0.12 gain*.
+
 ### 0.8.482 — A forecast price no longer pushes aside a known gain
 - With the price forecast counted in the plan, a forecast quarter now carries how much its price may be off: the measured mean error of that day ahead for the source in use (5 ct without measurements yet), × 1.5 for a run older than 24 hours, with VAT. In the choice only, delivering in such a quarter is worth that much less and grid charging there costs that much more. So the plan only keeps the battery full for tomorrow's forecast when it beats today's known peak by more than the forecast's error. The costs shown do not change.
 - When the plan still holds charge for a forecast price, the plan notes say so (`hold_for_forecast`): the forecast price, its margin and the known price it leaves.
