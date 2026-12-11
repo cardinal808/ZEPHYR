@@ -1048,6 +1048,8 @@ export class ZephyrPanel extends LitElement {
       this.setsTimer = window.setInterval(() => void this.loadStroom(), 5_000);
     } else if (view === "diagnostics") {
       void this.loadEvents();
+      // The house against the outdoor temperature comes with the settings.
+      if (!this.settingsView) void this.loadSettings();
       this.setsTimer = window.setInterval(() => void this.loadEvents(), 15_000);
     }
   }
@@ -1481,6 +1483,7 @@ export class ZephyrPanel extends LitElement {
         .selfUseAct=${this.selfUseAct}
         .smallPower=${this.smallPower}
         .smallPowerMeasured=${smallPowerMeasured(this.settingsView)}
+        .houseTemp=${this.settingsView?.house_temperature ?? null}
         .forecast=${this.forecastQuality}
         .smallPowerAct=${this.smallPowerAct}
       ></zephyr-diagnostics>`;
@@ -1593,6 +1596,24 @@ export class ZephyrPanel extends LitElement {
           )}
         </p>`;
       });
+  }
+
+  /** IDEE-huis-op-buitentemperatuur: colder or milder than these weeks, so more or less house use. */
+  private houseTempLines(notes: WhyNote[]): TemplateResult[] {
+    return notes
+      .filter(
+        (n): n is Extract<WhyNote, { code: "house_temperature" }> =>
+          n.code === "house_temperature",
+      )
+      .map(
+        (n) =>
+          html`<p class="why-foot">
+            ${this.tr(
+              `why.b.house_temperature_${n.kwh >= 0 ? "more" : "less"}_${n.day === "today" ? "today" : "tomorrow"}`,
+              { kwh: kwh(Math.abs(n.kwh), this.locale, 1) },
+            )}
+          </p>`,
+      );
   }
 
   /** OPDRACHT-onregelmatige-verbruiker §3: why there is a pause in grid charging. */
@@ -2055,8 +2076,8 @@ export class ZephyrPanel extends LitElement {
       <ul class="why wbs">
         ${items}
       </ul>
-      ${roomLines} ${this.pausedLines(notes)} ${this.bonusLines(notes)}
-      ${this.renderForceCharge(view)}
+      ${roomLines} ${this.pausedLines(notes)} ${this.houseTempLines(notes)}
+      ${this.bonusLines(notes)} ${this.renderForceCharge(view)}
       ${savings.map(
         (n) =>
           html`<p class="why-foot">
@@ -2149,6 +2170,8 @@ export class ZephyrPanel extends LitElement {
       <ul class="why">
         ${lines.map((line) => html`<li>${line}</li>`)}
       </ul>
+      ${this.pausedLines(view.why_notes ?? [])}
+      ${this.houseTempLines(view.why_notes ?? [])}
     </article>`;
   }
 

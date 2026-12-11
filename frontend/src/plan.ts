@@ -128,6 +128,13 @@ export type WhyNote =
       to: string;
       supplier: string | null;
     }
+  /** IDEE-huis-op-buitentemperatuur: the house uses clearly more (or less) than its profile. */
+  | {
+      code: "house_temperature";
+      day: "today" | "tomorrow";
+      date: string;
+      kwh: number;
+    }
   /** OPDRACHT-plan-wacht-op-verwachte-prijs: holding the charge for a forecast price, with its margin. */
   | {
       code: "hold_for_forecast";
