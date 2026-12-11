@@ -276,6 +276,13 @@ def settings_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, An
                 from .control import main_fuse
 
                 item["auto_value"] = main_fuse({k: v for k, v in options.items() if k != "main_fuse"})
+                # OPDRACHT-ui-hoofdzekering-automatisch: per choice of phases, so the panel shows the
+                # automatic value of the phases picked before they are saved.
+                rest = {k: v for k, v in options.items() if k not in ("main_fuse", "grid_phases")}
+                item["auto_value_by_phases"] = {
+                    "1": main_fuse({**rest, "grid_phases": "1"}),
+                    "3": main_fuse({**rest, "grid_phases": "3"}),
+                }
             if field.group in ("sources", "corrections") and field.kind in ("entity", "entities"):
                 item["status"] = _source_status(hass, entry, field.key, value)
             fields.append(item)

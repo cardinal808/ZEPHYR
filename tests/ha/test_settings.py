@@ -514,6 +514,7 @@ async def test_main_fuse_follows_the_connection(hass: HomeAssistant, fake_sets: 
     await client.send_json_auto_id({"type": "zephyr/settings/get"})
     fields = {f["key"]: f for g in (await client.receive_json())["result"]["groups"] for f in g["fields"]}
     assert fields["main_fuse"]["value"] is None and fields["main_fuse"]["auto_value"] == 35
+    assert fields["main_fuse"]["auto_value_by_phases"] == {"1": 35, "3": 25}
     assert "group_fuse" not in fields  # one set: no circuit of the sets
 
 
