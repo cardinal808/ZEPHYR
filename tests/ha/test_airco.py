@@ -637,3 +637,6 @@ async def test_the_highest_power_of_a_consumer_is_in_the_view(
     await client.send_json_auto_id({"type": "zephyr/settings/get"})
     aircos = (await client.receive_json())["result"]["aircos"]
     assert [a.get("max_power_w") for a in aircos] == [None, 7380]
+    # The irregular setting counts only for a consumer kept off the battery (an EV by default is).
+    assert [a["irregular_applies"] for a in aircos] == [True, True]
+    assert [a["irregular_effective"] for a in aircos] == [False, True]
