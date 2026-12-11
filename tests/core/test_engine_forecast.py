@@ -251,3 +251,29 @@ def test_a_block_rule_overrides_a_lagging_plan() -> None:
     e.block_rule = ("no_charge", 0.0)
     r = _step(e, 0, Plan.CHARGE)
     assert r.reason.code is not ReasonCode.PLAN_CHARGE and r.setpoint <= 0
+
+
+def test_no_export_from_the_battery_while_the_solar_bonus_runs() -> None:
+    """OPDRACHT-zonnebonus-geen-accu-export-in-tijdvak: X becomes N (to the house only), also when
+    the plan lags; fast discharging delivers only to the house; the meter target stays on import."""
+    e = _engine()
+    e.no_battery_export = True
+    r = _step(e, 0, Plan.EXPORT, grid=300)
+    assert r.reason.code is not ReasonCode.PLAN_EXPORT and r.setpoint > -2400
+    for t in range(2, 30, 2):
+        r = _step(e, t, Plan.EXPORT, grid=300)
+    assert r.setpoint < 0 and r.reason.code is ReasonCode.DELIVERING  # zero on the meter (a P1 that stays at 300 W)
+    fast = ZephyrEngine(Settings(min_soc=10, max_soc=95, target_grid_deliver=-50.0), Mode.FAST_DISCHARGE)
+    fast.no_battery_export = True
+    for t in range(0, 30, 2):
+        fast.p1_reported(t, 300.0)
+        r = fast.step(t, [_view()])
+    assert r.reason.code is ReasonCode.BONUS_NO_EXPORT and r.setpoint < 0
+    # Zero on the meter: with the P1 at the target (−50 W would be export) it does not deliver more.
+    fast2 = ZephyrEngine(Settings(min_soc=10, max_soc=95, target_grid_deliver=-50.0), Mode.FAST_DISCHARGE)
+    fast2.no_battery_export = True
+    for t in range(0, 30, 2):
+        fast2.p1_reported(t, -20.0)
+        r = fast2.step(t, [_view(outputHomePower=0, outputPackPower=0, packInputPower=0)])
+    assert r.setpoint >= 0  # exporting 20 W: no more from the battery, though the target says −50 W
+    assert "zonnebonus" in r.reason.text("nl")

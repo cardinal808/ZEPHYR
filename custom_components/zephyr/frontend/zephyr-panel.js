@@ -1396,7 +1396,8 @@ var it = {
 				peak_exceeded: "piek overschreden",
 				plan_hold_export: "vasthouden",
 				plan_buffer_hold: "buffer vasthouden",
-				reserve_charge: "reserve"
+				reserve_charge: "reserve",
+				bonus_no_export: "zonnebonus: alleen huis"
 			},
 			exec_changed: "Plan bijgesteld: {n} kwartieren anders dan het dagplan",
 			changed_by: "door {why}",
@@ -2928,7 +2929,8 @@ var it = {
 				peak_exceeded: "peak exceeded",
 				plan_hold_export: "holding",
 				plan_buffer_hold: "keeping the buffer",
-				reserve_charge: "reserve"
+				reserve_charge: "reserve",
+				bonus_no_export: "solar bonus: house only"
 			},
 			exec_changed: "Plan adjusted: {n} quarters different from the day plan",
 			changed_by: "by {why}",

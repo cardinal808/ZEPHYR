@@ -5,7 +5,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -375,3 +375,33 @@ def test_the_contract_start_is_a_date() -> None:
         "tariff_contract_start"
         not in apply_changes(base | {"tariff_contract_start": "2026-03-15"}, {"tariff_contract_start": None}).options
     )
+
+
+async def test_no_battery_export_while_the_solar_bonus_runs(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """OPDRACHT-zonnebonus-geen-accu-export-in-tijdvak: Budget Thuis (bonus not for the battery):
+    within the window no X; after it, past the yearly cap, or with a bonus for the battery: as before."""
+    from custom_components.zephyr.core.forecast_plan import HorizonSlot
+
+    entry = await _setup(hass, fake_sets, freezer)
+    freezer.move_to("2027-06-15T10:00:00+00:00")
+    provider = entry.runtime_data.tariffs
+    assert provider is not None
+    provider.apply_options({"tariff_supplier": "budget_thuis", "tariff_markup_import": 0.02})
+    planner = entry.runtime_data.planner
+    local = dt_util.get_default_time_zone()
+    at_21 = datetime(2027, 6, 15, 21, 0, tzinfo=local)
+    at_2230 = datetime(2027, 6, 15, 22, 30, tzinfo=local)
+    slots = [HorizonSlot(dt_util.as_utc(t), 0.10, 0.30, 0.13, 0.0, 0.0, False) for t in (at_21, at_2230)]
+    out = planner._with_battery_sell(slots)
+    assert out[0].no_battery_export and out[0].planner_slot().no_battery_export
+    assert not out[1].no_battery_export  # after 22:00: outside the window
+    # Past the yearly cap the bonus is gone, and so is the restriction.
+    costs = entry.runtime_data.costs
+    costs.days.update({"2027-06-01": {"export_kwh": 5200.0}})
+    provider.apply_options({"tariff_supplier": "budget_thuis", "tariff_markup_import": 0.02, "tariff_contract_start": "2027-01-01"})
+    assert not planner._with_battery_sell(slots)[0].no_battery_export
+    # A bonus that counts for the battery too (Zonneplan): no restriction.
+    provider.apply_options({"tariff_supplier": "zonneplan", "tariff_markup_import": 0.02})
+    assert not any(s.no_battery_export for s in planner._with_battery_sell(slots))

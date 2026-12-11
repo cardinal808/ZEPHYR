@@ -99,6 +99,9 @@ class Slot:
     battery_rule: str | None = None
     """Z8b: ``hold`` (only H/H0: no grid charging, no delivering), ``no_charge`` (no L) or ``limit``
     (L within ``grid_charge_cap_kwh``) in a fixed block of another planner."""
+    no_battery_export: bool = False
+    """OPDRACHT-zonnebonus-geen-accu-export-in-tijdvak: no X here (a solar bonus that excludes the
+    battery is running): export from the battery here looks like bonus misuse to the supplier."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -432,6 +435,8 @@ def plan(
         out = options_for(slot, cfg.allow_export, cfg.load_margin)
         if t < cfg.no_deliver_slots:
             out = [a for a in out if a not in (Action.DELIVER, Action.EXPORT)]
+        if slot.no_battery_export:
+            out = [a for a in out if a is not Action.EXPORT]
         if slot.battery_rule == "hold":
             out = [a for a in out if a in (Action.HOLD, Action.HOLD_EXPORT)] or [Action.HOLD]
         elif slot.battery_rule == "no_charge":

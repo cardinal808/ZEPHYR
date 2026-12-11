@@ -722,6 +722,7 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         explain(outcome, settings, dt_util.get_default_time_zone(), indicative=with_forecast and self.price_forecast.mode == MODE_USE)
         self._note_force_charge(outcome, battery)
         self._note_house_temperature(outcome)
+        self._note_bonus_window(outcome, settings)
         outcome.duration_s = time.perf_counter() - began
         self.price_forecast.compare = None
         if with_forecast and self.price_forecast.mode != MODE_USE:
@@ -735,6 +736,29 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         inputs = self._plan_inputs(now, source, from_reserve, solar_source, tariffs, battery, prev_action)
         self._publish(outcome, inputs)
         return outcome
+
+    def _note_bonus_window(self, outcome: Any, settings: PlannerSettings) -> None:
+        """OPDRACHT-zonnebonus-geen-accu-export-in-tijdvak: with export from the battery on, a
+        ``no_export_bonus`` note for the first stretch ahead where the solar bonus forbids it."""
+        if not settings.allow_export:
+            return
+        run = []
+        for slot in outcome.slots:
+            if slot.no_battery_export:
+                run.append(slot)
+            elif run:
+                break
+        if not run:
+            return
+        tariffs = self.runtime.tariffs
+        outcome.why_notes.append(
+            {
+                "code": "no_export_bonus",
+                "from": dt_util.as_local(run[0].start).strftime("%H:%M"),
+                "to": dt_util.as_local(run[-1].start + timedelta(minutes=15)).strftime("%H:%M"),
+                "supplier": tariffs.supplier if tariffs is not None else None,
+            }
+        )
 
     def _note_house_temperature(self, outcome: Any) -> None:
         """IDEE-huis-op-buitentemperatuur-zonder-meter: a ``house_temperature`` note when the house is

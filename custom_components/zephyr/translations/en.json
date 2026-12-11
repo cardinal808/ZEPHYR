@@ -242,7 +242,8 @@
           "pulsing_load": "Pulsing load: base load held",
           "keep_awake": "Staying awake at minimum power",
           "peak_shaving": "Quarter peak shaved",
-          "peak_exceeded": "Quarter peak exceeded"
+          "peak_exceeded": "Quarter peak exceeded",
+          "bonus_no_export": "Solar bonus: no battery export"
         },
         "state_attributes": {
           "text": {

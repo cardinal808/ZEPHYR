@@ -242,7 +242,8 @@
           "pulsing_load": "Pulserende belasting: basislast",
           "keep_awake": "Wakker houden op minimum",
           "peak_shaving": "Kwartierpiek afgevlakt",
-          "peak_exceeded": "Kwartierpiek overschreden"
+          "peak_exceeded": "Kwartierpiek overschreden",
+          "bonus_no_export": "Zonnebonus: niet uit de accu terugleveren"
         },
         "state_attributes": {
           "text": {
