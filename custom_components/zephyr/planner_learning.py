@@ -33,10 +33,10 @@ class LearningMixin(PlanRunnerBase):
         """Learn from a closed cost quarter; return the plan fields for its record (B38)."""
         appliances = self.runtime.appliances
         energy = appliances.take_energy() if appliances is not None else 0.0
-        double = appliances.take_double_energy() if appliances is not None else 0.0
         # IDEE-evcc-plan-in-zephyr Z8: a charge point whose charging comes in by requests (fixed
         # blocks of EVCC) is not learned in the excluded profile, so it is not in the plan twice.
         linked = self._linked_consumers()
+        double = appliances.take_double_energy(skip=linked) if appliances is not None else 0.0
         by_id = record.get("aircos_excluded_kwh") or {}
         double += sum(float(by_id.get(key) or 0.0) for key in linked)
         self._learn_quarter(start, record, solar_known, energy, double, self._rare_part(by_id, linked | self._double_ids()))
@@ -178,7 +178,7 @@ class LearningMixin(PlanRunnerBase):
         # §4: not waiting for the plugs' history; the background fill runs once more after it.
         self._fill_waits_for_plugs = appliances is not None and appliances.history_pending
         runs = appliances.run_energy_per_hour() if appliances is not None else {}
-        doubles = appliances.double_energy_per_hour() if appliances is not None else {}
+        doubles = appliances.double_energy_per_hour(skip=self._linked_consumers()) if appliances is not None else {}
         ids = [
             *costs.import_counters,
             *costs.export_counters,

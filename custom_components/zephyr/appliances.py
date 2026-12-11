@@ -10,7 +10,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
@@ -197,7 +197,8 @@ class ApplianceManager:
         self._on_change: Callable[[], None] | None = None
         self.revision = 0
         self._energy_kwh = 0.0
-        self._double_kwh = 0.0
+        self._double_kwh: dict[str, float] = {}
+        """kWh per large consumer of the appliances that are also one (not from the battery)."""
         self._doubles: tuple[float, dict[str, AircoConfig]] | None = None
         self._history: asyncio.Task[None] | None = None
         self._starting: set[str] = set()
@@ -404,7 +405,8 @@ class ApplianceManager:
             if self._apart(appliance):
                 self._energy_kwh += kwh
             elif appliance.kind != OTHER and self.excluded_double(appliance):
-                self._double_kwh += kwh
+                consumer = self.doubles()[appliance.id].id
+                self._double_kwh[consumer] = self._double_kwh.get(consumer, 0.0) + kwh
         appliance.power_since = until
 
     async def async_history_ready(self, timeout: float = 30.0) -> None:
@@ -417,10 +419,16 @@ class ApplianceManager:
         """kWh of the known runs (plugs only) per hour in UTC, for the planner's fill from the recorder."""
         return hourly_energy(run for a in self.appliances.values() if self._apart(a) for run in a.runs)
 
-    def double_energy_per_hour(self) -> dict[datetime, float]:
+    def double_energy_per_hour(self, skip: Collection[str] = ()) -> dict[datetime, float]:
         """kWh of the known runs of appliances that are also an excluded large consumer, per hour
-        in UTC: left out of the learned excluded profile, as the planned runs come on top."""
-        return hourly_energy(run for a in self.appliances.values() if a.kind != OTHER and self.excluded_double(a) for run in a.runs)
+        in UTC: left out of the learned excluded profile, as the planned runs come on top.
+        ``skip``: consumers left out as a whole already (linked to requests): not twice."""
+        return hourly_energy(
+            run
+            for a in self.appliances.values()
+            if a.kind != OTHER and self.excluded_double(a) and self.doubles()[a.id].id not in skip
+            for run in a.runs
+        )
 
     @property
     def plug_entities(self) -> list[str]:
@@ -435,10 +443,12 @@ class ApplianceManager:
         energy, self._energy_kwh = self._energy_kwh, 0.0
         return energy
 
-    def take_double_energy(self) -> float:
+    def take_double_energy(self, skip: Collection[str] = ()) -> float:
         """kWh the appliances that are also an excluded large consumer used since the last call
-        (after ``take_energy``, which integrates up to now)."""
-        energy, self._double_kwh = self._double_kwh, 0.0
+        (after ``take_energy``, which integrates up to now). ``skip``: consumers left out as a whole
+        already (linked to requests), so their runs are not taken out twice."""
+        energy = sum(kwh for consumer, kwh in self._double_kwh.items() if consumer not in skip)
+        self._double_kwh = {}
         return energy
 
     @callback
