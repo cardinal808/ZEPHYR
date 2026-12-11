@@ -805,6 +805,24 @@ async def test_price_forecast_taken_into_account(hass: HomeAssistant, fake_sets:
     forecast_slots = [s for s in outcome.slots if s.indicative]
     assert forecast_slots and all(s.uncertainty > 0 for s in forecast_slots)
     assert all(s.uncertainty == 0 for s in outcome.slots if not s.indicative)
+    # BEVINDING-prijsverwachting-laag-band-x4: with *Low* a learned band of 4× counts as at most 1.5×.
+    source = entry.runtime_data.planner.price_forecast
+    now = dt_util.utcnow()
+    hour = now.replace(minute=0, second=0, microsecond=0)
+    tz = dt_util.get_default_time_zone()
+
+    from custom_components.zephyr.core.forecast_plan import horizon_markets
+
+    _, prices, _ = await entry.runtime_data.planner._prices_now(now)
+    markets = horizon_markets(prices, now, tz)
+
+    def used(scale: float) -> list[float]:
+        source._scales, source._scales_at = dict.fromkeys(range(5), scale), hour
+        ext = source.extend(markets, now, tz)
+        assert ext is not None
+        return [round(s.low, 5) for s in ext.used]
+
+    assert source.value == "low" and used(4.0) == used(1.5) != used(1.0)
 
 
 DYNTARNL = "sensor.dyntarnl_e_market_now"
