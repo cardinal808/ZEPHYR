@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.8.492 — Charge point: a reservation for a fixed charging time
+- On *Plan*, under the appliances, a tile per charge point. A tap opens *Reservation*: from, to, power, and what the battery does in that time (*Free*, *No charging from the grid*, *Hold*, *Limit to … W*). ZEPHYR then plans the battery around it.
+- Without a meter on the charge point *Hold* is the default, because ZEPHYR would otherwise see the car as house use and the battery could feed it.
+- After saving: the kWh, the cost, and a warning when the car and the house together go above the grid limit. *Clear* removes it.
+
 ### 0.8.491 — A set's real maximum: delivering too, and learned again after new firmware
 - The real maximum a set reaches is now also learned for delivering, by the same rules as for charging (at least three shortfalls on two days, within 10 %, with a cool inverter). The planner and the distributor use it as they do for charging.
 - Both learned values are dropped when the firmware of the set's batteries changes, as they already were when the batteries change.
