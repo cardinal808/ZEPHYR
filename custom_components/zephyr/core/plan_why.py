@@ -85,7 +85,7 @@ def explain(outcome: PlanOutcome, settings: PlannerSettings, tz: tzinfo, indicat
             if sun > EPS_KWH:
                 lots.append(_Lot(sun * eta_in, max(slot.sell, 0.0) / eta_in, source))
         if st.delivered > EPS_KWH:
-            price = slot.sell if actions[i] is Action.EXPORT else slot.buy
+            price = slot.battery_sell if actions[i] is Action.EXPORT else slot.buy
             need = st.delivered / eta_out
             while need > 1e-9 and lots:
                 lot = lots[0]
@@ -563,7 +563,7 @@ def _held_for_forecast(outcome: PlanOutcome, reserve: float, tz: tzinfo) -> dict
     best: tuple[float, int] | None = None
     for i, (slot, st, a) in enumerate(zip(slots, steps, actions, strict=False)):
         if slot.indicative and st.delivered > EPS_KWH and a in (Action.DELIVER, Action.EXPORT):
-            price = slot.buy if a is Action.DELIVER else (slot.sell if slot.sell_battery is None else slot.sell_battery)
+            price = slot.buy if a is Action.DELIVER else slot.battery_sell
             if best is None or price > best[0]:
                 best = (price, i)
     if best is None:
