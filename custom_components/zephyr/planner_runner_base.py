@@ -53,6 +53,7 @@ class PlanRunnerBase:
     entry_id: str
     excluded_entity: str | None
     excluded_profile: LoadProfile
+    rare_profile: LoadProfile
 
     @property
     def force_charge(self) -> bool:

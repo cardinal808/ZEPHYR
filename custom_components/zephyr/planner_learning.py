@@ -16,7 +16,7 @@ from .const import (
     DOMAIN,
     LOGGER,
 )
-from .core.aircos import meter_groups
+from .core.aircos import learned_sparse, meter_groups
 from .core.load_profile import HourEnergy, blocked_share, profile_from_history
 from .core.plan_check import record_fields
 
@@ -39,7 +39,7 @@ class LearningMixin(PlanRunnerBase):
         linked = self._linked_consumers()
         by_id = record.get("aircos_excluded_kwh") or {}
         double += sum(float(by_id.get(key) or 0.0) for key in linked)
-        self._learn_quarter(start, record, solar_known, energy, double)
+        self._learn_quarter(start, record, solar_known, energy, double, self._rare_part(by_id, linked | self._double_ids()))
         self._save(30)
         key = dt_util.as_utc(start).isoformat()
         fields = record_fields(self.ahead.get(dt_util.as_local(start).date().isoformat(), {}).get(key))
@@ -59,6 +59,22 @@ class LearningMixin(PlanRunnerBase):
         linked = flexible.linked_consumers(dt_util.utcnow()) if flexible is not None else set()
         return linked | self.irregular_ids()
 
+    def _rare_part(self, by_id: Mapping[str, Any], linked: set[str]) -> float:
+        """The excluded use of the meters without an air conditioner or heat pump (and not linked):
+        the sparse profile's part. A shared meter gives its members the same value: count it once."""
+        total = 0.0
+        for group in meter_groups(self.aircos):
+            if learned_sparse(group.members) and not any(a.id in linked for a in group.members):
+                total += float(by_id.get(group.members[0].id) or 0.0)
+        return total
+
+    def _double_ids(self) -> set[str]:
+        """Large consumers that are also a planned appliance: their runs are in ``double_kwh``."""
+        appliances = self.runtime.appliances
+        if appliances is None:
+            return set()
+        return {c.id for c in appliances.doubles().values() if c.not_from_battery}
+
     def irregular_ids(self) -> set[str]:
         from .core.aircos import is_irregular
 
@@ -69,7 +85,13 @@ class LearningMixin(PlanRunnerBase):
         return appliances.plug_entities if appliances is not None else []
 
     def _learn_quarter(
-        self, start: datetime, record: Mapping[str, Any], solar_known: bool, appliance_kwh: float = 0.0, double_kwh: float = 0.0
+        self,
+        start: datetime,
+        record: Mapping[str, Any],
+        solar_known: bool,
+        appliance_kwh: float = 0.0,
+        double_kwh: float = 0.0,
+        rare_kwh: float = 0.0,
     ) -> None:
         local = dt_util.as_local(start)
         hour_start = local.replace(minute=0, second=0, microsecond=0).isoformat()
@@ -87,6 +109,7 @@ class LearningMixin(PlanRunnerBase):
             self.hour["excluded_kwh"] = self.hour.get("excluded_kwh", 0.0) + excluded
             # An appliance that is also an excluded large consumer: its runs are planned on top.
             self.hour["double_kwh"] = self.hour.get("double_kwh", 0.0) + min(double_kwh, excluded)
+            self.hour["rare_kwh"] = self.hour.get("rare_kwh", 0.0) + min(rare_kwh, excluded)
             self.hour["appliance_kwh"] = self.hour.get("appliance_kwh", 0.0) + min(appliance_kwh, max(kwh - excluded, 0.0))
             self.hour["quarters"] += 1
         if local.minute == 45:
@@ -98,8 +121,11 @@ class LearningMixin(PlanRunnerBase):
                 self.profile.learn(day_type(local, self.workdays), local.hour, self.hour["kwh"], local.date().isoformat())
                 self._check_profile()
                 if self.excluded_entity:
-                    aside = self.hour.get("excluded_kwh", 0.0) - self.hour.get("double_kwh", 0.0)
-                    self.excluded_profile.learn(day_type(local, self.workdays), local.hour, max(aside, 0.0))
+                    aside = max(self.hour.get("excluded_kwh", 0.0) - self.hour.get("double_kwh", 0.0), 0.0)
+                    rare = min(self.hour.get("rare_kwh", 0.0), aside)
+                    kind = day_type(local, self.workdays)
+                    self.excluded_profile.learn(kind, local.hour, aside - rare)
+                    self.rare_profile.learn(kind, local.hour, rare)
             self.hour = {}
 
     def _battery_entity(self) -> str:
@@ -192,6 +218,7 @@ class LearningMixin(PlanRunnerBase):
             return 0
         groups = meter_groups(self.aircos)
         linked = self._linked_consumers()
+        aside_ids = linked | self._double_ids()  # not in the sparse part: already aside
         excluded_rows = {g.key: by_hour(g.energy_entity, "change") for g in groups}
         hours: list[HourEnergy] = []
         for key, mean_w in battery_rows.items():
@@ -206,6 +233,7 @@ class LearningMixin(PlanRunnerBase):
                 continue  # B42: not into the normal profile
             aside = 0.0
             linked_kwh = 0.0
+            rare_kwh = 0.0
             used_all = [(g, excluded_rows[g.key].get(key)) for g in groups]
             if any(used is None for _, used in used_all):
                 continue  # the house without the excluded loads is unknown for this hour
@@ -229,6 +257,8 @@ class LearningMixin(PlanRunnerBase):
                 aside += part
                 if any(a.id in linked for a in group.members):
                     linked_kwh += part  # Z8: its charging comes in by requests
+                elif learned_sparse(group.members) and not any(a.id in aside_ids for a in group.members):
+                    rare_kwh += part
             n = len(imports)
             hours.append(
                 HourEnergy(
@@ -242,6 +272,7 @@ class LearningMixin(PlanRunnerBase):
                     # pulses of something else on a plug (a boiling-water tap) stay in the house.
                     appliance_kwh=runs.get(begin, 0.0),
                     double_kwh=min(doubles.get(begin, 0.0) + linked_kwh, aside),
+                    rare_kwh=rare_kwh,
                 )
             )
         if len(hours) < MIN_FILL_HOURS:
@@ -251,6 +282,7 @@ class LearningMixin(PlanRunnerBase):
         self.profile = profile_from_history(hours, workdays=self.workdays)
         if excluded:
             self.excluded_profile = profile_from_history(hours, excluded=True, workdays=self.workdays)
+            self.rare_profile = profile_from_history(hours, workdays=self.workdays, rare=True)
         self.hour = {}
         self.profile_source = f"recorder ({len(hours)} h)"
         LOGGER.debug("Consumption profile filled from %s recorder hours", len(hours))

@@ -477,3 +477,10 @@ def appliance_doubles(
                 out[appliance_id] = consumer
                 break
     return out
+
+
+def learned_sparse(members: tuple[AircoConfig, ...] | list[AircoConfig]) -> bool:
+    """OPDRACHT-onregelmatige-verbruiker-niet-voorspellen §2: a meter without an air conditioner, a
+    heat pump or a consumer that follows the temperature on it is learned in the sparse profile (an hour only when it ran on most days); the
+    temperature-driven ones keep their plain mean, with the temperature correction on top."""
+    return all(a.kind not in OUTDOOR_KINDS and not a.temperature for a in members)

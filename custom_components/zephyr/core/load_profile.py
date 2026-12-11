@@ -244,9 +244,22 @@ class HourEnergy:
     """Runs of appliances that are also an excluded large consumer: in ``excluded_kwh``, but planned
     runs come on top, so not part of the learned excluded load (OPDRACHT-apparaat-en-grote-verbruiker-dubbel)."""
 
+    rare_kwh: float = 0.0
+    """The part of ``excluded_kwh`` of consumers that are not an air conditioner or heat pump (a
+    sauna, a welder, a charge point not set to irregular): learned in the sparse profile."""
+
     @property
     def excluded_only_kwh(self) -> float:
         return max(self.excluded_kwh - self.double_kwh, 0.0)
+
+    @property
+    def regular_kwh(self) -> float:
+        """The excluded use of the air conditioners and heat pumps (learned as a plain mean)."""
+        return max(self.excluded_only_kwh - self.rare_kwh, 0.0)
+
+    @property
+    def sparse_kwh(self) -> float:
+        return min(self.rare_kwh, self.excluded_only_kwh)
 
     @property
     def house_kwh(self) -> float:
@@ -261,14 +274,18 @@ def day_type_of(local: datetime, workdays: Mapping[date, bool] | None = None) ->
     return WEEKEND if local.weekday() >= 5 else WORKDAY
 
 
-def profile_from_history(hours: Iterable[HourEnergy], excluded: bool = False, workdays: Mapping[date, bool] | None = None) -> LoadProfile:
+def profile_from_history(
+    hours: Iterable[HourEnergy], excluded: bool = False, workdays: Mapping[date, bool] | None = None, rare: bool = False
+) -> LoadProfile:
     """A profile learned from past hours, oldest first (§2.3: first fill).
 
-    ``excluded``: learn the excluded load (B41) instead of the house.
+    ``excluded``: learn the excluded load (B41) of the air conditioners and heat pumps instead of
+    the house; ``rare``: the excluded load of the other consumers, in a sparse profile.
     """
-    profile = LoadProfile(sparse=excluded)
+    profile = LoadProfile(sparse=rare)
     for hour in sorted(hours, key=lambda h: h.start):
-        profile.learn(day_type_of(hour.start, workdays), hour.start.hour, hour.excluded_only_kwh if excluded else hour.house_kwh)
+        kwh = hour.sparse_kwh if rare else hour.regular_kwh if excluded else hour.house_kwh
+        profile.learn(day_type_of(hour.start, workdays), hour.start.hour, kwh)
     profile.recent.clear()  # steering is for the live hours only
     return profile
 
