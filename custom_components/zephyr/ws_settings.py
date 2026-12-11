@@ -38,7 +38,7 @@ from .ws_tools import KEEP_FIELDS
 def _aircos_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> list[dict[str, Any]]:
     """The list for Instellingen → Correcties (OPDRACHT-meerdere-aircos §5)."""
     from .const import CONF_EXCLUDED_AIRCOS, CONF_EXCLUDED_CLIMATE, CONF_EXCLUDED_ENERGY
-    from .core.aircos import aircos_from_options, meter_warnings, shared_with
+    from .core.aircos import aircos_from_options, is_irregular, meter_warnings, shared_with
 
     control = entry.runtime_data.control
     # All large consumers, also those that may run from the battery (OPDRACHT-verbruikers-temperatuur).
@@ -81,6 +81,10 @@ def _aircos_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> list[dict[str
                 "also_appliance": also.get(airco.id),
                 # OPDRACHT-ui-reservering: the highest W of the last 30 days, the default of a reservation.
                 "max_power_w": control.consumer_max_w.get(airco.id) if control is not None else None,
+                # The irregular setting only counts for a consumer kept off the battery: otherwise its
+                # use is part of the house and learned with it (show the setting only then).
+                "irregular_applies": airco.not_from_battery,
+                "irregular_effective": airco.not_from_battery and is_irregular(airco),
                 "suggestions": _airco_suggestions(hass, [airco.energy_entity, airco.climate_entity or ""]),
             }
         )
