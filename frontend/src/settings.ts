@@ -2176,6 +2176,27 @@ export class ZephyrSettings extends LitElement {
               }
               ${this.renderSetsBreaker(i, d, canEdit)}
               ${
+                d.kind === "ev" && d.id
+                  ? html`<span class="alabel">${this.tr("reserve.title")}</span>
+                      <div class="afield">
+                        <button
+                          type="button"
+                          class="linkish"
+                          @click=${() =>
+                            this.dispatchEvent(
+                              new CustomEvent("zephyr-reserve", {
+                                detail: d.id,
+                                bubbles: true,
+                                composed: true,
+                              }),
+                            )}
+                        >
+                          ${this.tr("reserve.open")}
+                        </button>
+                      </div>`
+                  : nothing
+              }
+              ${
                 choosesModes(d)
                   ? this.renderAircoModes(i, d, canEdit)
                   : html`<label for=${`a-${i}-nfb`}

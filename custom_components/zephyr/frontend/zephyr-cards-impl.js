@@ -2072,7 +2072,8 @@ var Ve = {
 			tile_on: "gereserveerd {from}–{to}",
 			err_block_order: "Het einde ligt vóór het begin.",
 			err_deadline_past: "Deze tijd is al voorbij.",
-			err_battery_limit_value: "Vul bij Beperken een vermogen in."
+			err_battery_limit_value: "Vul bij Beperken een vermogen in.",
+			open: "Reservering…"
 		}
 	},
 	en: {
@@ -3590,7 +3591,8 @@ var Ve = {
 			tile_on: "reserved {from}–{to}",
 			err_block_order: "The end is before the start.",
 			err_deadline_past: "This time has passed.",
-			err_battery_limit_value: "Fill in a power for Limit."
+			err_battery_limit_value: "Fill in a power for Limit.",
+			open: "Reservation…"
 		}
 	}
 };

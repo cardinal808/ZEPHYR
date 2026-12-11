@@ -39,6 +39,8 @@ export interface AircoSetting {
   also_appliance?: string | null;
   /** OPDRACHT-ui-gedeelde-automaat: on the sets' breaker (L1–L3, "all" for 3-phase); null = not. */
   sets_breaker?: SetsBreaker | null;
+  /** OPDRACHT-ui-reservering: the highest hourly maximum (W) of the last 30 days; null without. */
+  max_power_w?: number | null;
 }
 
 export type SetsBreaker = "L1" | "L2" | "L3" | "all";

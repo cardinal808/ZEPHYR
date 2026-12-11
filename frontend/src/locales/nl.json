@@ -2348,6 +2348,7 @@
     "tile_on": "gereserveerd {from}–{to}",
     "err_block_order": "Het einde ligt vóór het begin.",
     "err_deadline_past": "Deze tijd is al voorbij.",
-    "err_battery_limit_value": "Vul bij Beperken een vermogen in."
+    "err_battery_limit_value": "Vul bij Beperken een vermogen in.",
+    "open": "Reservering…"
   }
 }

@@ -2191,7 +2191,8 @@ var it = {
 			tile_on: "gereserveerd {from}–{to}",
 			err_block_order: "Het einde ligt vóór het begin.",
 			err_deadline_past: "Deze tijd is al voorbij.",
-			err_battery_limit_value: "Vul bij Beperken een vermogen in."
+			err_battery_limit_value: "Vul bij Beperken een vermogen in.",
+			open: "Reservering…"
 		}
 	},
 	en: {
@@ -3709,7 +3710,8 @@ var it = {
 			tile_on: "reserved {from}–{to}",
 			err_block_order: "The end is before the start.",
 			err_deadline_past: "This time has passed.",
-			err_battery_limit_value: "Fill in a power for Limit."
+			err_battery_limit_value: "Fill in a power for Limit.",
+			open: "Reservation…"
 		}
 	}
 };
@@ -13096,6 +13098,20 @@ var Y = class extends w {
 			})}
                     </div>`}
               ${this.renderSetsBreaker(n, c, e)}
+              ${c.kind === "ev" && c.id ? b`<span class="alabel">${this.tr("reserve.title")}</span>
+                      <div class="afield">
+                        <button
+                          type="button"
+                          class="linkish"
+                          @click=${() => this.dispatchEvent(new CustomEvent("zephyr-reserve", {
+				detail: c.id,
+				bubbles: !0,
+				composed: !0
+			}))}
+                        >
+                          ${this.tr("reserve.open")}
+                        </button>
+                      </div>` : C}
               ${mi(c) ? this.renderAircoModes(n, c, e) : b`<label for=${`a-${n}-nfb`}
                         >${this.tr("aircos.not_from_battery")}</label
                       >
@@ -20531,7 +20547,8 @@ var $ = class extends w {
 		return (this.settingsView?.aircos ?? []).filter((e) => e.kind === "ev").map((e) => ({
 			id: e.id,
 			name: e.name || this.tr("aircos.kinds.ev"),
-			hasMeter: !!e.power_entity
+			hasMeter: !!e.power_entity,
+			maxW: e.max_power_w ?? null
 		}));
 	}
 	renderReserveTiles() {
@@ -20562,6 +20579,7 @@ var $ = class extends w {
               .consumerId=${t.id}
               .name=${t.name}
               .hasMeter=${t.hasMeter}
+              .measuredMaxW=${t.maxW}
               .saved=${this.flexLoads[Va(t.id)] ?? null}
               .save=${this.saveReservation}
               .clear=${this.clearReservation}
@@ -20813,6 +20831,9 @@ var $ = class extends w {
         .states=${this.hass?.states}
         .meterHistory=${this.meterHistory}
       ></zephyr-sets>` : this.view === "settings" ? b`<zephyr-settings
+        @zephyr-reserve=${(e) => {
+			this.reserveFor = e.detail, this.show("plan");
+		}}
         class=${this.status === "ok" ? "" : "stale"}
         ?reloading=${this.status === "reloading"}
         .view=${this.settingsView}
