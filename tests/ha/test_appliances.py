@@ -629,3 +629,7 @@ async def test_an_appliance_that_is_also_a_large_consumer_counts_once(
     await _tick(hass, freezer, 660)  # a run counts after 10 min; the planner takes the energy at 9:15
     assert manager.take_energy() == 0.0
     assert manager.take_double_energy() > 0.1
+    # Linked to a request, the consumer is left out as a whole: its runs are not taken out twice.
+    await _tick(hass, freezer, 120)
+    assert manager.take_energy() == 0.0
+    assert manager.take_double_energy(skip={dish_id}) == 0.0
