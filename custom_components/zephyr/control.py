@@ -323,6 +323,8 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
         """All large consumers in the list (OPDRACHT-verbruikers-temperatuur)."""
         self.aircos: list[AircoConfig] = not_from_battery(self.consumers)
         self.shared_breaker_rows: list[dict[str, Any]] = []
+        self.consumer_max_w: dict[str, int] = {}
+        """OPDRACHT-ui-reservering: per consumer the highest W of the last 30 days (recorder)."""
         self.breaker_sensor_w: dict[str, float] = {}
         """Z8d: per phase what the breaker's current sensors see that is not the sets."""
         """Z8d: per consumer on the sets' breaker its last reading (for the panel)."""
@@ -675,6 +677,9 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
         unsubs.append(async_track_time_interval(self.hass, self._on_tick, timedelta(seconds=1)))
         unsubs.append(async_track_time_interval(self.hass, self._save_zero, timedelta(minutes=5)))
         unsubs.append(async_track_time_interval(self.hass, self._save_peak, timedelta(minutes=5)))
+        # OPDRACHT-ui-reservering: the highest power per consumer, once a day from the recorder.
+        unsubs.append(async_track_time_interval(self.hass, self._refresh_max_power, timedelta(hours=24)))
+        unsubs.append(async_call_later(self.hass, 60, self._refresh_max_power))
         if not self.handed_over:
             self.hass.async_create_task(self._restore_peak(), "zephyr: restore the month peaks")
         unsubs.append(self.hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, self._on_stop))
@@ -1516,6 +1521,24 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
         if settings_max is not None:
             total = min(total, float(settings_max))
         return total / 1000
+
+    async def _refresh_max_power(self, _now: Any = None) -> None:
+        """The highest hourly max (W) of every large consumer's power meter over the last 30 days
+        (OPDRACHT-ui-reservering: the default power of a reservation)."""
+        from . import planner_const
+
+        if "recorder" not in self.hass.config.components:
+            return
+        ids = {c.id: c.power_entity for c in self.consumers if c.power_entity}
+        if not ids:
+            return
+        end = dt_util.utcnow()
+        try:
+            found = await planner_const.max_statistics(self.hass, end - timedelta(days=30), end, list(set(ids.values())))
+        except Exception as err:  # the recorder is a nice-to-have
+            LOGGER.debug("Highest power of the large consumers: %s", err)
+            return
+        self.consumer_max_w = {cid: round(found[entity]) for cid, entity in ids.items() if entity in found}
 
     def _deliver_ceiling(self, key: str) -> float | None:
         """OPDRACHT-laadmaximum-per-set-leren: the set's learned delivering maximum."""

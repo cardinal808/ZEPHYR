@@ -74,3 +74,19 @@ async def hourly_statistics(hass: HomeAssistant, start: datetime, end: datetime,
         {"change", "mean"},
     )
     return {key: [dict(row) for row in rows] for key, rows in result.items()}
+
+
+async def max_statistics(hass: HomeAssistant, start: datetime, end: datetime, ids: list[str]) -> dict[str, float]:
+    """The highest hourly max (W) per power sensor from the recorder's statistics."""
+    from homeassistant.components.recorder.statistics import statistics_during_period
+    from homeassistant.helpers.recorder import get_instance
+
+    result = await get_instance(hass).async_add_executor_job(
+        statistics_during_period, hass, start, end, set(ids), "hour", {"power": "W"}, {"max"}
+    )
+    out: dict[str, float] = {}
+    for key, rows in result.items():
+        values = [float(v) for row in rows if (v := row.get("max")) is not None]
+        if values:
+            out[key] = max(values)
+    return out
