@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.487 — The sets' breaker: its own current sensors, and set by ZEPHYR Control
+- Under *Circuit of the sets* you can give a current sensor (A) per phase of the sets' own breaker. What it measures that is not the sets (another consumer on the same breaker) lowers what the sets may charge on that phase, live. Together with a large consumer on the breaker, the larger of the two counts.
+- `zephyr.register_load` gets `sets_breaker` (`L1`, `L2`, `L3`, `all` or `none`), so ZEPHYR Control can put its charge point on the sets' breaker.
+
 ### 0.8.486 — Savings and plan: *It is right* for a suspect day, and why the plan holds for a forecast
 - *Savings → Repair a day*: next to *Work out this day again*, a button *It is right, don't report again* (*Klopt, niet meer melden*) for a suspect solar day.
 - *Why this plan*: a hold for a forecast price now says so, for example *Holding for Saturday: expected € 0.44 (± 10 ct), tomorrow 17:45 could get € 0.39.*
