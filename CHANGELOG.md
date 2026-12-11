@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.8.493 — A charge point that charges now and then is no longer predicted
+- A large consumer gets the setting *Irregular (do not predict)*: its use still counts live as not from the battery, but it is not learned into the expected use. The planner then only knows it from a reservation or another planner's plan (`zephyr.plan_flexible`). On by default for a charge point, off for the rest. When it changes, the learned profile is built again from the history.
+- The learned use of the loads the battery does not feed is more robust: an hour is only expected when the load ran in at least half of the days of that kind, and then at its usual size. One night of charging in a week no longer makes the next nights look busy; an air conditioner every evening stays in.
+- When the plan pauses grid charging because of that expected use, the plan notes say so (`paused_for_excluded`, with the kWh and the time).
+
 ### 0.8.492 — Charge point: a reservation for a fixed charging time
 - On *Plan*, under the appliances, a tile per charge point. A tap opens *Reservation*: from, to, power, and what the battery does in that time (*Free*, *No charging from the grid*, *Hold*, *Limit to … W*). ZEPHYR then plans the battery around it.
 - Without a meter on the charge point *Hold* is the default, because ZEPHYR would otherwise see the car as house use and the battery could feed it.
