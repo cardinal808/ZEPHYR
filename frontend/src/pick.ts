@@ -219,6 +219,8 @@ export class ZephyrPick extends LitElement {
       border: 1px solid var(--z-border, rgba(255, 255, 255, 0.12));
       border-radius: 8px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      /* The field around it can be right-aligned: the list is not. */
+      text-align: left;
     }
     .g {
       padding: 8px 10px 2px;
@@ -234,6 +236,14 @@ export class ZephyrPick extends LitElement {
       padding: 5px 10px;
       font-size: 13.5px;
       cursor: pointer;
+    }
+    .o span {
+      /* Long names wrap left-aligned, not centred or right like the field around the list. */
+      text-align: left;
+      min-width: 0;
+    }
+    .o {
+      align-items: baseline;
     }
     .o.hl {
       background: rgba(91, 127, 179, 0.22);

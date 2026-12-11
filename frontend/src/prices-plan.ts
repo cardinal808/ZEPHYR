@@ -69,6 +69,8 @@ export function storedPeriod(): Period {
 
 @element("zephyr-prices-plan")
 export class ZephyrPricesPlan extends LitElement {
+  /** The supplier when the markup on purchase is missing (not published, not filled in); else null. */
+  @property({ attribute: false }) missingMarkup: string | null = null;
   @property({ attribute: false }) view?: PlanView;
   @property({ attribute: false }) uiLang: Lang = "en";
   @property() locale = "en";
@@ -386,6 +388,20 @@ export class ZephyrPricesPlan extends LitElement {
     tomorrow: PriceStats | null,
   ): TemplateResult | typeof nothing {
     const notes: TemplateResult[] = [];
+    // OPDRACHT-ui-opslag-niet-gepubliceerd: without the markup on purchase the prices are too low.
+    if (this.missingMarkup !== null)
+      notes.push(
+        html`<p class="note warn">
+          ${this.tr("plan.markup_missing", { supplier: this.missingMarkup })}
+          <button
+            type="button"
+            class="link"
+            @click=${() => this.dispatchEvent(new CustomEvent("zephyr-open-settings", { detail: "tariffs", bubbles: true, composed: true }))}
+          >
+            ${this.tr("plan.markup_missing_link")}
+          </button>
+        </p>`,
+      );
     const forced = forceChargeLine(view, Date.now(), this.timeZone);
     if (forced && view.force_charge)
       notes.push(

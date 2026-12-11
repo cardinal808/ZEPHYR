@@ -893,19 +893,36 @@ export class ZephyrSettings extends LitElement {
         ${
           current.key === "tariffs" && this.supplier() !== "own"
             ? html`<p class="muted">
+                  ${
+                    this.supplier() === "fixed"
+                      ? this.tr("settings.fixed_note")
+                      : this.tr(
+                          view.tariffs_own_kept
+                            ? "settings.supplier_note_kept"
+                            : "settings.supplier_note",
+                          {
+                            source: view.tariffs_source ?? "–",
+                          },
+                        )
+                  }
+                  ${
+                    this.supplier() !== "fixed" && this.unpublished().length
+                      ? this.tr("settings.supplier_note_missing", {
+                          supplier: this.supplierName(),
+                        })
+                      : ""
+                  }
+                </p>
                 ${
-                  this.supplier() === "fixed"
-                    ? this.tr("settings.fixed_note")
-                    : this.tr(
-                        view.tariffs_own_kept
-                          ? "settings.supplier_note_kept"
-                          : "settings.supplier_note",
-                        {
-                          source: view.tariffs_source ?? "–",
-                        },
-                      )
-                }
-              </p>`
+                  this.supplier() !== "fixed" &&
+                  this.unpublished().some(
+                    (f) => f.key === "tariff_markup_import",
+                  )
+                    ? html`<p class="warnline" role="note">
+                        ${this.tr("settings.table_missing_import_top", { supplier: this.supplierName() })}
+                      </p>`
+                    : nothing
+                }`
             : nothing
         }
         ${
@@ -3556,6 +3573,30 @@ export class ZephyrSettings extends LitElement {
     >`;
   }
 
+  /** OPDRACHT-ui-opslag-niet-gepubliceerd: tariff fields the saved supplier does not publish and the user left empty. */
+  private unpublished(): SettingField[] {
+    if (this.supplier() !== this.view?.supplier) return [];
+    return (this.view?.groups ?? [])
+      .flatMap((g) => g.fields)
+      .filter(
+        (f) =>
+          f.tariff &&
+          f.table &&
+          f.table.value === null &&
+          (f.in_use === null || f.in_use === undefined),
+      );
+  }
+
+  private supplierName(): string {
+    return (
+      this.fieldByKey("tariff_supplier")?.choices?.find(
+        (c) => c.value === this.view?.supplier,
+      )?.label ??
+      this.view?.supplier ??
+      ""
+    );
+  }
+
   /** Under a tariff field: where the amount comes from (OPDRACHT-ui-tarieven-tabel). */
   private tariffSource(f: SettingField): TemplateResult | typeof nothing {
     if (!f.tariff || !f.table) return nothing;
@@ -3574,11 +3615,7 @@ export class ZephyrSettings extends LitElement {
           >${this.tr("settings.table_unpublished", { supplier })}</span
         >
         <span class="warnline" role="note"
-          >${
-            f.key === "tariff_certificates_kwh"
-              ? this.tr("settings.table_missing_certificates", { supplier })
-              : this.tr("settings.table_missing_export")
-          }</span
+          >${this.tr(missingKey(f.key), { supplier })}</span
         >`;
     const parts: string[] = [];
     parts.push(this.tr(own ? "settings.table_own" : "settings.table_from"));
@@ -5875,4 +5912,34 @@ declare global {
   interface HTMLElementTagNameMap {
     "zephyr-settings": ZephyrSettings;
   }
+}
+
+/** OPDRACHT-ui-opslag-niet-gepubliceerd: the warning under a tariff field the supplier does not publish. */
+export function missingKey(key: string): string {
+  if (key === "tariff_markup_import") return "settings.table_missing_import";
+  if (key === "tariff_markup_export" || key === "tariff_markup_export_in_saldo")
+    return "settings.table_missing_export";
+  if (key === "tariff_certificates_kwh")
+    return "settings.table_missing_certificates";
+  return "settings.table_missing_other";
+}
+
+/** The supplier's name when it does not publish the markup on purchase and the user left it empty; else null. */
+export function missingImportMarkup(
+  view: SettingsView | undefined,
+): string | null {
+  const fields = (view?.groups ?? []).flatMap((g) => g.fields);
+  const f = fields.find((x) => x.key === "tariff_markup_import");
+  if (
+    !f?.table ||
+    f.table.value !== null ||
+    (f.in_use !== null && f.in_use !== undefined)
+  )
+    return null;
+  const supplier = fields.find((x) => x.key === "tariff_supplier");
+  return (
+    supplier?.choices?.find((c) => c.value === view?.supplier)?.label ??
+    view?.supplier ??
+    ""
+  );
 }
