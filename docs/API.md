@@ -59,7 +59,7 @@ The panel's card *Prijzen en plan* (today 00:00 to the end of tomorrow, local), 
 | `force_charge`, `force_charge_at` | *Laden forceren* on since / when the battery is expected full (UTC), or `null` |
 | `consumers` | large consumers the battery may feed, shown as ordinary use |
 
-A quarter: `start` (UTC), `past` (before now), `market` (€/kWh, bare), `buy` and `sell` (all-in), `action` (`charge`, `deliver`, `export`, `hold`, …, `null` without a plan), `soc` (% at the end), `solar`, `load`, `excluded` and `appliances` (kWh), `indicative` (price from the forecast). Optional: `empty` (the plan delivers but the battery is at its floor), `curtail_kwh` and `export_cost` (solar not exported or exported at a cost). Any field can be `null` when it is not known.
+A quarter: `start` (UTC), `past` (before now), `market` (€/kWh, bare), `buy` and `sell` (all-in), `action` (`charge`, `deliver`, `export`, `hold`, …, `null` without a plan), `soc` (% at the end), `solar`, `load`, `excluded` and `appliances` (kWh), `indicative` (price from the forecast). Optional: `empty` (the plan delivers but the battery is at its floor), `curtail_kwh` and `export_cost` (solar not exported or exported at a cost), `bonus_pct` (the supplier's solar bonus on export runs in this quarter, %), `breaker_charge_cap_w` (the sets charge at most this from the grid: a consumer on their breaker runs). Any field can be `null` when it is not known.
 
 ### `zephyr.plan_appliance` (feature `plan_appliance`)
 Announce runs of a planned appliance (a washer, dryer or dishwasher set up in ZEPHYR). ZEPHYR picks

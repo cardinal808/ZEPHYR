@@ -146,6 +146,8 @@ class HorizonSlot:
     """Z8b: the batteries charge at most this from the grid in this quarter (the rule's limit)."""
     no_battery_export: bool = False
     """OPDRACHT-zonnebonus-geen-accu-export-in-tijdvak: the solar bonus (not for the battery) runs."""
+    bonus_pct: float | None = None
+    """OPDRACHT-horizon-overmorgen-en-bonus-kleur: the solar bonus (%) on export in this quarter."""
 
     @property
     def battery_sell(self) -> float:

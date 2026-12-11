@@ -248,3 +248,21 @@ def test_deliver_without_energy_is_marked_empty() -> None:
     full = make_plan(slots, replace(BAT, soc=90.0, buffer=0.0), now, PlannerSettings())
     first = next(q for q in plan_quarters(full, prices, now, TZ, **_fns()) if not q["past"] and q.get("action") == "deliver")
     assert "empty" not in first
+
+
+def test_quarters_carry_the_bonus_and_the_breaker_cap() -> None:
+    """OPDRACHT-horizon-overmorgen-en-bonus-kleur / ui-gedeelde-automaat: per quarter `bonus_pct` and
+    `breaker_charge_cap_w` when they apply, absent otherwise."""
+    import dataclasses
+
+    today = datetime(2026, 11, 26, tzinfo=TZ)
+    day = [0.10] * 24
+    prices = market_slots({"raw_today": _raw(today, day), "raw_tomorrow": _raw(today + timedelta(days=1), day)})
+    now = today + timedelta(hours=10)
+    outcome = _outcome(prices, now)
+    outcome.slots[0] = dataclasses.replace(outcome.slots[0], bonus_pct=10.0, breaker_charge_cap_kw=0.8)
+    quarters = plan_quarters(outcome, prices, now, TZ, **_fns())
+    first = next(q for q in quarters if not q["past"])
+    assert first["bonus_pct"] == 10.0 and first["breaker_charge_cap_w"] == 800
+    later = [q for q in quarters if not q["past"]][1]
+    assert "bonus_pct" not in later and "breaker_charge_cap_w" not in later
