@@ -112,7 +112,52 @@ export type SaveSettings = (
 ) => Promise<SetResult>;
 const RESET = Symbol("reset");
 
+/** Core 0.14: the solar bonus with a yearly cap (on `tariff_contract_start`). */
+export interface BonusStatus {
+  kwh_year: number;
+  used_kwh?: number | null;
+  /** false: the bonus is not for battery export (Budget Thuis). */
+  battery?: boolean;
+  /** 12 × [from, to] minutes, local time; null without a window per month. */
+  hours?: [number, number][] | null;
+}
+
+/** "08:00–17:00" for minutes after midnight. */
+export function minutesRange(from: number, to: number): string {
+  const hm = (m: number) =>
+    `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  return `${hm(from)}–${hm(to)}`;
+}
+
+/** The supplier's name from the choices of `tariff_supplier`, else the key. */
+export function supplierLabel(
+  view: SettingsView | undefined | null,
+  key: string | null | undefined,
+): string {
+  if (!key) return "";
+  for (const g of view?.groups ?? [])
+    for (const f of g.fields)
+      if (f.key === "tariff_supplier")
+        return f.choices?.find((c) => c.value === key)?.label ?? key;
+  return key;
+}
+
+/** The window this month when the bonus is not for the battery; null otherwise. */
+export function bonusNoExportWindow(
+  view: SettingsView | undefined | null,
+  month: number,
+): string | null {
+  let bonus: BonusStatus | null | undefined;
+  for (const g of view?.groups ?? [])
+    for (const f of g.fields)
+      if (f.key === "tariff_contract_start") bonus = f.bonus;
+  const h = bonus?.battery === false ? bonus.hours?.[month] : null;
+  return h ? minutesRange(h[0], h[1]) : null;
+}
+
 export interface SettingField {
+  /** Core 0.14, on `tariff_contract_start`: the bonus status (null without a capped bonus). */
+  bonus?: BonusStatus | null;
   key: string;
   kind: "number" | "bool" | "select" | "entity" | "entities" | "date";
   default: unknown;
@@ -3167,6 +3212,7 @@ export class ZephyrSettings extends LitElement {
           ${this.meta(f)} ${this.tariffSource(f)} ${this.autoLine(f)}
           ${this.preferredOverruled(f)} ${this.gridImportTip(f)}
           ${this.breakerList(f)} ${this.p1Notice(f)} ${this.houseTempHint(f)}
+          ${this.bonusNoExport(f)}
           ${this.errors[f.key] ? html`<span class="error" role="alert">${this.errorText(f, this.errors[f.key])}</span>` : nothing}
         </div>
         <div class="control">
@@ -3633,6 +3679,16 @@ export class ZephyrSettings extends LitElement {
           f.table.value === null &&
           (f.in_use === null || f.in_use === undefined),
       );
+  }
+
+  /** OPDRACHT-zonnebonus-geen-accu-export: no battery export inside the bonus window. */
+  private bonusNoExport(f: SettingField): TemplateResult | typeof nothing {
+    if (f.key !== "tariff_supplier") return nothing;
+    const window = bonusNoExportWindow(this.view, new Date().getMonth());
+    if (!window) return nothing;
+    return html`<span class="src"
+      >${this.tr("settings.bonus_no_export", { window })}</span
+    >`;
   }
 
   private supplierName(): string {
