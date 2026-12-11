@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### 0.8.505 — Reservation feedback and the irregular checkbox
+- The reservation dialog shows what the fixed charge costs, a cheaper choice from ZEPHYR with the saving, and where it goes over the grid limit together with the house. *Take it* (*Neem over*) replaces the reservation with the cheaper blocks.
+- The charge-point tile under the plan says when the reservation clashes with the grid limit, or how much cheaper it could be.
+- *Irregular* (*Onregelmatig*) with *Don't predict* for a large consumer, shown only where it applies.
+- The plan explains a pause in grid charging for expected not-from-battery use.
+- The *Reservation…* link in the consumer settings is aligned left.
+
 ### 0.8.504 — Tariffs: a clear question when a supplier does not publish an amount
 - A tariff field the supplier does not publish now has its own warning: for the *Purchase markup* that the supplier only shows in the app or on the invoice (fill it in excluding VAT, otherwise the purchase price is about 1–3 ct too low); the export fee keeps its own text; other fields get a short line.
 - The text above *Tariffs* says which fields to fill in yourself and that you stay on the supplier. While the purchase markup is missing, an orange line shows above *Tariffs* and on *Plan*, with a link.
