@@ -297,3 +297,29 @@ def test_deliver_block_compares_the_price_where_the_battery_delivers() -> None:
     assert evening.why is not None
     assert evening.why["value_later"] > evening.price  # delivered at the peak, the block average is lower
     assert evening.why["empty_from"] > evening.start.isoformat()
+
+
+def _friday_saturday(forecast: float):  # type: ignore[no-untyped-def]
+    from zephyr_core.forecast_plan import QUARTER, HorizonSlot
+
+    now = datetime(2026, 11, 27, 17, 0, tzinfo=TZ)
+    known = [HorizonSlot(now + i * QUARTER, 0.2, 0.39, 0.05, 0.6, 0.0, False) for i in range(4)]
+    later = now + timedelta(hours=16)
+    ahead = [HorizonSlot(later + i * QUARTER, 0.25, forecast, 0.05, 0.6, 0.0, True, uncertainty=0.10) for i in range(4)]
+    bat = BatteryInput(capacity_kwh=2.5, soc=100.0, min_soc=4.0, max_soc=100.0, charge_kw=2.4, deliver_kw=2.4)
+    settings = PlannerSettings(wear_cost=0.0, grid_charge_cost=0.0, steps=24)
+    outcome = make_plan(known + ahead, bat, now, settings)
+    explain(outcome, settings, TZ, indicative=True)
+    return outcome
+
+
+def test_holding_for_a_forecast_is_explained() -> None:
+    """OPDRACHT-plan-wacht-op-verwachte-prijs §3."""
+    held = _friday_saturday(0.55)
+    note = next(n for n in held.why_notes if n["code"] == "hold_for_forecast")
+    assert note["forecast_price"] == 0.55 and note["margin"] == 0.10 and note["known_price"] == 0.39
+    assert note["day"] == "2026-11-28"
+    # Within the forecast's error the known peak is used, and there is no such note.
+    used = _friday_saturday(0.44)
+    assert not [n for n in used.why_notes if n["code"] == "hold_for_forecast"]
+    assert all(a is Action.DELIVER for a in used.plan.actions[:4])

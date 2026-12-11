@@ -427,3 +427,27 @@ def anchored(forecast: Forecast, d: float, first_unknown: datetime) -> Forecast:
         shift = d * w
         out.slots.append(ForecastSlot(s.start, s.end, s.market + shift, s.low + shift, s.high + shift, s.band))
     return out
+
+
+DEFAULT_MARGIN: Final = 0.05
+"""OPDRACHT-plan-wacht-op-verwachte-prijs: €/kWh (bare) a forecast price may be off without a
+measured error for that day ahead yet."""
+OLD_RUN_H: Final = 24.0
+OLD_RUN_FACTOR: Final = 1.5
+"""A run older than ``OLD_RUN_H`` hours at its first used quarter: this × the margin."""
+
+
+def forecast_margin(quality: Mapping[str, Any], ahead: int, run_age_h: float | None) -> float:
+    """€/kWh (bare market) a forecast price ``ahead`` days after its run may be off: the measured mean
+    error of that day ahead (else of the nearest one measured, else ``DEFAULT_MARGIN``), larger for
+    an old run."""
+    measured = {int(k): float(v["mean_error"]) for k, v in quality.items() if isinstance(v, Mapping) and v.get("mean_error") is not None}
+    if ahead in measured:
+        margin = measured[ahead]
+    elif measured:
+        margin = measured[min(measured, key=lambda k: (abs(k - ahead), -k))]
+    else:
+        margin = DEFAULT_MARGIN
+    if run_age_h is not None and run_age_h > OLD_RUN_H:
+        margin *= OLD_RUN_FACTOR
+    return round(margin, 4)

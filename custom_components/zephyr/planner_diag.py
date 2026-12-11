@@ -36,6 +36,8 @@ class DiagnosticsMixin(PlanRunnerBase):
                 "calibration_penalty": None if self.used_settings is None else self.used_settings.calibration_penalty,
                 "calibration_by": None if self.used_settings is None else self.used_settings.calibration_by,
                 "buffer_by": None if self.used_settings is None else self.used_settings.buffer_by,
+                # OPDRACHT-plan-wacht-op-verwachte-prijs: per day the margin on forecast prices (all-in €/kWh).
+                "forecast_margins": self.forecast_margins,
             },
             "inputs": self.inputs,
             # OPDRACHT-ui-prijsverschil-maat: as the panel showed it last.

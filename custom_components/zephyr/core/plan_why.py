@@ -274,6 +274,9 @@ def _notes(
                     }
                 )
                 break
+    held = _held_for_forecast(outcome, reserve, tz)
+    if held is not None:
+        notes.append(held)
     days: dict[str, list[float]] = {}
     for slot, st in zip(slots, steps, strict=False):
         if slot.indicative:
@@ -518,6 +521,40 @@ def _block_index(outcome: PlanOutcome) -> list[int | None]:
 def _span(index: list[int | None], n: int) -> tuple[int, int]:
     members = [i for i, b in enumerate(index) if b == n]
     return (members[0], members[-1]) if members else (0, 0)
+
+
+def _held_for_forecast(outcome: PlanOutcome, reserve: float, tz: tzinfo) -> dict[str, Any] | None:
+    """OPDRACHT-plan-wacht-op-verwachte-prijs §3: the battery keeps charge through a known quarter it
+    could deliver in, to deliver it at a forecast price. The dearest such pair: what it waits for
+    (with the margin it counted) and what it leaves."""
+    slots, steps, actions = outcome.slots, outcome.plan.steps, outcome.plan.actions
+    best: tuple[float, int] | None = None
+    for i, (slot, st, a) in enumerate(zip(slots, steps, actions, strict=False)):
+        if slot.indicative and st.delivered > EPS_KWH and a in (Action.DELIVER, Action.EXPORT):
+            price = slot.buy if a is Action.DELIVER else (slot.sell if slot.sell_battery is None else slot.sell_battery)
+            if best is None or price > best[0]:
+                best = (price, i)
+    if best is None:
+        return None
+    first = next((i for i, s in enumerate(slots) if s.indicative), len(slots))
+    left: tuple[float, int] | None = None
+    for i in range(first):
+        slot, st = slots[i], steps[i]
+        could = st.energy_after > reserve + 0.1 and slot.load_kwh - slot.solar_kwh > EPS_KWH and st.delivered <= EPS_KWH
+        if could and (left is None or slot.buy > left[0]):
+            left = (slot.buy, i)
+    if left is None or best[0] <= left[0]:
+        return None
+    wait = slots[best[1]]
+    return {
+        "code": "hold_for_forecast",
+        "day": wait.start.astimezone(tz).date().isoformat(),
+        "at": wait.start.isoformat(),
+        "forecast_price": _money(best[0]),
+        "margin": _money(wait.uncertainty),
+        "known_price": _money(left[0]),
+        "known_at": slots[left[1]].start.isoformat(),
+    }
 
 
 def _money(value: float) -> float:

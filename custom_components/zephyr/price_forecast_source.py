@@ -75,6 +75,7 @@ from .core.price_forecast import (
     anchored,
     converted,
     extend_markets,
+    forecast_margin,
     parse_dyntarnl,
     parse_epex,
     parse_forecast,
@@ -161,6 +162,7 @@ class PriceForecastSource:
         self._loaded = False
         self.last: Extension | None = None
         self.forecast: Forecast | None = None
+        self._margin_quality: tuple[tuple[datetime, str | None], dict[str, Any]] | None = None
         self.compare: dict[str, Any] | None = None
         self.dyntarnl: Forecast | None = None
         """The last DynTarNL forecast (None: not installed or not asked yet)."""
@@ -924,6 +926,27 @@ class PriceForecastSource:
             },
             "compare_all": self.compare_all(actual),
         }
+
+    def margins(self, actual: Callable[[datetime], float | None]) -> dict[str, float]:
+        """OPDRACHT-plan-wacht-op-verwachte-prijs: per local day with used forecast quarters, the
+        €/kWh (bare) its prices may be off: the measured error of that day ahead of the source in
+        use, larger for an old run. The quality is worked out once an hour."""
+        ext, forecast = self.last, self.forecast
+        if ext is None or not ext.used or forecast is None:
+            return {}
+        hour = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
+        if self._margin_quality is None or self._margin_quality[0] != (hour, self.uses):
+            self._margin_quality = ((hour, self.uses), self.quality(actual, runs=self._runs_of(self.uses)))
+        quality = self._margin_quality[1]
+        made = forecast.made or ext.used[0].start
+        run_day = dt_util.as_local(made).date()
+        age = round((ext.used[0].start - made).total_seconds() / 3600, 1) if forecast.made is not None else None
+        out: dict[str, float] = {}
+        for slot in ext.used:
+            day = dt_util.as_local(slot.start).date()
+            if day.isoformat() not in out:
+                out[day.isoformat()] = forecast_margin(quality, (day - run_day).days, age)
+        return out
 
     def chart(self) -> dict[str, Any] | None:
         """The forecast quarters used, with the band, for the panel's price chart (§3.5)."""
