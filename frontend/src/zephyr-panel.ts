@@ -58,7 +58,7 @@ import type {
 } from "./settings";
 import type { SetResult } from "./settings-edit";
 import { blockerText, type EventsView } from "./diag";
-import { setNames, socBand, socFill } from "./sets";
+import { setLabel, setNames, socBand, socFill } from "./sets";
 import "./diagnostics";
 import "./savings";
 import "./appliances";
@@ -1330,6 +1330,9 @@ export class ZephyrPanel extends LitElement {
         .selfUse=${selfUseShown(this.selfUse, this.now?.live) ? this.selfUse : undefined}
         .setNumbers=${Object.fromEntries((this.setsView?.sets ?? []).map((s) => [s.id, s.number]))}
         .setNames=${setNames(this.setsView)}
+        .readOnlySets=${(this.setsView?.sets ?? [])
+          .filter((s) => s.read_only_elsewhere)
+          .map((s) => setLabel(s, this.uiLang))}
         .selfUseAct=${this.selfUseAct}
         .smallPower=${this.smallPower}
         .smallPowerMeasured=${smallPowerMeasured(this.settingsView)}

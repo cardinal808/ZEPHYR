@@ -469,7 +469,12 @@
     "eff_no_meter": "no meter · {set} (set)",
     "eff_standby": "stand-by {w} W",
     "eff_together": "Together",
-    "eff_together_value": "{meter} (meter, {n} sets) · {set} (set)"
+    "eff_together_value": "{meter} (meter, {n} sets) · {set} (set)",
+    "read_only_elsewhere": "Also in Zendure-HA (read only). Do not change settings of the set there. When Operation is no longer Off, ZEPHYR goes back to shadow.",
+    "ceiling": "Charges up to about {w}",
+    "ceiling_learned": "(learned)",
+    "ceiling_limit": "(learned; limit {limit})",
+    "ceiling_title": "This set charged no faster than about {w}, {n} times on {days} days, also when cool and well below full. Probably because of the number of batteries. ZEPHYR plans with it."
   },
   "settings": {
     "title": "Settings",
@@ -1546,7 +1551,8 @@
     "status_switches": "Status changes (set)",
     "status_switches_tip": "what the set reported itself (acStatus, else packState)",
     "full_idle": "of which full at rest",
-    "full_idle_tip": "status changes the set made itself with a full battery at rest (0 W, limits 0)"
+    "full_idle_tip": "status changes the set made itself with a full battery at rest (0 W, limits 0)",
+    "read_only_elsewhere": "Also in Zendure-HA (read only): {sets}. Do not change settings of the set there. When Operation is no longer Off, ZEPHYR goes back to shadow."
   },
   "savings": {
     "title": "Savings from the battery",

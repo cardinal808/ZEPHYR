@@ -94,6 +94,15 @@ export interface SetInfo {
   group?: FuseGroupName | null;
   /** OPDRACHT-ac-meter-per-set: the own AC meter (null: none), the history result and what the planner uses. */
   meter?: SetMeterView | null;
+  /** OPDRACHT-melding-alleen-lezen-elke-herstart: also in Zendure-HA, which only reads (Operation Off). */
+  read_only_elsewhere?: boolean;
+  /** OPDRACHT-laadmaximum-per-set-leren: the learned charging ceiling of the set. */
+  charge_ceiling?: {
+    learned_charge_max_w: number | null;
+    hits: { day: string; mean_w: number }[];
+    over_count?: number;
+    forgotten?: string | null;
+  } | null;
   meter_history?: MeterHistory | null;
   planner_efficiency?: PlannerEfficiency | null;
   /** Cycles before ZEPHYR (OPDRACHT-sensoren-pack-cycli §2); the key is only there with a backend that knows it. */
@@ -720,6 +729,30 @@ export class ZephyrSets extends LitElement {
     >`;
   }
 
+  /** OPDRACHT-laadmaximum-per-set-leren: "Laadt tot ±550 W (geleerd; grens 1.000 W)". */
+  private renderCeiling(s: SetInfo): TemplateResult | typeof nothing {
+    const c = s.charge_ceiling;
+    const w = c?.learned_charge_max_w;
+    if (w == null) return nothing;
+    const limit = s.power_limits?.charge.reported ?? null;
+    const days = new Set(c?.hits.map((h) => h.day)).size;
+    return html`<div
+      class="ceiling"
+      title=${this.tr("sets.ceiling_title", { n: c?.hits.length ?? 0, days, w: watts(w, this.locale) })}
+    >
+      ${this.tr("sets.ceiling", { w: watts(w, this.locale) })}
+      <span class="muted"
+        >${
+          limit === null
+            ? this.tr("sets.ceiling_learned")
+            : this.tr("sets.ceiling_limit", {
+                limit: watts(limit, this.locale),
+              })
+        }</span
+      >
+    </div>`;
+  }
+
   /** "Laden max 800 W · Leveren max 800 W", the model when lower, a block at 0 W, a recent change. */
   private renderLimits(s: SetInfo): TemplateResult | typeof nothing {
     const pl = s.power_limits;
@@ -923,7 +956,7 @@ export class ZephyrSets extends LitElement {
         <div class="fill" style=${socFill(s.soc ?? 0)}></div>
       </div>
       ${this.renderCalibration(s, true)} ${this.renderBlocked(s)}
-      ${this.renderDistBlocked(s)}
+      ${this.renderDistBlocked(s)} ${this.renderCeiling(s)}
       ${
         s.distributor?.learned_start_s
           ? html`<p class="cstart muted">
@@ -1008,7 +1041,7 @@ export class ZephyrSets extends LitElement {
           ></span
         >
       </div>
-      ${this.renderLimits(s)}
+      ${this.renderLimits(s)} ${this.renderCeiling(s)}
       ${
         s.soc === null
           ? html`<p class="text">${this.tr("battery.unknown")}</p>`
@@ -1626,6 +1659,10 @@ export class ZephyrSets extends LitElement {
   }
 
   static override styles = css`
+    .ceiling {
+      font-size: 0.85rem;
+      margin-top: 4px;
+    }
     .seteff .effrows {
       margin-top: 8px;
     }
