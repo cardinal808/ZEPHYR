@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.8.514 — Solar bonus status under the supplier
+- Settings, *Tariffs*: under the supplier how far the yearly solar bonus cap is (kWh or euros, calendar or contract year), in orange once the cap is reached or when the supplier gives no bonus to households with a home battery.
+- The line about no battery export inside the bonus window only shows while the bonus still runs.
+- *Why this plan*: the solar bonus line also shows in the simple why card.
+
 ### 0.8.513 — SolarFlow Mix: the solar of an inverter on the PV-IN AC port
 - For a SolarFlow Mix, ZEPHYR now estimates how much solar of an inverter on the PV-IN AC port passes through the set: what the set puts out and stores minus what comes from the grid and the packs. The set view shows it next to what the packs alone do, so the power of the set is no longer read as battery power only.
 - The set view and the diagnostics show whether the PV-IN AC port is open. A repair appears while it is closed and the plan expects sun: the inverter on it then delivers nothing.
