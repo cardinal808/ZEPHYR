@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.8.488 — Shared breaker: set it per consumer and see it on *Battery*
+- *Settings → Large consumers*: per consumer *On the sets' breaker* (*Op de automaat van de sets*): No / L1 / L2 / L3 / 3-phase. Greyed out without a power sensor.
+- *Settings → Group of the sets*: *Also on this breaker:* with the consumers, and a warning when the group fuse is empty.
+- *Battery*: *Breaker shared with Charge point (11,040 W): sets charge at most 460 W per phase.* while it limits the sets, a calm line when it does not, and a warning when the consumer's meter gives no value.
+
 ### 0.8.487 — The sets' breaker: its own current sensors, and set by ZEPHYR Control
 - Under *Circuit of the sets* you can give a current sensor (A) per phase of the sets' own breaker. What it measures that is not the sets (another consumer on the same breaker) lowers what the sets may charge on that phase, live. Together with a large consumer on the breaker, the larger of the two counts.
 - `zephyr.register_load` gets `sets_breaker` (`L1`, `L2`, `L3`, `all` or `none`), so ZEPHYR Control can put its charge point on the sets' breaker.
