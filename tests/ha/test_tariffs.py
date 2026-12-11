@@ -5,7 +5,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -375,3 +375,61 @@ def test_the_contract_start_is_a_date() -> None:
         "tariff_contract_start"
         not in apply_changes(base | {"tariff_contract_start": "2026-03-15"}, {"tariff_contract_start": None}).options
     )
+
+
+async def test_core_015_no_bonus_with_a_home_battery(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
+    """VERZOEK-zephyr-kern-0.15-bonusregels: NextEnergy gives no bonus to a household with a home
+    battery (ZEPHYR's always has one): a repair says so, the bonus is 0, no contract start asked."""
+    from custom_components.zephyr.tariff_provider import ISSUE_BONUS_HOUSEHOLD, ISSUE_CONTRACT_START
+
+    entry = await _setup(hass, fake_sets, freezer)
+    freezer.move_to("2027-01-05T11:00:00+00:00")
+    provider = entry.runtime_data.tariffs
+    assert provider is not None
+    provider.apply_options({"tariff_supplier": "nextenergy", "tariff_markup_import": 0.02, "tariff_markup_export": 0.0})
+    issues = ir.async_get(hass)
+    assert issues.async_get_issue(DOMAIN, ISSUE_BONUS_HOUSEHOLD) is not None
+    assert issues.async_get_issue(DOMAIN, ISSUE_CONTRACT_START) is None
+    today = dt_util.now().date()
+    noon = dt_util.now().replace(hour=12, minute=0, second=0, microsecond=0)
+    tariffs = provider.tariffs_for(today)
+    assert tariffs.bonus_eur_year == 75 and not tariffs.bonus_battery_household
+    assert tariffs.bonus(0.06, True, noon) == 0.0
+    import dataclasses
+
+    assert dataclasses.replace(tariffs, has_battery=False).bonus(0.06, True, noon) == pytest.approx(0.03)
+    status = provider.bonus_status()
+    assert status is not None and status["household_battery_excluded"] and not status["contract_start_needed"]
+    # Zonneplan: a bonus for this household, no repair.
+    provider.apply_options({"tariff_supplier": "zonneplan", "tariff_markup_import": 0.02})
+    assert issues.async_get_issue(DOMAIN, ISSUE_BONUS_HOUSEHOLD) is None
+
+
+async def test_no_battery_export_while_the_solar_bonus_runs(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """OPDRACHT-zonnebonus-geen-accu-export-in-tijdvak: Budget Thuis (bonus not for the battery):
+    within the window no X; after it, past the yearly cap, or with a bonus for the battery: as before."""
+    from custom_components.zephyr.core.forecast_plan import HorizonSlot
+
+    entry = await _setup(hass, fake_sets, freezer)
+    freezer.move_to("2027-06-15T10:00:00+00:00")
+    provider = entry.runtime_data.tariffs
+    assert provider is not None
+    provider.apply_options({"tariff_supplier": "budget_thuis", "tariff_markup_import": 0.02})
+    planner = entry.runtime_data.planner
+    local = dt_util.get_default_time_zone()
+    at_21 = datetime(2027, 6, 15, 21, 0, tzinfo=local)
+    at_2230 = datetime(2027, 6, 15, 22, 30, tzinfo=local)
+    slots = [HorizonSlot(dt_util.as_utc(t), 0.10, 0.30, 0.13, 0.0, 0.0, False) for t in (at_21, at_2230)]
+    out = planner._with_battery_sell(slots)
+    assert out[0].no_battery_export and out[0].planner_slot().no_battery_export
+    assert not out[1].no_battery_export  # after 22:00: outside the window
+    # Past the yearly cap the bonus is gone, and so is the restriction.
+    costs = entry.runtime_data.costs
+    costs.days.update({"2027-06-01": {"export_kwh": 5200.0}})
+    provider.apply_options({"tariff_supplier": "budget_thuis", "tariff_markup_import": 0.02, "tariff_contract_start": "2027-01-01"})
+    assert not planner._with_battery_sell(slots)[0].no_battery_export
+    # A bonus that counts for the battery too (Zonneplan): no restriction.
+    provider.apply_options({"tariff_supplier": "zonneplan", "tariff_markup_import": 0.02})
+    assert not any(s.no_battery_export for s in planner._with_battery_sell(slots))

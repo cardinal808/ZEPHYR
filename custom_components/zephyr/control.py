@@ -1353,6 +1353,7 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
         self.engine.count_commands = self.shadow  # live: counted once the set accepted the write
         self.engine.shared_breaker_w = self._read_shared_breaker()
         self.engine.block_rule = self._block_rule()
+        self.engine.no_battery_export = self._no_battery_export()
         result = self.engine.step(
             now,
             views,
@@ -1585,6 +1586,18 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
             kept = sum(min(buffer, x["ceil_soc"] - x["floor_soc"]) / 100 * x["capacity_kwh"] for x in sets.values())
             total["above_buffer_kwh"] = round(max(0.0, total["available_kwh"] - kept), 3)
         return {**total, "sets": sets}
+
+    def _no_battery_export(self) -> bool:
+        """OPDRACHT-zonnebonus-geen-accu-export-in-tijdvak: the planner's quarter of now says the
+        solar bonus (not for the battery) runs. Without a plan: no restriction (no X without one)."""
+        planner = self.runtime.planner
+        outcome = planner.outcome if planner is not None else None
+        if outcome is None or not outcome.slots:
+            return False
+        now = dt_util.utcnow()
+        quarter = now.replace(minute=now.minute - now.minute % 15, second=0, microsecond=0)
+        slot = next((s for s in outcome.slots if s.start == quarter), None)
+        return bool(slot is not None and slot.no_battery_export)
 
     def _block_rule(self) -> tuple[str, float] | None:
         """Z8b: the battery rule of the fixed block (``plan_flexible``) running now."""

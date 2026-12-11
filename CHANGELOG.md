@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### 0.8.511 — Core 0.15: solar bonus rules of Zonneplan and NextEnergy
+- The tariff core 0.15.0 and the new table (Zonneplan and NextEnergy with their bonus rules).
+- NextEnergy gives no solar bonus to a household with a home battery: ZEPHYR calculates without the bonus and a repair says so.
+- A bonus capped in euros per contract year counts the bonus received so far (pro rata for a contract year that ran on 1 January 2027).
+- Zonneplan's bonus now also counts when the market price is slightly negative but price plus markup is positive.
+
+### 0.8.510 — Solar bonus: no battery export inside the window
+- Settings, *Tariffs*: with a supplier whose solar bonus is not for the battery, a line under the supplier that ZEPHYR does not export from the battery inside this month's window.
+- *Why this plan*: a line when the plan holds back battery export inside the bonus window, with the supplier's name.
+
+### 0.8.509 — No export from the battery while a solar bonus runs that excludes it
+- With a solar bonus that does not count for the home battery (Budget Thuis), ZEPHYR no longer exports from the battery to the grid inside the bonus window, also not when it pays at the market price: in the meter data that looks like bonus misuse. Delivering to the house stays. Past the yearly cap, outside the window, or with a bonus that counts for the battery: as before.
+- Fast discharging delivers only to the house inside the window, and delivering aims at a small import, never at export.
+- The reason shows it, and the plan has a note `no_export_bonus` with the window.
+
 ### 0.8.508 — House on outdoor temperature in the panel
 - *Diagnostics*: a card *House on outdoor temperature* (*Huis op buitentemperatuur*) under the use profile: house use per day against the degree days, workday and weekend apart, left-out days dimmed, with the learned lines and the expected extra (or less) use; while learning, how far it is.
 - *Why this plan*: a line when the house is expected to use clearly more or less, because it is colder or milder than these weeks.

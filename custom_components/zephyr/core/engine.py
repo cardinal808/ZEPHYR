@@ -109,6 +109,7 @@ class ReasonCode(StrEnum):
     SWITCHING = "switching"
     FAST_CHARGE = "fast_charge"
     FAST_DISCHARGE = "fast_discharge"
+    BONUS_NO_EXPORT = "bonus_no_export"
     RECHARGE_MIN = "recharge_min"
     TEMPERATURE = "temperature"
     CALIBRATING = "calibrating"
@@ -172,6 +173,10 @@ REASON_TEXT: dict[ReasonCode, tuple[str, str]] = {
     ),
     ReasonCode.FAST_CHARGE: ("Fast charging to {soc} %.", "Snel opladen tot {soc} %."),
     ReasonCode.FAST_DISCHARGE: ("Fast discharging to {soc} %.", "Snel ontladen tot {soc} %."),
+    ReasonCode.BONUS_NO_EXPORT: (
+        "Solar bonus window: delivering to the house only, not from the battery to the grid.",
+        "Tijdvak van de zonnebonus: alleen leveren aan het huis, niet uit de accu naar het net.",
+    ),
     ReasonCode.RECHARGE_MIN: ("Below the minimum SOC: recharging with {power} W.", "Onder het minimum: bijladen met {power} W."),
     ReasonCode.TEMPERATURE: ("Temperature outside the safe range ({temp} °C).", "Temperatuur buiten het veilige bereik ({temp} °C)."),
     ReasonCode.CALIBRATING: ("The set is calibrating itself.", "De set kalibreert zichzelf."),
@@ -593,6 +598,9 @@ class ZephyrEngine:
         self.twin_self_use_w = 0.0
         self.shared_breaker_w: dict[str, float] = {}
         self.block_rule: tuple[str, float] | None = None
+        self.no_battery_export = False
+        """OPDRACHT-zonnebonus-geen-accu-export-in-tijdvak: a solar bonus that excludes the battery
+        runs now: no X and no fast discharging into the grid; delivering to the house stays."""
         """Z8b (set by control): the battery rule of the fixed block running now, and the W the
         batteries may charge from the grid in it."""
         """Z8d: per phase the W of the large consumers on the sets' breaker (set by control)."""
@@ -878,6 +886,14 @@ class ZephyrEngine:
         elif primary is None or primary.report is None:
             reason = self._no_set_reason(sets)
             self.controller.reset(now)
+        elif self.mode is Mode.FAST_DISCHARGE and self.no_battery_export:
+            # The bonus window: fast discharging only to the house (zero on the meter); without a
+            # fresh P1 not at all.
+            if p1_ok and self._p1_value is not None:
+                total, _ = self._zero_meter(now, primary, usable, blocked)
+            else:
+                self.controller.reset(now)
+            reason = Reason(ReasonCode.BONUS_NO_EXPORT)
         elif self.mode in (Mode.FAST_CHARGE, Mode.FAST_DISCHARGE):
             total, reason, finished = self._fast(primary, blocked)
             self.controller.reset(now)
@@ -1570,6 +1586,8 @@ class ZephyrEngine:
         held = rule is not None and rule[0] == "hold" and plan in (PlanAction.CHARGE, PlanAction.DELIVER, PlanAction.EXPORT)
         if held or (rule is not None and rule[0] == "no_charge" and plan is PlanAction.CHARGE):
             plan = PlanAction.HOLD
+        if self.no_battery_export and plan is PlanAction.EXPORT:
+            plan = PlanAction.DELIVER  # the bonus window: to the house only (a plan that lags)
         if plan is PlanAction.CHARGE:
             self._plan_l_seen = now
         elif self._grid_charging and now - self._plan_l_seen < PLAN_CHARGE_GRACE:
@@ -1651,7 +1669,7 @@ class ZephyrEngine:
                 max_deliver=deliver,
                 p1_interval=self._p1_interval or 1.0,
                 sample=self._p1_seq,
-                no_export=bool(self._export_blocked),
+                no_export=bool(self._export_blocked) or self.no_battery_export,
             )
         )
         sp = out.setpoint

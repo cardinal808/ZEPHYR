@@ -242,7 +242,8 @@
           "pulsing_load": "Pulserende belasting: basislast",
           "keep_awake": "Wakker houden op minimum",
           "peak_shaving": "Kwartierpiek afgevlakt",
-          "peak_exceeded": "Kwartierpiek overschreden"
+          "peak_exceeded": "Kwartierpiek overschreden",
+          "bonus_no_export": "Zonnebonus: niet uit de accu terugleveren"
         },
         "state_attributes": {
           "text": {
@@ -575,7 +576,7 @@
     },
     "tariff_contract_start_missing": {
       "title": "Vul de startdatum van je contract in",
-      "description": "{supplier} geeft de ZonneBonus over de eerste {kwh} kWh teruglevering per leveringsjaar. Zonder de startdatum van je dynamische contract (Instellingen → Tarieven) rekent ZEPHYR met de bonus alsof de grens nog niet bereikt is."
+      "description": "{supplier} geeft de ZonneBonus tot {kwh} per leveringsjaar. Zonder de startdatum van je dynamische contract (Instellingen → Tarieven) rekent ZEPHYR met de bonus alsof de grens nog niet bereikt is."
     },
     "tariff_certificates_missing": {
       "title": "Vul de bijdrage groene stroom en WKK in",
@@ -596,6 +597,10 @@
     "pack_added_capacity_fixed": {
       "title": "Set {number}: pack erbij, maar de capaciteit is met de hand ingevuld",
       "description": "Set {number} heeft nu {new} packs in plaats van {old}. De capaciteit staat met de hand op {override} kWh, dus ZEPHYR telt de nieuwe pack niet mee. Volgens de packs: {measured} kWh. Maak de capaciteit leeg of pas hem aan onder Instellingen → Sets → set {number}."
+    },
+    "tariff_bonus_battery_household": {
+      "title": "Geen zonnebonus met een thuisbatterij",
+      "description": "{supplier} geeft geen zonnebonus aan huishoudens met een thuisbatterij. ZEPHYR rekent daarom zonder bonus."
     }
   },
   "options": {
