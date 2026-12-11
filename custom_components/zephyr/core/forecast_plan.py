@@ -786,6 +786,67 @@ def plan_appliances(
     return extra
 
 
+SOC_ROUND: Final = 1.0
+"""%: within one quarter a replan with the SOC within this of the last reuses the appliance starts."""
+
+
+@dataclass(slots=True)
+class ApplianceCache:
+    """The last ``plan_appliances`` result (CI profiling, 10-12: ±22 full plans per replan, every
+    minute). Within a quarter with the same horizon, battery (SOC rounded), settings and runs the
+    best starts are the same: they are reused instead of judged again. A new quarter, a changed
+    forecast or price, another run or a SOC more than ``SOC_ROUND`` % away: worked out again."""
+
+    key: Any = None
+    starts: list[tuple[datetime | None, dict[str, Any]]] = field(default_factory=list)
+    extra: dict[datetime, float] = field(default_factory=dict)
+    hits: int = 0
+    misses: int = 0
+
+    def plan(
+        self,
+        slots: Sequence[HorizonSlot],
+        bat: BatteryInput,
+        now: datetime,
+        settings: PlannerSettings,
+        runs: Sequence[PlannedRun],
+        profiles: Mapping[str, Sequence[float]],
+        previous: Action = Action.DELIVER,
+    ) -> dict[datetime, float]:
+        key = _appliance_key(slots, bat, now, settings, runs, profiles, previous)
+        if key == self.key and len(self.starts) == len(runs):
+            self.hits += 1
+            for run, (start, details) in zip(runs, self.starts, strict=True):
+                run.best_start, run.details = start, dict(details)
+            return dict(self.extra)
+        self.misses += 1
+        extra = plan_appliances(slots, bat, now, settings, runs, profiles, previous)
+        self.key = key
+        self.starts = [(r.best_start, dict(r.details)) for r in runs]
+        self.extra = dict(extra)
+        return extra
+
+
+def _appliance_key(
+    slots: Sequence[HorizonSlot],
+    bat: BatteryInput,
+    now: datetime,
+    settings: PlannerSettings,
+    runs: Sequence[PlannedRun],
+    profiles: Mapping[str, Sequence[float]],
+    previous: Action,
+) -> Any:
+    quarter = now.replace(minute=now.minute - now.minute % 15, second=0, microsecond=0)
+    horizon = tuple(
+        (s.start, round(s.buy, 4), round(s.sell, 4), round(s.load_kwh, 3), round(s.solar_kwh, 3), round(s.excluded_kwh, 3), s.indicative)
+        for s in slots
+    )
+    battery = repr(replace(bat, soc=round(bat.soc / SOC_ROUND) * SOC_ROUND))
+    planned = tuple((r.appliance, r.window_start, r.window_end, r.fixed_start, r.after, r.parts, r.signalled_at) for r in runs)
+    shapes = tuple(sorted((k, tuple(round(x, 4) for x in v)) for k, v in profiles.items()))
+    return (quarter, horizon, battery, repr(settings), planned, shapes, previous)
+
+
 def solar_shares(slots: Sequence[HorizonSlot], runs: Sequence[PlannedRun], profiles: Mapping[str, Sequence[float]]) -> None:
     """``details["solar_share"]`` of every placed run (OPDRACHT-zephyr-api-appliance-plan §1a):
     the part of its use the expected solar covers, after the house and the loads the battery
