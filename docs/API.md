@@ -56,10 +56,11 @@ The panel's card *Prijzen en plan* (today 00:00 to the end of tomorrow, local), 
 | `blocks` | the plan in blocks: `action`, `start`, `end`, `kwh`, `price` (€/kWh, mean all-in), `indicative`, `solar_kwh`, optional `why` |
 | `why_notes` | short notes on the plan (keys with values) |
 | `price_forecast` | the price forecast for the quarters without a known price, or `null`: `{slots: [{start, market, low, high, buy, buy_low, buy_high}], mode, compare, …}` |
+| `estimate_day` | the day the plan estimates (its quarters are `indicative`, not in the totals), or `null`: `{date, from, source}`; `from` is the first estimated quarter (local time), `source` is `pattern` (the prices of the day before) or `forecast` with `forecast_source` |
 | `force_charge`, `force_charge_at` | *Laden forceren* on since / when the battery is expected full (UTC), or `null` |
 | `consumers` | large consumers the battery may feed, shown as ordinary use |
 
-A quarter: `start` (UTC), `past` (before now), `market` (€/kWh, bare), `buy` and `sell` (all-in), `action` (`charge`, `deliver`, `export`, `hold`, …, `null` without a plan), `soc` (% at the end), `solar`, `load`, `excluded` and `appliances` (kWh), `indicative` (price from the forecast). Optional: `empty` (the plan delivers but the battery is at its floor), `curtail_kwh` and `export_cost` (solar not exported or exported at a cost). Any field can be `null` when it is not known.
+A quarter: `start` (UTC), `past` (before now), `market` (€/kWh, bare), `buy` and `sell` (all-in), `action` (`charge`, `deliver`, `export`, `hold`, …, `null` without a plan), `soc` (% at the end), `solar`, `load`, `excluded` and `appliances` (kWh), `indicative` (an estimated price: from the forecast or the day before). Optional: `empty` (the plan delivers but the battery is at its floor), `curtail_kwh` and `export_cost` (solar not exported or exported at a cost). Any field can be `null` when it is not known.
 
 ### `zephyr.plan_appliance` (feature `plan_appliance`)
 Announce runs of a planned appliance (a washer, dryer or dishwasher set up in ZEPHYR). ZEPHYR picks

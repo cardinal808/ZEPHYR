@@ -309,3 +309,31 @@ def test_small_delivery_block_stays_away_with_solar() -> None:
 
     out = blocks(_block_outcome([(Action.HOLD, 0.0, 0.0, 0.0), (Action.DELIVER, 0.3, 0.0, 0.05)]))
     assert [b.action for b in out] == [Action.HOLD]
+
+
+def test_tomorrow_known_adds_the_day_after_from_tomorrows_pattern() -> None:
+    """OPDRACHT-horizon-overmorgen §1: at 14:00 with tomorrow known the horizon runs to the end of
+    the day after tomorrow, that day indicative by tomorrow's pattern."""
+    today = _midnight(2026, 11, 26)
+    tomorrow_prices = [0.30 - h / 100 for h in range(24)]
+    slots = market_slots({"raw_today": _raw(today, [0.1] * 24), "raw_tomorrow": _raw(_midnight(2026, 11, 27), tomorrow_prices)})
+    markets = horizon_markets(slots, today + timedelta(hours=14), TZ)
+    indicative = [m for m in markets if m[2]]
+    assert len(indicative) == 96
+    assert indicative[0][0] == _midnight(2026, 11, 28)
+    assert markets[-1][0] == _midnight(2026, 11, 29) - QUARTER
+    assert indicative[4 * 20][1] == pytest.approx(tomorrow_prices[20])
+
+
+def test_the_night_ahead_is_planned_the_same_before_and_after_midnight() -> None:
+    """OPDRACHT-horizon-overmorgen §1: 23:45 and 00:15 with the same prices see the same
+    (known and indicative) prices for the coming day and the day after."""
+    day1, day2 = _midnight(2026, 11, 26), _midnight(2026, 11, 27)
+    slots = market_slots(
+        {"raw_today": _raw(day1, [0.1 + h / 100 for h in range(24)]), "raw_tomorrow": _raw(day2, [0.3 - h / 100 for h in range(24)])}
+    )
+    before = dict((t, (p, ind)) for t, p, ind in horizon_markets(slots, day2 - timedelta(minutes=15), TZ))
+    after = dict((t, (p, ind)) for t, p, ind in horizon_markets(slots, day2 + timedelta(minutes=15), TZ))
+    shared = [t for t in after if t in before]
+    assert len(shared) == len(after) and after[max(after)][1]
+    assert all(before[t] == after[t] for t in shared)

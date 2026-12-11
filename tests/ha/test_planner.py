@@ -1638,3 +1638,26 @@ async def test_an_irregular_charge_point_is_not_learned(hass: HomeAssistant, fak
     planner.quarter_closed(dt_util.utcnow(), record, True)
     assert planner._learn_quarter.call_args.args[4] == pytest.approx(2.0)  # the charger aside: not learned
     assert planner._learn_quarter.call_args.args[5] == pytest.approx(1.5)  # the sauna: sparse
+
+
+async def test_after_tomorrows_prices_the_plan_estimates_the_day_after(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """OPDRACHT-horizon-overmorgen §1/§3: at 14:00 with tomorrow known the plan runs to the end of
+    the day after tomorrow; that day is the estimate (tomorrow's pattern), outside the totals."""
+    await hass.config.async_set_time_zone("Europe/Amsterdam")
+    freezer.move_to(datetime(2026, 11, 26, 14, 0, 0, tzinfo=dt_util.get_default_time_zone()))
+    _set_prices(hass)
+    entry = await _setup(hass, fake_sets, freezer, (14, 0), price_entity=PRICE)
+    await _tick(hass, freezer, 10)
+    action = hass.states.get("sensor.zephyr_plan_action")
+    assert action is not None
+    assert len(action.attributes["timeline"]) == 10 * 4 + 96 + 96  # 14:00 today to the end of the day after tomorrow
+    planner = entry.runtime_data.planner
+    outcome = planner.outcome
+    after = dt_util.start_of_local_day() + timedelta(days=2)
+    assert outcome.indicative_from == after
+    assert all(s.uncertainty > 0 for s in outcome.slots if s.indicative)  # the pattern's margin
+    assert outcome.duration_s < 3.0
+    view = planner.view()
+    assert view["estimate_day"] == {"date": after.date().isoformat(), "from": after.isoformat(), "source": "pattern"}

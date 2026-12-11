@@ -4,9 +4,10 @@ Pure functions around ``planner.plan``:
 
 * **Prices** (§2.1): Nord Pool slots per start time (never per position), unit
   recognised (€/kWh, €/MWh, cents). The horizon runs per quarter from the running
-  quarter to the end of tomorrow; hour prices count for all four quarters. While
-  tomorrow is unknown, today's price at the same local time stands in
-  (*indicative*: not in the totals). No price for the running quarter: no plan,
+  quarter to the end of tomorrow; hour prices count for all four quarters. The day
+  after the known prices (tomorrow before they are published, the day after tomorrow
+  after) takes the price of the day before at the same local time (*indicative*: not
+  in the totals). No price for the running quarter: no plan,
   state *No prices*, action N (never L or X).
 * **Solar** (§2.2): Solcast half-hour detail (kW) per quarter; without a forecast
   the caller may pass yesterday's production per hour.
@@ -247,42 +248,60 @@ def price_at(slots: Sequence[PriceSlot], moment: datetime) -> PriceSlot | None:
     return next((s for s in slots if s.start <= moment < s.end), None)
 
 
-def horizon_markets(prices: Sequence[PriceSlot], now: datetime, tz: tzinfo) -> list[tuple[datetime, float, bool]]:
-    """(quarter start, market price, indicative) from the running quarter to the end of tomorrow.
+ESTIMATE_AHEAD: Final = timedelta(hours=36)
+"""OPDRACHT-horizon-overmorgen §1: known prices that end sooner than this after now get an
+indicative day after them, so the night ahead is planned the same before and after midnight."""
 
-    Empty when there is no price for the running quarter (§2.1: never plan without a price for now).
+
+def horizon_markets(prices: Sequence[PriceSlot], now: datetime, tz: tzinfo) -> list[tuple[datetime, float, bool]]:
+    """(quarter start, market price, indicative) from the running quarter on.
+
+    The known prices, then (when they end within ``ESTIMATE_AHEAD``) the rest of their last day
+    and one more day by the pattern of the day before, indicative: before tomorrow's prices are
+    published that is tomorrow from today's pattern, after it the day after tomorrow from
+    tomorrow's. Empty when there is no price for the running quarter (§2.1: never plan without a
+    price for now); a gap today: up to the gap.
     """
     # Steps in UTC: adding 15 minutes to a local time would skip or repeat an hour on DST days.
     first = quarter_floor(now.astimezone(UTC))
     if price_at(prices, first) is None:
         return []
-    end = local_midnight(2, now, tz).astimezone(UTC)
     tomorrow = local_midnight(1, now, tz).astimezone(UTC)
-    # Today's pattern by local clock time, for the quarters of tomorrow without a price.
-    pattern: dict[tuple[int, int], float] = {}
-    t = local_midnight(0, now, tz).astimezone(UTC)
-    while t < tomorrow:
-        slot = price_at(prices, t)
-        if slot is not None:
-            local = t.astimezone(tz)
-            pattern.setdefault((local.hour, local.minute), slot.price)
-        t += QUARTER
     out: list[tuple[datetime, float, bool]] = []
     t = first
+    limit = local_midnight(3, now, tz).astimezone(UTC)
+    while t < limit:
+        slot = price_at(prices, t)
+        if slot is None:
+            break
+        out.append((t, slot.price, False))
+        t += QUARTER
+    known_end = t
+    if known_end < tomorrow:
+        return out  # a gap today: plan up to the gap
+    if known_end - now >= ESTIMATE_AHEAD:
+        return out
+    # The day to fill: the rest of the day the known prices end in, or the next day when they end
+    # at midnight. Its pattern: the day before it, by local clock time.
+    local_end = known_end.astimezone(tz)
+    day = local_end.replace(hour=0, minute=0, second=0, microsecond=0)
+    end = (day + timedelta(days=1)).astimezone(UTC)
+    pattern: dict[tuple[int, int], float] = {}
+    p = (day - timedelta(days=1)).astimezone(UTC)
+    while p < end:
+        slot = price_at(prices, p)
+        if slot is not None:
+            local = p.astimezone(tz)
+            pattern.setdefault((local.hour, local.minute), slot.price)
+        p += QUARTER
     last_pattern: float | None = None
     while t < end:
-        slot = price_at(prices, t)
-        if slot is not None:
-            out.append((t, slot.price, False))
-        elif t >= tomorrow:
-            local = t.astimezone(tz)
-            value = pattern.get((local.hour, local.minute), last_pattern)
-            if value is None:
-                break
-            last_pattern = value
-            out.append((t, value, True))
-        else:
-            break  # a gap today: plan up to the gap
+        local = t.astimezone(tz)
+        value = pattern.get((local.hour, local.minute), last_pattern)
+        if value is None:
+            break
+        last_pattern = value
+        out.append((t, value, True))
         t += QUARTER
     return out
 
