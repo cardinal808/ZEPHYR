@@ -96,6 +96,9 @@ class Slot:
     bonus that does not count for battery export); None: ``sell``."""
     grid_charge_cap_kwh: float | None = None
     """Z8d: at most this much grid charging, as a consumer on the sets' breaker leaves."""
+    battery_rule: str | None = None
+    """Z8b: ``hold`` (only H/H0: no grid charging, no delivering), ``no_charge`` (no L) or ``limit``
+    (L within ``grid_charge_cap_kwh``) in a fixed block of another planner."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -429,6 +432,10 @@ def plan(
         out = options_for(slot, cfg.allow_export, cfg.load_margin)
         if t < cfg.no_deliver_slots:
             out = [a for a in out if a not in (Action.DELIVER, Action.EXPORT)]
+        if slot.battery_rule == "hold":
+            out = [a for a in out if a in (Action.HOLD, Action.HOLD_EXPORT)] or [Action.HOLD]
+        elif slot.battery_rule == "no_charge":
+            out = [a for a in out if a is not Action.CHARGE] or [Action.HOLD]
         return out
 
     tables: list[dict[bool, dict[Action, list[float]]]] = [future]

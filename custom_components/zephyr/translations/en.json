@@ -889,6 +889,12 @@
     }
   },
   "exceptions": {
+    "battery_needs_blocks": {
+      "message": "The field battery only works with fixed_blocks."
+    },
+    "battery_limit_value": {
+      "message": "With battery limit, give battery_max_charge_w or battery_max_charge_a."
+    },
     "live_not_possible": {
       "message": "ZEPHYR cannot control the battery now: {reasons}."
     },
@@ -1122,6 +1128,18 @@
         "consumer": {
           "name": "Large consumer",
           "description": "The id of the large consumer this load is (the charge point); its use is then not learned in the excluded profile."
+        },
+        "battery": {
+          "name": "Battery in the blocks",
+          "description": "Only with fixed blocks: free (the planner chooses), no_charge (no grid charging; solar may), hold (no grid charging and no delivering) or limit (grid charging at most battery_max_charge_w or _a)."
+        },
+        "battery_max_charge_w": {
+          "name": "Battery charging at most (W)",
+          "description": "With battery limit: the batteries together charge at most this from the grid in the blocks."
+        },
+        "battery_max_charge_a": {
+          "name": "Battery charging at most (A per phase)",
+          "description": "With battery limit: per set at most this current from the grid, on its phase (× 230 V × the sets)."
         }
       }
     },

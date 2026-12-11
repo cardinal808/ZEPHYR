@@ -140,6 +140,10 @@ class HorizonSlot:
     """Core 0.14: export price of battery energy when it differs from ``sell`` (no solar bonus)."""
     breaker_charge_cap_kw: float | None = None
     """Z8d: the sets charge at most this from the grid: a consumer on their breaker runs."""
+    battery_rule: str | None = None
+    """Z8b: the ``battery`` rule of a fixed block in this quarter (``no_charge``, ``hold``, ``limit``)."""
+    rule_charge_cap_kw: float | None = None
+    """Z8b: the batteries charge at most this from the grid in this quarter (the rule's limit)."""
 
     def planner_slot(self) -> Slot:
         return Slot(
@@ -151,8 +155,14 @@ class HorizonSlot:
             other_import_kwh=excluded_import_kwh(self),
             uncertainty=self.uncertainty,
             sell_battery=self.sell_battery,
-            grid_charge_cap_kwh=None if self.breaker_charge_cap_kw is None else self.breaker_charge_cap_kw * QUARTER.total_seconds() / 3600,
+            grid_charge_cap_kwh=_charge_cap_kwh(self.breaker_charge_cap_kw, self.rule_charge_cap_kw),
+            battery_rule=self.battery_rule,
         )
+
+
+def _charge_cap_kwh(*caps_kw: float | None) -> float | None:
+    known = [c for c in caps_kw if c is not None]
+    return None if not known else min(known) * QUARTER.total_seconds() / 3600
 
 
 def grid_limits_for(

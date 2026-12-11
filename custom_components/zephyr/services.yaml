@@ -165,6 +165,26 @@ plan_flexible:
     consumer:
       selector:
         text:
+    battery:
+      selector:
+        select:
+          options:
+            - free
+            - no_charge
+            - hold
+            - limit
+    battery_max_charge_w:
+      selector:
+        number:
+          min: 0
+          max: 50000
+          unit_of_measurement: W
+    battery_max_charge_a:
+      selector:
+        number:
+          min: 0
+          max: 63
+          unit_of_measurement: A
 clear_flexible:
   fields:
     load:
