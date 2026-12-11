@@ -2325,5 +2325,29 @@
       "planner_meter": "The planner now uses {pct} from the meter.",
       "planner_history": "The planner now uses {pct} from the history."
     }
+  },
+  "reserve": {
+    "title": "Reservation",
+    "close": "Close",
+    "help": "Does the car charge at a fixed time (planned in the car or the charge point)? Put it here and ZEPHYR plans the battery around it.",
+    "from": "From",
+    "to": "To",
+    "power": "Power",
+    "measured": "highest measured: {w}",
+    "battery": "The battery in this time",
+    "battery_free": "Free",
+    "battery_no_charge": "No charging from the grid",
+    "battery_hold": "Hold",
+    "battery_limit": "Limit to … W",
+    "hold_hint": "Without a meter on the charge point ZEPHYR sees the car as house use: choose Hold, or the battery may feed the car.",
+    "result": "Reserved: {kwh} · about {cost} · the battery: {battery}.",
+    "conflict": "Above the grid limit from {start} to {end}: the car and the house together exceed the maximum grid import.",
+    "save": "Save",
+    "clear": "Clear",
+    "tile_add": "+ reservation",
+    "tile_on": "reserved {from}–{to}",
+    "err_block_order": "The end is before the start.",
+    "err_deadline_past": "This time has passed.",
+    "err_battery_limit_value": "Fill in a power for Limit."
   }
 }
