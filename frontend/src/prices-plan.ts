@@ -31,6 +31,7 @@ import {
   socPoints,
   spreadPct,
   cents,
+  spreadGain,
   type DaySpread,
   sunLane,
   sunTotals,
@@ -290,6 +291,10 @@ export class ZephyrPricesPlan extends LitElement {
         diff: cents(sp.diff, this.locale),
       }),
       this.tr("plan.spread2_pays", { be: cents(sp.break_even, this.locale) }),
+      this.tr(spreadGain(sp) >= 0 ? "plan.spread2_gain" : "plan.spread2_loss", {
+        eur: euro(Math.abs(spreadGain(sp)), this.locale),
+        kwh: kwh(sp.kwh, this.locale),
+      }),
       this.tr("plan.spread2_later"),
     ];
     if (sp.market_pct != null)

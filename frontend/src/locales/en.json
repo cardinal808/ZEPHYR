@@ -192,7 +192,9 @@
     "spread2_how": "Mean of the {n} most expensive minus the {n} cheapest quarters ({kwh}, what the battery can charge): {high} − {low} = {diff}.",
     "spread2_pays": "Charging from the grid only pays above about {be}: losses, wear and grid charging costs.",
     "spread2_market": "On the bare market price: {pct} %.",
-    "spread2_later": "The plan may also keep the charge for a more expensive day."
+    "spread2_later": "The plan may also keep the charge for a more expensive day.",
+    "spread2_gain": "Full battery ({kwh}) charged and delivered: about {eur} gain",
+    "spread2_loss": "Full battery ({kwh}) charged and delivered: about {eur} loss"
   },
   "blocks": {
     "title": "Blocks",

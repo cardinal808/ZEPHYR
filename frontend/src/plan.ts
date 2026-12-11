@@ -769,3 +769,11 @@ export interface DaySpread {
 export function cents(value: number, locale: string): string {
   return `${(value * 100).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ct`;
 }
+
+/**
+ * What a full battery earns (or loses) that day: charging in the cheapest and delivering in the
+ * most expensive quarters, after losses, wear and grid charging costs. €; an estimate per kWh charged.
+ */
+export function spreadGain(sp: DaySpread): number {
+  return (sp.diff - sp.break_even) * sp.kwh;
+}

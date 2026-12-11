@@ -8,6 +8,7 @@ import {
   currentIndex,
   dayOf,
   blockDays,
+  spreadGain,
   dayOffset,
   days,
   forceChargeLine,
@@ -472,5 +473,22 @@ describe("blockDays", () => {
     expect(
       blockDays("2026-12-10T20:00:00Z", "2026-12-10T23:00:00Z", now, tz),
     ).toEqual({ from: null, to: null });
+  });
+});
+
+describe("spreadGain", () => {
+  it("is the margin over the threshold times the battery", () => {
+    const sp = {
+      n: 16,
+      kwh: 9.9,
+      low_avg: 0.3,
+      high_avg: 0.386,
+      diff: 0.086,
+      break_even: 0.074,
+      pays: true,
+      market_pct: null,
+    };
+    expect(spreadGain(sp)).toBeCloseTo(0.119, 3);
+    expect(spreadGain({ ...sp, diff: 0.07, pays: false })).toBeLessThan(0);
   });
 });
