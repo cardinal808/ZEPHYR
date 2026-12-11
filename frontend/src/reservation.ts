@@ -20,8 +20,49 @@ export interface FlexLoad {
   fixed?: boolean;
   kwh?: number;
   cost?: number;
-  conflicts?: { start: string; end: string }[];
+  conflicts?: { start: string; end: string; kind?: string; over_w?: number }[];
   battery?: ReserveBattery;
+  /** Z9 (OPDRACHT-ui-plan-feedback): the zonoverschot part, the saving and ZEPHYR's cheaper choice. */
+  solar_kwh?: number;
+  saving?: number;
+  best?: {
+    blocks: { start: string; end: string; power_w: number }[];
+    cost: number;
+    solar_kwh: number;
+  } | null;
+  blocks?: { start: string; end: string; power_w: number }[];
+}
+
+/** First start and last end of a list of blocks. */
+export function span(
+  blocks: { start: string; end: string }[] | undefined,
+): { start: string; end: string } | null {
+  if (!blocks?.length) return null;
+  return { start: blocks[0].start, end: blocks[blocks.length - 1].end };
+}
+
+/** The reservation with ZEPHYR's cheaper blocks (*Neem over*), keeping the battery choice. */
+export function takeBest(
+  consumerId: string,
+  saved: FlexLoad,
+  d: ReserveDraft,
+): Record<string, unknown> | null {
+  const best = saved.best?.blocks;
+  if (!best?.length) return null;
+  return {
+    load: loadKey(consumerId),
+    consumer: consumerId,
+    origin: "manual",
+    fixed_blocks: best.map((b) => ({
+      start: b.start,
+      end: b.end,
+      power_w: b.power_w,
+    })),
+    battery: d.battery,
+    ...(d.battery === "limit"
+      ? { battery_max_charge_w: Math.round(d.battery_max_charge_w) }
+      : {}),
+  };
 }
 
 export interface ReserveDraft {
@@ -200,6 +241,91 @@ export class ZephyrReservation extends LitElement {
     }
   }
 
+  /** Z9: what the reservation costs, a cheaper choice and the grid conflicts. */
+  private renderFeedback(
+    s: FlexLoad,
+    conflicts: NonNullable<FlexLoad["conflicts"]>,
+  ): TemplateResult {
+    const t = (iso: string) => clock(iso, this.locale, this.timeZone);
+    const own = span(s.request?.fixed_blocks ?? s.blocks);
+    const best = s.best && span(s.best.blocks);
+    return html`<div class="res">
+      ${
+        own
+          ? this.tr("reserve.planned", {
+              from: t(own.start),
+              to: t(own.end),
+              kwh: kwhText(s.kwh ?? 0, this.locale, 1),
+              cost: euro(s.cost ?? 0, this.locale),
+            })
+          : nothing
+      }
+      <span class="sub"
+        >${this.tr("reserve.battery_now", { battery: this.tr(`reserve.battery_${s.battery ?? "free"}`) })}</span
+      >
+      ${
+        s.best && best
+          ? html`<p class="better">
+              ${this.tr("reserve.cheaper", {
+                from: t(best.start),
+                to: t(best.end),
+                cost: euro(s.best.cost, this.locale),
+                saving: euro(s.saving ?? 0, this.locale),
+              })}${
+                s.best.solar_kwh > 0.05
+                  ? this.tr("reserve.cheaper_solar", {
+                      kwh: kwhText(s.best.solar_kwh, this.locale, 1),
+                    })
+                  : ""
+              }
+              <button
+                type="button"
+                class="take"
+                ?disabled=${this.busy}
+                @click=${() => void this.take()}
+              >
+                ${this.tr("reserve.take")}
+              </button>
+            </p>`
+          : nothing
+      }
+      ${conflicts.map(
+        (c) =>
+          html`<p class="warn">
+            ${this.tr(c.over_w ? "reserve.conflict_w" : "reserve.conflict", {
+              start: t(c.start),
+              end: t(c.end),
+              w: watts(c.over_w ?? 0, this.locale),
+            })}
+          </p>`,
+      )}
+    </div>`;
+  }
+
+  /** *Neem over*: replace the reservation with ZEPHYR's cheaper blocks. */
+  private async take(): Promise<void> {
+    if (!this.saved || !this.draft || this.busy) return;
+    const data = takeBest(this.consumerId, this.saved, this.draft);
+    if (!data) return;
+    this.busy = true;
+    this.error = null;
+    try {
+      await this.save?.(data);
+      const b = this.saved?.best?.blocks;
+      const sp = span(b);
+      if (sp)
+        this.draft = {
+          ...this.draft,
+          start: localInput(Date.parse(sp.start), this.timeZone),
+          end: localInput(Date.parse(sp.end), this.timeZone),
+        };
+    } catch (err) {
+      this.error = (err as { message?: string }).message ?? String(err);
+    } finally {
+      this.busy = false;
+    }
+  }
+
   private close(): void {
     this.dispatchEvent(new CustomEvent("close"));
   }
@@ -306,26 +432,7 @@ export class ZephyrReservation extends LitElement {
             ${!this.hasMeter ? html`<p class="sub">${this.tr("reserve.hold_hint")}</p>` : nothing}
           </div>
         </div>
-        ${
-          s?.fixed
-            ? html`<div class="res">
-                ${this.tr("reserve.result", {
-                  kwh: kwhText(s.kwh ?? 0, this.locale, 1),
-                  cost: euro(s.cost ?? 0, this.locale),
-                  battery: this.tr(`reserve.battery_${s.battery ?? "free"}`),
-                })}
-                ${conflicts.map(
-                  (c) =>
-                    html`<p class="warn">
-                      ${this.tr("reserve.conflict", {
-                        start: clock(c.start, this.locale, this.timeZone),
-                        end: clock(c.end, this.locale, this.timeZone),
-                      })}
-                    </p>`,
-                )}
-              </div>`
-            : nothing
-        }
+        ${s?.fixed ? this.renderFeedback(s, conflicts) : nothing}
         ${this.error ? html`<p class="warn">${this.error}</p>` : nothing}
         <footer>
           <button
@@ -445,6 +552,21 @@ export class ZephyrReservation extends LitElement {
       padding: 10px 12px;
       border-radius: 10px;
       background: rgba(127, 127, 127, 0.07);
+    }
+    .better {
+      margin: 8px 0 0;
+      color: #5fc08b;
+      font-size: 0.9rem;
+    }
+    .take {
+      margin-left: 8px;
+      padding: 3px 12px;
+      border-radius: 999px;
+      border: 1px solid currentColor;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
     }
     .warn {
       margin: 8px 0 0;

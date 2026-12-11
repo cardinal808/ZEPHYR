@@ -784,6 +784,19 @@ export class ZephyrPanel extends LitElement {
     await this.loadFlexible();
   };
 
+  /** Z9 on the tile: a grid conflict first, else a cheaper choice. */
+  private tileFeedback(
+    f: FlexLoad | undefined,
+  ): TemplateResult | typeof nothing {
+    if (f?.conflicts?.length)
+      return html`<em class="rwarn">${this.tr("reserve.tile_conflict")}</em>`;
+    if (f?.best && (f.saving ?? 0) > 0)
+      return html`<em class="rbetter">
+        ${this.tr("reserve.tile_cheaper", { saving: euro(f.saving ?? 0, this.locale) })}
+      </em>`;
+    return nothing;
+  }
+
   /** One tile per charge point under the appliances; a tap opens the reservation. */
   private renderReserveTiles(): TemplateResult | typeof nothing {
     const evs = this.evConsumers();
@@ -808,6 +821,7 @@ export class ZephyrPanel extends LitElement {
                 : this.tr("reserve.tile_add")
             }</span
           >
+          ${block ? this.tileFeedback(this.flexLoads[loadKey(e.id)]) : nothing}
         </button>`;
       })}
       ${
@@ -1559,6 +1573,25 @@ export class ZephyrPanel extends LitElement {
       ${this.planView ? html`<section class="duo ${stale}">${this.renderBlocks(this.planView)} ${this.renderWhy(this.planView)}</section>` : nothing}`;
   }
 
+  /** OPDRACHT-onregelmatige-verbruiker §3: why there is a pause in grid charging. */
+  private pausedLines(notes: WhyNote[]): TemplateResult[] {
+    return notes
+      .filter(
+        (n): n is Extract<WhyNote, { code: "paused_for_excluded" }> =>
+          n.code === "paused_for_excluded",
+      )
+      .map(
+        (n) =>
+          html`<p class="why-foot">
+            ${this.tr("why.b.paused_for_excluded", {
+              kwh: kwh(n.kwh, this.locale, 1),
+              from: this.when(n.from),
+              to: clock(n.to, this.locale, this.timeZone),
+            })}
+          </p>`,
+      );
+  }
+
   /** "morgen" for tomorrow, the short weekday further on, nothing for today (blocks can run past tomorrow). */
   private dayWord(offset: number, iso: string): string {
     if (offset === 0) return "";
@@ -2000,7 +2033,7 @@ export class ZephyrPanel extends LitElement {
       <ul class="why wbs">
         ${items}
       </ul>
-      ${roomLines} ${this.renderForceCharge(view)}
+      ${roomLines} ${this.pausedLines(notes)} ${this.renderForceCharge(view)}
       ${savings.map(
         (n) =>
           html`<p class="why-foot">
@@ -2497,6 +2530,17 @@ export class ZephyrPanel extends LitElement {
         flex-wrap: wrap;
         gap: 10px;
         margin-top: 10px;
+      }
+      .rwarn,
+      .rbetter {
+        font-style: normal;
+        font-size: 0.8rem;
+      }
+      .rwarn {
+        color: var(--warning-color, #e0a040);
+      }
+      .rbetter {
+        color: #5fc08b;
       }
       .rtile {
         display: flex;

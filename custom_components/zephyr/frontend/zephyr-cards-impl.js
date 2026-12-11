@@ -838,7 +838,8 @@ var Ve = {
 				no_grid_charge_covered: "Laden uit het net is niet nodig: wat nu in de accu zit, dekt de dure kwartieren al.",
 				deliver_small: "De accu gebruikt hier zijn laatste lading ({later}); de winst is klein.",
 				deliver_empty: "Leeg vanaf {time}; daarna draait het huis op het net.",
-				hold_for_forecast: "Vasthouden voor {day}: verwacht {forecast} (± {margin}), {when} kan {known}."
+				hold_for_forecast: "Vasthouden voor {day}: verwacht {forecast} (± {margin}), {when} kan {known}.",
+				paused_for_excluded: "Verwacht {kwh} niet-uit-accu-verbruik {from}–{to}; daarom laadt de accu dan niet uit het net."
 			}
 		},
 		sets: {
@@ -1814,7 +1815,10 @@ var Ve = {
 			sets_breaker_L3: "L3",
 			sets_breaker_all: "3-fase",
 			sets_breaker_hint: "De sets geven deze verbruiker voorrang: ze laden alleen met wat de automaat overlaat.",
-			sets_breaker_meter: "Heeft een vermogenssensor nodig."
+			sets_breaker_meter: "Heeft een vermogenssensor nodig.",
+			irregular: "Onregelmatig",
+			irregular_label: "Niet voorspellen",
+			irregular_hint: "Voor iets wat je af en toe gebruikt, zoals de auto laden. ZEPHYR houdt het live buiten de accu, maar plant er niet op; geef een laadmoment op met een reservering."
 		},
 		bill: {
 			title: "Energierekening · {period}",
@@ -2066,7 +2070,6 @@ var Ve = {
 			battery_hold: "Vasthouden",
 			battery_limit: "Beperken tot … W",
 			hold_hint: "Zonder meter op de laadpaal ziet ZEPHYR de auto als huisverbruik: kies dan Vasthouden, anders kan de accu de auto voeden.",
-			result: "Gereserveerd: {kwh} · ± {cost} · de accu: {battery}.",
 			conflict: "Boven de netgrens van {start} tot {end}: de auto en het huis samen komen boven de maximale netafname.",
 			save: "Opslaan",
 			clear: "Wissen",
@@ -2075,7 +2078,15 @@ var Ve = {
 			err_block_order: "Het einde ligt vóór het begin.",
 			err_deadline_past: "Deze tijd is al voorbij.",
 			err_battery_limit_value: "Vul bij Beperken een vermogen in.",
-			open: "Reservering…"
+			open: "Reservering…",
+			planned: "Gepland {from}–{to} ({kwh}, {cost}).",
+			battery_now: "De accu in deze tijd: {battery}.",
+			cheaper: "Goedkoper: {from}–{to} ({cost}, {saving} minder)",
+			cheaper_solar: ", waarvan {kwh} zon",
+			take: "Neem over",
+			conflict_w: "{start}–{end} samen met het huis {w} boven de netgrens.",
+			tile_conflict: "Botst met de netgrens",
+			tile_cheaper: "{saving} goedkoper mogelijk"
 		}
 	},
 	en: {
@@ -2359,7 +2370,8 @@ var Ve = {
 				no_grid_charge_covered: "Charging from the grid is not needed: what is in the battery now already covers the dear quarters.",
 				deliver_small: "The battery uses its last charge here ({later}); the gain is small.",
 				deliver_empty: "Empty from {time}; after that the house runs on the grid.",
-				hold_for_forecast: "Holding for {day}: expected {forecast} (± {margin}), {when} could get {known}."
+				hold_for_forecast: "Holding for {day}: expected {forecast} (± {margin}), {when} could get {known}.",
+				paused_for_excluded: "Expected {kwh} of not-from-battery use {from}–{to}; so the battery does not charge from the grid then."
 			}
 		},
 		sets: {
@@ -3335,7 +3347,10 @@ var Ve = {
 			sets_breaker_L3: "L3",
 			sets_breaker_all: "3-phase",
 			sets_breaker_hint: "The sets give this consumer priority: they only charge with what the breaker leaves.",
-			sets_breaker_meter: "Needs a power sensor."
+			sets_breaker_meter: "Needs a power sensor.",
+			irregular: "Irregular",
+			irregular_label: "Don't predict",
+			irregular_hint: "For something you use now and then, such as charging the car. ZEPHYR keeps it out of the battery live, but does not plan on it; give a charging time with a reservation."
 		},
 		bill: {
 			title: "Energy bill · {period}",
@@ -3587,7 +3602,6 @@ var Ve = {
 			battery_hold: "Hold",
 			battery_limit: "Limit to … W",
 			hold_hint: "Without a meter on the charge point ZEPHYR sees the car as house use: choose Hold, or the battery may feed the car.",
-			result: "Reserved: {kwh} · about {cost} · the battery: {battery}.",
 			conflict: "Above the grid limit from {start} to {end}: the car and the house together exceed the maximum grid import.",
 			save: "Save",
 			clear: "Clear",
@@ -3596,7 +3610,15 @@ var Ve = {
 			err_block_order: "The end is before the start.",
 			err_deadline_past: "This time has passed.",
 			err_battery_limit_value: "Fill in a power for Limit.",
-			open: "Reservation…"
+			open: "Reservation…",
+			planned: "Planned {from}–{to} ({kwh}, {cost}).",
+			battery_now: "The battery in this time: {battery}.",
+			cheaper: "Cheaper: {from}–{to} ({cost}, {saving} less)",
+			cheaper_solar: ", of which {kwh} solar",
+			take: "Take it",
+			conflict_w: "{start}–{end} together with the house {w} above the grid limit.",
+			tile_conflict: "Clashes with the grid limit",
+			tile_cheaper: "{saving} cheaper possible"
 		}
 	}
 };

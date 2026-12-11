@@ -41,6 +41,10 @@ export interface AircoSetting {
   sets_breaker?: SetsBreaker | null;
   /** OPDRACHT-ui-reservering: the highest hourly maximum (W) of the last 30 days; null without. */
   max_power_w?: number | null;
+  /** OPDRACHT-onregelmatige-verbruiker: own choice (null = the kind's default), whether it applies, the result. */
+  irregular?: boolean | null;
+  irregular_applies?: boolean;
+  irregular_effective?: boolean;
 }
 
 export type SetsBreaker = "L1" | "L2" | "L3" | "all";
@@ -154,6 +158,8 @@ export interface AircoDraft {
   outdoor_entity: string;
   /** "" = not on the sets' breaker; undefined with a backend that does not know it. */
   sets_breaker?: SetsBreaker | "";
+  /** null = the kind's default; undefined with a backend that does not know it. */
+  irregular?: boolean | null;
 }
 
 export const AIRCO_FIELDS = [
@@ -195,6 +201,7 @@ export function toDrafts(list: AircoSetting[]): AircoDraft[] {
         : String(a.cooling_limit_c),
     outdoor_entity: a.outdoor_entity ?? "",
     ...("sets_breaker" in a ? { sets_breaker: a.sets_breaker ?? "" } : {}),
+    ...("irregular" in a ? { irregular: a.irregular ?? null } : {}),
   }));
 }
 
@@ -341,6 +348,7 @@ export function toPayload(
         : {}),
       outdoor_entity: d.outdoor_entity || null,
       // Only with a backend that knows it; without a power meter it does nothing (needs_meter).
+      ...(d.irregular !== undefined ? { irregular: d.irregular } : {}),
       ...(d.sets_breaker !== undefined
         ? { sets_breaker: d.power_entity ? d.sets_breaker || null : null }
         : {}),

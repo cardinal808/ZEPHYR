@@ -1505,6 +1505,33 @@ export class ZephyrSettings extends LitElement {
   private sharedNames: (j: number) => string = () => "";
 
   /** "Shares the meter with …": one meter for more units (e.g. a Shelly for two indoor units). */
+  /** OPDRACHT-ui-plan-feedback §2: *Onregelmatig (niet voorspellen)*, only where it works (not from battery). */
+  private renderIrregular(
+    i: number,
+    d: AircoDraft,
+    canEdit: boolean,
+  ): TemplateResult | typeof nothing {
+    const saved = (this.view?.aircos ?? []).find((a) => a.id === d.id);
+    if (d.irregular === undefined || !saved?.irregular_applies) return nothing;
+    const on = d.irregular ?? saved.irregular_effective ?? false;
+    return html`<span class="alabel">${this.tr("aircos.irregular")}</span>
+      <div class="afield">
+        <label class="checkline">
+          <input
+            type="checkbox"
+            .checked=${on}
+            ?disabled=${!canEdit || this.aircoBusy}
+            @change=${(e: Event) =>
+              this.setAirco(i, {
+                irregular: (e.target as HTMLInputElement).checked,
+              })}
+          />
+          ${this.tr("aircos.irregular_label")}
+        </label>
+        <span class="hint">${this.tr("aircos.irregular_hint")}</span>
+      </div>`;
+  }
+
   /** OPDRACHT-ui-gedeelde-automaat: *Op de automaat van de sets*; grey without a power meter. */
   private renderSetsBreaker(
     i: number,
@@ -2192,6 +2219,7 @@ export class ZephyrSettings extends LitElement {
                     </div>`
               }
               ${this.renderSetsBreaker(i, d, canEdit)}
+              ${this.renderIrregular(i, d, canEdit)}
               ${
                 d.kind === "ev" && d.id
                   ? html`<span class="alabel">${this.tr("reserve.title")}</span>
@@ -4447,6 +4475,13 @@ export class ZephyrSettings extends LitElement {
   }
 
   static override styles = css`
+    .checkline {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: flex-start;
+      font-weight: normal;
+    }
     button.linkish {
       background: none;
       border: 0;
@@ -5003,6 +5038,7 @@ export class ZephyrSettings extends LitElement {
     .hfields label.wide {
       grid-column: 1 / -1;
     }
+    .checkline input[type="checkbox"],
     .hfields input[type="checkbox"] {
       width: 20px;
       height: 20px;
@@ -5731,6 +5767,10 @@ export class ZephyrSettings extends LitElement {
       flex-direction: column;
       gap: 3px;
       min-width: 0;
+    }
+    .afield > .linkish {
+      align-self: flex-start;
+      padding: 0;
     }
     .afield .hint {
       color: var(--z-muted);

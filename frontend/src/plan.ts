@@ -119,6 +119,8 @@ export type WhyNote =
     }
   | { code: "day_saving"; day: string; cost: number; cost_no_battery: number }
   | { code: "force_charge_none"; cause: "full" | "not_planned" }
+  /** OPDRACHT-onregelmatige-verbruiker §3: a pause in grid charging for expected not-from-battery use. */
+  | { code: "paused_for_excluded"; kwh: number; from: string; to: string }
   /** OPDRACHT-plan-wacht-op-verwachte-prijs: holding the charge for a forecast price, with its margin. */
   | {
       code: "hold_for_forecast";
