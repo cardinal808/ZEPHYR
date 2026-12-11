@@ -85,9 +85,11 @@ def test_a_new_registration_keeps_what_the_user_set_in_the_panel() -> None:
     first = register(None, "sensor.airco_energy", None, EV)
     items = [dict(i) for i in first.items]
     items[1]["floor"] = "garage"
+    items[1]["irregular"] = False  # the user wants this charge point predicted
     changed = LoadRegistration(load="ev", kind="ev", energy_entity="sensor.charger_energy", not_from_battery=False, name="Auto")
     result = register(items, first.first_energy, first.first_climate, changed)
     assert result.changed and result.items[1]["floor"] == "garage" and result.items[1]["name"] == "Auto"
+    assert result.items[1]["irregular"] is False
     assert result.items[1]["not_from_battery"] is False and result.items[1]["power_entity"] is None
 
 

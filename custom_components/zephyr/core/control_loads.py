@@ -123,8 +123,18 @@ def register(raw_items: Any, energy: str | None, climate: str | None, req: LoadR
         "by": BY_CONTROL,
     }
     if own is not None:
-        # Fields the user set in the panel on this consumer stay (floor, temperature, limits).
-        for key in ("floor", "temperature", "heating_limit_c", "cooling_limit_c", "outdoor_entity", "voltage_entity", "sets_breaker"):
+        # Fields the user set in the panel on this consumer stay (floor, temperature, limits, irregular).
+        kept = (
+            "floor",
+            "temperature",
+            "heating_limit_c",
+            "cooling_limit_c",
+            "outdoor_entity",
+            "voltage_entity",
+            "sets_breaker",
+            "irregular",
+        )
+        for key in kept:
             if key in own:
                 item[key] = own[key]
     if req.sets_breaker is not None:
