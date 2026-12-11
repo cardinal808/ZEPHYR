@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.495 — Reservation: the charge point's highest power as default, and a button in Settings
+- The power of a new reservation starts at the highest power the charge point used in the last 30 days, shown next to the field.
+- *Settings → Large consumers → Charge point*: a button *Reservation…* that opens the reservation on *Plan*.
+
 ### 0.8.494 — The highest power of a large consumer, for a reservation
 - For each large consumer with a power meter, ZEPHYR looks up once a day the highest power of the last 30 days (from Home Assistant's statistics). The panel uses it as the default power of a reservation and shows it next to the field (`max_power_w` in the list of consumers).
 
