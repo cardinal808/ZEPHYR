@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.496 — Battery export shown at its own price
+- The plan's export revenue, the price of an export block, the reason text and the why-notes now price battery export without a solar bonus that does not count for battery export, as the planner already did.
+- The buffer is released for a refill on a forecast price only when the forecast still wins after its margin.
+
 ### 0.8.495 — Reservation: the charge point's highest power as default, and a button in Settings
 - The power of a new reservation starts at the highest power the charge point used in the last 30 days, shown next to the field.
 - *Settings → Large consumers → Charge point*: a button *Reservation…* that opens the reservation on *Plan*.
