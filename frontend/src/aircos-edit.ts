@@ -37,7 +37,11 @@ export interface AircoSetting {
   power_shared_with?: string[];
   /** OPDRACHT-apparaat-en-grote-verbruiker-dubbel: the appliance (name) on the same meter. */
   also_appliance?: string | null;
+  /** OPDRACHT-ui-gedeelde-automaat: on the sets' breaker (L1–L3, "all" for 3-phase); null = not. */
+  sets_breaker?: SetsBreaker | null;
 }
+
+export type SetsBreaker = "L1" | "L2" | "L3" | "all";
 
 /** The climate modes an airco can be kept off the battery in, in display order. */
 export const HVAC_MODES = [
@@ -146,6 +150,8 @@ export interface AircoDraft {
   /** As typed; empty = the default. */
   cooling_limit_c: string;
   outdoor_entity: string;
+  /** "" = not on the sets' breaker; undefined with a backend that does not know it. */
+  sets_breaker?: SetsBreaker | "";
 }
 
 export const AIRCO_FIELDS = [
@@ -186,6 +192,7 @@ export function toDrafts(list: AircoSetting[]): AircoDraft[] {
         ? ""
         : String(a.cooling_limit_c),
     outdoor_entity: a.outdoor_entity ?? "",
+    ...("sets_breaker" in a ? { sets_breaker: a.sets_breaker ?? "" } : {}),
   }));
 }
 
@@ -331,6 +338,10 @@ export function toPayload(
         ? { cooling_limit_c: coolingLimit(d) ?? COOLING_LIMIT.default }
         : {}),
       outdoor_entity: d.outdoor_entity || null,
+      // Only with a backend that knows it; without a power meter it does nothing (needs_meter).
+      ...(d.sets_breaker !== undefined
+        ? { sets_breaker: d.power_entity ? d.sets_breaker || null : null }
+        : {}),
     };
   });
 }
