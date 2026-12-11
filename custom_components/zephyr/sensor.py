@@ -292,6 +292,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrConfigEntry, async
             [
                 *(ZephyrSetSensor(coordinator, entry, d, single) for d in SET_SENSORS),
                 ZephyrSetSetpointSensor(coordinator, entry, runtime.control, single),
+                ZephyrSetRoomSensor(coordinator, entry, runtime.control, "energy_available"),
+                ZephyrSetRoomSensor(coordinator, entry, runtime.control, "energy_to_full"),
                 ZephyrSetCounterSensor(coordinator, entry, runtime.control, "write_count"),
                 ZephyrSetCounterSensor(coordinator, entry, runtime.control, "switch_count"),
                 ZephyrSetCounterSensor(coordinator, entry, runtime.control, "status_switch_count"),
@@ -482,7 +484,31 @@ def _runner_language(runner: Any) -> str:
     return text_language(runner.hass, entry.options if entry is not None else {})
 
 
+def _room(c: ZephyrControl, key: str) -> float | None:
+    room = c.energy_room
+    return None if room is None else room.get(key)
+
+
 CONTROL_SENSORS: tuple[ZephyrControlSensorDescription, ...] = (
+    # Issue #572: what the batteries can still deliver (above the minimum) and take (until the maximum).
+    ZephyrControlSensorDescription(
+        key="energy_available",
+        device_class=SensorDeviceClass.ENERGY_STORAGE,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=2,
+        value_fn=lambda c: _room(c, "available_kwh"),
+        attrs_fn=lambda c: {k: _room(c, k) for k in ("above_buffer_kwh", "available_ac_kwh") if _room(c, k) is not None},
+    ),
+    ZephyrControlSensorDescription(
+        key="energy_to_full",
+        device_class=SensorDeviceClass.ENERGY_STORAGE,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=2,
+        value_fn=lambda c: _room(c, "to_full_kwh"),
+        attrs_fn=lambda c: {k: _room(c, k) for k in ("to_full_ac_kwh",) if _room(c, k) is not None},
+    ),
     # SPEC-zephyr-control Z4: what other loads may still use now (ZEPHYR Control, docs/API.md).
     ZephyrControlSensorDescription(
         key="grid_headroom",
@@ -619,6 +645,47 @@ class ZephyrSetSetpointSensor(ZephyrSetEntity, SensorEntity):
     def native_value(self) -> int | None:
         self._attr_native_value = self._value()
         return self._attr_native_value
+
+
+class ZephyrSetRoomSensor(ZephyrSetEntity, SensorEntity):
+    """Issue #572: kWh this set can still deliver (``energy_available``) or take (``energy_to_full``),
+    between the SOC limits that apply to it (attributes ``floor_soc``, ``ceil_soc``)."""
+
+    _attr_device_class = SensorDeviceClass.ENERGY_STORAGE
+    _attr_native_unit_of_measurement = UnitOfEnergy.KILO_WATT_HOUR
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 2
+
+    def __init__(self, coordinator: SetCoordinator, entry: ZephyrConfigEntry, control: ZephyrControl, key: str) -> None:
+        super().__init__(coordinator, entry, key, "sensor")
+        self._control = control
+        self._field = "available" if key == "energy_available" else "to_full"
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self.async_on_remove(self._control.async_add_listener(self._on_control))
+
+    def _set(self) -> dict[str, Any] | None:
+        room = self._control.energy_room
+        return None if room is None else room["sets"].get(self.coordinator.subentry_id)
+
+    @callback
+    def _on_control(self) -> None:
+        if self.native_value != self._attr_native_value:
+            self.async_write_ha_state()
+
+    @property
+    def native_value(self) -> float | None:
+        data = self._set()
+        self._attr_native_value = None if data is None else data[f"{self._field}_kwh"]
+        return self._attr_native_value
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        data = self._set()
+        if data is None:
+            return None
+        return {"floor_soc": data["floor_soc"], "ceil_soc": data["ceil_soc"], f"{self._field}_ac_kwh": data[f"{self._field}_ac_kwh"]}
 
 
 class ZephyrSetCounterSensor(ZephyrSetEntity, SensorEntity):

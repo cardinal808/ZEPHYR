@@ -390,6 +390,12 @@
       },
       "solar_surplus": {
         "name": "Solar surplus"
+      },
+      "energy_available": {
+        "name": "Energy available"
+      },
+      "energy_to_full": {
+        "name": "Energy to full"
       }
     },
     "binary_sensor": {

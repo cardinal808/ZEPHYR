@@ -390,6 +390,12 @@
       },
       "solar_surplus": {
         "name": "Zonoverschot"
+      },
+      "energy_available": {
+        "name": "Beschikbare energie"
+      },
+      "energy_to_full": {
+        "name": "Energie tot vol"
       }
     },
     "binary_sensor": {

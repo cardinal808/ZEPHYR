@@ -1741,14 +1741,24 @@ class ZephyrEngine:
         params = {"period": round(detector.period_s), "low": round(detector.base_w), "high": round(detector.high_w), "power": power}
         return self.controller.setpoint, Reason(ReasonCode.PULSING_LOAD, params)
 
-    def _room(self, v: SetView) -> dict[str, float | None]:
-        """kWh until the set's max and min SOC (the stricter of ZEPHYR's and the set's own)."""
+    def soc_bounds(self, v: SetView) -> tuple[float, float] | None:
+        """(floor, ceil) SOC of a set: the stricter of ZEPHYR's limits, the set's own minimum and
+        what the set reports; None without a report."""
         r = v.report
-        if r is None or not v.capacity_kwh:
-            return {"room_charge_kwh": None, "room_deliver_kwh": None}
+        if r is None:
+            return None
         s = self.settings
         floor = max(x for x in (s.min_soc, v.own_min_soc, r.min_soc, 0.0) if x is not None)
         ceil = min(x for x in (s.max_soc, r.max_soc, 100.0) if x is not None)
+        return floor, ceil
+
+    def _room(self, v: SetView) -> dict[str, float | None]:
+        """kWh until the set's max and min SOC (the stricter of ZEPHYR's and the set's own)."""
+        r = v.report
+        bounds = self.soc_bounds(v)
+        if r is None or bounds is None or not v.capacity_kwh:
+            return {"room_charge_kwh": None, "room_deliver_kwh": None}
+        floor, ceil = bounds
         return {
             "room_charge_kwh": max(0.0, ceil - r.soc) / 100 * v.capacity_kwh,
             "room_deliver_kwh": max(0.0, r.soc - floor) / 100 * v.capacity_kwh,
