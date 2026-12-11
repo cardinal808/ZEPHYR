@@ -162,6 +162,9 @@ def sets_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any]:
                 "energy_kwh": None if report is None or capacity is None else round(capacity * report.soc / 100, 2),
                 "power_w": None if report is None else round(report.battery_power_ac),
                 "solar_w": None if report is None else round(report.solar_power),
+                # OPDRACHT-mix-pv-in-ac-poort (a, c): a Mix with an inverter on its PV-IN AC port.
+                # ``power_w`` holds that solar passing through; ``pack_w`` is the packs alone.
+                "ac_pv": None if report is None or report.ac_pv_switch is None else _ac_pv_view(report),
                 "enclosure_temp": None if report is None else report.enclosure_temperature,
                 "limits": None if report is None else {"min": report.min_soc, "max": report.max_soc},
                 # OPDRACHT-setgrenzen-melding §2-3: maximum power as reported next to the model's.
@@ -498,3 +501,13 @@ def ws_meter_history_use(hass: HomeAssistant, connection: ActiveConnection, msg:
         connection.send_error(msg["id"], "not_found", "No finished result for this set")
         return
     connection.send_result(msg["id"], {"meter_history": meters.history_view(msg["set_id"])})
+
+
+def _ac_pv_view(report: Any) -> dict[str, Any]:
+    """OPDRACHT-mix-pv-in-ac-poort (c): the PV-IN AC port of a SolarFlow Mix."""
+    return {
+        "port": "open" if report.ac_pv_switch else "closed",
+        "power_w": None if report.ac_pv_power is None else round(report.ac_pv_power),
+        "pack_w": round(report.pack_power_ac),
+        "coupling_state": report.ac_coupling_state,
+    }

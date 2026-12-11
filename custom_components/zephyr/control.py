@@ -164,6 +164,9 @@ TWIN_DRIFT_LOG: Final = 0.5
 START_FAILURES_ISSUE: Final = 3
 """More failed starts than this in an hour: a repair issue."""
 ISSUE_START_FAILURES: Final = "start_failures"
+ISSUE_AC_PV_PORT: Final = "ac_pv_port_closed"
+"""OPDRACHT-mix-pv-in-ac-poort §2: the PV-IN AC port of a Mix is closed while the sun is expected."""
+AC_PV_PORT_SOLAR_KW: Final = 0.2
 """%-points per hour (over at least 3 h) before a drifting twin is logged."""  # the shortfall periods per set, over a restart
 """Key in the writes store with the P1 stale and invalid events of the last 24 h."""
 """Key in the writes store with the last own limits per set (scan #17)."""
@@ -267,6 +270,10 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
         """OPDRACHT-offgrid-stopcontact: per set the user's last socket command (wanted, pending,
         tries, failed_at, the mode reported when it failed, writes, last write)."""
         self.shortfalls: dict[str, ShortfallWatch] = {}
+        self.ac_pv_seen: dict[str, dict[str, Any]] = {}
+        """OPDRACHT-mix-pv-in-ac-poort: per Mix set the highest AC-coupled solar seen (W, when)."""
+        self._ac_pv_checked = -1e9
+        self._ac_pv_issue = False
         self.charge_ceilings: dict[str, ChargeCeiling] = {}
         """OPDRACHT-laadmaximum-per-set-leren: per set its learned charging maximum."""
         self._message_ids: dict[str, tuple[int, int | None]] = {}
@@ -1172,6 +1179,64 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
                 self._twin_drift_logged[item.get("set")] = now
                 self._log_event("twin_drift", set=item.get("set"), drift_pct_per_h=drift)
 
+    def _watch_ac_pv(self, now: float) -> None:
+        """OPDRACHT-mix-pv-in-ac-poort (a, c): per Mix the highest AC-coupled solar seen and the
+        port; a repair while a port is closed and the plan expects sun now (or the set had AC solar)."""
+        if now - self._ac_pv_checked < 60:
+            return
+        self._ac_pv_checked = now
+        closed: list[int] = []
+        for key, c in self.runtime.coordinators.items():
+            report = c.data.report if c.data and c.data.online else None
+            if report is None or report.ac_pv_switch is None:
+                continue
+            seen = self.ac_pv_seen.setdefault(key, {"max_w": 0.0, "at": None})
+            if report.ac_pv_power is not None and report.ac_pv_power > seen["max_w"]:
+                seen["max_w"], seen["at"] = round(report.ac_pv_power), dt_util.utcnow().isoformat(timespec="seconds")
+            if not report.ac_pv_switch:
+                closed.append(c.number)
+        if closed and self._solar_expected_kw() > AC_PV_PORT_SOLAR_KW:
+            if not self._ac_pv_issue:
+                LOGGER.warning("PV-IN AC port closed on set(s) %s while sun is expected", closed)
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                ISSUE_AC_PV_PORT,
+                is_fixable=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key=ISSUE_AC_PV_PORT,
+                translation_placeholders={"sets": ", ".join(str(n) for n in sorted(closed))},
+            )
+            self._ac_pv_issue = True
+        elif self._ac_pv_issue and not closed:
+            ir.async_delete_issue(self.hass, DOMAIN, ISSUE_AC_PV_PORT)
+            self._ac_pv_issue = False
+
+    def _solar_expected_kw(self) -> float:
+        """kW of solar the plan expects in the running quarter (0 without a plan)."""
+        planner = self.runtime.planner
+        outcome = planner.outcome if planner is not None else None
+        if outcome is None or not outcome.slots:
+            return 0.0
+        now = dt_util.utcnow()
+        quarter = now.replace(minute=now.minute - now.minute % 15, second=0, microsecond=0)
+        slot = next((s for s in outcome.slots if s.start == quarter), None)
+        return 0.0 if slot is None else slot.solar_kwh * 4
+
+    def ac_pv_view(self, key: str) -> dict[str, Any] | None:
+        """For the diagnostics: the port, the AC solar now and the highest seen since the start."""
+        c = self.runtime.coordinators.get(key)
+        report = c.data.report if c is not None and c.data else None
+        if report is None or report.ac_pv_switch is None:
+            return None
+        return {
+            "port": "open" if report.ac_pv_switch else "closed",
+            "coupling_state": report.ac_coupling_state,
+            "ac_pv_w": report.ac_pv_power,
+            "pack_w": round(report.pack_power_ac, 1),
+            "seen": self.ac_pv_seen.get(key),
+        }
+
     def _watch_starts(self, now: float) -> None:
         """OPDRACHT-SPOED-live-800plus-starts §3: a repair issue above 3 failed starts in the last
         hour (all sets together); gone again when it is 3 or fewer."""
@@ -1331,6 +1396,7 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
             self._watch_twin(now)
         self._watch_shortfalls(now)
         self._watch_starts(now)
+        self._watch_ac_pv(now)
         views = self._views()
         plan_action = None
         plan_idle = False
