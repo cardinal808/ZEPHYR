@@ -50,7 +50,7 @@ import "./prices-plan";
 import "./sets";
 import type { BatteryDaysView, SetsView } from "./sets";
 import "./settings";
-import { priceReplaced } from "./settings";
+import { priceReplaced, supplierLabel } from "./settings";
 import type {
   ForecastSourcesView,
   PriceSourcesView,
@@ -1573,6 +1573,28 @@ export class ZephyrPanel extends LitElement {
       ${this.planView ? html`<section class="duo ${stale}">${this.renderBlocks(this.planView)} ${this.renderWhy(this.planView)}</section>` : nothing}`;
   }
 
+  /** OPDRACHT-zonnebonus-geen-accu-export: no battery export in the bonus window. */
+  private bonusLines(notes: WhyNote[]): TemplateResult[] {
+    return notes
+      .filter(
+        (n): n is Extract<WhyNote, { code: "no_export_bonus" }> =>
+          n.code === "no_export_bonus",
+      )
+      .map((n) => {
+        const supplier = supplierLabel(this.settingsView, n.supplier);
+        return html`<p class="why-foot">
+          ${this.tr(
+            supplier ? "why.b.no_export_bonus" : "why.b.no_export_bonus_plain",
+            {
+              from: n.from,
+              to: n.to,
+              supplier,
+            },
+          )}
+        </p>`;
+      });
+  }
+
   /** OPDRACHT-onregelmatige-verbruiker §3: why there is a pause in grid charging. */
   private pausedLines(notes: WhyNote[]): TemplateResult[] {
     return notes
@@ -2033,7 +2055,8 @@ export class ZephyrPanel extends LitElement {
       <ul class="why wbs">
         ${items}
       </ul>
-      ${roomLines} ${this.pausedLines(notes)} ${this.renderForceCharge(view)}
+      ${roomLines} ${this.pausedLines(notes)} ${this.bonusLines(notes)}
+      ${this.renderForceCharge(view)}
       ${savings.map(
         (n) =>
           html`<p class="why-foot">

@@ -280,7 +280,9 @@
       "deliver_small": "De accu gebruikt hier zijn laatste lading ({later}); de winst is klein.",
       "deliver_empty": "Leeg vanaf {time}; daarna draait het huis op het net.",
       "hold_for_forecast": "Vasthouden voor {day}: verwacht {forecast} (± {margin}), {when} kan {known}.",
-      "paused_for_excluded": "Verwacht {kwh} niet-uit-accu-verbruik {from}–{to}; daarom laadt de accu dan niet uit het net."
+      "paused_for_excluded": "Verwacht {kwh} niet-uit-accu-verbruik {from}–{to}; daarom laadt de accu dan niet uit het net.",
+      "no_export_bonus": "Niet terugleveren uit de accu: binnen het tijdvak van de ZonneBonus ({from}–{to}) mag dat niet volgens de voorwaarden van {supplier}.",
+      "no_export_bonus_plain": "Niet terugleveren uit de accu: binnen het tijdvak van de zonnebonus ({from}–{to}) mag dat niet volgens de voorwaarden van je leverancier."
     }
   },
   "sets": {
@@ -1337,7 +1339,8 @@
     "table_missing_import": "{supplier} publiceert de opslag op de inkoop niet (alleen in de app of op de factuur). Vul hem hier in, exclusief btw. Tot dan rekent ZEPHYR zonder opslag: je inkoopprijs is ±1–3 ct te laag.",
     "table_missing_other": "Niet gepubliceerd door {supplier}; vul het bedrag in.",
     "supplier_note_missing": "{supplier} publiceert niet alles: vul de velden met een waarschuwing zelf in. Daarvoor blijf je op {supplier}.",
-    "table_missing_import_top": "De opslag op de inkoop ontbreekt: {supplier} publiceert die niet. Vul hem in bij Opslag inkoop; tot dan zijn je inkoopprijzen ±1–3 ct te laag."
+    "table_missing_import_top": "De opslag op de inkoop ontbreekt: {supplier} publiceert die niet. Vul hem in bij Opslag inkoop; tot dan zijn je inkoopprijzen ±1–3 ct te laag.",
+    "bonus_no_export": "ZEPHYR levert binnen het tijdvak ({window} deze maand) niet uit de accu terug aan het net, om je ZonneBonus niet in gevaar te brengen. Leveren aan je eigen huis blijft gewoon."
   },
   "airco": {
     "blocked": "{name} {kw} · niet uit de accu",

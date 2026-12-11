@@ -121,6 +121,13 @@ export type WhyNote =
   | { code: "force_charge_none"; cause: "full" | "not_planned" }
   /** OPDRACHT-onregelmatige-verbruiker §3: a pause in grid charging for expected not-from-battery use. */
   | { code: "paused_for_excluded"; kwh: number; from: string; to: string }
+  /** OPDRACHT-zonnebonus-geen-accu-export: no battery export in the bonus window. */
+  | {
+      code: "no_export_bonus";
+      from: string;
+      to: string;
+      supplier: string | null;
+    }
   /** OPDRACHT-plan-wacht-op-verwachte-prijs: holding the charge for a forecast price, with its margin. */
   | {
       code: "hold_for_forecast";
