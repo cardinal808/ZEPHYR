@@ -1324,6 +1324,7 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
         curtail = self.runtime.curtail
         self.engine.count_commands = self.shadow  # live: counted once the set accepted the write
         self.engine.shared_breaker_w = self._read_shared_breaker()
+        self.engine.block_rule = self._block_rule()
         result = self.engine.step(
             now,
             views,
@@ -1493,6 +1494,16 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
         if settings_max is not None:
             total = min(total, float(settings_max))
         return total / 1000
+
+    def _block_rule(self) -> tuple[str, float] | None:
+        """Z8b: the battery rule of the fixed block (``plan_flexible``) running now."""
+        flexible = self.runtime.flexible
+        if flexible is None or not flexible.requests:
+            return None
+        from .core.flexible import active_charge_cap_w
+
+        now = dt_util.utcnow()
+        return active_charge_cap_w(flexible.active(now), now)
 
     def breaker_consumers(self) -> list[AircoConfig]:
         """Z8d: the large consumers on the sets' breaker (only with a filled-in group fuse)."""

@@ -889,6 +889,12 @@
     }
   },
   "exceptions": {
+    "battery_needs_blocks": {
+      "message": "Het veld battery werkt alleen met fixed_blocks."
+    },
+    "battery_limit_value": {
+      "message": "Geef bij battery limit ook battery_max_charge_w of battery_max_charge_a."
+    },
     "live_not_possible": {
       "message": "ZEPHYR kan nu niet live sturen: {reasons}."
     },
@@ -1122,6 +1128,18 @@
         "consumer": {
           "name": "Grote verbruiker",
           "description": "Het id van de grote verbruiker die deze last is (de laadpaal); zijn verbruik wordt dan niet geleerd in het profiel van de uitgesloten last."
+        },
+        "battery": {
+          "name": "Accu in de blokken",
+          "description": "Alleen met vaste blokken: free (de planner kiest), no_charge (niet laden uit het net; uit zon mag), hold (niet netladen en niet leveren) of limit (netladen hooguit battery_max_charge_w of _a)."
+        },
+        "battery_max_charge_w": {
+          "name": "Accu laadt hooguit (W)",
+          "description": "Bij battery limit: de accu's samen laden in de blokken hooguit dit uit het net."
+        },
+        "battery_max_charge_a": {
+          "name": "Accu laadt hooguit (A per fase)",
+          "description": "Bij battery limit: per set hooguit deze stroom uit het net, op zijn fase (× 230 V × de sets)."
         }
       }
     },

@@ -1469,6 +1469,45 @@ async def test_fixed_blocks_of_evcc_are_planned_around_and_not_learned_twice(
         await hass.services.async_call(
             DOMAIN, "plan_flexible", {"load": "ev", "fixed_blocks": backwards}, blocking=True, return_response=True
         )
+    # Z8b: what the batteries do in the blocks.
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            DOMAIN,
+            "plan_flexible",
+            {"load": "boiler", "max_w": 2000, "energy_kwh": 2, "deadline": start.isoformat(), "battery": "hold"},
+            blocking=True,
+            return_response=True,
+        )
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            DOMAIN, "plan_flexible", {"load": "ev", "fixed_blocks": blocks, "battery": "limit"}, blocking=True, return_response=True
+        )
+    result = await hass.services.async_call(
+        DOMAIN,
+        "plan_flexible",
+        {"load": "ev", "fixed_blocks": blocks, "battery": "limit", "battery_max_charge_a": 4},
+        blocking=True,
+        return_response=True,
+    )
+    assert result["battery"] == "limit" and result["battery_max_charge_w"] == pytest.approx(4 * 230)
+    result = await hass.services.async_call(
+        DOMAIN, "plan_flexible", {"load": "ev", "fixed_blocks": blocks, "battery": "hold"}, blocking=True, return_response=True
+    )
+    assert result["battery"] == "hold"
+    planner = entry.runtime_data.planner
+    await planner.async_wait()
+    outcome = planner.outcome
+    assert outcome is not None
+    inside = [
+        a
+        for s, a in zip(outcome.slots, outcome.plan.actions, strict=False)
+        if dt_util.as_utc(start) <= s.start < dt_util.as_utc(start + timedelta(hours=3))
+    ]
+    assert inside and all(a.value in ("H", "H0") for a in inside)
+    assert all(
+        s.battery_rule == "hold" for s in outcome.slots if dt_util.as_utc(start) <= s.start < dt_util.as_utc(start + timedelta(hours=3))
+    )
+    assert entry.runtime_data.control._block_rule() is None  # not running yet
 
 
 async def test_the_planner_uses_a_set_meters_history_once_chosen(

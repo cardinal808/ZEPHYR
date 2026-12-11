@@ -32,6 +32,13 @@ HOLD_SAVING_EUR: Final = 0.05
 HOURS: Final = QUARTER.total_seconds() / 3600
 
 
+BATTERY_FREE: Final = "free"
+BATTERY_NO_CHARGE: Final = "no_charge"
+BATTERY_HOLD: Final = "hold"
+BATTERY_LIMIT: Final = "limit"
+BATTERY_RULES: Final = (BATTERY_FREE, BATTERY_NO_CHARGE, BATTERY_HOLD, BATTERY_LIMIT)
+
+
 @dataclass(frozen=True, slots=True)
 class FlexRequest:
     """What a flexible load needs (``zephyr.plan_flexible``)."""
@@ -53,6 +60,12 @@ class FlexRequest:
     """Who planned ``fixed_blocks`` (``evcc``), for the display."""
     consumer: str | None = None
     """The large consumer (id) this load is: its use is then not learned in the excluded profile."""
+    battery: str = BATTERY_FREE
+    """Z8b: what the battery does in the fixed blocks: ``free`` (the planner chooses), ``no_charge``
+    (no grid charging; solar may), ``hold`` (no grid charging and no delivering) or ``limit``
+    (grid charging at most ``battery_max_charge_w``)."""
+    battery_max_charge_w: float | None = None
+    """Z8b ``limit``: total W the batteries may charge from the grid in the blocks."""
 
     @property
     def fixed(self) -> bool:
@@ -73,6 +86,8 @@ class FlexRequest:
             "fixed_blocks": [{"start": a.isoformat(), "end": b.isoformat(), "power_w": w} for a, b, w in self.fixed_blocks],
             "origin": self.origin,
             "consumer": self.consumer,
+            "battery": self.battery,
+            "battery_max_charge_w": self.battery_max_charge_w,
         }
 
     @classmethod
@@ -94,6 +109,8 @@ class FlexRequest:
             ),
             origin=str(data["origin"]) if data.get("origin") else None,
             consumer=str(data["consumer"]) if data.get("consumer") else None,
+            battery=str(data.get("battery") or BATTERY_FREE) if data.get("battery") in BATTERY_RULES else BATTERY_FREE,
+            battery_max_charge_w=float(data["battery_max_charge_w"]) if data.get("battery_max_charge_w") is not None else None,
         )
 
 
@@ -109,6 +126,9 @@ class FlexPlan:
     origin: str | None = None
     conflicts: list[dict[str, Any]] = field(default_factory=list)
     """Z9 (feature ``plan_feedback``): where fixed blocks and the house go over the grid limit."""
+    battery: str = "free"
+    """Z8b: the battery rule of the fixed blocks."""
+    battery_max_charge_w: float | None = None
 
     @property
     def kwh(self) -> float:
@@ -138,7 +158,17 @@ class FlexPlan:
     def as_dict(self) -> dict[str, Any]:
         return {
             "load": self.load,
-            **({"fixed": True, "origin": self.origin, "conflicts": self.conflicts} if self.fixed else {}),
+            **(
+                {
+                    "fixed": True,
+                    "origin": self.origin,
+                    "conflicts": self.conflicts,
+                    "battery": self.battery,
+                    "battery_max_charge_w": self.battery_max_charge_w,
+                }
+                if self.fixed
+                else {}
+            ),
             "blocks": self.blocks(),
             "kwh": round(self.kwh, 3),
             "need_kwh": round(self.need_kwh, 3),
@@ -330,6 +360,63 @@ def with_flexible(slots: Sequence[HorizonSlot], plan: FlexPlan) -> list[HorizonS
     return [replace(s, excluded_kwh=s.excluded_kwh + plan.quarters[s.start]) if s.start in plan.quarters else s for s in slots]
 
 
+def with_battery_rules(slots: Sequence[HorizonSlot], requests: Sequence[FlexRequest]) -> list[HorizonSlot]:
+    """Z8b: in the quarters of the fixed blocks of a request with a ``battery`` rule, the planner may
+    only do what the rule allows. Several rules on one quarter: the strictest (hold, then the lowest
+    limit, then no grid charging)."""
+    rules: dict[datetime, tuple[str, float | None]] = {}
+    for req in requests:
+        if req.battery == BATTERY_FREE or not req.fixed_blocks:
+            continue
+        for start, end, _ in req.fixed_blocks:
+            for s in slots:
+                if s.start + QUARTER <= start or s.start >= end:
+                    continue
+                rules[s.start] = _stricter(rules.get(s.start), (req.battery, req.battery_max_charge_w))
+    if not rules:
+        return list(slots)
+    out = []
+    for s in slots:
+        rule = rules.get(s.start)
+        if rule is None:
+            out.append(s)
+            continue
+        kind, limit_w = rule
+        cap = 0.0 if kind in (BATTERY_NO_CHARGE, BATTERY_HOLD) else (limit_w or 0.0) / 1000
+        out.append(replace(s, battery_rule=kind, rule_charge_cap_kw=cap))
+    return out
+
+
+_STRICT: Final = {BATTERY_HOLD: 0, BATTERY_NO_CHARGE: 1, BATTERY_LIMIT: 2}
+
+
+def _stricter(a: tuple[str, float | None] | None, b: tuple[str, float | None]) -> tuple[str, float | None]:
+    if a is None:
+        return b
+    if a[0] == b[0] == BATTERY_LIMIT:
+        return (BATTERY_LIMIT, min(a[1] or 0.0, b[1] or 0.0))
+    if BATTERY_HOLD in (a[0], b[0]):
+        return (BATTERY_HOLD, None)
+    if BATTERY_NO_CHARGE in (a[0], b[0]) and BATTERY_LIMIT in (a[0], b[0]):
+        # No grid charging is stricter on charging; a limit allows delivering too, as no_charge does.
+        return (BATTERY_NO_CHARGE, None)
+    return a if _STRICT[a[0]] <= _STRICT[b[0]] else b
+
+
+def active_charge_cap_w(requests: Sequence[FlexRequest], now: datetime) -> tuple[str, float] | None:
+    """Z8b live: the rule of the fixed block running now, as (rule, W the batteries may charge from the
+    grid); None without one."""
+    rule: tuple[str, float | None] | None = None
+    for req in requests:
+        if req.battery == BATTERY_FREE:
+            continue
+        if any(start <= now < end for start, end, _ in req.fixed_blocks):
+            rule = _stricter(rule, (req.battery, req.battery_max_charge_w))
+    if rule is None:
+        return None
+    return rule[0], 0.0 if rule[0] in (BATTERY_NO_CHARGE, BATTERY_HOLD) else float(rule[1] or 0.0)
+
+
 def with_breaker(
     slots: Sequence[HorizonSlot],
     plans: Mapping[str, FlexPlan],
@@ -418,7 +505,17 @@ def place_fixed(slots: Sequence[HorizonSlot], req: FlexRequest, now: datetime, l
         cost += own * slot.sell + (kwh - own) * slot.buy
     need = fixed_energy(req, now, req.deadline)
     conflicts = grid_conflicts(quarters, slots, limits)
-    return FlexPlan(req.load, need, quarters, cost, fixed=True, origin=req.origin, conflicts=conflicts)
+    return FlexPlan(
+        req.load,
+        need,
+        quarters,
+        cost,
+        fixed=True,
+        origin=req.origin,
+        conflicts=conflicts,
+        battery=req.battery,
+        battery_max_charge_w=req.battery_max_charge_w,
+    )
 
 
 def place_all(
