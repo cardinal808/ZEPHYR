@@ -2171,6 +2171,7 @@ export class ZephyrPanel extends LitElement {
         ${lines.map((line) => html`<li>${line}</li>`)}
       </ul>
       ${this.pausedLines(view.why_notes ?? [])}
+      ${this.bonusLines(view.why_notes ?? [])}
       ${this.houseTempLines(view.why_notes ?? [])}
     </article>`;
   }
