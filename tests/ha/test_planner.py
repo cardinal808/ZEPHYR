@@ -797,6 +797,13 @@ async def test_price_forecast_taken_into_account(hass: HomeAssistant, fake_sets:
     diag = await async_get_config_entry_diagnostics(hass, entry)
     late = [q for q in diag["planner"]["timeline"] if q["start"] >= known_end.isoformat()]
     assert late and all(q["buy"] is None for q in late)  # forecast prices stay private
+    # OPDRACHT-plan-wacht-op-verwachte-prijs: a margin per forecast day (no quality yet: 5 ct bare,
+    # × 1.5 as the run is over 24 h old at its first used quarter, + VAT).
+    margins = diag["planner"]["settings"]["forecast_margins"]
+    assert margins and all(m == pytest.approx(0.05 * 1.5 * 1.21, abs=0.001) for m in margins.values())
+    forecast_slots = [s for s in outcome.slots if s.indicative]
+    assert forecast_slots and all(s.uncertainty > 0 for s in forecast_slots)
+    assert all(s.uncertainty == 0 for s in outcome.slots if not s.indicative)
 
 
 DYNTARNL = "sensor.dyntarnl_e_market_now"

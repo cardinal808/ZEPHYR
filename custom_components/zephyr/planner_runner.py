@@ -174,6 +174,8 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         self.force_charge_at: datetime | None = None
         """The first planned charging quarter while forced (OPDRACHT-laden-forceren-alleen-bekende-prijzen)."""
         self.used_settings: PlannerSettings | None = None
+        self.forecast_margins: dict[str, float] = {}
+        """OPDRACHT-plan-wacht-op-verwachte-prijs: per day the margin (all-in) on forecast prices."""
         self.spread: dict[str, Any] | None = None
         """The settings of the last plan run, with the calibration it used (diagnostics)."""
         """*Force charging* on since (OPDRACHT-laden-forceren): the plan fills the battery to 100 % on
@@ -581,6 +583,24 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         view["spread"] = self._spread(view["quarters"], tz)
         return view
 
+    def _with_forecast_margins(self, slots: list[Any]) -> list[Any]:
+        """OPDRACHT-plan-wacht-op-verwachte-prijs: a forecast quarter carries how much its price may be
+        off (all-in, with VAT), so the planner only waits for it when it beats a known price by more."""
+        bare = self.price_forecast.margins(self._actual_market)
+        tariffs = self.runtime.tariffs
+        out, used = [], {}
+        for slot in slots:
+            day = dt_util.as_local(slot.start).date()
+            margin = bare.get(day.isoformat())
+            if not slot.indicative or margin is None:
+                out.append(slot)
+                continue
+            factor = tariffs.tariffs_for(day).vat_factor if tariffs is not None else 1.21
+            used[day.isoformat()] = round(margin * factor, 4)
+            out.append(dataclasses.replace(slot, uncertainty=margin * factor))
+        self.forecast_margins = used
+        return out
+
     def _spread(self, quarters: list[dict[str, Any]], tz: Any) -> dict[str, Any]:
         """Per local day (today, tomorrow): the ``n`` dearest minus the ``n`` cheapest quarters, on
         known prices only (a day with a quarter without one, or from the forecast: None)."""
@@ -653,6 +673,10 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
             assert extension is not None
             markets = extension.markets
         slots = horizon(markets)
+        if with_forecast and self.price_forecast.mode == MODE_USE:
+            slots = self._with_forecast_margins(slots)
+        else:
+            self.forecast_margins = {}
         prev_action = previous.action if previous is not None and previous.slots else Action.DELIVER
         # Force charging: "full" outweighs any price (the layer of §3.5), and within the known
         # prices only (OPDRACHT-laden-forceren-alleen-bekende-prijzen): not on the forecast.

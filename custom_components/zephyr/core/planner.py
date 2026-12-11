@@ -87,6 +87,10 @@ class Slot:
     other_import_kwh: float = 0.0
     """Grid import outside ``load_kwh`` the battery never feeds (the excluded air conditioner): it
     counts against the grid limit (``Battery.grid_limits``), not in the choice."""
+    uncertainty: float = 0.0
+    """OPDRACHT-plan-wacht-op-verwachte-prijs: €/kWh the price of this quarter may be off (a
+    forecast price). In the choice only: delivering here is worth this much less, charging from the
+    grid here costs this much more, so a forecast does not push aside a known gain."""
     grid_charge_cap_kwh: float | None = None
     """Z8d: at most this much grid charging, as a consumer on the sets' breaker leaves."""
 
@@ -295,6 +299,8 @@ def _choice(cfg: PlannerSettings, r: Step, slot: Slot | None = None, battery: Ba
     """Costs that only steer the choice (not in the grid costs): wear, the grid-charge threshold
     and a new monthly peak (``peak_cost``)."""
     out = cfg.wear_cost * r.delivered + cfg.grid_charge_cost * r.grid_charged + BUFFER_RELEASE_MARGIN * r.buffer_used
+    if slot is not None and slot.uncertainty:
+        out += slot.uncertainty * (r.delivered + r.grid_charged)
     if slot is not None and battery is not None:
         out += peak_cost(slot, battery, r)
     return out
