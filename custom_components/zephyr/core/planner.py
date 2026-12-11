@@ -354,7 +354,7 @@ def release_buffer(slots: Sequence[Slot], battery: Battery, cfg: PlannerSettings
         for later in out[t + 1 :]:
             if hours >= cfg.buffer_release_hours:
                 break
-            window.append(later.buy)
+            window.append(later.buy + later.uncertainty)  # a forecast refill only with its margin
             hours += later.hours
         if window and slot.buy > refill_cost(min(window), cfg, eta) + BUFFER_RELEASE_MARGIN:
             out[t] = replace(slot, reserve_free=True)

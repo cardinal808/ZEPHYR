@@ -145,6 +145,12 @@ class HorizonSlot:
     rule_charge_cap_kw: float | None = None
     """Z8b: the batteries charge at most this from the grid in this quarter (the rule's limit)."""
 
+    @property
+    def battery_sell(self) -> float:
+        """The price battery energy gets when exported (X): ``sell`` without a solar bonus that does
+        not count for battery export (core 0.14)."""
+        return self.sell if self.sell_battery is None else self.sell_battery
+
     def planner_slot(self) -> Slot:
         return Slot(
             QUARTER.total_seconds() / 3600,
@@ -483,7 +489,7 @@ class PlanOutcome:
 
     @property
     def planned_export_revenue(self) -> float:
-        return self._sum(self.export_kwh, lambda s: s.sell)
+        return self._sum(self.export_kwh, lambda s: s.battery_sell)
 
     @property
     def expected_cost(self) -> float:
@@ -639,7 +645,7 @@ def blocks(outcome: PlanOutcome) -> list[Block]:
             kwh = sum(r[2].delivered for r in part)
         else:
             kwh = 0.0
-        prices = [r[0].sell if action is Action.EXPORT else r[0].buy for r in part]
+        prices = [r[0].battery_sell if action is Action.EXPORT else r[0].buy for r in part]
         indicative = any(r[0].indicative for r in part)
         solar = sum(max(r[2].charged - r[2].grid_charged, 0.0) for r in part)
         block = Block(action, part[0][0].start, part[-1][0].start + QUARTER, kwh, sum(prices) / len(prices), indicative, solar)
@@ -710,7 +716,7 @@ def _action_reason(outcome: PlanOutcome, language: str, tz: tzinfo, text: Callab
     later_blocks = [b for b in outcome.blocks if b.start > now_slot.start]
     action = outcome.action
     if action is Action.EXPORT:
-        return text("export", sell=_euro(now_slot.sell, language))
+        return text("export", sell=_euro(now_slot.battery_sell, language))
     if action is Action.HOLD_EXPORT:
         return text("hold_export", sell=_euro(now_slot.sell, language))
     if action in (Action.CHARGE, Action.HOLD):
