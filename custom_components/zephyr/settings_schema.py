@@ -241,7 +241,19 @@ FIELDS: Final[tuple[Field, ...]] = (
     Field(CONF_MAX_GRID_IMPORT, "sources", "number", None, "W", 1000, 50000, 10, optional=True, section="meter"),
     Field(CONF_GROUP_FUSE, "sources", "number", None, "A", 6, 63, 1, optional=True, section="meter"),
     # Z8d: the current per phase of the sets' breaker; what is not the sets is room taken.
-    *(Field(key, "sources", "entity", device_class="current", optional=True, section="meter") for key in CONF_GROUP_CURRENT),
+    # L2/L3 only with a three-phase connection, like the P1 phase sensors.
+    *(
+        Field(
+            key,
+            "sources",
+            "entity",
+            device_class="current",
+            optional=True,
+            show_if=None if index == 0 else _THREE_PHASES,
+            section="meter",
+        )
+        for index, key in enumerate(CONF_GROUP_CURRENT)
+    ),
     *(
         Field(
             key,
