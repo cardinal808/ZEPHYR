@@ -258,6 +258,8 @@ class SetView:
     charge_ceiling: float | None = None
     """OPDRACHT-laadmaximum-per-set-leren: the W this set really charges at most (learned); the
     distributor asks at most ``CEILING_ROOM`` × it, so it can show it does more."""
+    deliver_ceiling: float | None = None
+    """The same for delivering (learned AC output maximum)."""
     cap: tuple[int, float] | None = None
     """OPDRACHT-set-vermogen-temperatuur: during a shortfall (+1 charging, −1 delivering) the W
     the set can do now; the controller and the distributor do not ask more."""
@@ -1345,6 +1347,8 @@ class ZephyrEngine:
             charge = min(charge, float(view.own_max_charge))
         if view.charge_ceiling is not None:
             charge = min(charge, view.charge_ceiling * CEILING_ROOM)
+        if view.deliver_ceiling is not None:
+            deliver = min(deliver, view.deliver_ceiling * CEILING_ROOM)
         if view.own_max_deliver is not None:
             deliver = min(deliver, float(view.own_max_deliver))
         if view.calibrating:

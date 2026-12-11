@@ -16,7 +16,8 @@ Per set:
 - before it is learned, a shortfall near an earlier qualifying one counts as ``set_limit`` (the
   set does not charge faster, likely its packs) instead of ``unknown``/``stuck``.
 
-Only charging: a shortfall while delivering often ends because the house asks less.
+Delivering is learned the same way, apart (``deliver``): its shortfalls rarely last, as the house
+often asks less, so it is learned later and less often. Both are forgotten on new packs or firmware.
 
 Pure Python.
 """
@@ -59,7 +60,11 @@ class ChargeCeiling:
     over_count: int = 0
     _over_since: float | None = None
     forgotten: str | None = None
-    """Why the last learned value was dropped (``packs``, ``over``), for the diagnostics."""
+    """Why the last learned value was dropped (``packs``, ``over``, ``firmware``), for the diagnostics."""
+    firmware: str | None = None
+    """The packs' firmware versions (``softVersion``), joined."""
+    deliver: ChargeCeiling | None = None
+    """The same for delivering (the set's AC output), learned by the same rules (no solar condition)."""
 
     def note(self, day: str, mean_w: float | None, cause: str, inv_temp_c: float | None, pv_w: float) -> bool:
         """A charging shortfall ended; True when it counts."""
@@ -90,9 +95,28 @@ class ChargeCeiling:
     def check_packs(self, signature: str | None) -> None:
         if signature is None:
             return
-        if self.packs is not None and signature != self.packs and self.hits:
-            self._forget("packs")
+        if self.packs is not None and signature != self.packs:
+            self._forget_all("packs")
         self.packs = signature
+
+    def check_firmware(self, firmware: str | None) -> None:
+        """A new firmware may charge or deliver differently: learn again."""
+        if firmware is None:
+            return
+        if self.firmware is not None and firmware != self.firmware:
+            self._forget_all("firmware")
+        self.firmware = firmware
+
+    def deliver_side(self) -> ChargeCeiling:
+        if self.deliver is None:
+            self.deliver = ChargeCeiling()
+        return self.deliver
+
+    def _forget_all(self, why: str) -> None:
+        if self.hits:
+            self._forget(why)
+        if self.deliver is not None and self.deliver.hits:
+            self.deliver._forget(why)
 
     def observe(self, at: float, charging_w: float) -> None:
         """The set charges ``charging_w`` (AC, from the grid): twice at ``OVER`` × the learned value
@@ -117,15 +141,28 @@ class ChargeCeiling:
 
     def view(self) -> dict[str, Any]:
         learned = self.learned_w()
-        return {
+        out: dict[str, Any] = {
             "learned_charge_max_w": None if learned is None else round(learned),
             "hits": [{"day": d, "mean_w": round(w)} for d, w in self.hits],
             "over_count": self.over_count,
             "forgotten": self.forgotten,
         }
+        if self.deliver is not None:
+            side = self.deliver.learned_w()
+            out["learned_deliver_max_w"] = None if side is None else round(side)
+            out["deliver_hits"] = [{"day": d, "mean_w": round(w)} for d, w in self.deliver.hits]
+            out["deliver_forgotten"] = self.deliver.forgotten
+        return out
 
     def export(self) -> dict[str, Any]:
-        return {"hits": [[d, w] for d, w in self.hits], "packs": self.packs, "over_count": self.over_count, "forgotten": self.forgotten}
+        return {
+            "hits": [[d, w] for d, w in self.hits],
+            "packs": self.packs,
+            "over_count": self.over_count,
+            "forgotten": self.forgotten,
+            "firmware": self.firmware,
+            "deliver": None if self.deliver is None else self.deliver.export(),
+        }
 
     @classmethod
     def restore(cls, data: Any) -> ChargeCeiling:
@@ -142,4 +179,6 @@ class ChargeCeiling:
         out.packs = data.get("packs") if isinstance(data.get("packs"), str) else None
         out.over_count = int(data.get("over_count") or 0)
         out.forgotten = data.get("forgotten") if isinstance(data.get("forgotten"), str) else None
+        out.firmware = str(data["firmware"]) if data.get("firmware") is not None else None
+        out.deliver = cls.restore(data["deliver"]) if isinstance(data.get("deliver"), Mapping) else None
         return out

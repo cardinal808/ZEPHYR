@@ -27,6 +27,11 @@ async def test_a_learned_maximum_lowers_the_planners_charge_power(
         ceiling.note(day, w, "unknown", 14.0, 0.0)
     control.charge_ceilings[key] = ceiling
     assert control.power_limits_kw()[0] == pytest.approx(min(before, 0.548))
+    deliver_before = control.power_limits_kw()[1]
+    side = ceiling.deliver_side()
+    for day, w in (("2026-12-06", 610), ("2026-12-07", 600), ("2026-12-08", 590)):
+        side.note(day, w, "unknown", 20.0, 0.0)
+    assert control.power_limits_kw()[1] == pytest.approx(min(deliver_before, 0.6))
 
     await client.send_json_auto_id({"type": "zephyr/sets"})
     listed = (await client.receive_json())["result"]["sets"][0]
