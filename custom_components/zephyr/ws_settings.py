@@ -445,6 +445,8 @@ async def ws_settings_set(hass: HomeAssistant, connection: ActiveConnection, msg
                 vol.Optional("energy_entities"): [str],
                 # Z8d: on the sets' breaker (None, a phase or all three).
                 vol.Optional("sets_breaker"): vol.Any(None, vol.In(["L1", "L2", "L3", "all"])),
+                # OPDRACHT-onregelmatige-verbruiker-niet-voorspellen: None = the default of the kind.
+                vol.Optional("irregular"): vol.Any(None, bool),
             }
         ],
         vol.Optional("weather_entity"): vol.Any(None, str),
@@ -522,6 +524,7 @@ def ws_aircos_update(hass: HomeAssistant, connection: ActiveConnection, msg: dic
             elif kind != "current":
                 item["voltage_entity"] = None  # a voltage only goes with a current meter
         item["sets_breaker"] = raw.get("sets_breaker") or None
+        item["irregular"] = raw.get("irregular") if isinstance(raw.get("irregular"), bool) else None
         if item["sets_breaker"] and not item["power_entity"]:
             errors[f"{index}.sets_breaker"] = "needs_meter"
         if before.get("by"):

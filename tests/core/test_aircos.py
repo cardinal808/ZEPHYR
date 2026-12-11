@@ -351,3 +351,13 @@ def test_a_quooker_may_use_the_battery_and_never_follows_the_weather() -> None:
     }
     _wp, q = aircos_from_options(options, **KEYS)
     assert (q.kind, q.not_from_battery, q.climate_entity, q.temperature, q.excluded_modes) == (QUOOKER, False, None, False, ())
+
+
+def test_a_charge_point_is_irregular_by_default() -> None:
+    """OPDRACHT-onregelmatige-verbruiker-niet-voorspellen §1."""
+    from zephyr_core.aircos import AircoConfig, is_irregular
+
+    assert is_irregular(AircoConfig("airco_2", "Laadpaal", "sensor.e", kind="ev"))
+    assert not is_irregular(AircoConfig("airco", "Airco", "sensor.a", kind="airco"))
+    assert not is_irregular(AircoConfig("airco_2", "Laadpaal", "sensor.e", kind="ev", irregular=False))
+    assert is_irregular(AircoConfig("airco_3", "Sauna", "sensor.s", kind="other", irregular=True))

@@ -1605,3 +1605,22 @@ async def test_fixed_blocks_over_the_grid_limit_give_feedback(
     )
     await hass.async_block_till_done()
     assert events[-1] == {"load": "ev", "conflicts": []}
+
+
+async def test_an_irregular_charge_point_is_not_learned(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
+    """OPDRACHT-onregelmatige-verbruiker-niet-voorspellen: a charge point is irregular by default:
+    live not from the battery, but its use is not learned in the excluded profile."""
+    hass.states.async_set("sensor.charger_energy", "120.5", {"unit_of_measurement": "kWh", "device_class": "energy"})
+    hass.states.async_set("sensor.charger_power", "0", {"unit_of_measurement": "W", "device_class": "power"})
+    _set_prices(hass)
+    entry = await _setup(hass, fake_sets, freezer, (17, 30), price_entity=PRICE)
+    await _tick(hass, freezer, 10)
+    data = {"load": "charger", "kind": "ev", "energy_entity": "sensor.charger_energy", "power_entity": "sensor.charger_power"}
+    await hass.services.async_call(DOMAIN, "register_load", data, blocking=True, return_response=True)
+    await hass.async_block_till_done()
+    planner = entry.runtime_data.planner
+    assert "charger" in planner.irregular_ids() and planner._data()["irregular"] == ["charger"]
+    assert planner.excluded_profile.sparse
+    planner._learn_quarter = MagicMock()  # type: ignore[method-assign]
+    planner.quarter_closed(dt_util.utcnow(), {"excluded_kwh": 2.0, "aircos_excluded_kwh": {"charger": 2.0}}, True)
+    assert planner._learn_quarter.call_args.args[4] == pytest.approx(2.0)  # all of it aside: not learned

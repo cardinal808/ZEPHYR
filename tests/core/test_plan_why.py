@@ -323,3 +323,24 @@ def test_holding_for_a_forecast_is_explained() -> None:
     used = _friday_saturday(0.44)
     assert not [n for n in used.why_notes if n["code"] == "hold_for_forecast"]
     assert all(a is Action.DELIVER for a in used.plan.actions[:4])
+
+
+def test_a_pause_for_the_excluded_load_is_explained() -> None:
+    """OPDRACHT-onregelmatige-verbruiker-niet-voorspellen §3."""
+    from types import SimpleNamespace
+
+    from zephyr_core.plan_why import _paused_for_excluded
+
+    start = datetime(2026, 12, 11, 3, 0, tzinfo=TZ)
+    slots = [
+        SimpleNamespace(start=start + timedelta(minutes=15 * i), excluded_kwh=0.6 if 2 <= i < 6 else 0.0, indicative=False)
+        for i in range(10)
+    ]
+    actions = [Action.CHARGE] * 2 + [Action.HOLD] * 4 + [Action.CHARGE] * 4
+    outcome = SimpleNamespace(slots=slots, plan=SimpleNamespace(actions=actions))
+    note = _paused_for_excluded(outcome)  # type: ignore[arg-type]
+    assert (
+        note is not None and note["kwh"] == 2.4 and note["from"] == slots[2].start.isoformat() and note["to"] == slots[6].start.isoformat()
+    )
+    actions = [Action.CHARGE] * 10
+    assert _paused_for_excluded(SimpleNamespace(slots=slots, plan=SimpleNamespace(actions=actions))) is None  # type: ignore[arg-type]

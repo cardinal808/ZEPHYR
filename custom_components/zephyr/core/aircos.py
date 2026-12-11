@@ -69,6 +69,10 @@ class AircoConfig:
     extra_energy: tuple[str, ...] = ()
     """More counters of the same consumer (a heat pump's indoor unit, backup heater), added up for
     learning its use. The exclusion (B41) uses the first counter only."""
+    irregular: bool | None = None
+    """OPDRACHT-onregelmatige-verbruiker-niet-voorspellen: its use is not learned in the excluded
+    profile (it still counts live as not from the battery); the planner knows it only by a
+    reservation or plan. None: the default of the kind (on for a charge point)."""
     sets_breaker: str | None = None
     """Z8d: on the sets' breaker: ``L1``/``L2``/``L3`` (one phase) or ``all`` (three phases, W ÷ 3
     per phase); the sets charge only with what it leaves. Needs a power or current meter."""
@@ -96,9 +100,15 @@ class AircoConfig:
             "not_from_battery": self.not_from_battery,
             "excluded_modes": list(self.excluded_modes),
             "energy_entities": self.energy_entities,
+            "irregular": self.irregular,
             "sets_breaker": self.sets_breaker,
             "by": self.by,
         }
+
+
+def is_irregular(consumer: AircoConfig) -> bool:
+    """OPDRACHT-onregelmatige-verbruiker-niet-voorspellen: not predicted (default on for a charge point)."""
+    return consumer.irregular if consumer.irregular is not None else consumer.kind == "ev"
 
 
 BREAKER_PHASES: Final = ("L1", "L2", "L3", "all")
@@ -201,6 +211,7 @@ def aircos_from_options(
                 cooling_limit_c=_cool_limit(item.get("cooling_limit_c")),
                 outdoor_entity=_text(item.get("outdoor_entity")),
                 sets_breaker=item["sets_breaker"] if current and item.get("sets_breaker") in BREAKER_PHASES else None,
+                irregular=item["irregular"] if isinstance(item.get("irregular"), bool) else None,
                 by=_text(item.get("by")),
             )
         )

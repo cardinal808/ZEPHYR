@@ -53,8 +53,16 @@ class LearningMixin(PlanRunnerBase):
         return fields
 
     def _linked_consumers(self) -> set[str]:
+        """Consumers not learned in the excluded profile: linked to requests (Z8), and the ones set
+        to irregular (OPDRACHT-onregelmatige-verbruiker-niet-voorspellen; default a charge point)."""
         flexible = self.runtime.flexible
-        return flexible.linked_consumers(dt_util.utcnow()) if flexible is not None else set()
+        linked = flexible.linked_consumers(dt_util.utcnow()) if flexible is not None else set()
+        return linked | self.irregular_ids()
+
+    def irregular_ids(self) -> set[str]:
+        from .core.aircos import is_irregular
+
+        return {a.id for a in self.aircos if is_irregular(a)}
 
     def _plugs(self) -> list[str]:
         appliances = self.runtime.appliances

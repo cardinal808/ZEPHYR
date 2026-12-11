@@ -39,6 +39,11 @@ LOW_RATIO: Final = 1.3
 LOW_DAYS: Final = 3
 """§2.3.4: a warning when the use was this much above the profile this many days in a row."""
 FULL_DAY_HOURS: Final = 20
+PRESENT_KWH: Final = 0.05
+"""OPDRACHT-onregelmatige-verbruiker-niet-voorspellen §2: an hour with at least this much use."""
+PRESENT_SHARE: Final = 0.5
+"""A sparse profile (the excluded load) predicts an hour only when it ran in at least this share of
+the days of that day type; then at its mean when it runs (not the mean with the empty days)."""
 
 
 @dataclass(slots=True)
@@ -54,6 +59,16 @@ class LoadProfile:
     """[day, measured, expected, hours] of the day being learned."""
     days: deque[list[Any]] = field(default_factory=lambda: deque(maxlen=7))
     """The same for the last closed days."""
+    sparse: bool = False
+    """OPDRACHT-onregelmatige-verbruiker-niet-voorspellen §2 (the excluded load): an hour counts only
+    when the load ran in at least ``PRESENT_SHARE`` of the days; one night of charging the car in a
+    week predicts nothing, five in seven predict a run at its usual size."""
+    presence: dict[str, list[float]] = field(default_factory=lambda: {WORKDAY: [0.0] * 24, WEEKEND: [0.0] * 24})
+    present: dict[str, list[float]] = field(default_factory=lambda: {WORKDAY: [0.0] * 24, WEEKEND: [0.0] * 24})
+    """Running mean of the hour on the days it ran."""
+    present_counts: dict[str, list[int]] = field(default_factory=lambda: {WORKDAY: [0] * 24, WEEKEND: [0] * 24})
+    tracked: dict[str, list[int]] = field(default_factory=lambda: {WORKDAY: [0] * 24, WEEKEND: [0] * 24})
+    """Hours learned with the presence (an older stored profile has none: it keeps its mean)."""
 
     def expected(self, day_type: str, hour: int) -> float:
         """Learned value for the hour; before that the other day type's hour, then the mean.
@@ -61,6 +76,10 @@ class LoadProfile:
         The other day type keeps the shape of the day (a quiet night, a busy evening) while
         e.g. the weekend profile is still empty, instead of a flat mean.
         """
+        if self.sparse:
+            gated = self._sparse_expected(day_type, hour)
+            if gated is not None:
+                return gated
         if self.counts[day_type][hour] >= MIN_COUNT[day_type]:
             return self.values[day_type][hour]
         other = WEEKEND if day_type == WORKDAY else WORKDAY
@@ -68,9 +87,28 @@ class LoadProfile:
             return self.values[other][hour]
         return self.mean
 
+    def _sparse_expected(self, day_type: str, hour: int) -> float | None:
+        """The gated value of a sparse profile; None for an hour learned before the presence was."""
+        other = WEEKEND if day_type == WORKDAY else WORKDAY
+        for kind in (day_type, other):
+            if self.tracked[kind][hour] >= MIN_COUNT[kind]:
+                return self.present[kind][hour] if self.presence[kind][hour] >= PRESENT_SHARE else 0.0
+        if self.counts[day_type][hour] > self.tracked[day_type][hour]:
+            return None  # learned before the presence was (a stored profile): its mean, until tracked
+        return 0.0  # young: a single run is no pattern
+
     def learn(self, day_type: str, hour: int, kwh: float, day: str | None = None) -> None:
         """Add a measured hour (house consumption without separately counted loads)."""
         expected = self.expected(day_type, hour)
+        if self.sparse:
+            ran = kwh >= PRESENT_KWH
+            t = self.tracked[day_type][hour]
+            self.presence[day_type][hour] += ((1.0 if ran else 0.0) - self.presence[day_type][hour]) / min(t + 1, MEMORY[day_type])
+            self.tracked[day_type][hour] = t + 1
+            if ran:
+                c = self.present_counts[day_type][hour]
+                self.present[day_type][hour] += (kwh - self.present[day_type][hour]) / min(c + 1, MEMORY[day_type])
+                self.present_counts[day_type][hour] = c + 1
         self.recent.append((kwh, expected))
         if day is not None and self.mean_count:
             if self.today[0] != day:
@@ -127,7 +165,7 @@ class LoadProfile:
         return len(self.low_days()) >= LOW_DAYS
 
     def reset(self) -> None:
-        fresh = LoadProfile()
+        fresh = LoadProfile(sparse=self.sparse)
         self.values, self.counts, self.mean, self.mean_count, self.recent = (
             fresh.values,
             fresh.counts,
@@ -136,6 +174,7 @@ class LoadProfile:
             fresh.recent,
         )
         self.today, self.days = fresh.today, fresh.days
+        self.presence, self.present, self.present_counts, self.tracked = fresh.presence, fresh.present, fresh.present_counts, fresh.tracked
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -146,6 +185,11 @@ class LoadProfile:
             "recent": [list(r) for r in self.recent],
             "today": list(self.today),
             "days": [list(d) for d in self.days],
+            "sparse": self.sparse,
+            "presence": self.presence,
+            "present": self.present,
+            "present_counts": self.present_counts,
+            "tracked": self.tracked,
         }
 
     @classmethod
@@ -171,6 +215,13 @@ class LoadProfile:
         for item in data.get("days") or []:
             if isinstance(item, list) and len(item) == 4:
                 profile.days.append([item[0], float(item[1]), float(item[2]), int(item[3])])
+        profile.sparse = bool(data.get("sparse", False))
+        for name, cast in (("presence", float), ("present", float), ("present_counts", int), ("tracked", int)):
+            stored = data.get(name) or {}
+            for kind in (WORKDAY, WEEKEND):
+                row = stored.get(kind) if isinstance(stored, Mapping) else None
+                if isinstance(row, list) and len(row) == 24:
+                    getattr(profile, name)[kind] = [cast(v) for v in row]
         return profile
 
 
@@ -215,7 +266,7 @@ def profile_from_history(hours: Iterable[HourEnergy], excluded: bool = False, wo
 
     ``excluded``: learn the excluded load (B41) instead of the house.
     """
-    profile = LoadProfile()
+    profile = LoadProfile(sparse=excluded)
     for hour in sorted(hours, key=lambda h: h.start):
         profile.learn(day_type_of(hour.start, workdays), hour.start.hour, hour.excluded_only_kwh if excluded else hour.house_kwh)
     profile.recent.clear()  # steering is for the live hours only
