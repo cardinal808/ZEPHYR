@@ -315,6 +315,31 @@ async def test_a_pack_added_is_logged_and_flags_a_fixed_capacity(
     assert issue.translation_placeholders["override"] == "5"
 
 
+async def test_a_closed_pv_in_ac_port_gives_a_repair_while_sun_is_expected(hass: HomeAssistant, fake_sets: FakeSets) -> None:
+    """OPDRACHT-mix-pv-in-ac-poort (c): the port in the set view and the diagnostics; a repair while
+    it is closed and the plan expects sun now, gone when it opens."""
+
+    from homeassistant.helpers import issue_registry as ir
+
+    from custom_components.zephyr.const import DOMAIN
+
+    data = fake_sets.add("10.0.0.10", "deliver_760", pvacSwitch=0, acCouplingState=32768)
+    entry = await _install(hass)
+    control = entry.runtime_data.control
+    control._solar_expected_kw = lambda: 1.5  # type: ignore[method-assign]
+    await _tick(hass)
+    issues = ir.async_get(hass)
+    assert issues.async_get_issue(DOMAIN, "ac_pv_port_closed") is not None
+    key = next(iter(entry.runtime_data.coordinators))
+    view = control.ac_pv_view(key)
+    assert view is not None and view["port"] == "closed" and view["coupling_state"] == 32768
+    data["properties"]["pvacSwitch"] = 1
+    for _ in range(6):  # the next report, then the next check
+        control._ac_pv_checked = -1e9
+        await _tick(hass)
+    assert issues.async_get_issue(DOMAIN, "ac_pv_port_closed") is None
+
+
 async def test_energy_available_and_to_full(hass: HomeAssistant, fake_sets: FakeSets) -> None:
     """Issue #572: kWh above the minimum and until the maximum, in total and per set, with the
     limits used; the AC side as attributes; a set's own minimum counts."""

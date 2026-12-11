@@ -143,6 +143,8 @@ async def _diagnostics(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[st
                 "config": _set_config(entry.subentries[coordinator.subentry_id].data),
                 "phase": coordinator.phase,
                 "phase_jumps": runtime.control.phase_suggest.view().get(key) if runtime.control is not None else None,
+                # OPDRACHT-mix-pv-in-ac-poort (c): the PV-IN AC port and the highest AC solar seen.
+                "ac_pv": runtime.control.ac_pv_view(key) if runtime.control is not None else None,
                 "online": data.online if data else False,
                 "status": data.status.value if data else None,
                 "health": {

@@ -143,6 +143,21 @@ class SetReport:
     """``gridOffMode`` of the off-grid socket: 0 on, 1 economic, 2 off; None when the set has none."""
     message_id: int | None = None
     """``messageId`` of the report: counts up; a drop means the set restarted."""
+    ac_pv_switch: int | None = None
+    """``pvacSwitch`` of a SolarFlow Mix: 1 the PV-IN AC port (an inverter coupled on the AC side)
+    is open, 0 closed; None when the set has no such port."""
+    ac_coupling_state: int | None = None
+    """``acCouplingState`` of a SolarFlow Mix, as reported (meaning not documented)."""
+    ac_pv_power: float | None = None
+    """OPDRACHT-mix-pv-in-ac-poort (a): estimated W of the inverter on the PV-IN AC port, from the
+    set's balance (what goes out and into the pack minus what comes from the grid and the pack).
+    It passes through the set: in ``output_home_power`` and ``ac_exchange``, not in ``solar_power``.
+    None without the port."""
+
+    @property
+    def pack_power_ac(self) -> float:
+        """W into (+) or out of (−) the packs: without the AC-coupled solar passing through."""
+        return self.charge_power_ac - self.deliver_power_ac
 
     @property
     def max_pack_temperature(self) -> float | None:

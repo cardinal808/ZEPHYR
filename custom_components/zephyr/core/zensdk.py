@@ -61,6 +61,12 @@ class ZenSdkError(ValueError):
 # --- Small helpers ------------------------------------------------------------
 
 
+AC_PV_ETA: Final = 0.95
+"""One-way efficiency between the packs and the AC side, for the AC-coupled solar estimate."""
+AC_PV_DEADBAND_W: Final = 40.0
+"""Below this the balance is measuring noise and losses, not solar."""
+
+
 def _num(props: Mapping[str, Any], key: str, default: float | None = None) -> float | None:
     value = props.get(key, default)
     if value is None:
@@ -177,7 +183,26 @@ def parse_report(data: Mapping[str, Any]) -> SetReport:
         remaining = None
     bat_volt = _num(props, "BatVolt")
 
+    ac_pv_switch = _int(props, "pvacSwitch")
+    ac_pv = None
+    if ac_pv_switch is not None:
+        # OPDRACHT-mix-pv-in-ac-poort (a): the set's AC balance. In: the grid, the AC port, the
+        # packs (× one-way efficiency); out: the house, the off-grid socket, the packs (÷ it).
+        # What is left over came in through the AC port. The set's own DC solar feeds the packs.
+        balance = (
+            home_out
+            + max(_power(props, "gridOffPower"), 0.0)
+            + _power(props, "outputPackPower") / AC_PV_ETA
+            - grid_in
+            - _power(props, "packInputPower") * AC_PV_ETA
+            - _power(props, "solarInputPower")
+        )
+        ac_pv = round(balance, 1) if balance > AC_PV_DEADBAND_W else 0.0
+
     return SetReport(
+        ac_pv_switch=ac_pv_switch,
+        ac_coupling_state=_int(props, "acCouplingState"),
+        ac_pv_power=ac_pv,
         serial=str(data.get("sn", "")),
         product=str(data.get("product", "")),
         timestamp=_int(data, "timestamp"),
