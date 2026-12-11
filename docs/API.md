@@ -268,6 +268,17 @@ integration must go down within a few seconds; ZEPHYR itself lowers grid chargin
 | `sensor.zephyr_solar_surplus` | W of solar the house does not use now: what goes to the grid plus what the batteries charge from it (battery − grid, not below 0) |
 | `binary_sensor.zephyr_negative_price` | on while the export price of this quarter is below zero; attribute `sell_price` |
 
+### Energy the batteries can still deliver or take
+Updated with the control loop. Counted over the online sets, in the batteries (kWh, like
+`sensor.zephyr_energy_stored`), between the SOC limits that apply to each set: the stricter of
+ZEPHYR's minimum and maximum, the set's own minimum and what the set reports. Unknown when no set reports.
+
+| Entity | |
+|---|---|
+| `sensor.zephyr_energy_available` | kWh above the minimum. Attributes: `available_ac_kwh` (at the socket, with the learned efficiency), `above_buffer_kwh` (above minimum + buffer: what the plan may use; only with a buffer) |
+| `sensor.zephyr_energy_to_full` | kWh until the maximum. Attribute: `to_full_ac_kwh` (from the socket) |
+| `sensor.zephyr_set_<n>_energy_available` / `_energy_to_full` | the same per set, with `floor_soc` and `ceil_soc` (the limits used) and the AC value |
+
 ### `zephyr.register_load` (feature `register_load`)
 A device another integration drives becomes a **large consumer** of ZEPHYR: the house profile, the
 controller (*not from the battery*) and the cost log count it, like a consumer the user adds in the
