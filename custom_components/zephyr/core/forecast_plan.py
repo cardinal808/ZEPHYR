@@ -844,7 +844,20 @@ def _appliance_key(
 ) -> Any:
     quarter = now.replace(minute=now.minute - now.minute % 15, second=0, microsecond=0)
     horizon = tuple(
-        (s.start, round(s.buy, 4), round(s.sell, 4), round(s.load_kwh, 3), round(s.solar_kwh, 3), round(s.excluded_kwh, 3), s.indicative)
+        (
+            s.start,
+            round(s.buy, 4),
+            round(s.sell, 4),
+            round(s.load_kwh, 3),
+            round(s.solar_kwh, 3),
+            round(s.excluded_kwh, 3),
+            s.indicative,
+            s.uncertainty,
+            s.sell_battery,
+            s.battery_rule,
+            s.rule_charge_cap_kw,
+            s.breaker_charge_cap_kw,
+        )
         for s in slots
     )
     battery = repr(replace(bat, soc=round(bat.soc / SOC_ROUND) * SOC_ROUND))

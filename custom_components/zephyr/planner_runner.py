@@ -766,7 +766,19 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
     async def _with_loads(
         self, slots: list[Any], battery: BatteryInput, settings: PlannerSettings, prev_action: Action, now: datetime
     ) -> list[Any]:
-        """The horizon with the planned appliances (B36) and the flexible loads (Z2) placed in it."""
+        """The horizon with the fixed blocks (Z8), the planned appliances (B36) and the flexible loads
+        (Z2) placed in it. The fixed blocks and their battery rules (Z8b) come first: they do not
+        move, so an appliance is placed around them (the grid room, a battery that holds)."""
+        from .core.flexible import place_all, with_battery_rules, with_breaker
+
+        flexible = self.runtime.flexible
+        requests = flexible.active(now) if flexible is not None and flexible.requests else []
+        fixed = [r for r in requests if r.fixed]
+        flex_plans: dict[str, Any] = {}
+        if fixed:
+            assert flexible is not None
+            slots, flex_plans = place_all(slots, fixed, battery.grid_limits, now, flexible.plans)
+            slots = with_battery_rules(slots, fixed)  # Z8b: the battery rule of fixed blocks
         # OPDRACHT-zephyr-api-appliance-plan §2: what a preview of a planned run is placed on.
         self._appliance_inputs = (slots, battery, settings, prev_action)
         appliances = self.runtime.appliances
@@ -784,24 +796,19 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
             )
             slots = with_appliances(slots, extra, appliances.excluded_run_energy())
             appliances.published()
-        flexible = self.runtime.flexible
-        if flexible is not None and flexible.requests:
+        if requests:
+            assert flexible is not None
             # SPEC-zephyr-control Z2: flexible loads in the cheapest quarters within the grid room,
             # then in the horizon as loads the battery does not feed.
-            from .core.flexible import place_all
-
-            requests = flexible.active(now)
-            slots, flex_plans = place_all(slots, requests, battery.grid_limits, now, flexible.plans)
+            loose = [r for r in requests if not r.fixed]
+            if loose:
+                slots, more = place_all(slots, loose, battery.grid_limits, now, flexible.plans)
+                flex_plans.update(more)
             control = self.runtime.control
             breaker = {c.id: c for c in control.breaker_consumers()} if control is not None else {}
             if control is not None and breaker:
                 # Z8d: the sets charge less while a consumer on their breaker runs.
-                from .core.flexible import with_breaker
-
                 slots = with_breaker(slots, flex_plans, requests, breaker, control.sets_charge_cap_kw)
-            from .core.flexible import with_battery_rules
-
-            slots = with_battery_rules(slots, requests)  # Z8b: the battery rule of fixed blocks
             flexible.published(flex_plans, now)
         return slots
 
