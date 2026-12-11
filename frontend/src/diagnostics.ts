@@ -6,9 +6,18 @@ import {
   css,
   html,
   nothing,
+  svg,
   type TemplateResult,
   type PropertyValues,
 } from "lit";
+import {
+  coolingAxis,
+  type HouseTemperature,
+  houseLine,
+  houseOutlook,
+  housePoints,
+  houseSlope,
+} from "./house-temp";
 import { property, state } from "lit/decorators.js";
 
 import {
@@ -88,6 +97,8 @@ const EXEC_SHOWN = 3;
 @element("zephyr-diagnostics")
 export class ZephyrDiagnostics extends LitElement {
   @property({ attribute: false }) view?: EventsView;
+  /** IDEE-huis-op-buitentemperatuur-zonder-meter: settings/get → house_temperature (null: off). */
+  @property({ attribute: false }) houseTemp?: HouseTemperature | null;
   @property({ attribute: false }) uiLang: Lang = "en";
   @property() locale = "en";
   @property() timeZone = "UTC";
@@ -220,6 +231,7 @@ export class ZephyrDiagnostics extends LitElement {
                       ${this.planCheck ? this.renderCheck(this.planCheck) : nothing}
                       <div class="col">
                         ${view?.profile ? this.renderProfile(view.profile) : nothing}
+                        ${this.houseTemp ? this.safe(() => this.renderHouseTemp(this.houseTemp!)) : nothing}
                         ${this.planCheck ? this.safe(() => this.renderConsumersCard(this.planCheck!)) : nothing}
                       </div>
                     </div>`
@@ -1760,6 +1772,139 @@ export class ZephyrDiagnostics extends LitElement {
       }`;
   }
 
+  /** The house against the outdoor temperature: kWh per day by degree days, with the learned line. */
+  private renderHouseTemp(h: HouseTemperature): TemplateResult {
+    const nf = (v: number, digits = 1) =>
+      new Intl.NumberFormat(this.locale, {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+      }).format(v);
+    const pts = housePoints(h);
+    const f = h.fit;
+    const cool = coolingAxis(h);
+    const W = 520;
+    const H = 220;
+    const L = 40;
+    const R = 10;
+    const T = 10;
+    const B = 30;
+    const xs = pts.map((p) => p.x);
+    const ys = pts.map((p) => p.kwh);
+    const xMax = Math.max(1, ...xs) * 1.05;
+    const lineY = (["workday", "weekend"] as const).flatMap((k) =>
+      [0, xMax].map((x) => houseLine(h, k, x) ?? 0),
+    );
+    const yMax = Math.max(1, ...ys, ...lineY) * 1.1;
+    const sx = (x: number) => L + (x / xMax) * (W - L - R);
+    const sy = (y: number) => H - B - (y / yMax) * (H - T - B);
+    const step = (m: number) => (m > 40 ? 10 : m > 16 ? 5 : m > 8 ? 2 : 1);
+    const xTicks: number[] = [];
+    for (let x = 0; x <= xMax; x += step(xMax)) xTicks.push(x);
+    const yStep = yMax > 60 ? 20 : yMax > 30 ? 10 : 5;
+    const yTicks: number[] = [];
+    for (let y = 0; y <= yMax; y += yStep) yTicks.push(y);
+    const slope = houseSlope(h);
+    const out = houseOutlook(h);
+    const text = f?.active
+      ? this.tr("diag.ht_active", {
+          a: nf(slope ?? 0, 1),
+        }) +
+        (out
+          ? ` ${this.tr(
+              out.kwh >= 0
+                ? `diag.ht_more_${out.day}`
+                : `diag.ht_less_${out.day}`,
+              { kwh: nf(Math.abs(out.kwh), 1) },
+            )}`
+          : "")
+      : f?.reason === "too_little_spread"
+        ? this.tr("diag.ht_spread")
+        : f?.reason === "no_slope" || f?.reason === "weak"
+          ? this.tr("diag.ht_no_slope")
+          : this.tr("diag.ht_days", {
+              n: f?.days ?? pts.length,
+              of: f?.needed_days ?? 10,
+            });
+    return html`<section class="card profile" aria-labelledby="ht-title">
+      <div class="head">
+        <h2 id="ht-title">${this.tr("diag.ht_title")}</h2>
+      </div>
+      <p class="muted">
+        ${this.tr(cool ? "diag.ht_sub_cool" : "diag.ht_sub", {
+          c: nf(cool ? h.cooling_limit_c : h.heating_limit_c, 0),
+        })}
+      </p>
+      <p class=${f?.active ? "htline" : "htline muted"}>${text}</p>
+      ${
+        pts.length
+          ? html`<svg
+                class="ht"
+                viewBox="0 0 ${W} ${H}"
+                role="img"
+                aria-label=${this.tr("diag.ht_title")}
+              >
+                ${yTicks.map(
+                  (y) =>
+                    svg`<line class="grid" x1=${L} x2=${W - R} y1=${sy(y)} y2=${sy(y)}></line>
+                    <text class="tick" x=${L - 6} y=${sy(y) + 4} text-anchor="end">${y}</text>`,
+                )}
+                ${xTicks.map(
+                  (x) =>
+                    svg`<text class="tick" x=${sx(x)} y=${H - B + 16} text-anchor="middle">${x}</text>`,
+                )}
+                <text class="tick" x=${W - R} y=${H - 2} text-anchor="end">
+                  ${this.tr(cool ? "diag.ht_x_cool" : "diag.ht_x")}
+                </text>
+                <text class="tick" x=${L - 6} y=${T - 0} text-anchor="end">
+                  kWh
+                </text>
+                ${(["workday", "weekend"] as const).map((k) => {
+                  const a = houseLine(h, k, 0);
+                  const b = houseLine(h, k, xMax);
+                  return a == null || b == null
+                    ? nothing
+                    : svg`<line class=${`fit ${k}${f?.active ? "" : " off"}`} x1=${sx(0)} x2=${sx(xMax)} y1=${sy(a)} y2=${sy(b)}></line>`;
+                })}
+                ${pts.map(
+                  (p) =>
+                    svg`<circle class=${`pt ${p.kind}${p.removed ? " removed" : ""}`} cx=${sx(p.x)} cy=${sy(p.kwh)} r="4">
+                    <title>${this.tr("diag.ht_point", {
+                      date: new Intl.DateTimeFormat(this.locale, {
+                        day: "numeric",
+                        month: "short",
+                        timeZone: this.timeZone,
+                      }).format(new Date(`${p.date}T12:00:00Z`)),
+                      x: nf(p.x, 1),
+                      kwh: nf(p.kwh, 1),
+                    })}${p.removed ? ` · ${this.tr("diag.ht_removed")}` : ""}</title>
+                  </circle>`,
+                )}
+              </svg>
+              <div class="plegend">
+                <span><i class="sw wd"></i>${this.tr("diag.workday")}</span>
+                <span><i class="sw we"></i>${this.tr("diag.weekend")}</span>
+                ${
+                  f?.removed?.length
+                    ? html`<span
+                        ><i class="sw rm"></i
+                        >${this.tr("diag.ht_removed")}</span
+                      >`
+                    : nothing
+                }
+                ${
+                  f?.r2 != null && f.active
+                    ? html`<span
+                        >R² ${nf(f.r2, 2)} ·
+                        ${this.tr("diag.ht_n", { n: f.days ?? pts.length })}</span
+                      >`
+                    : nothing
+                }
+              </div>`
+          : nothing
+      }
+    </section>`;
+  }
+
   private renderProfile(p: ProfileView): TemplateResult {
     const d = p[this.dayKind];
     const st = profileStats(d);
@@ -2224,6 +2369,54 @@ export class ZephyrDiagnostics extends LitElement {
     .warnl {
       font-size: 12px;
       color: var(--z-warn-text);
+    }
+    svg.ht {
+      width: 100%;
+      height: auto;
+    }
+    svg.ht .grid {
+      stroke: var(--z-border);
+      stroke-width: 1;
+    }
+    svg.ht .tick {
+      fill: var(--z-muted);
+      font-size: 11px;
+    }
+    svg.ht .pt.workday {
+      fill: var(--z-charge);
+    }
+    svg.ht .pt.weekend {
+      fill: var(--z-solar);
+    }
+    svg.ht .pt.removed {
+      opacity: 0.25;
+    }
+    svg.ht .fit {
+      stroke-width: 2;
+    }
+    svg.ht .fit.workday {
+      stroke: var(--z-charge);
+    }
+    svg.ht .fit.weekend {
+      stroke: var(--z-solar);
+    }
+    svg.ht .fit.off {
+      stroke-dasharray: 4 4;
+      opacity: 0.5;
+    }
+    .htline {
+      margin: 0;
+      font-size: 14px;
+    }
+    .plegend .sw.wd {
+      background: var(--z-charge);
+    }
+    .plegend .sw.we {
+      background: var(--z-solar);
+    }
+    .plegend .sw.rm {
+      background: var(--z-muted);
+      opacity: 0.4;
     }
     .profile {
       display: flex;

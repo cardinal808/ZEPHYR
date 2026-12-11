@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.8.508 — House on outdoor temperature in the panel
+- *Diagnostics*: a card *House on outdoor temperature* (*Huis op buitentemperatuur*) under the use profile: house use per day against the degree days, workday and weekend apart, left-out days dimmed, with the learned lines and the expected extra (or less) use; while learning, how far it is.
+- *Why this plan*: a line when the house is expected to use clearly more or less, because it is colder or milder than these weeks.
+- Settings: a hint at the setting when a consumer that may run from the battery already has its own line against the outdoor temperature.
+
 ### 0.8.507 — House on the outdoor temperature
 - New setting *House on the outdoor temperature* (heating, cooling or both, with its own heating and cooling limit): for a heat pump or electric heating without its own meter. ZEPHYR learns from the house use per day how much more the house uses per degree day, and corrects the plan with the weather forecast: a cold day after a mild week gets more use.
 - One line for all days with a base per day type, outliers removed, and only used when there is a clear relation (at least 10 days and enough difference in temperature). The extra use is spread over the day like it falls on cold days.

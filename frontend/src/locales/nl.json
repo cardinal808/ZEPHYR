@@ -280,7 +280,11 @@
       "deliver_small": "De accu gebruikt hier zijn laatste lading ({later}); de winst is klein.",
       "deliver_empty": "Leeg vanaf {time}; daarna draait het huis op het net.",
       "hold_for_forecast": "Vasthouden voor {day}: verwacht {forecast} (± {margin}), {when} kan {known}.",
-      "paused_for_excluded": "Verwacht {kwh} niet-uit-accu-verbruik {from}–{to}; daarom laadt de accu dan niet uit het net."
+      "paused_for_excluded": "Verwacht {kwh} niet-uit-accu-verbruik {from}–{to}; daarom laadt de accu dan niet uit het net.",
+      "house_temperature_more_tomorrow": "Morgen kouder: ±{kwh} meer verbruik verwacht.",
+      "house_temperature_less_tomorrow": "Morgen zachter: ±{kwh} minder verbruik verwacht.",
+      "house_temperature_more_today": "Vandaag kouder: ±{kwh} meer verbruik verwacht.",
+      "house_temperature_less_today": "Vandaag zachter: ±{kwh} minder verbruik verwacht."
     }
   },
   "sets": {
@@ -1337,7 +1341,9 @@
     "table_missing_import": "{supplier} publiceert de opslag op de inkoop niet (alleen in de app of op de factuur). Vul hem hier in, exclusief btw. Tot dan rekent ZEPHYR zonder opslag: je inkoopprijs is ±1–3 ct te laag.",
     "table_missing_other": "Niet gepubliceerd door {supplier}; vul het bedrag in.",
     "supplier_note_missing": "{supplier} publiceert niet alles: vul de velden met een waarschuwing zelf in. Daarvoor blijf je op {supplier}.",
-    "table_missing_import_top": "De opslag op de inkoop ontbreekt: {supplier} publiceert die niet. Vul hem in bij Opslag inkoop; tot dan zijn je inkoopprijzen ±1–3 ct te laag."
+    "table_missing_import_top": "De opslag op de inkoop ontbreekt: {supplier} publiceert die niet. Vul hem in bij Opslag inkoop; tot dan zijn je inkoopprijzen ±1–3 ct te laag.",
+    "house_temp_own_line": "Je warmtepomp heeft al een eigen lijn; die telt hier niet dubbel mee.",
+    "house_temp_own_line_other": "Een verbruiker met Op buitentemperatuur heeft al een eigen lijn; die telt hier niet dubbel mee."
   },
   "airco": {
     "blocked": "{name} {kw} · niet uit de accu",
@@ -1597,7 +1603,23 @@
     "status_switches_tip": "wat de set zelf meldde (acStatus, anders packState)",
     "full_idle": "waarvan vol in rust",
     "full_idle_tip": "statuswissels die de set zelf maakte met een volle accu in rust (0 W, limieten 0)",
-    "read_only_elsewhere": "Ook in Zendure-HA (alleen lezen): {sets}. Verander daar geen instellingen van de set. Staat Operation niet meer op Off, dan gaat ZEPHYR terug naar schaduw."
+    "read_only_elsewhere": "Ook in Zendure-HA (alleen lezen): {sets}. Verander daar geen instellingen van de set. Staat Operation niet meer op Off, dan gaat ZEPHYR terug naar schaduw.",
+    "ht_title": "Huis op buitentemperatuur",
+    "ht_sub": "Huisverbruik per dag (zonder de verbruikers die apart tellen) tegen de graaddagen onder {c} °C.",
+    "ht_sub_cool": "Huisverbruik per dag (zonder de verbruikers die apart tellen) tegen de koelgraaddagen boven {c} °C.",
+    "ht_active": "Per graaddag ±{a} kWh extra.",
+    "ht_more_tomorrow": "Morgen verwacht +{kwh} kWh (kouder dan deze weken).",
+    "ht_less_tomorrow": "Morgen verwacht −{kwh} kWh (zachter dan deze weken).",
+    "ht_more_today": "Vandaag verwacht +{kwh} kWh (kouder dan deze weken).",
+    "ht_less_today": "Vandaag verwacht −{kwh} kWh (zachter dan deze weken).",
+    "ht_days": "Nog {n} van {of} dagen; daarna rekent het plan ermee.",
+    "ht_spread": "Nog niet genoeg verschil in temperatuur gezien.",
+    "ht_no_slope": "Geen duidelijk verband met de buitentemperatuur; het plan rekent er niet mee.",
+    "ht_x": "graaddagen",
+    "ht_x_cool": "koelgraaddagen",
+    "ht_point": "{date}: {x} graaddagen, {kwh} kWh",
+    "ht_removed": "weggelaten",
+    "ht_n": "{n} dagen"
   },
   "savings": {
     "title": "Besparing door de accu",

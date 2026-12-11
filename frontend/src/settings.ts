@@ -1,5 +1,6 @@
 // Screen "Instellingen" (SPEC-ui §4.4; UI-6 reading, UI-7 changing).
 // Live fields save at once; sources and corrections are collected and saved together, because ZEPHYR restarts for them.
+import type { HouseTemperature } from "./house-temp";
 import { DONATE_URL, REPO_URL, donateQr } from "./about";
 import { kindText } from "./airco";
 import {
@@ -491,6 +492,8 @@ export function sourceLabel(c: PriceSource): {
 }
 
 export interface SettingsView {
+  /** IDEE-huis-op-buitentemperatuur-zonder-meter: the house's own line (null: off). */
+  house_temperature?: HouseTemperature | null;
   /** OPDRACHT-tarieven-land-netgebied: the country the supplier list shows (#359). */
   tariff_country?: string;
   /** The capacity tariff of the chosen Flemish grid area, or null. */
@@ -3163,7 +3166,7 @@ export class ZephyrSettings extends LitElement {
           }
           ${this.meta(f)} ${this.tariffSource(f)} ${this.autoLine(f)}
           ${this.preferredOverruled(f)} ${this.gridImportTip(f)}
-          ${this.breakerList(f)} ${this.p1Notice(f)}
+          ${this.breakerList(f)} ${this.p1Notice(f)} ${this.houseTempHint(f)}
           ${this.errors[f.key] ? html`<span class="error" role="alert">${this.errorText(f, this.errors[f.key])}</span>` : nothing}
         </div>
         <div class="control">
@@ -3542,6 +3545,23 @@ export class ZephyrSettings extends LitElement {
     const ev = (this.view?.house ?? []).some((d) => d.kind === "ev");
     return html`<span class=${ev ? "tip on" : "tip"}
       >${this.tr("settings.grid_import_tip")}</span
+    >`;
+  }
+
+  /** IDEE-huis-op-buitentemperatuur: a consumer with its own line does not count twice. */
+  private houseTempHint(f: SettingField): TemplateResult | typeof nothing {
+    if (f.key !== "house_temperature") return nothing;
+    // Only a consumer that may run from the battery is in the house use; one that may not is outside it already.
+    const own = (this.view?.aircos ?? []).filter(
+      (a) => a.temperature && !a.not_from_battery,
+    );
+    if (!own.length) return nothing;
+    return html`<span class="src"
+      >${this.tr(
+        own.some((a) => a.kind === "heat_pump")
+          ? "settings.house_temp_own_line"
+          : "settings.house_temp_own_line_other",
+      )}</span
     >`;
   }
 

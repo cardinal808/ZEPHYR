@@ -121,6 +121,13 @@ export type WhyNote =
   | { code: "force_charge_none"; cause: "full" | "not_planned" }
   /** OPDRACHT-onregelmatige-verbruiker §3: a pause in grid charging for expected not-from-battery use. */
   | { code: "paused_for_excluded"; kwh: number; from: string; to: string }
+  /** IDEE-huis-op-buitentemperatuur: the house uses clearly more (or less) than its profile. */
+  | {
+      code: "house_temperature";
+      day: "today" | "tomorrow";
+      date: string;
+      kwh: number;
+    }
   /** OPDRACHT-plan-wacht-op-verwachte-prijs: holding the charge for a forecast price, with its margin. */
   | {
       code: "hold_for_forecast";
