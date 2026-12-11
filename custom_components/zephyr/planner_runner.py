@@ -87,7 +87,7 @@ from .core.planner import Action, PlannerSettings
 from .core.price_forecast import MODE_USE
 from .core.price_window import PriceSlot
 from .curtail import planner_curtails
-from .planner_const import MIN_FILL_HOURS
+from .planner_const import HOUSE_NOTE_KWH, MIN_FILL_HOURS
 from .planner_diag import DiagnosticsMixin
 from .planner_inputs import InputsMixin
 from .planner_learning import LearningMixin
@@ -210,6 +210,9 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         self.workdays: dict[date, bool] = {}
         """Day → workday (True) or not, from the Workday integration (holidays count as weekend)."""
         self.vacation_profile = LoadProfile()
+        self.house_hours: dict[str, float] = {}
+        """IDEE-huis-op-buitentemperatuur-zonder-meter: the house use per complete hour (UTC start →
+        kWh, as learned in the profile), for the line against the outdoor temperature."""
         """B42: use per hour while on vacation (kept apart from the normal profile)."""
         self.hour: dict[str, Any] = {}
         """The hour being collected for the profile: ``start`` (ISO local), ``kwh``, ``quarters``."""
@@ -274,6 +277,7 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         self.rare_profile = LoadProfile.from_dict(stored.get("rare_profile"))
         self.rare_profile.sparse = True
         self.vacation_profile = LoadProfile.from_dict(stored.get("vacation_profile"))
+        self.house_hours = {str(k): float(v) for k, v in (stored.get("house_hours") or {}).items() if isinstance(v, (int, float))}
         self.calibration = Calibration.from_dict(stored.get("calibration"), self.calibration_days)
         forced = stored.get("force_charge_since")
         self.force_charge_since = dt_util.parse_datetime(forced) if isinstance(forced, str) else None
@@ -717,6 +721,7 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         outcome = await self.hass.async_add_executor_job(make_plan, slots, battery, now, settings, prev_action)
         explain(outcome, settings, dt_util.get_default_time_zone(), indicative=with_forecast and self.price_forecast.mode == MODE_USE)
         self._note_force_charge(outcome, battery)
+        self._note_house_temperature(outcome)
         outcome.duration_s = time.perf_counter() - began
         self.price_forecast.compare = None
         if with_forecast and self.price_forecast.mode != MODE_USE:
@@ -730,6 +735,22 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         inputs = self._plan_inputs(now, source, from_reserve, solar_source, tariffs, battery, prev_action)
         self._publish(outcome, inputs)
         return outcome
+
+    def _note_house_temperature(self, outcome: Any) -> None:
+        """IDEE-huis-op-buitentemperatuur-zonder-meter: a ``house_temperature`` note when the house is
+        expected to use clearly more (or less) than its profile today or tomorrow (the larger one)."""
+        use = self.runtime.temperature_use
+        if use is None or not use.house_on:
+            return
+        today = dt_util.now().date()
+        found = []
+        for label, day in (("today", today), ("tomorrow", today + timedelta(days=1))):
+            delta = use.house_delta(day.isoformat())
+            if delta is not None and abs(delta) >= HOUSE_NOTE_KWH:
+                found.append((abs(delta), label, day, delta))
+        if found:
+            _, label, day, delta = max(found)
+            outcome.why_notes.append({"code": "house_temperature", "day": label, "date": day.isoformat(), "kwh": round(delta, 1)})
 
     def _note_force_charge(self, outcome: Any, battery: BatteryInput) -> None:
         """``force_charge_at``: the first planned charging quarter while forced (None: none); without
@@ -1095,6 +1116,7 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
             "excluded_profile": self.excluded_profile.as_dict(),
             "rare_profile": self.rare_profile.as_dict(),
             "vacation_profile": self.vacation_profile.as_dict(),
+            "house_hours": self.house_hours,
             "ahead": self.ahead,
             "reserve": [[s.start.isoformat(), s.end.isoformat(), s.price] for s in self.reserve],
             "profile_fill": self.profile_fill,

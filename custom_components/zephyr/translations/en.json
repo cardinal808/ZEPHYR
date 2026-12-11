@@ -693,7 +693,10 @@
           "price_all_in": "This source is already all-in",
           "curtail_switch_off": "Inverters may be switched off",
           "ha_notifications": "Notifications in Home Assistant",
-          "ui_language": "Language"
+          "ui_language": "Language",
+          "house_temperature": "House on the outdoor temperature",
+          "house_heating_limit_c": "Heating limit of the house",
+          "house_cooling_limit_c": "Cooling limit of the house"
         },
         "data_description": {
           "p1_entity": "A meter that reports every second controls best. With corrections (EV, air conditioning) you can choose the corrected sensor of your current setup.",
@@ -791,7 +794,10 @@
           "price_all_in": "If the price sensor already includes VAT or a markup (Nord Pool/ENTSO-E), ZEPHYR converts it back to the market price. Not for your supplier's own sensor.",
           "curtail_switch_off": "On: when the largest inverter cannot take away the surplus anymore, ZEPHYR switches the smallest inverters off one by one, and on again when the house starts to import. Off: ZEPHYR only limits.",
           "ha_notifications": "Off: ZEPHYR puts no more notifications in HA (the bell); they stay in the panel. Repairs always stay.",
-          "ui_language": "Language of the texts ZEPHYR makes itself (reason, plan, notifications) and of the panel. Entity names, the options and repairs follow the language of your Home Assistant profile."
+          "ui_language": "Language of the texts ZEPHYR makes itself (reason, plan, notifications) and of the panel. Entity names, the options and repairs follow the language of your Home Assistant profile.",
+          "house_temperature": "Without a meter on the heat pump: ZEPHYR learns from the house use per day how much more it uses per degree day, and corrects the plan with the weather forecast.",
+          "house_heating_limit_c": "Below this outdoor temperature the house heats (degree days).",
+          "house_cooling_limit_c": "Above this outdoor temperature the house cools."
         }
       }
     },
@@ -894,6 +900,14 @@
       "options": {
         "statistics": "From the statistics",
         "estimate": "Estimate"
+      }
+    },
+    "house_temperature": {
+      "options": {
+        "off": "Off",
+        "heat": "Heating",
+        "cool": "Cooling",
+        "heat_cool": "Heating and cooling"
       }
     }
   },

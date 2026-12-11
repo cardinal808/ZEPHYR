@@ -693,7 +693,10 @@
           "price_all_in": "Deze bron is al all-in",
           "curtail_switch_off": "Omvormers mogen uit",
           "ha_notifications": "Meldingen in Home Assistant",
-          "ui_language": "Taal"
+          "ui_language": "Taal",
+          "house_temperature": "Huis op buitentemperatuur",
+          "house_heating_limit_c": "Stookgrens van het huis",
+          "house_cooling_limit_c": "Koelgrens van het huis"
         },
         "data_description": {
           "p1_entity": "Een meter die elke seconde meldt, regelt het nauwkeurigst. Met correcties (EV, airco) kun je de gecorrigeerde sensor van je huidige systeem kiezen.",
@@ -791,7 +794,10 @@
           "price_all_in": "Bevat de prijssensor al btw of opslag (Nord Pool/ENTSO-e), dan rekent ZEPHYR hem terug naar de marktprijs. Niet voor de sensor van je leverancier zelf.",
           "curtail_switch_off": "Aan: kan de grootste omvormer het overschot niet meer wegregelen, dan zet ZEPHYR de kleinste omvormers één voor één uit, en weer aan als het huis van het net gaat halen. Uit: ZEPHYR begrenst alleen.",
           "ha_notifications": "Uit: ZEPHYR zet geen meldingen meer in HA (de bel); ze blijven in het paneel. Reparaties blijven altijd.",
-          "ui_language": "Taal van de teksten die ZEPHYR zelf maakt (reden, plan, meldingen) en van het paneel. Namen van entiteiten, de opties en reparaties volgen de taal van je Home Assistant-profiel."
+          "ui_language": "Taal van de teksten die ZEPHYR zelf maakt (reden, plan, meldingen) en van het paneel. Namen van entiteiten, de opties en reparaties volgen de taal van je Home Assistant-profiel.",
+          "house_temperature": "Zonder meter op de warmtepomp: ZEPHYR leert uit het huisverbruik per dag hoeveel meer het per graaddag gebruikt, en corrigeert het plan met de weersverwachting.",
+          "house_heating_limit_c": "Onder deze buitentemperatuur stookt het huis (graaddagen).",
+          "house_cooling_limit_c": "Boven deze buitentemperatuur koelt het huis."
         }
       }
     },
@@ -894,6 +900,14 @@
       "options": {
         "statistics": "Uit de statistiek",
         "estimate": "Schatten"
+      }
+    },
+    "house_temperature": {
+      "options": {
+        "off": "Uit",
+        "heat": "Verwarmen",
+        "cool": "Koelen",
+        "heat_cool": "Verwarmen en koelen"
       }
     }
   },

@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from datetime import date, datetime
 from functools import partial
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
@@ -90,3 +90,9 @@ async def max_statistics(hass: HomeAssistant, start: datetime, end: datetime, id
         if values:
             out[key] = max(values)
     return out
+
+
+HOUSE_HOURS_DAYS: Final = 45
+"""Days of house use per hour kept for the line against the outdoor temperature."""
+HOUSE_NOTE_KWH: Final = 1.5
+"""A ``house_temperature`` note from this much more (or less) house use than the profile expects."""

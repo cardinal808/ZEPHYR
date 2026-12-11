@@ -1033,6 +1033,21 @@
         "label": "Language",
         "help": "The language of the panel and of the texts ZEPHYR makes itself, the same for everyone.",
         "more": "As Home Assistant follows the language of your HA profile. Home Assistant translates entity names, the options under Configure and repairs itself; those always follow the language of your profile. Date and number formats stay those of Home Assistant."
+      },
+      "house_temperature": {
+        "label": "House on the outdoor temperature",
+        "help": "Learn from the house use how much more it uses on a cold (or hot) day, without a meter on the heat pump.",
+        "more": "For a heat pump or electric heating without its own energy counter. ZEPHYR compares the house use per day (without the consumers it already counts apart) with the degree days of the outdoor temperature. Only when there is a clear relation (at least 10 days, enough difference in temperature) it corrects the plan with the weather forecast: tomorrow colder than this week means more use. The weather entity is the one of the consumers. Has the heat pump an energy counter of its own? Then use *On outdoor temperature* at that consumer instead: that is more precise."
+      },
+      "house_heating_limit_c": {
+        "label": "Heating limit of the house",
+        "help": "Below this outdoor temperature the house heats.",
+        "more": "Default 16 °C. The degree days count from here: at 6 °C a day has 10 degree days."
+      },
+      "house_cooling_limit_c": {
+        "label": "Cooling limit of the house",
+        "help": "Above this outdoor temperature the house cools.",
+        "more": "Default 22 °C. The cooling degree days count from here."
       }
     },
     "restarting": "ZEPHYR is restarting with the new settings…",

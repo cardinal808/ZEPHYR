@@ -50,6 +50,9 @@ from .const import (
     CONF_GROUP_FUSE,
     CONF_HA_NOTIFICATIONS,
     CONF_HOST,
+    CONF_HOUSE_COOLING_LIMIT,
+    CONF_HOUSE_HEATING_LIMIT,
+    CONF_HOUSE_TEMPERATURE,
     CONF_LIVE_OFF_AFTER_RESTART,
     CONF_MAIN_FUSE,
     CONF_MAX_CHARGE_POWER,
@@ -1039,6 +1042,11 @@ class ZephyrOptionsFlow(OptionsFlow):
                 ),
                 vol.Required(CONF_CURTAIL_SWITCH_OFF, default=options.get(CONF_CURTAIL_SWITCH_OFF, False)): bool,
                 vol.Required(CONF_CURTAIL_IN_SHADOW, default=options.get(CONF_CURTAIL_IN_SHADOW, False)): bool,
+                vol.Required(CONF_HOUSE_TEMPERATURE, default=options.get(CONF_HOUSE_TEMPERATURE, "off")): selector.SelectSelector(
+                    selector.SelectSelectorConfig(options=["off", "heat", "cool", "heat_cool"], translation_key="house_temperature")
+                ),
+                vol.Required(CONF_HOUSE_HEATING_LIMIT, default=options.get(CONF_HOUSE_HEATING_LIMIT, 16.0)): _box(10, 22, 0.5, "°C"),
+                vol.Required(CONF_HOUSE_COOLING_LIMIT, default=options.get(CONF_HOUSE_COOLING_LIMIT, 22.0)): _box(18, 28, 0.5, "°C"),
                 vol.Required(CONF_VACATION_AWAY, default=options.get(CONF_VACATION_AWAY, False)): bool,
                 vol.Required(CONF_LIVE_OFF_AFTER_RESTART, default=options.get(CONF_LIVE_OFF_AFTER_RESTART, False)): bool,
             }

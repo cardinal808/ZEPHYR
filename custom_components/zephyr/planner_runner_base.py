@@ -76,6 +76,7 @@ class PlanRunnerBase:
     settings: PlannerSettings
     snapshots: deque[dict[str, Any]]
     vacation_profile: LoadProfile
+    house_hours: dict[str, float]
     workday_entity: str | None
     workdays: dict[date, bool]
     _fill_reason: str | None
