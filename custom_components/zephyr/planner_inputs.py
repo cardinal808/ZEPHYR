@@ -180,15 +180,24 @@ class InputsMixin(PlanRunnerBase):
         out = []
         for slot in slots:
             rates = tariffs.tariffs_for(dt_util.as_local(slot.start).date())
-            if rates.bonus_battery or not rates.solar_bonus:
+            if not rates.solar_bonus:
                 out.append(slot)
                 continue
             billed = billed_market(slot.start, slot.market, rates.resolution_minutes, self._markets_by_start.get)
             daylight = self._daylight(slot.start + timedelta(minutes=7, seconds=30))
+            running = rates.bonus(billed, daylight, slot.start) > 0
+            # OPDRACHT-horizon-overmorgen-en-bonus-kleur: the bonus % of a quarter in the window.
+            pct = round(rates.solar_bonus, 2) if running else None
+            if rates.bonus_battery:
+                out.append(dataclasses.replace(slot, bonus_pct=pct))
+                continue
             # OPDRACHT-zonnebonus-geen-accu-export-in-tijdvak: while the bonus runs, no export from
             # the battery at all (at night charged, in the window exported looks like misuse).
-            running = rates.bonus(billed, daylight, slot.start) > 0
-            out.append(dataclasses.replace(slot, sell_battery=rates.sell_battery(billed, slot.start, daylight), no_battery_export=running))
+            out.append(
+                dataclasses.replace(
+                    slot, sell_battery=rates.sell_battery(billed, slot.start, daylight), no_battery_export=running, bonus_pct=pct
+                )
+            )
         return self._with_bonus_cap(out)
 
     def _with_bonus_cap(self, slots: list[Any]) -> list[Any]:
@@ -218,7 +227,7 @@ class InputsMixin(PlanRunnerBase):
                 if bonus:
                     battery = slot.sell_battery if slot.sell_battery is not None else slot.sell
                     slot = dataclasses.replace(
-                        slot, sell=slot.sell - bonus, sell_battery=min(battery, slot.sell - bonus), no_battery_export=False
+                        slot, sell=slot.sell - bonus, sell_battery=min(battery, slot.sell - bonus), no_battery_export=False, bonus_pct=None
                     )
             counted += max(slot.solar_kwh - slot.load_kwh, 0.0)
             out.append(slot)
