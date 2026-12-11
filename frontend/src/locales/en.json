@@ -194,7 +194,9 @@
     "spread2_market": "On the bare market price: {pct} %.",
     "spread2_later": "The plan may also keep the charge for a more expensive day.",
     "spread2_gain": "Full battery ({kwh}) charged and delivered: about {eur} gain",
-    "spread2_loss": "Full battery ({kwh}) charged and delivered: about {eur} loss"
+    "spread2_loss": "Full battery ({kwh}) charged and delivered: about {eur} loss",
+    "markup_missing": "The markup on purchase is missing ({supplier} does not publish it): the prices below are about 1–3 ct too low.",
+    "markup_missing_link": "Fill it in"
   },
   "blocks": {
     "title": "Blocks",
@@ -1315,7 +1317,11 @@
       "scan": "Or scan with your phone"
     },
     "breaker_also": "Also on this breaker:",
-    "breaker_needs_fuse": "Fill in the sets' group fuse, otherwise this does nothing."
+    "breaker_needs_fuse": "Fill in the sets' group fuse, otherwise this does nothing.",
+    "table_missing_import": "{supplier} does not publish the markup on purchase (only in the app or on the invoice). Fill it in here, excluding VAT. Until then ZEPHYR counts no markup: your purchase price is about 1–3 ct too low.",
+    "table_missing_other": "Not published by {supplier}; fill in the amount.",
+    "supplier_note_missing": "{supplier} does not publish everything: fill in the fields with a warning yourself. For those you stay on {supplier}.",
+    "table_missing_import_top": "The markup on purchase is missing: {supplier} does not publish it. Fill it in at Purchase markup; until then your purchase prices are about 1–3 ct too low."
   },
   "airco": {
     "blocked": "{name} {kw} · not from the battery",

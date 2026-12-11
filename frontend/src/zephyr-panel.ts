@@ -60,6 +60,7 @@ import type { SetResult } from "./settings-edit";
 import { blockerText, type EventsView } from "./diag";
 import { setLabel, setNames, socBand, socFill } from "./sets";
 import "./reservation";
+import { missingImportMarkup } from "./settings";
 import { type FlexLoad, loadKey } from "./reservation";
 import "./diagnostics";
 import "./savings";
@@ -1535,6 +1536,7 @@ export class ZephyrPanel extends LitElement {
         ?narrow=${this.narrow}
         .period=${this.period}
         .runs=${this.runInputs()}
+        .missingMarkup=${missingImportMarkup(this.settingsView)}
         @zephyr-period=${(e: CustomEvent<Period>) => (this.period = e.detail)}
         @zephyr-force-charge=${(e: CustomEvent<boolean>) =>
           void this.forceCharge(e.detail)}
