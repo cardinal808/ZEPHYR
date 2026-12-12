@@ -878,7 +878,13 @@ var rt = {
 			tip_breaker: "Laden max. {kw} (automaat gedeeld met {names})",
 			tip_breaker_plain: "Laden max. {kw} (automaat gedeeld)",
 			fc_band_low: "De planner rekent met de onderkant van de band, {x}× verbreed omdat de verwachting er vaak naast zat.",
-			fc_band_link: "Waarde uit de band"
+			fc_band_link: "Waarde uit de band",
+			all: "Alles",
+			title_all: "alle dagen",
+			tip_sell_bonus: "Teruglevering {price} (+{pct} % zonnebonus)",
+			legend_bonus: "Zonnebonus op teruglevering",
+			estimate_pattern: "{date} is een schatting: het patroon van de dag ervoor. Het plan rekent ermee met een marge; totalen en besparing tellen hem niet.",
+			estimate_forecast: "{date} is een schatting uit de verwachting van {name}. Het plan rekent ermee met een marge; totalen en besparing tellen hem niet."
 		},
 		blocks: {
 			title: "Blokken",
@@ -899,7 +905,8 @@ var rt = {
 			title_both: "Blokken, 48 uur",
 			none_tomorrow: "Nog geen blokken voor morgen.",
 			solar: "laadt ± {kwh} met zon",
-			what_hold_export: "Vasthouden"
+			what_hold_export: "Vasthouden",
+			title_all: "Blokken, alle dagen"
 		},
 		why: {
 			title: "Waarom dit plan",
@@ -968,8 +975,11 @@ var rt = {
 				house_temperature_more_tomorrow: "Morgen kouder: ±{kwh} meer verbruik verwacht.",
 				house_temperature_less_tomorrow: "Morgen zachter: ±{kwh} minder verbruik verwacht.",
 				house_temperature_more_today: "Vandaag kouder: ±{kwh} meer verbruik verwacht.",
-				house_temperature_less_today: "Vandaag zachter: ±{kwh} minder verbruik verwacht."
-			}
+				house_temperature_less_today: "Vandaag zachter: ±{kwh} minder verbruik verwacht.",
+				export_best: "Terugleveren om {at} loont het meest: {sell} (met +{pct} % zonnebonus), hoger dan om {compare_at} ({compare_sell}).",
+				export_best_only: "Terugleveren om {at}: {sell}, met +{pct} % zonnebonus."
+			},
+			title_all: "Waarom dit plan"
 		},
 		sets: {
 			none: "Nog geen set gevonden.",
@@ -2199,7 +2209,13 @@ var rt = {
 			tip_breaker: "Charging max {kw} (breaker shared with {names})",
 			tip_breaker_plain: "Charging max {kw} (shared breaker)",
 			fc_band_low: "The planner uses the bottom of the band, widened {x}× because the forecast was often off.",
-			fc_band_link: "Value from the band"
+			fc_band_link: "Value from the band",
+			all: "All",
+			title_all: "all days",
+			tip_sell_bonus: "Export {price} (+{pct} % solar bonus)",
+			legend_bonus: "Solar bonus on export",
+			estimate_pattern: "{date} is an estimate: the pattern of the day before. The plan uses it with a margin; totals and savings leave it out.",
+			estimate_forecast: "{date} is an estimate from the {name} forecast. The plan uses it with a margin; totals and savings leave it out."
 		},
 		blocks: {
 			title: "Blocks",
@@ -2220,7 +2236,8 @@ var rt = {
 			title_both: "Blocks, 48 hours",
 			none_tomorrow: "No blocks for tomorrow yet.",
 			solar: "charges ± {kwh} from solar",
-			what_hold_export: "Holding"
+			what_hold_export: "Holding",
+			title_all: "Blocks, all days"
 		},
 		why: {
 			title: "Why this plan",
@@ -2289,8 +2306,11 @@ var rt = {
 				house_temperature_more_tomorrow: "Colder tomorrow: about {kwh} more use expected.",
 				house_temperature_less_tomorrow: "Milder tomorrow: about {kwh} less use expected.",
 				house_temperature_more_today: "Colder today: about {kwh} more use expected.",
-				house_temperature_less_today: "Milder today: about {kwh} less use expected."
-			}
+				house_temperature_less_today: "Milder today: about {kwh} less use expected.",
+				export_best: "Exporting at {at} pays most: {sell} (with +{pct} % solar bonus), more than at {compare_at} ({compare_sell}).",
+				export_best_only: "Exporting at {at}: {sell}, with +{pct} % solar bonus."
+			},
+			title_all: "Why this plan"
 		},
 		sets: {
 			none: "No set found yet.",
@@ -3449,7 +3469,11 @@ function _t(e, t) {
 	return n;
 }
 function vt(e, t, n) {
-	if (t === "both") return e;
+	if (t === "all") return e;
+	if (t === "both") {
+		let t = new Set(_t(e, n).slice(0, 2));
+		return e.filter((e) => t.has(I(e.start, n)));
+	}
 	let r = _t(e, n)[t === "today" ? 0 : 1];
 	return r ? e.filter((e) => I(e.start, n) === r) : [];
 }
@@ -3705,6 +3729,7 @@ var qt = u`
     --z-export: #16917a;
     --z-import: #c62828;
     --z-solar: #f2c230;
+    --z-bonus: #e6b800;
     --z-warn-bg: #fdebd5;
     --z-warn-text: #5c3300;
     --z-info-bg: #eef3fb;
@@ -3743,6 +3768,7 @@ var qt = u`
     --z-export: #65a69a;
     --z-import: #ff7a7a;
     --z-solar: #c5ab59;
+    --z-bonus: #ffd43b;
     --z-solar-over: #a9a16b;
     --z-warn-bg: #3a2a14;
     --z-warn-text: #f7d4a8;
@@ -3784,12 +3810,13 @@ function R(e, t, n, r) {
 var Jt = "zephyr.period", Yt = (e, t) => $e(t, { maximumFractionDigits: 2 }).format(e), Xt = [
 	["today", "plan.today"],
 	["tomorrow", "plan.tomorrow"],
-	["both", "plan.both"]
+	["both", "plan.both"],
+	["all", "plan.all"]
 ];
 function Zt() {
 	try {
 		let e = window.localStorage.getItem(Jt);
-		return e === "tomorrow" || e === "both" ? e : "today";
+		return e === "tomorrow" || e === "both" || e === "all" ? e : "today";
 	} catch {
 		return "today";
 	}
@@ -3819,14 +3846,23 @@ var z = class extends T {
 		i > 0 && (t.scrollLeft = Math.max(0, i - 8) / n.length * t.scrollWidth);
 	}
 	visible() {
-		return this.view ? vt(this.view.quarters, this.period, this.timeZone) : [];
+		return this.view ? vt(this.view.quarters, this.shownPeriod(), this.timeZone) : [];
+	}
+	shownPeriod() {
+		return this.period === "all" && !this.hasMoreDays() ? "both" : this.period;
+	}
+	hasMoreDays() {
+		return !!this.view && _t(this.view.quarters, this.timeZone).length > 2;
+	}
+	periods() {
+		return Xt.filter(([e]) => e !== "all" || this.hasMoreDays());
 	}
 	render() {
 		let e = this.view;
 		if (!e) return x`<section class="card">
         <div class="skeleton" aria-hidden="true"></div>
       </section>`;
-		let t = this.visible(), n = yt(e.quarters, 0, this.timeZone), r = yt(e.quarters, 1, this.timeZone), i = bt(n), a = bt(r), o = xt(e.quarters), s = o >= 0 ? e.quarters[o] : void 0, c = this.period === "today" ? "plan.title_today" : this.period === "tomorrow" ? "plan.title_tomorrow" : "plan.title_both";
+		let t = this.visible(), n = yt(e.quarters, 0, this.timeZone), r = yt(e.quarters, 1, this.timeZone), i = bt(n), a = bt(r), o = xt(e.quarters), s = o >= 0 ? e.quarters[o] : void 0, c = this.period === "today" ? "plan.title_today" : this.period === "tomorrow" ? "plan.title_tomorrow" : this.shownPeriod() === "all" ? "plan.title_all" : "plan.title_both";
 		return this.embedded ? this.renderEmbedded(e, t) : x`<section class="card" aria-label=${this.tr("plan.title")}>
       <div class="head">
         <h2>
@@ -3842,10 +3878,10 @@ var z = class extends T {
                 </button>` : w}
         </h2>
         <div class="tabs" role="group" aria-label=${this.tr("plan.period")}>
-          ${Xt.map(([e, t]) => x`<button
+          ${this.periods().map(([e, t]) => x`<button
                 type="button"
-                class=${this.period === e ? "on" : ""}
-                aria-pressed=${this.period === e ? "true" : "false"}
+                class=${this.shownPeriod() === e ? "on" : ""}
+                aria-pressed=${this.shownPeriod() === e ? "true" : "false"}
                 @click=${() => this.pick(e)}
               >
                 ${this.tr(t)}
@@ -3878,10 +3914,10 @@ var z = class extends T {
           role="group"
           aria-label=${this.tr("plan.period")}
         >
-          ${Xt.map(([e, t]) => x`<button
+          ${this.periods().map(([e, t]) => x`<button
                 type="button"
-                class=${this.period === e ? "on" : ""}
-                aria-pressed=${this.period === e ? "true" : "false"}
+                class=${this.shownPeriod() === e ? "on" : ""}
+                aria-pressed=${this.shownPeriod() === e ? "true" : "false"}
                 @click=${() => this.pick(e)}
               >
                 ${this.tr(t)}
@@ -3995,7 +4031,7 @@ var z = class extends T {
           </button>
         </p>`);
 		let r = Ht(e, Date.now(), this.timeZone);
-		if (r && e.force_charge && n.push(x`<p
+		r && e.force_charge && n.push(x`<p
           class="note forced"
           title=${this.tr("plan.force_since", { time: N(e.force_charge, this.locale, this.timeZone) })}
         >
@@ -4011,17 +4047,28 @@ var z = class extends T {
           >
             ${this.tr("plan.force_stop")}
           </button>
-        </p>`), e.state === "no_prices" && n.push(x`<p class="note warn">${this.tr("plan.no_prices")}</p>`), e.state === "price_reserve" && n.push(x`<p class="note">${this.tr("plan.reserve")}</p>`), !t && this.period !== "today") {
+        </p>`), e.state === "no_prices" && n.push(x`<p class="note warn">${this.tr("plan.no_prices")}</p>`), e.state === "price_reserve" && n.push(x`<p class="note">${this.tr("plan.reserve")}</p>`);
+		let i = e.estimate_day;
+		if (i && this.shownPeriod() === "all" && Ut(i.from, Date.now(), this.timeZone) >= 2) {
+			let t = P(i.from, this.locale, this.timeZone);
+			n.push(x`<p class="note">
+          ${this.tr(i.source === "forecast" ? "plan.estimate_forecast" : "plan.estimate_pattern", {
+				date: t,
+				name: e.price_forecast?.source?.name ?? i.forecast_source ?? ""
+			})}
+        </p>`);
+		}
+		if (!t && this.period !== "today") {
 			let t = e.price_forecast, r = t?.mode === "use" && t.slots.length ? "plan.indicative_forecast" : "plan.indicative";
 			n.push(x`<p class="note">
           ${this.tr(r, { name: t?.source?.name ?? "jeroen.nl" })}
         </p>`);
 		}
-		let i = e.curtail_mode === "curtail_off" ? Nt(e.quarters, this.timeZone) : null;
-		return i && i.cost >= .01 && n.push(x`<p class="note warn negnote">
-          ${this.tr(`plan.neg_${i.when}`, {
-			hours: Yt(i.hours, this.locale),
-			euro: k(i.cost, this.locale)
+		let a = e.curtail_mode === "curtail_off" ? Nt(e.quarters, this.timeZone) : null;
+		return a && a.cost >= .01 && n.push(x`<p class="note warn negnote">
+          ${this.tr(`plan.neg_${a.when}`, {
+			hours: Yt(a.hours, this.locale),
+			euro: k(a.cost, this.locale)
 		})}
           <button
             type="button"
@@ -4097,7 +4144,10 @@ var z = class extends T {
 			let t = new Date(e.start).getTime();
 			t >= i && t <= a && (r.hi = Math.max(r.hi, Math.ceil(e.buy_high * 20) / 20));
 		}
-		let o = xt(e), s = (e) => `${(e / t * 100).toFixed(3)}%`, c = _t(e, this.timeZone), l = c.length > 1 ? new Date(yt(e, 1, this.timeZone)[0].start).getTime() : null, u = l === null ? -1 : e.findIndex((e) => new Date(e.start).getTime() >= l), d = [];
+		let o = xt(e), s = (e) => `${(e / t * 100).toFixed(3)}%`, c = _t(e, this.timeZone), l = c.length > 1 ? new Date(yt(e, 1, this.timeZone)[0].start).getTime() : null, u = (l === null ? -1 : e.findIndex((e) => new Date(e.start).getTime() >= l)) > 0 ? c.slice(1).map((t, n) => {
+			let r = yt(e, n + 1, this.timeZone)[0];
+			return r ? e.indexOf(r) : -1;
+		}).filter((e) => e > 0) : [], d = [];
 		for (let t = 0; t < c.length; t++) {
 			let n = bt(yt(e, t, this.timeZone));
 			n && (d.push({
@@ -4110,7 +4160,7 @@ var z = class extends T {
 				kind: "plan.highest"
 			}));
 		}
-		let f = this.embedded, p = Tt(e, f ? this.period === "both" ? 12 : 6 : this.period === "both" ? 6 : 3, this.timeZone), m = this.sel !== null && this.sel < t ? this.sel : null, h = Et(e, this.view?.soc_now ?? null), g = Dt(e, this.view?.soc_now ?? null), _ = r.lo < 0 ? (0 - r.lo) / (r.hi - r.lo) * 100 : null;
+		let f = this.embedded, p = Tt(e, f ? this.period === "both" || this.period === "all" ? 12 : 6 : this.period === "both" ? 6 : this.period === "all" ? 9 : 3, this.timeZone), m = this.sel !== null && this.sel < t ? this.sel : null, h = Et(e, this.view?.soc_now ?? null), g = Dt(e, this.view?.soc_now ?? null), _ = r.lo < 0 ? (0 - r.lo) / (r.hi - r.lo) * 100 : null;
 		return x`<div class="scroll">
       <div class="chart ${t > 100 ? "wide" : ""} ${f ? "compact" : ""}">
         <div class="axis left" aria-hidden="true">
@@ -4142,6 +4192,7 @@ var z = class extends T {
                 style="left:${s(t)};width:${s(1)};bottom:${i.bottom}%;height:${i.height}%${c ? `;--bar:${c}` : ""}"
               ></div>
               ${l ? x`<div class=${`neg${e.past ? " past" : ""}`} style="left:${s(t)};width:${s(1)};bottom:${l.bottom}%;height:${l.height}%"></div>` : w}
+              ${e.bonus_pct ? x`<span class=${`bonus${e.past ? " past" : ""}`} style="left:${s(t)};width:${s(1)}"></span>` : w}
               ${(e.curtail_kwh ?? 0) > 0 ? x`<span class="cut" style="left:${s(t + .5)}" title=${this.tr("plan.curtail_mark")}></span>` : w}`;
 		})}
           <svg
@@ -4153,10 +4204,10 @@ var z = class extends T {
             ${g.map((e) => S`<polyline class="halo" points=${e}></polyline><polyline class="soc measured" points=${e}></polyline>`)}
             ${h ? S`<polyline class="halo" points=${h}></polyline><polyline class="soc" points=${h}></polyline>` : w}
           </svg>
-          ${u > 0 ? x`<div class="split" style="left:${s(u)}"></div>
-                  <span class="dayname" style="left:calc(${s(u)} + 6px)"
-                    >${P(e[u].start, this.locale, this.timeZone)}</span
-                  >` : w}
+          ${u.map((t) => x`<div class="split" style="left:${s(t)}"></div>
+                <span class="dayname" style="left:calc(${s(t)} + 6px)"
+                  >${P(e[t].start, this.locale, this.timeZone)}</span
+                >`)}
           ${d.map(({ q: e, i: n }) => {
 			let i = Math.min(94, Math.max(6, (n + .5) / t * 100)), a = wt(e.buy, r);
 			return x`<span
@@ -4238,7 +4289,10 @@ var z = class extends T {
                 >${this.tr("plan.tip_buy", { price: k(e.buy, this.locale) })}</span
               >
               <span class=${e.sell !== null && e.sell < 0 ? "negtext" : ""}
-                >${this.tr("plan.tip_sell", { price: k(e.sell, this.locale) })}</span
+                >${this.tr(e.bonus_pct ? "plan.tip_sell_bonus" : "plan.tip_sell", {
+			price: k(e.sell, this.locale),
+			pct: e.bonus_pct ?? 0
+		})}</span
               >
               ${(e.curtail_kwh ?? 0) > 0 ? x`<span
                       >${this.tr("plan.tip_curtail", {
@@ -4308,6 +4362,7 @@ var z = class extends T {
       ${n("var(--z-solar)", "plan.legend_solar")}
       ${n("var(--z-solar-over)", "plan.legend_solar_over")}
       ${t ? n("var(--z-red, #d64545)", "plan.legend_negative") : w}
+      ${e.some((e) => e.bonus_pct) ? n("var(--z-bonus)", "plan.legend_bonus", "sw thin") : w}
       <span class="li"
         ><span class="line solid"></span
         >${this.tr("plan.legend_soc_past")}</span
@@ -4812,6 +4867,21 @@ var z = class extends T {
       }
       .neg.past {
         opacity: 0.35;
+      }
+      /* OPDRACHT-horizon-overmorgen §2: a thin yellow stripe under each quarter with a solar bonus on export. */
+      .bonus {
+        position: absolute;
+        bottom: 0;
+        height: 3px;
+        background: var(--z-bonus);
+        pointer-events: none;
+      }
+      .bonus.past {
+        opacity: 0.45;
+      }
+      .legend .sw.thin {
+        height: 3px;
+        align-self: center;
       }
       .cut {
         position: absolute;
@@ -21016,6 +21086,17 @@ var $ = class extends T {
             ${this.tr(`why.b.house_temperature_${e.kwh >= 0 ? "more" : "less"}_${e.day === "today" ? "today" : "tomorrow"}`, { kwh: j(Math.abs(e.kwh), this.locale, 1) })}
           </p>`);
 	}
+	exportBestLines(e) {
+		return e.filter((e) => e.code === "export_best").map((e) => x`<p class="why-foot">
+            ${this.tr(e.compare_sell == null ? "why.b.export_best_only" : "why.b.export_best", {
+			at: e.at,
+			sell: k(e.sell, this.locale),
+			pct: e.bonus_pct,
+			compare_at: e.compare_at ?? "",
+			compare_sell: e.compare_sell == null ? "" : k(e.compare_sell, this.locale)
+		})}
+          </p>`);
+	}
 	pausedLines(e) {
 		return e.filter((e) => e.code === "paused_for_excluded").map((e) => x`<p class="why-foot">
             ${this.tr("why.b.paused_for_excluded", {
@@ -21270,8 +21351,9 @@ var $ = class extends T {
       <ul class="why wbs">
         ${s}
       </ul>
-      ${h} ${this.pausedLines(n)} ${this.houseTempLines(n)}
-      ${this.bonusLines(n)} ${this.renderForceCharge(e)}
+      ${h} ${this.pausedLines(n)} ${this.exportBestLines(n)}
+      ${this.houseTempLines(n)} ${this.bonusLines(n)}
+      ${this.renderForceCharge(e)}
       ${g.map((e) => x`<p class="why-foot">
             ${this.tr(e.day === o ? "why.b.saving_today" : "why.b.saving_day", {
 			day: P(`${e.day}T12:00:00Z`, this.locale, this.timeZone),
@@ -21331,6 +21413,7 @@ var $ = class extends T {
         ${n.map((e) => x`<li>${e}</li>`)}
       </ul>
       ${this.pausedLines(e.why_notes ?? [])}
+      ${this.exportBestLines(e.why_notes ?? [])}
       ${this.bonusLines(e.why_notes ?? [])}
       ${this.houseTempLines(e.why_notes ?? [])}
     </article>`;

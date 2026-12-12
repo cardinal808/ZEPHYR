@@ -1628,6 +1628,35 @@ export class ZephyrPanel extends LitElement {
       );
   }
 
+  /** OPDRACHT-horizon-overmorgen §2: export pays most at a quarter with a solar bonus. */
+  private exportBestLines(notes: WhyNote[]): TemplateResult[] {
+    return notes
+      .filter(
+        (n): n is Extract<WhyNote, { code: "export_best" }> =>
+          n.code === "export_best",
+      )
+      .map(
+        (n) =>
+          html`<p class="why-foot">
+            ${this.tr(
+              n.compare_sell != null
+                ? "why.b.export_best"
+                : "why.b.export_best_only",
+              {
+                at: n.at,
+                sell: euro(n.sell, this.locale),
+                pct: n.bonus_pct,
+                compare_at: n.compare_at ?? "",
+                compare_sell:
+                  n.compare_sell != null
+                    ? euro(n.compare_sell, this.locale)
+                    : "",
+              },
+            )}
+          </p>`,
+      );
+  }
+
   /** OPDRACHT-onregelmatige-verbruiker §3: why there is a pause in grid charging. */
   private pausedLines(notes: WhyNote[]): TemplateResult[] {
     return notes
@@ -2088,8 +2117,9 @@ export class ZephyrPanel extends LitElement {
       <ul class="why wbs">
         ${items}
       </ul>
-      ${roomLines} ${this.pausedLines(notes)} ${this.houseTempLines(notes)}
-      ${this.bonusLines(notes)} ${this.renderForceCharge(view)}
+      ${roomLines} ${this.pausedLines(notes)} ${this.exportBestLines(notes)}
+      ${this.houseTempLines(notes)} ${this.bonusLines(notes)}
+      ${this.renderForceCharge(view)}
       ${savings.map(
         (n) =>
           html`<p class="why-foot">
@@ -2183,6 +2213,7 @@ export class ZephyrPanel extends LitElement {
         ${lines.map((line) => html`<li>${line}</li>`)}
       </ul>
       ${this.pausedLines(view.why_notes ?? [])}
+      ${this.exportBestLines(view.why_notes ?? [])}
       ${this.bonusLines(view.why_notes ?? [])}
       ${this.houseTempLines(view.why_notes ?? [])}
     </article>`;

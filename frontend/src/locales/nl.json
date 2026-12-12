@@ -200,7 +200,13 @@
     "tip_breaker": "Laden max. {kw} (automaat gedeeld met {names})",
     "tip_breaker_plain": "Laden max. {kw} (automaat gedeeld)",
     "fc_band_low": "De planner rekent met de onderkant van de band, {x}× verbreed omdat de verwachting er vaak naast zat.",
-    "fc_band_link": "Waarde uit de band"
+    "fc_band_link": "Waarde uit de band",
+    "all": "Alles",
+    "title_all": "alle dagen",
+    "tip_sell_bonus": "Teruglevering {price} (+{pct} % zonnebonus)",
+    "legend_bonus": "Zonnebonus op teruglevering",
+    "estimate_pattern": "{date} is een schatting: het patroon van de dag ervoor. Het plan rekent ermee met een marge; totalen en besparing tellen hem niet.",
+    "estimate_forecast": "{date} is een schatting uit de verwachting van {name}. Het plan rekent ermee met een marge; totalen en besparing tellen hem niet."
   },
   "blocks": {
     "title": "Blokken",
@@ -221,7 +227,8 @@
     "title_both": "Blokken, 48 uur",
     "none_tomorrow": "Nog geen blokken voor morgen.",
     "solar": "laadt ± {kwh} met zon",
-    "what_hold_export": "Vasthouden"
+    "what_hold_export": "Vasthouden",
+    "title_all": "Blokken, alle dagen"
   },
   "why": {
     "title": "Waarom dit plan",
@@ -290,8 +297,11 @@
       "house_temperature_more_tomorrow": "Morgen kouder: ±{kwh} meer verbruik verwacht.",
       "house_temperature_less_tomorrow": "Morgen zachter: ±{kwh} minder verbruik verwacht.",
       "house_temperature_more_today": "Vandaag kouder: ±{kwh} meer verbruik verwacht.",
-      "house_temperature_less_today": "Vandaag zachter: ±{kwh} minder verbruik verwacht."
-    }
+      "house_temperature_less_today": "Vandaag zachter: ±{kwh} minder verbruik verwacht.",
+      "export_best": "Terugleveren om {at} loont het meest: {sell} (met +{pct} % zonnebonus), hoger dan om {compare_at} ({compare_sell}).",
+      "export_best_only": "Terugleveren om {at}: {sell}, met +{pct} % zonnebonus."
+    },
+    "title_all": "Waarom dit plan"
   },
   "sets": {
     "none": "Nog geen set gevonden.",
