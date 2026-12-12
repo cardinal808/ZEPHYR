@@ -727,7 +727,8 @@
           "ui_language": "Taal",
           "house_temperature": "Huis op buitentemperatuur",
           "house_heating_limit_c": "Stookgrens van het huis",
-          "house_cooling_limit_c": "Koelgrens van het huis"
+          "house_cooling_limit_c": "Koelgrens van het huis",
+          "ac_pv_outlet": "Proef: AC-zon van een Mix doorlaten"
         },
         "data_description": {
           "p1_entity": "Een meter die elke seconde meldt, regelt het nauwkeurigst. Met correcties (EV, airco) kun je de gecorrigeerde sensor van je huidige systeem kiezen.",
@@ -828,7 +829,8 @@
           "ui_language": "Taal van de teksten die ZEPHYR zelf maakt (reden, plan, meldingen) en van het paneel. Namen van entiteiten, de opties en reparaties volgen de taal van je Home Assistant-profiel.",
           "house_temperature": "Zonder meter op de warmtepomp: ZEPHYR leert uit het huisverbruik per dag hoeveel meer het per graaddag gebruikt, en corrigeert het plan met de weersverwachting.",
           "house_heating_limit_c": "Onder deze buitentemperatuur stookt het huis (graaddagen).",
-          "house_cooling_limit_c": "Boven deze buitentemperatuur koelt het huis."
+          "house_cooling_limit_c": "Boven deze buitentemperatuur koelt het huis.",
+          "ac_pv_outlet": "SolarFlow Mix met een omvormer op de PV-IN AC-poort: nooit stil op 0 W als er zon verwacht wordt (hij laadt dan 150 W, zodat de zon de accu in kan), en bij een volle accu gaat de zon door naar huis en net."
         }
       }
     },

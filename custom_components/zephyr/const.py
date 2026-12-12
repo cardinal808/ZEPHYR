@@ -56,6 +56,9 @@ CONF_GROUP_CURRENT: Final = ("group_l1_current_entity", "group_l2_current_entity
 CONF_SWAP_KWH: Final = "swap_kwh"
 CONF_ALL_SETS_ACTIVE: Final = "all_sets_active"
 CONF_EQUAL_POWER: Final = "equal_power"
+CONF_AC_PV_OUTLET: Final = "ac_pv_outlet"
+"""Trial (OPDRACHT-mix-pv-in-ac-poort d): a Mix with an open PV-IN AC port is never stopped at 0/0
+while sun is expected, and passes its AC solar through when full (``core.ac_pv_outlet``)."""
 CONF_PREFERRED_SET: Final = "preferred_set"
 CONF_MIN_POWER_DELIVER: Final = "min_power_deliver"
 CONF_MIN_POWER_CHARGE: Final = "min_power_charge"
