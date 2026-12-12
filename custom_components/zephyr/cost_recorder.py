@@ -238,6 +238,7 @@ class CostRecorder(FillMixin, PricesMixin, CorrectionsMixin, ReportsMixin, CostR
             self.fill_version = FILL_VERSION
             await self.async_save()
         self._open(quarter_floor(now))
+        self.hass.async_create_background_task(self.async_sets_solar_back(), "zephyr: the sets' solar for stored quarters")
         self.hass.async_create_background_task(self.async_fill_fixed(), "zephyr: costs of quarters without a price, fixed contract")
         unsubs: list[Callable[[], None]] = [
             async_track_time_change(self.hass, self._on_boundary, minute=[0, 15, 30, 45], second=0),
@@ -393,6 +394,19 @@ class CostRecorder(FillMixin, PricesMixin, CorrectionsMixin, ReportsMixin, CostR
         await self._close_store(c, record)
         return record
 
+    def solar_from_sets(self) -> bool:
+        """OPDRACHT-zon-van-sets-zonder-externe-teller: without a solar counter the sets' own PV is
+        the solar, once its own solar counter counted some or a set reports solar now."""
+        if self.solar_entities:
+            return False
+        energy = self.runtime.energy
+        if energy is not None and float(energy.counters.totals.get("solar") or 0.0) > 0:
+            return True
+        # A set reporting solar now; PV inputs alone are no proof (a set without panels may list them at 0 W).
+        return any(
+            c.data is not None and c.data.report is not None and c.data.report.solar_power > 0 for c in self.runtime.coordinators.values()
+        )
+
     def _close_measured(self, boundary: datetime) -> _Close:
         """What the meter, the counters and the set measured in the quarter that ends at ``boundary``."""
         measured = self.meter.take(time.monotonic())
@@ -499,6 +513,9 @@ class CostRecorder(FillMixin, PricesMixin, CorrectionsMixin, ReportsMixin, CostR
         if self.solar_entities:
             c.ext = values["solar_ext_kwh"]
             c.solar = c.ext + c.set_solar
+        elif self.solar_from_sets():
+            # OPDRACHT-zon-van-sets-zonder-externe-teller S1: no solar counter, panels on the sets.
+            c.solar = c.set_solar
         c.measured_share = min(c.grid_share, c.battery_share, 1.0 if c.ext is not None or not self.solar_entities else 0.0)
 
     def _close_record(self, c: _Close) -> dict[str, Any]:
@@ -540,6 +557,9 @@ class CostRecorder(FillMixin, PricesMixin, CorrectionsMixin, ReportsMixin, CostR
         )
         if self.solar_entities:
             record["solar_ext_kwh"] = None if c.ext is None else round(c.ext, 4)
+        if c.solar is not None:
+            record["solar_basis"] = "counter+sets" if self.solar_entities else "sets"
+            record["solar_set_kwh"] = round(c.set_solar, 4)
         if c.market is None and self.price_entity:
             # No price at all yet (start of a new log): mark it; ``_retry_prices`` fills it later.
             record["fill_causes"] = sorted({*(record.get("fill_causes") or []), "price"})

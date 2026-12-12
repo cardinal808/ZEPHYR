@@ -70,6 +70,9 @@ class CostRecorderBase:
     def _save_month(self, month: str, quarters: list[dict[str, Any]]) -> None:
         raise NotImplementedError
 
+    def solar_from_sets(self) -> bool:
+        raise NotImplementedError
+
     _summaries: dict[str, Summary]
     backfill_entities: dict[str, str]
     counter_glitches: deque[dict[str, Any]]
@@ -88,6 +91,7 @@ class CostRecorderBase:
     open_start: datetime | None
     pools: Pools
     price_check: dict[str, Any]
+
     price_entity: str | None
     prices_replaced: deque[dict[str, Any]]
     repaired: dict[str, Any] | None

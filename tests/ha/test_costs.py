@@ -910,3 +910,25 @@ async def test_repair_day_estimates_solar_from_the_days_around(
     assert "repair_estimate" in fixed["fill_causes"]
     if costs.runtime.solar is not None:
         assert costs.runtime.solar.history.production_per_hour("2026-11-25") == {}
+
+
+async def test_without_a_solar_counter_the_sets_solar_counts(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """OPDRACHT-zon-van-sets-zonder-externe-teller S1: panels only on the sets, no solar counter:
+    the sets' solar is the solar of the quarter (basis ``sets``); a set without solar: none."""
+    entry = await _setup(hass, fake_sets, freezer)
+    costs = entry.runtime_data.costs
+    assert costs.solar_from_sets() is False  # the fixture reports no solar
+    fake_sets.answers["10.0.0.10"]["properties"].update({"solarInputPower": 600, "solarPower1": 600})
+    await _run(hass, freezer, 10)
+    assert costs.solar_from_sets() is True
+    await _run(hass, freezer, 900)
+    record = costs.current[-1]
+    assert record["solar_kwh"] is not None and record["solar_basis"] == "sets"
+    assert record["solar_kwh"] == pytest.approx(record["solar_set_kwh"])
+    assert record["cost_no_solar"] is not None
+    # Settings say it, for the line under Sources → Solar.
+    from custom_components.zephyr.ws_settings import settings_view
+
+    assert settings_view(hass, entry)["solar_from_sets"] is True

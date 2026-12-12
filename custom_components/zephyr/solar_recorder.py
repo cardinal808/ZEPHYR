@@ -108,6 +108,9 @@ class SolarRecorder:
         self.forecast_entity: str | None = options.get(CONF_SOLAR_FORECAST)
         self.energy_entities: list[str] = solar_counter_entities(options)
         self.history = SolarHistory()
+        self.sets_total: Callable[[], float | None] = lambda: None
+        """OPDRACHT-zon-van-sets-zonder-externe-teller S2: the sets' own solar counter (kWh), used
+        as the production when no solar counter is chosen and the sets have PV (set at setup)."""
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}.solar_history")
         self._energy_periods: list[ForecastPeriod] = []
         self.energy_sources: list[str] = []
@@ -229,7 +232,7 @@ class SolarRecorder:
         self.record_forecast(dt_util.as_local(now))
 
     def record_counter(self, local_now: datetime) -> None:
-        kwh = solar_counter_total(self.hass, self.energy_entities)
+        kwh = solar_counter_total(self.hass, self.energy_entities) if self.energy_entities else self.sets_total()
         if kwh is None:
             return  # no counter, or one is not readable: skip this hour
         self.history.record_counter(local_now.date().isoformat(), local_now.hour, kwh)
@@ -270,6 +273,8 @@ class SolarRecorder:
             "forecast_source": self.source,
             "energy_sources": self.energy_sources,
             "energy_counters": counters_view(self.hass, self.energy_entities),
+            # S2: where the production per hour comes from.
+            "basis": "counter" if self.energy_entities else ("sets" if self.sets_total() is not None else None),
             "energy_tomorrow": self._energy_tomorrow(),
             "days_stored": len(self.history.days),
             "summary": self.history.summary(60),

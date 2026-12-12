@@ -114,3 +114,14 @@ def test_long_set_gap_stays_an_estimate() -> None:
     assert new["status"] == "estimated"
     assert new["estimated"] is True
     assert "set" in new["fill_causes"]
+
+
+def test_the_sets_solar_fills_quarters_without_solar() -> None:
+    """OPDRACHT-zon-van-sets-zonder-externe-teller S1: a quarter without solar gets the sets' solar,
+    not marked as an estimate; one with solar keeps its own."""
+    records, _ = _log([0.2, 0.0], [0.0, 0.0])
+    assert records[0]["solar_kwh"] is None
+    result = reevaluate(records, {records[0]["start"]: {"solar_from_sets": 0.25}}, _tariffs, _month, UTC, "2026-11-26T03:00:00+00:00")
+    assert result is not None
+    assert records[0]["solar_kwh"] == 0.25 and records[0]["cost_no_solar"] is not None
+    assert "estimated" not in records[0] and "corrected_at" not in records[0]

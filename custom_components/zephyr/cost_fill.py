@@ -93,6 +93,81 @@ class FillMixin(CostRecorderBase):
             self._summaries.clear()
             LOGGER.info("Cost log: solar savings split added to %d stored quarters", added)
 
+    async def async_sets_solar_back(self) -> int:
+        """OPDRACHT-zon-van-sets-zonder-externe-teller S1, once: without a solar counter, the stored
+        quarters without solar whose battery came from the own counters get the sets' solar from
+        the statistics of ``sensor.zephyr_solar_energy`` (5 minutes, else the hour ÷ 4) and are
+        evaluated again; the days are built again from the first one. Returns the count."""
+        if self.price_check.get("sets_solar") or not self.solar_from_sets():
+            return 0
+        months = sorted({*self.months, *([self.current_month] if self.current_month else [])})
+        series: list[tuple[str, list[dict[str, Any]]]] = []
+        for month in months:
+            records = (
+                self.current
+                if month == self.current_month
+                else list((await self._month_store(month).async_load() or {}).get("quarters") or [])
+            )
+            series.append((month, records))
+        wanted = [
+            r
+            for _, records in series
+            for r in records
+            if r.get("solar_kwh") is None and r.get("battery_source") == "counters" and "pools" in r
+        ]
+        filled = 0
+        if wanted:
+            first = dt_util.as_utc(datetime.fromisoformat(wanted[0]["start"]))
+            last = dt_util.as_utc(datetime.fromisoformat(wanted[-1]["start"]))
+            entity = "sensor.zephyr_solar_energy"
+            fine, hourly = await self._statistic_rows([entity], first, last)
+            per5 = {t: v for t, v in fine.get(entity, [])}
+            per_hour = {t: v for t, v in hourly.get(entity, [])}
+            tz = dt_util.get_default_time_zone()
+            now = dt_util.utcnow().isoformat(timespec="seconds")
+            for month, records in series:
+                corrections: dict[str, dict[str, float]] = {}
+                for record in records:
+                    if record.get("solar_kwh") is not None or record.get("battery_source") != "counters" or "pools" not in record:
+                        continue
+                    start = dt_util.as_utc(datetime.fromisoformat(record["start"]))
+                    steps = [start + timedelta(minutes=5 * i) for i in range(3)]
+                    if all(t in per5 for t in steps):
+                        kwh = sum(max(per5[t], 0.0) for t in steps)
+                    elif start.replace(minute=0) in per_hour:
+                        kwh = max(per_hour[start.replace(minute=0)], 0.0) / 4
+                    else:
+                        continue
+                    corrections[record["start"]] = {"solar_from_sets": round(kwh, 4)}
+                if not corrections:
+                    continue
+                result = reevaluate(records, corrections, self.tariffs.tariffs_for, _days_in_month, tz, now)
+                if result is None:
+                    continue
+                first_day = dt_util.as_local(datetime.fromisoformat(min(corrections))).date().isoformat()
+                for record in records:
+                    if record["start"] in corrections:
+                        record["solar_basis"] = "sets"
+                        record["solar_set_kwh"] = corrections[record["start"]]["solar_from_sets"]
+                        filled += 1
+                built: dict[str, dict[str, Any]] = {}
+                for record in records:
+                    add_to_day(built.setdefault(dt_util.as_local(datetime.fromisoformat(record["start"])).date().isoformat(), {}), record)
+                self.days.update({k: v for k, v in built.items() if k >= first_day and self.days.get(k, {}).get("source") is None})
+                if month == self.current_month:
+                    self.pools = result[0]
+                    self._save_month(month, records)
+                else:
+                    await self._month_store(month).async_save({"quarters": records})
+        self.price_check = {**self.price_check, "sets_solar": True, "sets_solar_filled": filled}
+        self._main.async_delay_save(self._main_data, 30)
+        if filled:
+            self._summaries.clear()
+            LOGGER.info("Cost log: the sets' solar added to %d stored quarters (no solar counter)", filled)
+            for listener in list(self._listeners):
+                listener()
+        return filled
+
     async def _repair_older_months(self) -> None:
         """Once: the months before the current one, filled like the current month (0.8.89). Each
         month is evaluated again on its own; the pools of the current month are not touched."""

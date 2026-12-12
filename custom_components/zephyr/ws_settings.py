@@ -325,6 +325,9 @@ def settings_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, An
         "min_power": runtime.control.engine.settings.min_power if runtime.control is not None else None,
         # The panel hides the markup within saldering once it has ended (as in zephyr/savings).
         "saldering_until": _saldering_until(runtime.costs),
+        # OPDRACHT-zon-van-sets-zonder-externe-teller S3: no solar counter chosen and the sets have PV:
+        # their solar counts (the line under Sources → Solar).
+        "solar_from_sets": runtime.costs.solar_from_sets() if runtime.costs is not None else False,
     }
 
 
