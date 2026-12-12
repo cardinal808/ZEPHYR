@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.532 — House picture under General
+- Settings: the house picture (*Picture on Power*) moves to *General* (*Algemeen*), under the language and notifications. *Appliances* keeps the appliances and their floor; it becomes part of the coming *Consumers* list.
+
 ### 0.8.531 — Solar from the sets when there is no solar counter
 - With panels only on the sets and no solar counter chosen, the solar the sets measure now counts as the solar of the house: the solar line, the solar saving and the own use on *Savings*, and `solar_kwh`/`house_kwh` in the export. The quarters already stored get it too, from the statistics of the sets' own solar counter.
 - The solar forecast learns from the same counter then.
