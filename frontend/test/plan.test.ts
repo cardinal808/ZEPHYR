@@ -79,6 +79,16 @@ describe("plan helpers", () => {
     expect(dayOf(all, 1, TZ)).toHaveLength(96);
   });
 
+  it("keeps 48 hours to two days and shows a third day only under all", () => {
+    const third = makeDay(
+      "2026-11-27T23:00:00Z",
+      Array.from({ length: 96 }, () => 0.3),
+    ).map((q) => ({ ...q, indicative: true }));
+    const three = [...all, ...third];
+    expect(quartersOf(three, "both", TZ)).toHaveLength(192);
+    expect(quartersOf(three, "all", TZ)).toHaveLength(288);
+  });
+
   it("finds lowest, highest and mean of known prices only", () => {
     const s = stats(today)!;
     expect(s.min.buy).toBeCloseTo(0.15);

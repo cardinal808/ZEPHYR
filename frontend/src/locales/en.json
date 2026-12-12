@@ -200,7 +200,13 @@
     "tip_breaker": "Charging max {kw} (breaker shared with {names})",
     "tip_breaker_plain": "Charging max {kw} (shared breaker)",
     "fc_band_low": "The planner uses the bottom of the band, widened {x}× because the forecast was often off.",
-    "fc_band_link": "Value from the band"
+    "fc_band_link": "Value from the band",
+    "all": "All",
+    "title_all": "all days",
+    "tip_sell_bonus": "Export {price} (+{pct} % solar bonus)",
+    "legend_bonus": "Solar bonus on export",
+    "estimate_pattern": "{date} is an estimate: the pattern of the day before. The plan uses it with a margin; totals and savings leave it out.",
+    "estimate_forecast": "{date} is an estimate from the {name} forecast. The plan uses it with a margin; totals and savings leave it out."
   },
   "blocks": {
     "title": "Blocks",
@@ -221,7 +227,8 @@
     "title_both": "Blocks, 48 hours",
     "none_tomorrow": "No blocks for tomorrow yet.",
     "solar": "charges ± {kwh} from solar",
-    "what_hold_export": "Holding"
+    "what_hold_export": "Holding",
+    "title_all": "Blocks, all days"
   },
   "why": {
     "title": "Why this plan",
@@ -290,8 +297,11 @@
       "house_temperature_more_tomorrow": "Colder tomorrow: about {kwh} more use expected.",
       "house_temperature_less_tomorrow": "Milder tomorrow: about {kwh} less use expected.",
       "house_temperature_more_today": "Colder today: about {kwh} more use expected.",
-      "house_temperature_less_today": "Milder today: about {kwh} less use expected."
-    }
+      "house_temperature_less_today": "Milder today: about {kwh} less use expected.",
+      "export_best": "Exporting at {at} pays most: {sell} (with +{pct} % solar bonus), more than at {compare_at} ({compare_sell}).",
+      "export_best_only": "Exporting at {at}: {sell}, with +{pct} % solar bonus."
+    },
+    "title_all": "Why this plan"
   },
   "sets": {
     "none": "No set found yet.",

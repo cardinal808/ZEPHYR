@@ -18,6 +18,8 @@ export interface Quarter {
   appliances?: number | null;
   /** OPDRACHT-ui-gedeelde-automaat §3: the sets charge at most this (W) because of a consumer on their breaker. */
   breaker_charge_cap_w?: number;
+  /** OPDRACHT-horizon-overmorgen-en-bonus-kleur §2: the supplier's solar bonus on export in this quarter (%). */
+  bonus_pct?: number;
   /** Solar surplus the planner counts as curtailed at a negative export price (B45). */
   curtail_kwh?: number;
   /** Cost of exporting that surplus when nothing is curtailed (€, B45). */
@@ -123,6 +125,15 @@ export type WhyNote =
   | { code: "force_charge_none"; cause: "full" | "not_planned" }
   /** OPDRACHT-onregelmatige-verbruiker §3: a pause in grid charging for expected not-from-battery use. */
   | { code: "paused_for_excluded"; kwh: number; from: string; to: string }
+  /** OPDRACHT-horizon-overmorgen-en-bonus-kleur §2: export pays most here, thanks to the solar bonus. */
+  | {
+      code: "export_best";
+      at: string;
+      sell: number;
+      bonus_pct: number;
+      compare_sell: number | null;
+      compare_at: string | null;
+    }
   /** OPDRACHT-zonnebonus-geen-accu-export: no battery export in the bonus window. */
   | {
       code: "no_export_bonus";
@@ -176,6 +187,13 @@ export interface PlanView {
   force_charge_at?: string | null;
   /** OPDRACHT-ui-prijsverschil-maat: the price difference the battery can use, per day; null without known prices. */
   spread?: { today: DaySpread | null; tomorrow: DaySpread | null };
+  /** OPDRACHT-horizon-overmorgen §1: the estimated day (its quarters are indicative, not in the totals). */
+  estimate_day?: {
+    date: string;
+    from: string;
+    source: "pattern" | "forecast";
+    forecast_source?: string | null;
+  } | null;
 }
 
 export interface ForecastSlot {
@@ -286,7 +304,8 @@ export function forecastDays(
   }));
 }
 
-export type Period = "today" | "tomorrow" | "both";
+/** "all": every day of the plan, also an estimated day after tomorrow (OPDRACHT-horizon-overmorgen). */
+export type Period = "today" | "tomorrow" | "both" | "all";
 
 export const dayKey = (iso: string, timeZone: string): string =>
   dateFormat("en-CA", {
@@ -311,7 +330,11 @@ export function quartersOf(
   period: Period,
   timeZone: string,
 ): Quarter[] {
-  if (period === "both") return quarters;
+  if (period === "all") return quarters;
+  if (period === "both") {
+    const two = new Set(days(quarters, timeZone).slice(0, 2));
+    return quarters.filter((q) => two.has(dayKey(q.start, timeZone)));
+  }
   const wanted = days(quarters, timeZone)[period === "today" ? 0 : 1];
   return wanted
     ? quarters.filter((q) => dayKey(q.start, timeZone) === wanted)

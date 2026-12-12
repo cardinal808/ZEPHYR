@@ -23,6 +23,7 @@ import {
   bar,
   currentIndex,
   dayOf,
+  dayOffset,
   forceChargeLine,
   pastSocLines,
   days,
@@ -56,12 +57,15 @@ const PERIODS: [Period, string][] = [
   ["today", "plan.today"],
   ["tomorrow", "plan.tomorrow"],
   ["both", "plan.both"],
+  ["all", "plan.all"],
 ];
 
 export function storedPeriod(): Period {
   try {
     const value = window.localStorage.getItem(PERIOD_KEY);
-    return value === "tomorrow" || value === "both" ? value : "today";
+    return value === "tomorrow" || value === "both" || value === "all"
+      ? value
+      : "today";
   } catch {
     return "today";
   }
@@ -142,8 +146,22 @@ export class ZephyrPricesPlan extends LitElement {
 
   private visible(): Quarter[] {
     return this.view
-      ? quartersOf(this.view.quarters, this.period, this.timeZone)
+      ? quartersOf(this.view.quarters, this.shownPeriod(), this.timeZone)
       : [];
+  }
+
+  /** *Alles* only when the plan runs past tomorrow; else it shows as 48 hours. */
+  private shownPeriod(): Period {
+    return this.period === "all" && !this.hasMoreDays() ? "both" : this.period;
+  }
+
+  private hasMoreDays(): boolean {
+    return !!this.view && days(this.view.quarters, this.timeZone).length > 2;
+  }
+
+  /** The period buttons, *Alles* only when there is a third day. */
+  private periods(): [Period, string][] {
+    return PERIODS.filter(([p]) => p !== "all" || this.hasMoreDays());
   }
 
   protected override render(): TemplateResult {
@@ -165,7 +183,9 @@ export class ZephyrPricesPlan extends LitElement {
         ? "plan.title_today"
         : this.period === "tomorrow"
           ? "plan.title_tomorrow"
-          : "plan.title_both";
+          : this.shownPeriod() === "all"
+            ? "plan.title_all"
+            : "plan.title_both";
     if (this.embedded) return this.renderEmbedded(view, quarters);
     return html`<section class="card" aria-label=${this.tr("plan.title")}>
       <div class="head">
@@ -186,12 +206,12 @@ export class ZephyrPricesPlan extends LitElement {
           }
         </h2>
         <div class="tabs" role="group" aria-label=${this.tr("plan.period")}>
-          ${PERIODS.map(
+          ${this.periods().map(
             ([period, key]) =>
               html`<button
                 type="button"
-                class=${this.period === period ? "on" : ""}
-                aria-pressed=${this.period === period ? "true" : "false"}
+                class=${this.shownPeriod() === period ? "on" : ""}
+                aria-pressed=${this.shownPeriod() === period ? "true" : "false"}
                 @click=${() => this.pick(period)}
               >
                 ${this.tr(key)}
@@ -238,12 +258,12 @@ export class ZephyrPricesPlan extends LitElement {
           role="group"
           aria-label=${this.tr("plan.period")}
         >
-          ${PERIODS.map(
+          ${this.periods().map(
             ([period, key]) =>
               html`<button
                 type="button"
-                class=${this.period === period ? "on" : ""}
-                aria-pressed=${this.period === period ? "true" : "false"}
+                class=${this.shownPeriod() === period ? "on" : ""}
+                aria-pressed=${this.shownPeriod() === period ? "true" : "false"}
                 @click=${() => this.pick(period)}
               >
                 ${this.tr(key)}
@@ -431,6 +451,29 @@ export class ZephyrPricesPlan extends LitElement {
       notes.push(html`<p class="note warn">${this.tr("plan.no_prices")}</p>`);
     if (view.state === "price_reserve")
       notes.push(html`<p class="note">${this.tr("plan.reserve")}</p>`);
+    const est = view.estimate_day;
+    if (
+      est &&
+      this.shownPeriod() === "all" &&
+      dayOffset(est.from, Date.now(), this.timeZone) >= 2
+    ) {
+      // OPDRACHT-horizon-overmorgen §1: the day after tomorrow is an estimate, not in the totals.
+      const date = day(est.from, this.locale, this.timeZone);
+      notes.push(
+        html`<p class="note">
+          ${this.tr(
+            est.source === "forecast"
+              ? "plan.estimate_forecast"
+              : "plan.estimate_pattern",
+            {
+              date,
+              name:
+                view.price_forecast?.source?.name ?? est.forecast_source ?? "",
+            },
+          )}
+        </p>`,
+      );
+    }
     if (!tomorrow && this.period !== "today") {
       // With the forecast in use, tomorrow's striped quarters are the forecast, not today's pattern.
       const fc = view.price_forecast;
@@ -581,6 +624,17 @@ export class ZephyrPricesPlan extends LitElement {
       secondDay === null
         ? -1
         : quarters.findIndex((q) => new Date(q.start).getTime() >= secondDay);
+    // Every day boundary in view (*Alles* can show three days).
+    const splits =
+      split > 0
+        ? dayIdx
+            .slice(1)
+            .map((_, d) => {
+              const first = dayOf(quarters, d + 1, this.timeZone)[0];
+              return first ? quarters.indexOf(first) : -1;
+            })
+            .filter((k) => k > 0)
+        : [];
     const marks: { q: Quarter; i: number; kind: string }[] = [];
     for (let d = 0; d < dayIdx.length; d++) {
       const dq = dayOf(quarters, d, this.timeZone);
@@ -601,12 +655,14 @@ export class ZephyrPricesPlan extends LitElement {
     const tickIdx = ticks(
       quarters,
       compact
-        ? this.period === "both"
+        ? this.period === "both" || this.period === "all"
           ? 12
           : 6
         : this.period === "both"
           ? 6
-          : 3,
+          : this.period === "all"
+            ? 9
+            : 3,
       this.timeZone,
     );
     const focus = this.sel !== null && this.sel < n ? this.sel : null;
@@ -650,6 +706,7 @@ export class ZephyrPricesPlan extends LitElement {
                 style="left:${pct(i)};width:${pct(1)};bottom:${b.bottom}%;height:${b.height}%${tint ? `;--bar:${tint}` : ""}"
               ></div>
               ${neg ? html`<div class=${`neg${q.past ? " past" : ""}`} style="left:${pct(i)};width:${pct(1)};bottom:${neg.bottom}%;height:${neg.height}%"></div>` : nothing}
+              ${q.bonus_pct ? html`<span class=${`bonus${q.past ? " past" : ""}`} style="left:${pct(i)};width:${pct(1)}"></span>` : nothing}
               ${(q.curtail_kwh ?? 0) > 0 ? html`<span class="cut" style="left:${pct(i + 0.5)}" title=${this.tr("plan.curtail_mark")}></span>` : nothing}`;
           })}
           <svg
@@ -661,14 +718,13 @@ export class ZephyrPricesPlan extends LitElement {
             ${pastLines.map((p) => svg`<polyline class="halo" points=${p}></polyline><polyline class="soc measured" points=${p}></polyline>`)}
             ${pts ? svg`<polyline class="halo" points=${pts}></polyline><polyline class="soc" points=${pts}></polyline>` : nothing}
           </svg>
-          ${
-            split > 0
-              ? html`<div class="split" style="left:${pct(split)}"></div>
-                  <span class="dayname" style="left:calc(${pct(split)} + 6px)"
-                    >${day(quarters[split].start, this.locale, this.timeZone)}</span
-                  >`
-              : nothing
-          }
+          ${splits.map(
+            (k) =>
+              html`<div class="split" style="left:${pct(k)}"></div>
+                <span class="dayname" style="left:calc(${pct(k)} + 6px)"
+                  >${day(quarters[k].start, this.locale, this.timeZone)}</span
+                >`,
+          )}
           ${marks.map(({ q, i }) => {
             const left = Math.min(94, Math.max(6, ((i + 0.5) / n) * 100));
             const b = bar(q.buy as number, s);
@@ -795,7 +851,7 @@ export class ZephyrPricesPlan extends LitElement {
                 >${this.tr("plan.tip_buy", { price: euro(q.buy, this.locale) })}</span
               >
               <span class=${q.sell !== null && q.sell < 0 ? "negtext" : ""}
-                >${this.tr("plan.tip_sell", { price: euro(q.sell as number, this.locale) })}</span
+                >${this.tr(q.bonus_pct ? "plan.tip_sell_bonus" : "plan.tip_sell", { price: euro(q.sell as number, this.locale), pct: q.bonus_pct ?? 0 })}</span
               >
               ${
                 (q.curtail_kwh ?? 0) > 0
@@ -879,6 +935,7 @@ export class ZephyrPricesPlan extends LitElement {
       ${item("var(--z-solar)", "plan.legend_solar")}
       ${item("var(--z-solar-over)", "plan.legend_solar_over")}
       ${negative ? item("var(--z-red, #d64545)", "plan.legend_negative") : nothing}
+      ${quarters.some((q) => q.bonus_pct) ? item("var(--z-bonus)", "plan.legend_bonus", "sw thin") : nothing}
       <span class="li"
         ><span class="line solid"></span
         >${this.tr("plan.legend_soc_past")}</span
@@ -1385,6 +1442,21 @@ export class ZephyrPricesPlan extends LitElement {
       }
       .neg.past {
         opacity: 0.35;
+      }
+      /* OPDRACHT-horizon-overmorgen §2: a thin yellow stripe under each quarter with a solar bonus on export. */
+      .bonus {
+        position: absolute;
+        bottom: 0;
+        height: 3px;
+        background: var(--z-bonus);
+        pointer-events: none;
+      }
+      .bonus.past {
+        opacity: 0.45;
+      }
+      .legend .sw.thin {
+        height: 3px;
+        align-self: center;
       }
       .cut {
         position: absolute;
