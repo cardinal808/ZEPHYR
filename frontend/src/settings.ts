@@ -1014,8 +1014,16 @@ export class ZephyrSettings extends LitElement {
             : nothing
         }
         ${current.key === "vacation" && view.vacation ? this.renderVacation(view.vacation, view.can_edit) : nothing}
+        ${current.key === "house" ? this.renderHouse(view.house ?? [], view.can_edit) : nothing}
+        ${current.key === "corrections" && view.aircos ? this.renderAircos(view.can_edit) : nothing}
+        ${current.key === "battery" && this.sets?.sets.length ? this.renderSets(this.sets.sets, view.can_edit) : nothing}
+        ${this.renderSections(current)}
+        <ul>
+          ${this.renderFields(this.sectionFields(current))}
+        </ul>
         ${
-          current.key === "house"
+          // OPDRACHT-ui-verbruikers-een-lijst §Menu: the house picture lives under *General*.
+          current.key === "general"
             ? html`<zephyr-house-editor
                 .picture=${view.house_picture ?? null}
                 .canEdit=${view.can_edit}
@@ -1027,13 +1035,6 @@ export class ZephyrSettings extends LitElement {
               ></zephyr-house-editor>`
             : nothing
         }
-        ${current.key === "house" ? this.renderHouse(view.house ?? [], view.can_edit) : nothing}
-        ${current.key === "corrections" && view.aircos ? this.renderAircos(view.can_edit) : nothing}
-        ${current.key === "battery" && this.sets?.sets.length ? this.renderSets(this.sets.sets, view.can_edit) : nothing}
-        ${this.renderSections(current)}
-        <ul>
-          ${this.renderFields(this.sectionFields(current))}
-        </ul>
         ${this.renderBar()}
       </section>
     </div>`;
