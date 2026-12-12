@@ -226,12 +226,12 @@
         "name": "Reason",
         "state": {
           "standby_mode": "Standby mode",
-          "p1_missing": "No P1 reading yet",
-          "p1_lost": "P1 lost",
-          "p1_stale": "P1 not fresh",
-          "p1_probe": "P1 silent: probing",
-          "p1_hold_fixed": "P1 silent: fixed power held",
-          "p1_too_slow": "P1 too slow",
+          "p1_missing": "No grid reading yet",
+          "p1_lost": "Grid meter lost",
+          "p1_stale": "Grid meter not fresh",
+          "p1_probe": "Grid meter silent: probing",
+          "p1_hold_fixed": "Grid meter silent: fixed power held",
+          "p1_too_slow": "Grid meter too slow",
           "no_set": "No usable set",
           "delivering": "Delivering",
           "charging_solar": "Charging from solar",
@@ -423,7 +423,7 @@
         "name": "Fault"
       },
       "p1_ok": {
-        "name": "P1 meter"
+        "name": "Grid meter"
       },
       "appliance_running": {
         "name": "Running"
@@ -511,8 +511,8 @@
       "description": "ZEPHYR does not recognise these batteries: {packs}. The capacity of set {number} is therefore too low. Enter the total capacity via ZEPHYR → Set {number} → Reconfigure. Want to help? Report the model and the line above in a GitHub issue, and we will add the battery."
     },
     "p1_missing": {
-      "title": "No P1 meter chosen",
-      "description": "ZEPHYR needs your smart meter to calculate. Open Settings → Devices & services → ZEPHYR → Configure and choose the P1 sensor (or the import and export sensors)."
+      "title": "No grid meter chosen",
+      "description": "ZEPHYR needs your smart meter to calculate. Open Settings → Devices & services → ZEPHYR → Configure and choose the grid meter (or the import and export sensors)."
     },
     "live_off_after_restart": {
       "title": "ZEPHYR no longer controls the battery",
@@ -532,7 +532,7 @@
     },
     "foreign_entities": {
       "title": "ZEPHYR uses entities of another Zendure integration",
-      "description": "These settings point to an entity of another Zendure integration:\n{entities}\n\nZEPHYR reads the sets itself and has its own energy counters. Replace them in ZEPHYR's settings:\n- Solar panel power: only inverters outside the sets. ZEPHYR already counts the set's own PV; with the set's sensor it is counted twice.\n- Solar energy counter: the inverter's energy counter.\n- P1 and cost counters: the smart meter (DSMR). A Zendure P1 meter is fine; only sensors of a set do not belong here.\n- Battery charge and discharge: sensor.zephyr_energy_charged and sensor.zephyr_energy_discharged.\nThis notice disappears once no setting uses such an entity."
+      "description": "These settings point to an entity of another Zendure integration:\n{entities}\n\nZEPHYR reads the sets itself and has its own energy counters. Replace them in ZEPHYR's settings:\n- Solar panel power: only inverters outside the sets. ZEPHYR already counts the set's own PV; with the set's sensor it is counted twice.\n- Solar energy counter: the inverter's energy counter.\n- Grid meter and cost counters: the smart meter (DSMR). A Zendure P1 meter is fine; only sensors of a set do not belong here.\n- Battery charge and discharge: sensor.zephyr_energy_charged and sensor.zephyr_energy_discharged.\nThis notice disappears once no setting uses such an entity."
     },
     "price_forecast_format": {
       "title": "Price forecast of {entity} cannot be read",
@@ -540,7 +540,7 @@
     },
     "profile_too_low": {
       "title": "Consumption profile looks too low",
-      "description": "On the last {days} days the house used {pct} % more than ZEPHYR's consumption profile expected. ZEPHYR adjusts the forecast during the day and learns the profile each hour, so it catches up by itself; until then the plan may hold too little charge. If it stays, check the sources in the ZEPHYR options (P1 meter, solar counter, consumers counted apart). This goes away after a day within 30 % of the profile."
+      "description": "On the last {days} days the house used {pct} % more than ZEPHYR's consumption profile expected. ZEPHYR adjusts the forecast during the day and learns the profile each hour, so it catches up by itself; until then the plan may hold too little charge. If it stays, check the sources in the ZEPHYR options (grid meter, solar counter, consumers counted apart). This goes away after a day within 30 % of the profile."
     },
     "start_failures": {
       "title": "Sets do not start",
@@ -627,12 +627,12 @@
     "step": {
       "init": {
         "title": "Sources and battery",
-        "description": "Choose your smart meter (P1) in W: one net sensor (+ when drawing from the grid), or two sensors for import and export (as the DSMR integration provides). ZEPHYR runs in shadow mode: it calculates what it would do, but does not control the battery yet.",
+        "description": "Choose the meter of your connection (grid meter) in W: a P1 dongle, CT clamps or another kWh meter with power. Then: one net sensor (+ when drawing from the grid), or two sensors for import and export (as the DSMR integration provides). ZEPHYR runs in shadow mode: it calculates what it would do, but does not control the battery yet.",
         "data": {
-          "p1_source": "P1 source",
-          "p1_entity": "P1 meter (power)",
-          "p1_import_entity": "P1 import (power)",
-          "p1_export_entity": "P1 export (power)",
+          "p1_source": "Grid measurement",
+          "p1_entity": "Grid meter (power)",
+          "p1_import_entity": "Grid meter import (power)",
+          "p1_export_entity": "Grid meter export (power)",
           "solar_forecast_entity": "Solar forecast for tomorrow",
           "solar_energy_entities": "Solar production counters",
           "solar_power_entities": "Solar panels: power sensors",
@@ -744,13 +744,13 @@
           "excluded_energy_entity": "Optional. Energy counter (kWh) of a load the battery may not feed, such as the air conditioner. ZEPHYR estimates its power from the counter and does not deliver for it; the house's other use still comes from the battery and solar surplus still charges it.",
           "excluded_climate_entity": "Optional. The climate entity of that air conditioner: it tells at once whether it runs and in which mode. Without it, the load is never fed from the battery.",
           "excluded_hvac_modes": "Modes in which the air conditioner may not be fed from the battery. Default: heating.",
-          "live_off_after_restart": "Off (default): after a restart live control comes back on its own as soon as the P1 reports and the sets are online (if it was on). On: it stays off and you switch it on yourself.",
+          "live_off_after_restart": "Off (default): after a restart live control comes back on its own as soon as the grid meter reports and the sets are online (if it was on). On: it stays off and you switch it on yourself.",
           "price_entity": "Optional. A price sensor: the Marketplace Nord Pool integration with the prices in its attributes, the current price of Home Assistant's own Nord Pool integration, or the Marketplace ENTSO-e integration (Average electricity price, bare) for the planner (Dynamic Forecasting) and the cost log. Zero on the meter does not look at prices: it delivers what the battery has and charges only from solar surplus.",
           "tariff_markup_import": "Added to the market price for every kWh you draw. Empty: your supplier's value from the central tariff table. With own tariffs: empty = 0.",
           "tariff_markup_export": "Added to the market price for every kWh you export outside net metering; negative = a fee. Empty: the table's value.",
           "tariff_fixed_month": "Optional: standing charges + grid operator − energy tax reduction. Only shown next to the totals, to compare with your annual bill.",
           "tariff_advance_month": "Optional: your monthly advance to the energy supplier. Savings compares the expected bill with it.",
-          "cost_import_counters": "Optional: the meter's kWh counters for import (tariff 1 and 2, summed). Without them ZEPHYR integrates the P1 power.",
+          "cost_import_counters": "Optional: the meter's kWh counters for import (tariff 1 and 2, summed). Without them ZEPHYR integrates the grid meter's power.",
           "cost_export_counters": "Optional: the meter's kWh counters for export (tariff 1 and 2).",
           "tariff_supplier": "Choose your supplier: ZEPHYR then takes the margins, solar bonus, energy tax and VAT from its tariff table (fetched from GitHub once a month). Only suppliers whose amounts a user has checked are listed. With \"Own tariffs\" the fields below apply; the fixed costs per month apply in both cases.",
           "plan_wear_cost": "Advanced. Cost per kWh delivered by the battery that the planner weighs in its choice (not in the costs), so it does not cycle the battery for a few cents. Default €0.01 (B39, backtest 29-11).",
@@ -772,12 +772,12 @@
           "price_forecast_value": "Low (p10 of the 80 % band, careful: no charging on an optimistic guess) or the middle.",
           "price_forecast_anchor": "Shifts the forecast to the level of the last 6 hours of known prices, fading over 24 hours. Off: only measured (in the diagnostics).",
           "price_forecast_epex": "An extra price forecast, measured only: ZEPHYR asks EpexPredictor's free public service every 6 hours and compares it with jeroen.nl and DynTarNL in the diagnostics. The planner does not use it.",
-          "p1_l1_entity": "Diagnostics only. One P1 sensor: power on L1 (+ import, − export). Two P1 sensors: the import on L1.",
-          "p1_l1_export_entity": "Only with two P1 sensors: export on L1.",
-          "p1_l2_entity": "Diagnostics only. One P1 sensor: power on L2 (+ import, − export). Two P1 sensors: the import on L2.",
-          "p1_l2_export_entity": "Only with two P1 sensors: export on L2.",
-          "p1_l3_entity": "Diagnostics only. One P1 sensor: power on L3 (+ import, − export). Two P1 sensors: the import on L3.",
-          "p1_l3_export_entity": "Only with two P1 sensors: export on L3.",
+          "p1_l1_entity": "Diagnostics only. One grid meter sensor: power on L1 (+ import, − export). Two grid meter sensors: the import on L1.",
+          "p1_l1_export_entity": "Only with two grid meter sensors: export on L1.",
+          "p1_l2_entity": "Diagnostics only. One grid meter sensor: power on L2 (+ import, − export). Two grid meter sensors: the import on L2.",
+          "p1_l2_export_entity": "Only with two grid meter sensors: export on L2.",
+          "p1_l3_entity": "Diagnostics only. One grid meter sensor: power on L3 (+ import, − export). Two grid meter sensors: the import on L3.",
+          "p1_l3_export_entity": "Only with two grid meter sensors: export on L3.",
           "tariff_markup_export_in_saldo": "Within net metering (until 2027). Empty: the table's value, otherwise the import margin.",
           "tariff_contract_start": "Only for a solar bonus capped per delivery year (Budget Thuis from 2027): the start of your dynamic contract at this address. Empty: the bonus counts as if the cap has not been reached.",
           "tariff_certificates_kwh": "Belgium: your supplier's contribution for green power and CHP, excl. VAT (usually around 0.015). Empty: the value from the tariff table.",
@@ -835,7 +835,7 @@
       }
     },
     "error": {
-      "p1_missing": "Choose a P1 sensor.",
+      "p1_missing": "Choose a grid meter.",
       "p1_pair_incomplete": "Choose both the import and the export sensor.",
       "p1_pair_same": "Import and export must be two different sensors.",
       "excluded_needs_counter": "An air-conditioner climate entity only works together with its energy counter. Choose the counter or clear the climate entity."
@@ -925,7 +925,7 @@
     "repair_counters": {
       "options": {
         "solar": "Solar",
-        "grid": "Grid (P1)",
+        "grid": "Grid",
         "all": "Solar and grid"
       }
     },
@@ -988,7 +988,7 @@
       "message": "The consumption is too low ({house_w} W); the test would feed into the grid."
     },
     "small_power_p1": {
-      "message": "The P1 meter does not report."
+      "message": "The grid meter does not report."
     },
     "small_power_foreign": {
       "message": "Something else is still controlling the set. Switch that off first (Zendure app/HEMS or an automation)."
@@ -1267,7 +1267,7 @@
         },
         "counters": {
           "name": "Counters",
-          "description": "Which counters: solar, grid (P1) or both."
+          "description": "Which counters: solar, grid or both."
         },
         "mode": {
           "name": "Method",

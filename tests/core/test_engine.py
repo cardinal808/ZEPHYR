@@ -22,7 +22,7 @@ def test_after_start_wait_for_p1_without_touching_the_sets() -> None:
     assert r.reason.code is ReasonCode.P1_MISSING
     assert r.action is Action.HOLD
     assert r.commands == ()
-    assert "P1" in r.reason.text("nl")
+    assert "netmeter" in r.reason.text("nl")
     e.p1_reported(5, 300)
     assert e.step(5, [_view()]).reason.code is not ReasonCode.P1_MISSING
 

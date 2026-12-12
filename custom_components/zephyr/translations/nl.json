@@ -226,12 +226,12 @@
         "name": "Reden",
         "state": {
           "standby_mode": "Stand-by-modus",
-          "p1_missing": "Nog geen P1-meting",
-          "p1_lost": "P1 weg",
-          "p1_stale": "P1 niet vers",
-          "p1_probe": "P1 stil: proefstap",
-          "p1_hold_fixed": "P1 stil: vast vermogen aangehouden",
-          "p1_too_slow": "P1 te traag",
+          "p1_missing": "Nog geen netmeting",
+          "p1_lost": "Netmeter weg",
+          "p1_stale": "Netmeting verouderd",
+          "p1_probe": "Netmeter stil: proefstap",
+          "p1_hold_fixed": "Netmeter stil: vast vermogen aangehouden",
+          "p1_too_slow": "Netmeter te traag",
           "no_set": "Geen bruikbare set",
           "delivering": "Levert",
           "charging_solar": "Laadt met zon",
@@ -423,7 +423,7 @@
         "name": "Fout"
       },
       "p1_ok": {
-        "name": "P1-meter"
+        "name": "Netmeter"
       },
       "appliance_running": {
         "name": "Draait"
@@ -511,8 +511,8 @@
       "description": "ZEPHYR herkent deze accu('s) niet: {packs}. De capaciteit van set {number} is daardoor te laag. Vul de totale capaciteit in via ZEPHYR → Set {number} → Configureren. Wil je helpen? Meld het model en de regel hierboven in een issue op GitHub, dan voegen we de accu toe."
     },
     "p1_missing": {
-      "title": "Geen P1-meter gekozen",
-      "description": "ZEPHYR heeft je slimme meter nodig om te rekenen. Open Instellingen → Apparaten en diensten → ZEPHYR → Configureren en kies de P1-sensor (of de sensoren voor afname en teruglevering)."
+      "title": "Geen netmeter gekozen",
+      "description": "ZEPHYR heeft je slimme meter nodig om te rekenen. Open Instellingen → Apparaten en diensten → ZEPHYR → Configureren en kies de netmeter (of de sensoren voor afname en teruglevering)."
     },
     "live_off_after_restart": {
       "title": "ZEPHYR stuurt de accu niet meer",
@@ -532,7 +532,7 @@
     },
     "foreign_entities": {
       "title": "ZEPHYR gebruikt entiteiten van een andere Zendure-integratie",
-      "description": "Deze instellingen verwijzen naar een entiteit van een andere Zendure-integratie:\n{entities}\n\nZEPHYR leest de sets zelf uit en heeft eigen energietellers. Vervang ze in de instellingen van ZEPHYR:\n- Zonnepanelen-vermogen: alleen omvormers buiten de sets. De PV van de set telt ZEPHYR al; met de sensor van de set telt die dubbel.\n- Zonneteller: de energieteller van de omvormer.\n- P1 en kostentellers: de slimme meter (DSMR). Een Zendure P1-meter is prima; alleen sensoren van een set horen hier niet.\n- Laden en leveren van de accu: sensor.zephyr_energy_charged en sensor.zephyr_energy_discharged.\nDeze melding verdwijnt zodra geen instelling meer zo'n entiteit gebruikt."
+      "description": "Deze instellingen verwijzen naar een entiteit van een andere Zendure-integratie:\n{entities}\n\nZEPHYR leest de sets zelf uit en heeft eigen energietellers. Vervang ze in de instellingen van ZEPHYR:\n- Zonnepanelen-vermogen: alleen omvormers buiten de sets. De PV van de set telt ZEPHYR al; met de sensor van de set telt die dubbel.\n- Zonneteller: de energieteller van de omvormer.\n- Netmeter en kostentellers: de slimme meter (DSMR). Een Zendure P1-meter is prima; alleen sensoren van een set horen hier niet.\n- Laden en leveren van de accu: sensor.zephyr_energy_charged en sensor.zephyr_energy_discharged.\nDeze melding verdwijnt zodra geen instelling meer zo'n entiteit gebruikt."
     },
     "price_forecast_format": {
       "title": "Prijsvoorspelling van {entity} is niet te lezen",
@@ -540,7 +540,7 @@
     },
     "profile_too_low": {
       "title": "Verbruiksprofiel lijkt te laag",
-      "description": "De laatste {days} dagen verbruikte het huis {pct} % meer dan het verbruiksprofiel van ZEPHYR verwachtte. ZEPHYR stuurt de verwachting tijdens de dag bij en leert het profiel elk uur, dus het loopt vanzelf in; tot dan kan het plan te weinig lading vasthouden. Blijft het staan, controleer dan de bronnen in de opties van ZEPHYR (P1-meter, zonneteller, apart getelde verbruikers). De melding verdwijnt na een dag binnen 30 % van het profiel."
+      "description": "De laatste {days} dagen verbruikte het huis {pct} % meer dan het verbruiksprofiel van ZEPHYR verwachtte. ZEPHYR stuurt de verwachting tijdens de dag bij en leert het profiel elk uur, dus het loopt vanzelf in; tot dan kan het plan te weinig lading vasthouden. Blijft het staan, controleer dan de bronnen in de opties van ZEPHYR (netmeter, zonneteller, apart getelde verbruikers). De melding verdwijnt na een dag binnen 30 % van het profiel."
     },
     "start_failures": {
       "title": "Sets starten niet",
@@ -627,12 +627,12 @@
     "step": {
       "init": {
         "title": "Bronnen en accu",
-        "description": "Kies je slimme meter (P1) in W: één netto sensor (+ bij afname), of twee sensoren voor afname en teruglevering (zoals de DSMR-integratie levert). ZEPHYR draait in schaduwmodus: het rekent uit wat het zou doen, maar stuurt de accu nog niet aan.",
+        "description": "Kies de meter van je aansluiting (netmeter) in W: een P1-dongle, CT-klemmen of een andere kWh-meter met vermogen. Daarna: één netto sensor (+ bij afname), of twee sensoren voor afname en teruglevering (zoals de DSMR-integratie levert). ZEPHYR draait in schaduwmodus: het rekent uit wat het zou doen, maar stuurt de accu nog niet aan.",
         "data": {
-          "p1_source": "P1-bron",
-          "p1_entity": "P1-meter (vermogen)",
-          "p1_import_entity": "P1 afname (vermogen)",
-          "p1_export_entity": "P1 teruglevering (vermogen)",
+          "p1_source": "Netmeting",
+          "p1_entity": "Netmeter (vermogen)",
+          "p1_import_entity": "Netmeter afname (vermogen)",
+          "p1_export_entity": "Netmeter teruglevering (vermogen)",
           "solar_forecast_entity": "Zonverwachting voor morgen",
           "solar_energy_entities": "Tellers zonne-opbrengst",
           "solar_power_entities": "Zonnepanelen: vermogenssensoren",
@@ -744,13 +744,13 @@
           "excluded_energy_entity": "Optioneel. Energieteller (kWh) van een verbruiker die niet uit de accu mag, zoals de airco. ZEPHYR schat het vermogen uit de teller en levert daar niet voor; de rest van het huis komt wel uit de accu en zon over laadt de accu gewoon.",
           "excluded_climate_entity": "Optioneel. De klimaat-entiteit van die airco: die zegt direct of hij draait en in welke stand. Zonder deze entiteit komt de verbruiker nooit uit de accu.",
           "excluded_hvac_modes": "Standen waarin de airco niet uit de accu mag. Standaard: verwarmen.",
-          "live_off_after_restart": "Uit (standaard): na een herstart komt live sturen vanzelf terug zodra de P1 meldt en de sets online zijn (als het aan stond). Aan: het blijft uit en je zet het zelf weer aan.",
+          "live_off_after_restart": "Uit (standaard): na een herstart komt live sturen vanzelf terug zodra de netmeter meldt en de sets online zijn (als het aan stond). Aan: het blijft uit en je zet het zelf weer aan.",
           "price_entity": "Optioneel. Een prijssensor: de Nord Pool-integratie van Marketplace met de prijzen in de attributen, de huidige prijs van de Nord Pool-integratie van HA zelf, of de ENTSO-e-integratie van Marketplace (Average electricity price, kaal) voor de planner (Dynamische Forecasting) en de kostenlog. Nul op de meter kijkt niet naar prijzen: die levert wat de accu heeft en laadt alleen uit zonne-overschot.",
           "tariff_markup_import": "Komt bij de marktprijs voor elke kWh die je afneemt. Leeg: de waarde van je leverancier uit de centrale tarieventabel. Bij Eigen tarieven: leeg = 0.",
           "tariff_markup_export": "Komt bij de marktprijs voor elke kWh die je teruglevert buiten de saldering; negatief = kosten. Leeg: de waarde uit de tabel.",
           "tariff_fixed_month": "Optioneel: vastrecht + netbeheer − vermindering energiebelasting. Alleen naast de totalen getoond, om met de jaarafrekening te vergelijken.",
           "tariff_advance_month": "Optioneel: je maandelijkse voorschot bij de energieleverancier. Besparing vergelijkt de verwachte rekening ermee.",
-          "cost_import_counters": "Optioneel: de kWh-tellers van de meter voor afname (tarief 1 en 2, opgeteld). Zonder tellers integreert ZEPHYR het P1-vermogen.",
+          "cost_import_counters": "Optioneel: de kWh-tellers van de meter voor afname (tarief 1 en 2, opgeteld). Zonder tellers integreert ZEPHYR het vermogen van de netmeter.",
           "cost_export_counters": "Optioneel: de kWh-tellers van de meter voor teruglevering (tarief 1 en 2).",
           "tariff_supplier": "Kies je leverancier: ZEPHYR neemt dan de opslagen, zonnebonus, energiebelasting en btw uit zijn tarieventabel (één keer per maand opgehaald van GitHub). Alleen leveranciers waarvan een gebruiker de bedragen heeft gecontroleerd staan erin. Met \"Eigen tarieven\" gelden de velden hieronder; de vaste kosten per maand gelden in beide gevallen.",
           "plan_wear_cost": "Geavanceerd. Kosten per kWh uit de accu die de planner meeweegt bij zijn keuze (niet in de kosten), zodat hij de accu niet voor een paar cent laat werken. Standaard €0,01 (B39, backtest 29-11).",
@@ -772,12 +772,12 @@
           "price_forecast_value": "Laag (p10 van de band van 80 %, voorzichtig: niet laden op een optimistische verwachting) of het midden.",
           "price_forecast_anchor": "Schuift de verwachting naar het niveau van de laatste 6 uur bekende prijzen, met een afnemend gewicht over 24 uur. Uit: alleen gemeten (in de diagnose).",
           "price_forecast_epex": "Een extra prijsverwachting, alleen gemeten: ZEPHYR vraagt elke 6 uur de gratis openbare dienst van EpexPredictor en vergelijkt hem in de diagnose met jeroen.nl en DynTarNL. De planner gebruikt hem niet.",
-          "p1_l1_entity": "Alleen voor de diagnose. Eén P1-sensor: vermogen op L1 (+ afname, − teruglevering). Twee P1-sensoren: de afname op L1.",
-          "p1_l1_export_entity": "Alleen met twee P1-sensoren: teruglevering op L1.",
-          "p1_l2_entity": "Alleen voor de diagnose. Eén P1-sensor: vermogen op L2 (+ afname, − teruglevering). Twee P1-sensoren: de afname op L2.",
-          "p1_l2_export_entity": "Alleen met twee P1-sensoren: teruglevering op L2.",
-          "p1_l3_entity": "Alleen voor de diagnose. Eén P1-sensor: vermogen op L3 (+ afname, − teruglevering). Twee P1-sensoren: de afname op L3.",
-          "p1_l3_export_entity": "Alleen met twee P1-sensoren: teruglevering op L3.",
+          "p1_l1_entity": "Alleen voor de diagnose. Eén sensor van de netmeter: vermogen op L1 (+ afname, − teruglevering). Twee sensoren van de netmeter: de afname op L1.",
+          "p1_l1_export_entity": "Alleen met twee sensoren van de netmeter: teruglevering op L1.",
+          "p1_l2_entity": "Alleen voor de diagnose. Eén sensor van de netmeter: vermogen op L2 (+ afname, − teruglevering). Twee sensoren van de netmeter: de afname op L2.",
+          "p1_l2_export_entity": "Alleen met twee sensoren van de netmeter: teruglevering op L2.",
+          "p1_l3_entity": "Alleen voor de diagnose. Eén sensor van de netmeter: vermogen op L3 (+ afname, − teruglevering). Twee sensoren van de netmeter: de afname op L3.",
+          "p1_l3_export_entity": "Alleen met twee sensoren van de netmeter: teruglevering op L3.",
           "tariff_markup_export_in_saldo": "Binnen de saldering (tot 2027). Leeg: de waarde uit de tabel, anders de inkoopvergoeding.",
           "tariff_contract_start": "Alleen bij een ZonneBonus met een grens per leveringsjaar (Budget Thuis vanaf 2027): de start van je dynamische contract op dit adres. Leeg: de bonus telt alsof de grens nog niet bereikt is.",
           "tariff_certificates_kwh": "België: bijdrage groene stroom en WKK van je leverancier, excl. btw (meestal rond 0,015). Leeg: de waarde uit de tarieventabel.",
@@ -835,7 +835,7 @@
       }
     },
     "error": {
-      "p1_missing": "Kies een P1-sensor.",
+      "p1_missing": "Kies een netmeter.",
       "p1_pair_incomplete": "Kies zowel de sensor voor afname als die voor teruglevering.",
       "p1_pair_same": "Afname en teruglevering moeten twee verschillende sensoren zijn.",
       "excluded_needs_counter": "Een klimaat-entiteit van de airco werkt alleen samen met de energieteller. Kies de teller of maak de klimaat-entiteit leeg."
@@ -925,7 +925,7 @@
     "repair_counters": {
       "options": {
         "solar": "Zon",
-        "grid": "Net (P1)",
+        "grid": "Net",
         "all": "Zon en net"
       }
     },
@@ -988,7 +988,7 @@
       "message": "Het verbruik is te laag ({house_w} W); er zou teruggeleverd worden."
     },
     "small_power_p1": {
-      "message": "De P1-meter meldt niet."
+      "message": "De netmeter meldt niet."
     },
     "small_power_foreign": {
       "message": "Er stuurt nog iets anders de set aan. Zet dat eerst uit (Zendure-app/HEMS of een automatisering)."
@@ -1267,7 +1267,7 @@
         },
         "counters": {
           "name": "Tellers",
-          "description": "Welke tellers: zon, net (P1) of beide."
+          "description": "Welke tellers: zon, net of beide."
         },
         "mode": {
           "name": "Methode",

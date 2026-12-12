@@ -90,7 +90,7 @@ describe("diagnose", () => {
   it("translates the reasons live control cannot start", () => {
     expect(blockerText("set 2 is offline", "nl")).toBe("Set 2 is offline.");
     expect(blockerText("P1 is not reporting", "nl")).toBe(
-      "De P1-sensor meldt niets.",
+      "De netmeter meldt niets.",
     );
     expect(blockerText("set 2 is controlled by another system", "nl")).toBe(
       "Set 2 wordt nog door een ander systeem gestuurd. Zet dat eerst uit; live kan 5 minuten nadat het stopte.",

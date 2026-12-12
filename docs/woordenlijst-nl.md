@@ -9,8 +9,9 @@ De tabel hieronder is ook de invoer voor een test: de kolom **Patroon** (een reg
 | Term | Niet gebruiken | Patroon | Voorbeeld |
 |---|---|---|---|
 | mislukte uitlezingen | reads | `\breads?\b` | *Mislukte uitlezingen* |
-| P1-meting weggevallen | P1 weg | `P1 weg\b` | *P1-meting weggevallen* |
-| P1-meting verouderd | P1 niet vers | `P1 niet vers` | *P1-meting verouderd* |
+| netmeter weg | P1 weg | `P1 weg\b` | *Netmeter weg* |
+| netmeting verouderd | P1 niet vers | `P1 niet vers` | *Netmeting verouderd* |
+| netmeter (P1, CT-klemmen of een andere kWh-meter van de aansluiting); *P1* alleen voor het P1-protocol of een productnaam | P1-sensor, P1-meting | `P1-(sensor\|meting)` | *Kies een netmeter.* |
 | Vaste kosten per maand | Vast per maand | `Vast per maand` | *Vul Vaste kosten per maand in.* |
 | automatisering | automation | `\b[Aa]utomations?\b` | *een HA-automatisering* |
 | stand-by | standby | `\b[Ss]tandby\b` | *Modus Stand-by* |
