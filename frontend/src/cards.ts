@@ -18,6 +18,15 @@ export interface PricesCardConfig {
   buttons?: boolean;
   lane?: boolean;
   height?: number;
+  /** OPDRACHT-ui-prijskaart-opties: missing = as before. */
+  labels?: boolean;
+  now_marker?: boolean;
+  axis?: boolean;
+  soc?: boolean;
+  summary?: boolean;
+  legend?: boolean;
+  colors?: "price" | "action" | "mono";
+  compact?: boolean;
 }
 
 export interface SetsCardConfig {
@@ -148,7 +157,20 @@ export class ZephyrPricesCardBody extends ZephyrCardBase {
         .locale=${this.locale}
         .timeZone=${this.timeZone}
         .period=${this.period ?? c.period ?? "today"}
-        .opts=${{ title: c.title, lane: c.lane, buttons: c.buttons }}
+        .opts=${{
+          title: c.title,
+          lane: c.compact && c.lane === undefined ? true : c.lane,
+          buttons: c.buttons,
+          labels: c.labels,
+          now_marker: c.now_marker,
+          axis: c.axis,
+          soc: c.soc,
+          summary: c.summary,
+          legend: c.legend,
+          colors: c.colors,
+          compact: c.compact,
+          height,
+        }}
         @zephyr-period=${(e: CustomEvent<Period>) => {
           e.stopPropagation();
           this.period = e.detail;
@@ -485,7 +507,10 @@ export class ZephyrSetsCardBody extends ZephyrCardBase {
 
 // --- editors: plain HA form (ha-form) so the card editor looks like any other card ---
 
-type Schema = { name: string; selector: Record<string, unknown> }[];
+type SchemaItem =
+  | { name: string; selector: Record<string, unknown> }
+  | { name: string; type: "expandable"; flatten: true; schema: SchemaItem[] };
+type Schema = SchemaItem[];
 
 abstract class ZephyrEditorBase<C extends { type: string }> extends LitElement {
   @property({ attribute: false }) hass?: HomeAssistant;
@@ -535,13 +560,52 @@ export class ZephyrPricesCardEditorBody extends ZephyrEditorBase<PricesCardConfi
           },
         },
       },
-      { name: "buttons", selector: { boolean: {} } },
-      { name: "lane", selector: { boolean: {} } },
       {
-        name: "height",
-        selector: {
-          number: { min: 60, max: 480, step: 10, unit_of_measurement: "px" },
-        },
+        name: "group_content",
+        type: "expandable",
+        flatten: true,
+        schema: [
+          { name: "buttons", selector: { boolean: {} } },
+          { name: "lane", selector: { boolean: {} } },
+          { name: "soc", selector: { boolean: {} } },
+        ],
+      },
+      {
+        name: "group_look",
+        type: "expandable",
+        flatten: true,
+        schema: [
+          { name: "compact", selector: { boolean: {} } },
+          { name: "labels", selector: { boolean: {} } },
+          { name: "now_marker", selector: { boolean: {} } },
+          { name: "axis", selector: { boolean: {} } },
+          { name: "summary", selector: { boolean: {} } },
+          { name: "legend", selector: { boolean: {} } },
+          {
+            name: "colors",
+            selector: {
+              select: {
+                mode: "dropdown",
+                options: [
+                  { value: "price", label: L("card.opt.colors_price") },
+                  { value: "action", label: L("card.opt.colors_action") },
+                  { value: "mono", label: L("card.opt.colors_mono") },
+                ],
+              },
+            },
+          },
+          {
+            name: "height",
+            selector: {
+              number: {
+                min: 60,
+                max: 480,
+                step: 10,
+                unit_of_measurement: "px",
+              },
+            },
+          },
+        ],
       },
     ];
   }
