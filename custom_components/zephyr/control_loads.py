@@ -22,8 +22,22 @@ from .core.control_loads import ControlStates, LoadError, LoadRegistration, Regi
 EVENT_CONTROL_STATE: Final = "zephyr_control_state"
 
 
+def _stored(entry: Any) -> tuple[Any, str | None, str | None]:
+    """The list of large consumers and airco 1's loose options, from where they live now (step 3)."""
+    from .consumer_store import effective_options
+
+    options = effective_options(entry)
+    return options.get(CONF_EXCLUDED_AIRCOS), options.get(CONF_EXCLUDED_ENERGY), options.get(CONF_EXCLUDED_CLIMATE)
+
+
 def _apply(hass: HomeAssistant, entry: Any, result: Registered) -> None:
     if not result.changed:
+        return
+    from .consumer_store import migrated, write_items
+
+    if migrated(entry):
+        write_items(hass, entry, result.items)
+        hass.config_entries.async_schedule_reload(entry.entry_id)
         return
     options = dict(entry.options)
     options[CONF_EXCLUDED_AIRCOS] = result.items
@@ -44,12 +58,7 @@ def register_load(hass: HomeAssistant, entry: Any, req: LoadRegistration) -> dic
                 translation_domain=DOMAIN, translation_key="entity_not_found", translation_placeholders={"entity": entity}
             )
     try:
-        result = register(
-            entry.options.get(CONF_EXCLUDED_AIRCOS),
-            entry.options.get(CONF_EXCLUDED_ENERGY),
-            entry.options.get(CONF_EXCLUDED_CLIMATE),
-            req,
-        )
+        result = register(*_stored(entry), req)
     except LoadError as err:
         raise ServiceValidationError(
             translation_domain=DOMAIN, translation_key=str(err), translation_placeholders={"load": req.load}
@@ -80,12 +89,7 @@ def register_load(hass: HomeAssistant, entry: Any, req: LoadRegistration) -> dic
 
 
 def unregister_load(hass: HomeAssistant, entry: Any, load: str) -> dict[str, Any]:
-    result = unregister(
-        entry.options.get(CONF_EXCLUDED_AIRCOS),
-        entry.options.get(CONF_EXCLUDED_ENERGY),
-        entry.options.get(CONF_EXCLUDED_CLIMATE),
-        load,
-    )
+    result = unregister(*_stored(entry), load)
     _apply(hass, entry, result)
     if result.changed:
         LOGGER.info("Load %s removed by ZEPHYR Control", load)

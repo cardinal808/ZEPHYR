@@ -229,7 +229,9 @@ class ZephyrConfigFlow(ConfigFlow, domain=DOMAIN):
     @classmethod
     @callback
     def async_get_supported_subentry_types(cls, config_entry: ConfigEntry[Any]) -> dict[str, type[ConfigSubentryFlow]]:
-        return {SUBENTRY_SET: SetSubentryFlow, SUBENTRY_APPLIANCE: ApplianceSubentryFlow}
+        from .consumer_store import SUBENTRY_CONSUMER
+
+        return {SUBENTRY_SET: SetSubentryFlow, SUBENTRY_APPLIANCE: ApplianceSubentryFlow, SUBENTRY_CONSUMER: ConsumerSubentryFlow}
 
     def _existing_entry(self) -> ConfigEntry[Any] | None:
         entries = self._async_current_entries(include_ignore=False)
@@ -463,8 +465,12 @@ class ApplianceSubentryFlow(ConfigSubentryFlow):
         return self.async_show_form(step_id="details", data_schema=_appliance_details_schema(kind, {}))
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        from .consumer_store import ROLE_APPLIANCE, role
+
         entry = self._get_entry()
         subentry = self._get_reconfigure_subentry()
+        if role(subentry) != ROLE_APPLIANCE:
+            return self.async_abort(reason="edit_in_panel")  # a large consumer now: its fields are in the panel
         kind = subentry.data.get(CONF_APPLIANCE_KIND, OTHER_APPLIANCE)
         current = str(subentry.data.get(CONF_APPLIANCE_NAME) or subentry.title)
         errors: dict[str, str] = {}
@@ -1064,3 +1070,14 @@ def _percent(low: int, high: int) -> selector.NumberSelector:
     return selector.NumberSelector(
         selector.NumberSelectorConfig(min=low, max=high, step=1, unit_of_measurement="%", mode=selector.NumberSelectorMode.BOX)
     )
+
+
+class ConsumerSubentryFlow(ConfigSubentryFlow):
+    """A consumer of the list (OPDRACHT-ui-verbruikers-een-lijst step 3): added and edited in the
+    panel (*Settings → Consumers*), where all its choices are."""
+
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        return self.async_abort(reason="edit_in_panel")
+
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        return self.async_abort(reason="edit_in_panel")

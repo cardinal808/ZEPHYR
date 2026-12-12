@@ -38,6 +38,7 @@ from .ws_tools import KEEP_FIELDS
 def _aircos_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> list[dict[str, Any]]:
     """The list for Instellingen → Correcties (OPDRACHT-meerdere-aircos §5)."""
     from .const import CONF_EXCLUDED_AIRCOS, CONF_EXCLUDED_CLIMATE, CONF_EXCLUDED_ENERGY
+    from .consumer_store import effective_options
     from .core.aircos import aircos_from_options, is_irregular, meter_warnings, shared_with
 
     control = entry.runtime_data.control
@@ -46,7 +47,7 @@ def _aircos_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> list[dict[str
         control.consumers
         if control is not None
         else aircos_from_options(
-            entry.options, energy_key=CONF_EXCLUDED_ENERGY, climate_key=CONF_EXCLUDED_CLIMATE, list_key=CONF_EXCLUDED_AIRCOS
+            effective_options(entry), energy_key=CONF_EXCLUDED_ENERGY, climate_key=CONF_EXCLUDED_CLIMATE, list_key=CONF_EXCLUDED_AIRCOS
         )
     )
     shared = shared_with(aircos)
@@ -505,13 +506,19 @@ def apply_aircos(hass: HomeAssistant, entry: ZephyrConfigEntry, aircos: list[dic
     errors: dict[str, str] = {}
     items: list[dict[str, Any]] = []
     used: set[str] = set()
-    stored = entry.options.get(CONF_EXCLUDED_AIRCOS)
-    previous = {str(i.get("id")): dict(i) for i in stored if isinstance(i, Mapping)} if isinstance(stored, list) else {}
+    from .consumer_store import consumer_items, migrated, write_items
+
+    stable = migrated(entry)
+    """Since step 3 the ids are subentry ids: never renumbered (airco 1 is not special any more)."""
+    previous = {str(i.get("id")): i for i in consumer_items(entry)}
     for index, raw in enumerate(aircos):
-        ident = FIRST_ID if index == 0 else (raw.get("id") or "")
+        ident = FIRST_ID if index == 0 and not stable else (raw.get("id") or "")
+        if stable and index == 0 and not ident:
+            # As before: the first one without an id is airco 1 (when no other one in the list has that id).
+            ident = FIRST_ID if FIRST_ID not in {str(r.get("id")) for r in aircos} else ""
         if index == 0 and previous.get(str(raw.get("id")), {}).get("by") == BY_CONTROL:
             ident = str(raw.get("id"))  # Z5: a load of ZEPHYR Control keeps its id, also as the first one
-        if index > 0 and (not ident or ident in used or ident == FIRST_ID):
+        if (index > 0 or stable) and (not ident or ident in used or (ident == FIRST_ID and not stable)):
             ident = next(
                 f"airco_{n}"
                 for n in range(2, 100)
@@ -589,7 +596,8 @@ def apply_aircos(hass: HomeAssistant, entry: ZephyrConfigEntry, aircos: list[dic
     if errors:
         return {"ok": False, "errors": errors}
     options = dict(entry.options)
-    options[CONF_EXCLUDED_AIRCOS] = items
+    if not stable:
+        options[CONF_EXCLUDED_AIRCOS] = items
     if "weather_entity" in msg:
         if weather:
             options[CONF_WEATHER_ENTITY] = weather
@@ -607,6 +615,9 @@ def apply_aircos(hass: HomeAssistant, entry: ZephyrConfigEntry, aircos: list[dic
     changed = options != dict(entry.options)
     if changed:
         hass.config_entries.async_update_entry(entry, options=options)
+    if stable and write_items(hass, entry, items):
+        changed = True
+    if changed:
         hass.config_entries.async_schedule_reload(entry.entry_id)
     return {"ok": True, "changed": changed, "reload": changed, "aircos": [i["id"] for i in items]}
 
