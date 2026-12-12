@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### 0.8.545 — Consumers in groups, in your own order
+- *Consumers* (*Verbruikers*) is shown in groups by kind: *Washing and drying* (*Witgoed*), *Heating and cooling*, *Hot water*, *EV charger* and *Other*; empty groups are left out.
+- New button *Order* (*Volgorde*): drag a consumer within its group, or use the arrows; the arrows at a heading move the whole group. *Done* saves the order.
+- The button shows only with a backend that keeps the order; until then the groups are in the default order and by name.
+
+### 0.8.544 — Large consumers on one device are recognised and counted once
+- `register_load` (ZEPHYR Control) also recognises the user's own consumer by the same power meter or the same Home Assistant device, not only by the same counter. Then Control gets the user's consumer and nothing is added; the log says so once.
+- Two large consumers that measure the same device (the same climate entity, a shared meter, or one HA device) are a pair. Indoor units of one multi-split are not. The user's own one is counted; the other is left out of the battery control, the plan and the learned house use.
+- `zephyr/consumers` marks such a pair with `duplicate` on both, `counted: false` on the one left out, and `control_gone` on a consumer of ZEPHYR Control while Control is not loaded. `zephyr/consumers/remove` with `force` removes such a consumer.
+
 ### 0.8.543 — Merge a consumer that is in the list twice
 - When the same device is in *Consumers* twice with the same meter (once as appliance, once as large consumer), one notice under the appliance offers *Merge* (*Samenvoegen*). The two rows are shown next to each other.
 - After merging there is one row per run, with the choices of the large consumer. Its form notes that the energy counter belongs to the merged meter, and *Remove* says the merged meter goes too.
