@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.539 — Water heater: a note in *Why this plan* when its day does not fit
+- When the plan holds clearly less for a water heater (*kWh per day*) than is still due by its deadline, *Why this plan* says so: how much fits of how much, and before when. That happens when too few hours are left at its power, or when the grid connection has too little room.
+
 ### 0.8.538 — Solar from the sets: notes in the panel
 - *Savings*: when the sets count the solar (no solar counter chosen), a note under the figures, with a link to *Sources → Solar* for an inverter's counter.
 - *Sources → Solar*: under *Solar panel counters*, while none is chosen and the sets report solar: the solar of the sets counts now.
