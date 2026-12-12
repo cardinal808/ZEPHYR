@@ -25,8 +25,22 @@ export function t(
     }
     return typeof node === "string" ? node : undefined;
   };
-  const template = find(TEXTS[lang]) ?? find(TEXTS.en) ?? key;
+  const template = find(TEXTS[lang]) ?? find(TEXTS.en) ?? missing(key);
   return template.replace(/\{(\w+)\}/g, (match, name: string) =>
     name in params ? String(params[name]) : match,
   );
+}
+
+const warned = new Set<string>();
+
+/** OPDRACHT-ui-paneelversie-controle §4: no raw keys on screen. A field without a text shows its
+ * own name ("house temperature"); its help stays empty. A console warning says which key. */
+function missing(key: string): string {
+  if (!warned.has(key)) {
+    warned.add(key);
+    console.warn(`ZEPHYR: no text for ${key} (panel older than ZEPHYR?)`);
+  }
+  const m = /^settings\.fields\.([^.]+)\.(\w+)$/.exec(key);
+  if (m) return m[2] === "label" ? m[1].replace(/_/g, " ") : "";
+  return key;
 }

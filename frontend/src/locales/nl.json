@@ -96,7 +96,9 @@
     "not_loaded": "ZEPHYR is niet geladen. Controleer de integratie onder Instellingen → Apparaten en diensten.",
     "disconnected": "Geen verbinding met Home Assistant. De waarden hieronder zijn van {time}.",
     "reloading": "ZEPHYR wordt opnieuw geladen…",
-    "coming": "Dit scherm komt in een volgende versie van het paneel."
+    "coming": "Dit scherm komt in een volgende versie van het paneel.",
+    "panel_stale": "Het paneel in deze browser is niet het paneel van ZEPHYR {version} (build {panel}, verwacht {disk}). Herstart Home Assistant en herlaad de pagina (Ctrl+F5); helpt dat niet, download ZEPHYR opnieuw in de Marketplace.",
+    "reload": "Herladen"
   },
   "plan": {
     "title": "Prijzen en plan",
