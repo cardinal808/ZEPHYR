@@ -2594,12 +2594,19 @@
       "owned_by_control": "Deze verbruiker hoort bij ZEPHYR Control; verwijder hem daar.",
       "invalid": "Een veld klopt niet ({field}).",
       "not_found": "Niet gevonden: {field}.",
-      "not_for_kind": "Dit kan niet bij deze soort."
+      "not_for_kind": "Dit kan niet bij deze soort.",
+      "merged": "Al samengevoegd.",
+      "not_duplicate": "Deze twee hebben niet dezelfde meter."
     },
     "power_meter": "Vermogensmeter",
     "energy_meter": "Energieteller",
     "floor": "Plek in het plaatje",
     "floor_auto": "automatisch",
-    "outside": "Buiten"
+    "outside": "Buiten",
+    "duplicate": "{name} staat twee keer in de lijst, met dezelfde meter. Samenvoegen?",
+    "duplicate_hint": "Je houdt één verbruiker per beurt (met startadvies), met de keuzes van {other} zoals niet uit de accu. Wat ZEPHYR van allebei geleerd heeft, blijft.",
+    "merge": "Samenvoegen",
+    "remove_merged": "{name} wordt helemaal verwijderd, ook de samengevoegde meter.",
+    "merged_meter": "Samengevoegd: deze teller hoort bij de meter die erin zit. Verwijderen haalt die ook weg."
   }
 }
