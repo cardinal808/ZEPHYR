@@ -570,6 +570,8 @@ export function sourceLabel(c: PriceSource): {
 }
 
 export interface SettingsView {
+  /** OPDRACHT-zon-van-sets: no solar counter chosen and the sets report solar: they count it. */
+  solar_from_sets?: boolean;
   /** IDEE-huis-op-buitentemperatuur-zonder-meter: the house's own line (null: off). */
   house_temperature?: HouseTemperature | null;
   /** OPDRACHT-tarieven-land-netgebied: the country the supplier list shows (#359). */
@@ -3272,6 +3274,15 @@ export class ZephyrSettings extends LitElement {
           ${this.meta(f)} ${this.tariffSource(f)} ${this.autoLine(f)}
           ${this.preferredOverruled(f)} ${this.gridImportTip(f)}
           ${this.breakerList(f)} ${this.p1Notice(f)} ${this.houseTempHint(f)}
+          ${
+            f.key === "solar_energy_entities" &&
+            this.view?.solar_from_sets &&
+            !(this.shown(f) as string[] | null)?.length
+              ? html`<span class="src"
+                  >${this.tr("settings.solar_from_sets")}</span
+                >`
+              : nothing
+          }
           ${this.bonusNoExport(f)}
           ${this.errors[f.key] ? html`<span class="error" role="alert">${this.errorText(f, this.errors[f.key])}</span>` : nothing}
         </div>

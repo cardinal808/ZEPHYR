@@ -1376,7 +1376,8 @@
     "bonus_full": "Solar bonus {period}: the cap of {cap} is reached; ZEPHYR calculates without the bonus.",
     "bonus_calendar_year": "this calendar year",
     "bonus_contract_year": "this contract year",
-    "bonus_household": "{supplier} gives no solar bonus to households with a home battery. ZEPHYR therefore calculates without the bonus."
+    "bonus_household": "{supplier} gives no solar bonus to households with a home battery. ZEPHYR therefore calculates without the bonus.",
+    "solar_from_sets": "The solar of the sets counts now. If you also have an inverter with panels, choose its counter here; the sets' solar still counts too."
   },
   "airco": {
     "blocked": "{name} {kw} · not from the battery",
@@ -1776,7 +1777,9 @@
     "rp_err_no_connection": "No connection with Home Assistant.",
     "rp_pick": "Pick a day",
     "rp_other": "Another date…",
-    "rp_confirm": "It is right, don't report again"
+    "rp_confirm": "It is right, don't report again",
+    "solar_from_sets": "Solar measured by the sets. If you also have an inverter with panels, choose its counter under",
+    "solar_from_sets_link": "Sources → Solar"
   },
   "flow": {
     "title": "Now",

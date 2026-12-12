@@ -53,6 +53,8 @@ export interface SavingsSummary {
   solar_export_value?: number | null;
   solar_bonus_value?: number | null;
   solar_kwh?: number | null;
+  /** OPDRACHT-zon-van-sets: where the solar comes from: "sets", "counter+sets" or null. */
+  solar_basis?: "sets" | "counter+sets" | null;
   solar_direct_kwh?: number | null;
   export_kwh?: number | null;
   self_consumption?: number | null;
@@ -181,6 +183,8 @@ export function dayScale(
 @element("zephyr-savings")
 export class ZephyrSavings extends LitElement {
   @property({ attribute: false }) view?: SavingsView;
+  /** OPDRACHT-zon-van-sets: no solar counter chosen, the sets count the solar (settings view). */
+  @property({ attribute: false }) solarFromSets = false;
   @property({ attribute: false }) uiLang: Lang = "en";
   @property() locale = "en";
   @property() timeZone = "UTC";
@@ -304,9 +308,13 @@ export class ZephyrSavings extends LitElement {
   }
 
   private openTariffs(): void {
+    this.openGroup("tariffs");
+  }
+
+  private openGroup(group: string): void {
     this.dispatchEvent(
       new CustomEvent("zephyr-open-settings", {
-        detail: "tariffs",
+        detail: group,
         bubbles: true,
         composed: true,
       }),
@@ -1365,10 +1373,38 @@ export class ZephyrSavings extends LitElement {
         ${avg !== null ? html`<span><b>${euro(avg, this.locale)}</b> ${this.tr("savings.per_kwh")}</span>` : nothing}
         ${sun && s.solar_kwh != null ? html`<span><b>${kwh(s.solar_kwh, this.locale)}</b> ${this.tr("savings.sun_total")}</span>` : nothing}
         ${sun && s.self_consumption != null ? html`<span><b>${Math.round(s.self_consumption * 100)} %</b> ${this.tr("savings.self_consumption")}</span>` : nothing}
-      </div>`;
+      </div>
+      ${
+        sun && (s.solar_basis === "sets" || this.solarFromSets)
+          ? html`<p class="sunnote">
+              ${this.tr("savings.solar_from_sets")}
+              <button
+                type="button"
+                class="link"
+                @click=${() => this.openGroup("sources")}
+              >
+                ${this.tr("savings.solar_from_sets_link")}
+              </button>
+            </p>`
+          : nothing
+      }`;
   }
 
   static override styles = css`
+    .sunnote {
+      margin: 8px 0 0;
+      font-size: 12.5px;
+      color: var(--z-muted);
+    }
+    .sunnote .link {
+      border: 0;
+      background: none;
+      padding: 0;
+      font: inherit;
+      color: var(--z-text);
+      text-decoration: underline;
+      cursor: pointer;
+    }
     :host {
       display: block;
       color: var(--z-text);
