@@ -979,4 +979,20 @@ class PriceForecastSource:
             if self.anchor is None or not self.anchor_on or self.anchor.basis == "none"
             else {"d": round(self.anchor.d, 4), "basis": self.anchor.basis},
             "slots": [{"start": s.start.isoformat(), "market": s.market, "low": s.low, "high": s.high} for s in ext.used],
+            # BEVINDING-prijsverwachting-laag-band-x4: how much wider the band is per day than the source
+            # gives it (as the planner uses it, with *Low* at most LOW_BAND_MAX); only days above 1×.
+            "band_scales": self._chart_scales(ext.used),
         }
+
+    def _chart_scales(self, used: list[Any]) -> dict[str, float]:
+        today = dt_util.as_local(dt_util.now()).date()
+        cap = LOW_BAND_MAX if self.value == VALUE_LOW else None
+        out: dict[str, float] = {}
+        for slot in used:
+            day = dt_util.as_local(slot.start).date()
+            f = self._scales.get((day - today).days) if self._scales else None
+            if f is not None and cap is not None:
+                f = min(f, cap)
+            if f is not None and f > 1.0:
+                out[day.isoformat()] = round(f, 2)
+        return out

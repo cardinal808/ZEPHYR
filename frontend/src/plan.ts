@@ -16,6 +16,8 @@ export interface Quarter {
   excluded?: number | null;
   /** kWh of planned appliance runs in this quarter (B36). */
   appliances?: number | null;
+  /** OPDRACHT-ui-gedeelde-automaat §3: the sets charge at most this (W) because of a consumer on their breaker. */
+  breaker_charge_cap_w?: number;
   /** Solar surplus the planner counts as curtailed at a negative export price (B45). */
   curtail_kwh?: number;
   /** Cost of exporting that surplus when nothing is curtailed (€, B45). */
@@ -192,6 +194,8 @@ export interface PriceForecast {
   mode: "indicative" | "use";
   value: "low" | "mid";
   slots: ForecastSlot[];
+  /** BEVINDING-prijsverwachting-laag-band-x4: per day how much wider the band is, as the planner uses it. */
+  band_scales?: Record<string, number>;
   /** OPDRACHT-prijsverwachting §2.6: when the run was made, its age at the first used quarter, and
    * the alignment with the last known prices when that option is on. */
   made?: string | null;

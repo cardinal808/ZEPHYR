@@ -874,7 +874,11 @@ var rt = {
 			spread2_gain: "Volle accu ({kwh}) laden en leveren: ±\xA0{eur} winst",
 			spread2_loss: "Volle accu ({kwh}) laden en leveren: ±\xA0{eur} verlies",
 			markup_missing: "De opslag op de inkoop ontbreekt ({supplier} publiceert die niet): de prijzen hieronder zijn ±1–3 ct te laag.",
-			markup_missing_link: "Invullen"
+			markup_missing_link: "Invullen",
+			tip_breaker: "Laden max. {kw} (automaat gedeeld met {names})",
+			tip_breaker_plain: "Laden max. {kw} (automaat gedeeld)",
+			fc_band_low: "De planner rekent met de onderkant van de band, {x}× verbreed omdat de verwachting er vaak naast zat.",
+			fc_band_link: "Waarde uit de band"
 		},
 		blocks: {
 			title: "Blokken",
@@ -2191,7 +2195,11 @@ var rt = {
 			spread2_gain: "Full battery ({kwh}) charged and delivered: about {eur} gain",
 			spread2_loss: "Full battery ({kwh}) charged and delivered: about {eur} loss",
 			markup_missing: "The markup on purchase is missing ({supplier} does not publish it): the prices below are about 1–3 ct too low.",
-			markup_missing_link: "Fill it in"
+			markup_missing_link: "Fill it in",
+			tip_breaker: "Charging max {kw} (breaker shared with {names})",
+			tip_breaker_plain: "Charging max {kw} (shared breaker)",
+			fc_band_low: "The planner uses the bottom of the band, widened {x}× because the forecast was often off.",
+			fc_band_link: "Value from the band"
 		},
 		blocks: {
 			title: "Blocks",
@@ -3788,7 +3796,7 @@ function Zt() {
 }
 var z = class extends T {
 	constructor(...e) {
-		super(...e), this.missingMarkup = null, this.uiLang = "en", this.locale = "en", this.timeZone = "UTC", this.narrow = !1, this.runs = [], this.embedded = !1, this.opts = {}, this.period = Zt(), this.sel = null, this.fcInfo = !1, this.scrolledFor = "";
+		super(...e), this.missingMarkup = null, this.breakerNames = "", this.uiLang = "en", this.locale = "en", this.timeZone = "UTC", this.narrow = !1, this.runs = [], this.embedded = !1, this.opts = {}, this.period = Zt(), this.sel = null, this.fcInfo = !1, this.scrolledFor = "";
 	}
 	tr(e, t = {}) {
 		return F(this.uiLang, e, t);
@@ -4046,7 +4054,7 @@ var z = class extends T {
 		let r = ht(n), i = x` · ${this.tr(`plan.${r}`, { action: this.tr(`plan.fc_action_${n.compare?.action_with ?? "H"}`) })} ·
       <span class="src"
         >${this.tr("plan.fc_source", { name: n.source.name })}</span
-      >`, a = gt(n.slots, t, this.timeZone);
+      >`, a = gt(n.slots, t, this.timeZone), o = this.bandLine(n);
 		return a.length ? x`${a.map((e, t) => x`<p class="fcline">
           <b
             >${this.tr("plan.fc_label")}
@@ -4058,9 +4066,30 @@ var z = class extends T {
 			lowat: N(e.min.start, this.locale, this.timeZone),
 			at: N(e.max.start, this.locale, this.timeZone)
 		})}${t === a.length - 1 ? i : w}
-        </p>`)}` : x`<p class="fcline">
-        <b>${this.tr("plan.fc_label")}</b>${i}
-      </p>`;
+        </p>`)}${o}` : x`<p class="fcline">
+          <b>${this.tr("plan.fc_label")}</b>${i}
+        </p>
+        ${o}`;
+	}
+	bandLine(e) {
+		if (e.value === "mid") return w;
+		let t = Object.values(e.band_scales ?? {});
+		if (!t.length) return w;
+		let n = Math.max(...t);
+		return x`<p class="fcline muted">
+      ${this.tr("plan.fc_band_low", { x: new Intl.NumberFormat(this.locale, { maximumFractionDigits: 1 }).format(n) })}
+      <button
+        type="button"
+        class="link"
+        @click=${() => this.dispatchEvent(new CustomEvent("zephyr-open-settings", {
+			detail: "sources",
+			bubbles: !0,
+			composed: !0
+		}))}
+      >
+        ${this.tr("plan.fc_band_link")}
+      </button>
+    </p>`;
 	}
 	chart(e) {
 		let t = e.length, n = Lt(this.view?.quarters ?? e, this.timeZone), r = Ct(e), i = e.length ? new Date(e[0].start).getTime() : 0, a = e.length ? new Date(e[t - 1].start).getTime() : 0;
@@ -4229,6 +4258,12 @@ var z = class extends T {
             >` : w}
       ${e.excluded ? x`<span>${this.tr("plan.tip_airco", { kwh: j(e.excluded, this.locale, 2) })}</span>` : w}
       ${e.appliances ? x`<span>${this.tr("plan.tip_appliances", { kwh: j(e.appliances, this.locale, 2) })}</span>` : w}
+      ${e.breaker_charge_cap_w != null && !e.past ? x`<span
+              >${this.tr(this.breakerNames ? "plan.tip_breaker" : "plan.tip_breaker_plain", {
+			kw: A(e.breaker_charge_cap_w, this.locale),
+			names: this.breakerNames
+		})}</span
+            >` : w}
     </div>`;
 	}
 	summary(e) {
@@ -4923,7 +4958,7 @@ var z = class extends T {
     `];
 	}
 };
-R([E({ attribute: !1 })], z.prototype, "missingMarkup", void 0), R([E({ attribute: !1 })], z.prototype, "view", void 0), R([E({ attribute: !1 })], z.prototype, "uiLang", void 0), R([E()], z.prototype, "locale", void 0), R([E()], z.prototype, "timeZone", void 0), R([E({ type: Boolean })], z.prototype, "narrow", void 0), R([E({ attribute: !1 })], z.prototype, "runs", void 0), R([E({ type: Boolean })], z.prototype, "embedded", void 0), R([E({ attribute: !1 })], z.prototype, "opts", void 0), R([E({ attribute: !1 })], z.prototype, "period", void 0), R([D()], z.prototype, "sel", void 0), R([D()], z.prototype, "fcInfo", void 0), z = R([r("zephyr-prices-plan")], z);
+R([E({ attribute: !1 })], z.prototype, "missingMarkup", void 0), R([E()], z.prototype, "breakerNames", void 0), R([E({ attribute: !1 })], z.prototype, "view", void 0), R([E({ attribute: !1 })], z.prototype, "uiLang", void 0), R([E()], z.prototype, "locale", void 0), R([E()], z.prototype, "timeZone", void 0), R([E({ type: Boolean })], z.prototype, "narrow", void 0), R([E({ attribute: !1 })], z.prototype, "runs", void 0), R([E({ type: Boolean })], z.prototype, "embedded", void 0), R([E({ attribute: !1 })], z.prototype, "opts", void 0), R([E({ attribute: !1 })], z.prototype, "period", void 0), R([D()], z.prototype, "sel", void 0), R([D()], z.prototype, "fcInfo", void 0), z = R([r("zephyr-prices-plan")], z);
 // src/set-meter.ts
 var Qt = {
 	power_mode: "none",
@@ -20940,6 +20975,7 @@ var $ = class extends T {
         .period=${this.period}
         .runs=${this.runInputs()}
         .missingMarkup=${Ea(this.settingsView)}
+        .breakerNames=${this.breakerNames()}
         @zephyr-period=${(e) => this.period = e.detail}
         @zephyr-force-charge=${(e) => void this.forceCharge(e.detail)}
         @zephyr-open-settings=${(e) => {
@@ -20970,6 +21006,10 @@ var $ = class extends T {
 			})}
         </p>`;
 		});
+	}
+	breakerNames() {
+		let e = this.settingsView?.aircos ?? [];
+		return e.map((t, n) => t.sets_breaker ? ot(e, n, this.uiLang) : null).filter((e) => !!e).join(", ");
 	}
 	houseTempLines(e) {
 		return e.filter((e) => e.code === "house_temperature").map((e) => x`<p class="why-foot">
