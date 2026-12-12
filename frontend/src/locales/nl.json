@@ -519,7 +519,8 @@
       "testing": "Testfase",
       "vacation": "Vakantie",
       "house": "Apparaten",
-      "about": "Over ZEPHYR"
+      "about": "Over ZEPHYR",
+      "consumers": "Verbruikers"
     },
     "default": "standaard: {value}",
     "none": "leeg",
@@ -1185,7 +1186,8 @@
       "house": "apparaten, verdieping",
       "testing": "live na herstart",
       "about": "versie, steunen",
-      "general": "taal, meldingen, huis"
+      "general": "taal, meldingen, huis",
+      "consumers": "apparaten, airco, laadpaal, boiler"
     },
     "sets_one": "Set",
     "sets_many": "Sets",
@@ -2449,5 +2451,145 @@
     "conflict_w": "{start}–{end} samen met het huis {w} boven de netgrens.",
     "tile_conflict": "Botst met de netgrens",
     "tile_cheaper": "{saving} goedkoper mogelijk"
+  },
+  "consumers": {
+    "intro": "Alles met een eigen meter: apparaten, airco's, de laadpaal, de boiler.",
+    "add": "Toevoegen",
+    "pick_kind": "Kies de soort",
+    "by_control": "via ZEPHYR Control",
+    "kinds": {
+      "dishwasher": "Vaatwasser",
+      "washer": "Wasmachine",
+      "dryer_condenser": "Condensdroger",
+      "boiler_electric": "Elektrische boiler",
+      "boiler_heatpump": "Warmtepompboiler",
+      "airco": "Airco",
+      "heat_pump": "Warmtepomp",
+      "ev": "Laadpaal",
+      "quooker": "Quooker",
+      "other": "Anders",
+      "dryer_heat_pump": "Warmtepompdroger"
+    },
+    "name": "Naam",
+    "kind": "Soort",
+    "meter": "Meter",
+    "climate": "Klimaat",
+    "how": "Hoe",
+    "when": "Wanneer",
+    "block_plan": "Plannen",
+    "block_battery": "Uit de accu",
+    "block_forecast": "Voorspellen",
+    "block_grid": "Net",
+    "plan_mode": {
+      "none": "Niet plannen",
+      "run": "Per beurt",
+      "energy": "kWh per dag",
+      "external": "Extern"
+    },
+    "time_mode": {
+      "ready": "Klaar om",
+      "start": "Starten om",
+      "cheapest": "Zo goedkoop mogelijk"
+    },
+    "time_hint": {
+      "ready": "ZEPHYR kiest de goedkoopste start waarmee hij op tijd klaar is.",
+      "start": "Een vaste start: ZEPHYR rekent ermee, maar kiest niets.",
+      "cheapest": "De goedkoopste start binnen 24 uur."
+    },
+    "energy_when": {
+      "cheapest": "Goedkoopste uren per dag",
+      "ready": "Warm om …"
+    },
+    "energy_hint": {
+      "cheapest": "ZEPHYR geeft stroom in de goedkoopste uren; de thermostaat bepaalt zelf of hij verwarmt.",
+      "ready": "Het water moet op deze tijden warm zijn; de energie per dag wordt over de tijden verdeeld."
+    },
+    "add_time": "tijd",
+    "kwh_per_day": "Per dag",
+    "power": "Vermogen",
+    "learned_value": "geleerd: {v}",
+    "interruptible": "Mag onderbroken worden",
+    "after_washer": "Na de was van",
+    "not_after": "geen",
+    "switch": "Schakelaar",
+    "switch_by_zephyr": "ZEPHYR schakelt de stekker",
+    "switch_warn": "ZEPHYR schakelt {entity} zelf aan en uit volgens het plan. Zet een andere automatisering voor dit apparaat uit, anders schakelen ze door elkaar.",
+    "switch_off_run": "Uit: alleen startadvies. Aan: ZEPHYR zet de stekker aan op het geplande moment.",
+    "switch_off_energy": "Uit: alleen advies en de entiteiten voor een eigen automatisering.",
+    "not_from_battery": "Niet uit de accu",
+    "from_battery": "Uit de accu",
+    "per_mode": "niet bij {modes}",
+    "not_battery_at": "Niet uit de accu bij",
+    "modes": {
+      "heat": "Verwarmen",
+      "cool": "Koelen",
+      "dry": "Drogen",
+      "fan_only": "Ventileren",
+      "heat_cool": "Verwarmen/koelen",
+      "auto": "Auto"
+    },
+    "no_mode_hint": "Geen stand gekozen: de airco mag altijd uit de accu (hij telt dan mee in het huis).",
+    "forecast": {
+      "learn": "Leren",
+      "outdoor": "Buitentemperatuur",
+      "irregular": "Niet voorspellen"
+    },
+    "learn_days": "leren · {n} dagen",
+    "heating_limit": "Stookgrens",
+    "irregular_needs": "Niet voorspellen kan alleen bij niet uit de accu.",
+    "sets_breaker": "Op de automaat van de sets",
+    "breaker": {
+      "none": "Nee",
+      "L1": "L1",
+      "L2": "L2",
+      "L3": "L3",
+      "all": "3-fase"
+    },
+    "breaker_sum": {
+      "none": "niet op de automaat van de sets",
+      "on": "op de automaat ({phase})"
+    },
+    "breaker_needs": "Heeft een vermogenssensor nodig.",
+    "needs_hint": "{choice} heeft {what} nodig.",
+    "need": {
+      "power_meter": "een vermogensmeter",
+      "energy_meter": "een energiemeter",
+      "climate_entity": "een klimaatentiteit",
+      "weather": "een weer-entiteit"
+    },
+    "chip_run_ready": "Per beurt · klaar om {time}",
+    "chip_run_start": "Per beurt · start {time}",
+    "chip_run_cheapest": "Per beurt · zo goedkoop mogelijk",
+    "chip_energy_cheapest": "Goedkoopste uren",
+    "chip_energy_ready": "Warm om {time}",
+    "chip_external": "Extern",
+    "chip_not_battery": "Niet uit de accu",
+    "chip_modes": "Niet uit de accu: per stand",
+    "chip_outdoor": "Buitentemperatuur",
+    "chip_irregular": "Onregelmatig",
+    "chip_breaker": "Op de automaat",
+    "chip_switch": "ZEPHYR schakelt",
+    "take_defaults": "De standaard van {kind} overnemen?",
+    "take": "Ja, overnemen",
+    "keep": "Nee, laten staan",
+    "learned_lost": "Wat ZEPHYR van {name} geleerd heeft ({what}), begint opnieuw.",
+    "lost_runs": "{n} beurten",
+    "lost_days": "{n} dagen",
+    "save": "Opslaan",
+    "cancel": "Annuleren",
+    "remove": "Verwijderen",
+    "remove_confirm": "{name} verwijderen?",
+    "err": {
+      "needs_meter": "Deze keuze heeft een meter nodig.",
+      "owned_by_control": "Deze verbruiker hoort bij ZEPHYR Control; verwijder hem daar.",
+      "invalid": "Een veld klopt niet ({field}).",
+      "not_found": "Niet gevonden: {field}.",
+      "not_for_kind": "Dit kan niet bij deze soort."
+    },
+    "power_meter": "Vermogensmeter",
+    "energy_meter": "Energieteller",
+    "floor": "Plek in het plaatje",
+    "floor_auto": "automatisch",
+    "outside": "Buiten"
   }
 }

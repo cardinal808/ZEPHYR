@@ -117,8 +117,9 @@ def test_panel_has_texts_for_every_field() -> None:
     for lang in ("nl", "en"):
         texts = json.loads((root / f"{lang}.json").read_text(encoding="utf-8"))["settings"]
         assert set(texts["fields"]) == set(BY_KEY), lang
-        # "about" is a panel-only group (version, links, support), without fields.
-        assert set(texts["groups"]) == set(GROUPS) | {"about"}, lang
+        # "about" is a panel-only group (version, links, support), without fields; "consumers" is the
+        # panel's name for "corrections" once the one consumers list is there.
+        assert set(texts["groups"]) == set(GROUPS) | {"about", "consumers"}, lang
         for key, field in texts["fields"].items():
             assert field["label"] and field["help"] and field["more"], (lang, key)
 
