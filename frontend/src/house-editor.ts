@@ -3,6 +3,7 @@
  * its box and a tap for the spot its line goes to. Positions are fractions of the picture, so a
  * picture of any size works; the picture itself stays in the user's Home Assistant.
  */
+import type { BatteryTypes } from "./stroom";
 import { element } from "./define";
 import { LitElement, css, html, nothing, svg, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
@@ -109,6 +110,7 @@ export class ZephyrHouseEditor extends LitElement {
     style: HouseStyle;
     items: Partial<Record<string, Place>>;
     hidden: string[];
+    battery_types: BatteryTypes;
   } | null = null;
   @state() private selected: ItemKey | null = null;
   @state() private busy = false;
@@ -137,6 +139,7 @@ export class ZephyrHouseEditor extends LitElement {
         style: p?.style ?? "default",
         items: p?.items ?? {},
         hidden: p?.hidden ?? [],
+        battery_types: p?.battery_types ?? "auto",
       }
     );
   }
@@ -209,6 +212,25 @@ export class ZephyrHouseEditor extends LitElement {
       </div>
       ${!cur.custom && cur.style === "alt" ? html`<p class="muted">${this.tr("picture.alt_note")}</p>` : nothing}
       ${!cur.custom && cur.style === "schema" ? html`<p class="muted">${this.tr("picture.schema_note")}</p>` : nothing}
+      <div class="btypes">
+        <span>${this.tr("picture.battery_types")}</span>
+        <span class="seg" role="radiogroup">
+          ${(["auto", "on", "off"] as BatteryTypes[]).map(
+            (m) =>
+              html`<button
+                type="button"
+                role="radio"
+                aria-checked=${cur.battery_types === m}
+                class=${cur.battery_types === m ? "on" : ""}
+                ?disabled=${!edit}
+                @click=${() => this.patch({ battery_types: m })}
+              >
+                ${this.tr(`picture.battery_types_${m}`)}
+              </button>`,
+          )}
+        </span>
+        <small>${this.tr("picture.battery_types_hint")}</small>
+      </div>
       <p class="muted">${this.tr("picture.note")}</p>
       ${this.busy ? html`<p class="muted" role="status">${this.tr("picture.uploading")}</p>` : nothing}
       ${this.error ? html`<p class="err" role="alert">${this.tr("picture.error", { msg: this.error })}</p>` : nothing}
@@ -342,6 +364,7 @@ export class ZephyrHouseEditor extends LitElement {
       style: HouseStyle;
       items: Partial<Record<string, Place>>;
       hidden: string[];
+      battery_types: BatteryTypes;
     }>,
   ): void {
     this.draft = { ...this.current, ...p };
@@ -418,6 +441,10 @@ export class ZephyrHouseEditor extends LitElement {
         style: d.style,
         items: d.items,
         hidden: d.hidden,
+        // Only to a backend that keeps it (it gives the field in the picture).
+        ...(this.picture?.battery_types !== undefined
+          ? { battery_types: d.battery_types }
+          : {}),
       });
       this.draft = null;
       this.selected = null;
@@ -444,6 +471,39 @@ export class ZephyrHouseEditor extends LitElement {
   }
 
   static override styles = css`
+    .btypes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      align-items: center;
+      margin: 12px 0 4px;
+    }
+    .btypes small {
+      flex-basis: 100%;
+      color: var(--z-muted);
+      font-size: 12px;
+    }
+    .btypes .seg {
+      display: inline-flex;
+      gap: 2px;
+      padding: 2px;
+      border: 1px solid var(--z-border);
+      border-radius: 999px;
+    }
+    .btypes .seg button {
+      font: inherit;
+      font-size: 12.5px;
+      border: 0;
+      background: none;
+      color: var(--z-muted);
+      padding: 3px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .btypes .seg button.on {
+      background: var(--z-text);
+      color: var(--z-card);
+    }
     :host {
       display: block;
       margin: 8px 0 20px;

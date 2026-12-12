@@ -1,6 +1,7 @@
 // Screen Stroom, card "Nu" (27-11): the house picture with live values and flow lines on top.
 // The picture is a fixed illustration (custom_components/zephyr/frontend/house.webp); the positions
 // below are in its own coordinates (1284 × 1048). A user picture with own positions comes later.
+import { batteryText } from "./stroom";
 import { element } from "./define";
 import { LitElement, css, html, nothing, svg, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
@@ -479,6 +480,22 @@ export class ZephyrHouse extends LitElement {
     return t(this.uiLang, key, params);
   }
 
+  /** OPDRACHT-ui-accu-label-korter: the battery types, short with more than one set. */
+  private batt(): { text: string | null; title: string; sets: number } {
+    return batteryText(
+      this.view?.battery_label,
+      this.view?.battery_types ?? "auto",
+    );
+  }
+
+  /** "Battery", or "Battery · 4 sets" when the types are left out. */
+  private battHead(): string {
+    const b = this.batt();
+    return b.text === null && b.sets > 1
+      ? this.tr("house.battery_sets", { n: b.sets })
+      : this.tr("house.battery");
+  }
+
   private w(v: number | null | undefined): string {
     return watts(v ?? 0, this.locale);
   }
@@ -582,8 +599,8 @@ export class ZephyrHouse extends LitElement {
       battery: {
         color: COLORS.batt,
         icon: "batt",
-        title: html`<b class="fit"
-          >${this.view?.battery_label ?? this.tr("house.battery")}</b
+        title: html`<b class="fit" title=${this.batt().title}
+          >${this.batt().text ?? this.battHead()}</b
         >`,
         lines: [
           html`${this.tr(f.battery > 10 ? "house.charging" : f.battery < -10 ? "house.delivering" : "house.idle")}
@@ -844,7 +861,7 @@ export class ZephyrHouse extends LitElement {
           : [html`<span class="dim">–</span>`],
       });
     };
-    const label = this.view?.battery_label;
+    const label = this.batt().text;
     const battState = this.tr(
       bat > 10
         ? "house.charging"
@@ -957,7 +974,8 @@ export class ZephyrHouse extends LitElement {
           })}
           ${this.nbox(null, {
             key: "battery",
-            cap: this.tr("house.battery"),
+            cap: this.battHead(),
+            title: this.batt().title,
             color: COLORS.batt,
             accent: true,
             lines: [
@@ -1070,13 +1088,19 @@ export class ZephyrHouse extends LitElement {
       extra?: TemplateResult;
       cls?: string;
       style?: string;
+      title?: string;
     },
   ): TemplateResult {
     const style = b
       ? `left:${(b[0] / NW) * 100}%;top:${(b[1] / NH) * 100}%;width:${(b[2] / NW) * 100}%;min-height:${(b[3] / NH) * 100}%;--c:${o.color}`
       : `--c:${o.color};${o.style ?? ""}`;
     const cls = `nbox${o.accent ? " accent" : ""}${o.frame ? " frame" : ""}${o.off ? " off" : ""}${o.cls ? ` ${o.cls}` : ""}`;
-    return html`<div class=${cls} style=${style} data-k=${o.key ?? ""}>
+    return html`<div
+      class=${cls}
+      style=${style}
+      data-k=${o.key ?? ""}
+      title=${o.title || nothing}
+    >
       <span class="cap">${o.cap}</span>
       ${o.big !== undefined ? html`<span class="big">${o.big}</span>` : nothing}
       ${o.lines.map((l) => html`<span class="nl">${l}</span>`)}
