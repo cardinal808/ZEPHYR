@@ -1955,7 +1955,9 @@
     "not_from_battery": "not from the battery",
     "shared_meter": "shared meter",
     "shared_with": "together with {name}",
-    "measured_shadow": "Shadow mode: measured, what really happens now. Plan → Now shows what ZEPHYR would do."
+    "measured_shadow": "Shadow mode: measured, what really happens now. Plan → Now shows what ZEPHYR would do.",
+    "battery_sets": "Battery · {n} sets",
+    "sets_n": "{n} sets"
   },
   "picture": {
     "title": "Picture on Power",
@@ -1983,7 +1985,12 @@
     "schema": "Diagram",
     "schema_sub": "without a picture",
     "schema_note": "The diagram shows sun, grid, battery and charger around the house, without a picture. Each consumer's floor is kept for when you pick a house again.",
-    "alt_note": "In the alternative house, what is in the Attic shows on the 1st floor; the choice per consumer is kept."
+    "alt_note": "In the alternative house, what is in the Attic shows on the 1st floor; the choice per consumer is kept.",
+    "battery_types": "Battery types in the picture",
+    "battery_types_auto": "Automatic",
+    "battery_types_on": "Always",
+    "battery_types_off": "Never",
+    "battery_types_hint": "Automatic: with one set its type (SolarFlow 2400 AC+ + 1 × AB3000L), with more sets only Battery with the number of sets. The full type is in the tooltip."
   },
   "version": {
     "update": "Update {latest}",

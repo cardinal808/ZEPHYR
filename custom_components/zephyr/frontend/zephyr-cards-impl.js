@@ -1467,7 +1467,9 @@ var qe = {
 			not_from_battery: "niet uit de accu",
 			shared_meter: "gedeelde meter",
 			shared_with: "samen met {name}",
-			measured_shadow: "Schaduwmodus: gemeten, wat er nu echt gebeurt. Plan → Nu toont wat ZEPHYR zou doen."
+			measured_shadow: "Schaduwmodus: gemeten, wat er nu echt gebeurt. Plan → Nu toont wat ZEPHYR zou doen.",
+			battery_sets: "Accu · {n} sets",
+			sets_n: "{n} sets"
 		},
 		picture: {
 			title: "Plaatje op Stroom",
@@ -1495,7 +1497,12 @@ var qe = {
 			schema: "Schema",
 			schema_sub: "zonder plaatje",
 			schema_note: "Bij het schema staan zon, net, accu en laadpaal om het huis, zonder plaatje. De verdieping per verbruiker blijft bewaard voor als je weer een huis kiest.",
-			alt_note: "Bij het alternatieve huis staat wat op Zolder staat op de 1e verdieping; de keuze per verbruiker blijft bewaard."
+			alt_note: "Bij het alternatieve huis staat wat op Zolder staat op de 1e verdieping; de keuze per verbruiker blijft bewaard.",
+			battery_types: "Accutypes in het plaatje",
+			battery_types_auto: "Automatisch",
+			battery_types_on: "Altijd",
+			battery_types_off: "Nooit",
+			battery_types_hint: "Automatisch: bij één set het type (SolarFlow 2400 AC+ + 1 × AB3000L), bij meer sets alleen Accu met het aantal sets. Het volledige type staat in de tooltip."
 		},
 		version: {
 			update: "Update {latest}",
@@ -2956,7 +2963,9 @@ var qe = {
 			not_from_battery: "not from the battery",
 			shared_meter: "shared meter",
 			shared_with: "together with {name}",
-			measured_shadow: "Shadow mode: measured, what really happens now. Plan → Now shows what ZEPHYR would do."
+			measured_shadow: "Shadow mode: measured, what really happens now. Plan → Now shows what ZEPHYR would do.",
+			battery_sets: "Battery · {n} sets",
+			sets_n: "{n} sets"
 		},
 		picture: {
 			title: "Picture on Power",
@@ -2984,7 +2993,12 @@ var qe = {
 			schema: "Diagram",
 			schema_sub: "without a picture",
 			schema_note: "The diagram shows sun, grid, battery and charger around the house, without a picture. Each consumer's floor is kept for when you pick a house again.",
-			alt_note: "In the alternative house, what is in the Attic shows on the 1st floor; the choice per consumer is kept."
+			alt_note: "In the alternative house, what is in the Attic shows on the 1st floor; the choice per consumer is kept.",
+			battery_types: "Battery types in the picture",
+			battery_types_auto: "Automatic",
+			battery_types_on: "Always",
+			battery_types_off: "Never",
+			battery_types_hint: "Automatic: with one set its type (SolarFlow 2400 AC+ + 1 × AB3000L), with more sets only Battery with the number of sets. The full type is in the tooltip."
 		},
 		version: {
 			update: "Update {latest}",

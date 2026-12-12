@@ -1,5 +1,6 @@
 // Stroom → Nu without a picture: sun, grid, battery and charger around the house, as plain
 // cards with lines (OPDRACHT-ui-nu-zonder-huis). The same values as the house picture.
+import { batteryText } from "./stroom";
 import { element } from "./define";
 import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { property } from "lit/decorators.js";
@@ -160,7 +161,19 @@ export class ZephyrScheme extends LitElement {
                 </div>`
               : nothing
           }
-          ${this.view?.battery_label ? html`<span class="s small">${this.view.battery_label}</span>` : nothing}
+          ${(() => {
+            const b = batteryText(
+              this.view?.battery_label,
+              this.view?.battery_types ?? "auto",
+            );
+            return b.text
+              ? html`<span class="s small" title=${b.title}>${b.text}</span>`
+              : b.sets > 1
+                ? html`<span class="s small" title=${b.title}
+                    >${this.tr("house.sets_n", { n: b.sets })}</span
+                  >`
+                : nothing;
+          })()}
         </div>
         ${
           v.ev

@@ -87,6 +87,8 @@ export interface HousePicture {
     Record<string, { box?: [number, number]; point?: [number, number] }>
   >;
   hidden: string[];
+  /** OPDRACHT-ui-accu-label-korter: absent with a backend that does not keep it yet. */
+  battery_types?: BatteryTypes;
 }
 
 export interface HouseDevice {
@@ -315,6 +317,20 @@ export function deviceRows(
   return rows;
 }
 
+export type BatteryTypes = "auto" | "on" | "off";
+
+/** The battery line in the picture: the types, or null (then only "Battery"); `title` always has
+ * the full label for the tooltip, `sets` the number of sets in it. */
+export function batteryText(
+  label: string | null | undefined,
+  mode: BatteryTypes = "auto",
+): { text: string | null; title: string; sets: number } {
+  const full = label ?? "";
+  const sets = full ? full.split(" · ").length : 0;
+  const show = mode === "on" || (mode === "auto" && sets <= 1);
+  return { text: show && full ? full : null, title: full, sets };
+}
+
 export interface StroomView {
   devices?: HouseDevice[];
   /** "SolarFlow 2400 Pro + 3 × AB3000L" per set. */
@@ -322,6 +338,8 @@ export interface StroomView {
   picture?: HousePicture | null;
   /** Built-in house when there is no own picture: default (3 storeys), alt (2) or old. */
   house_style?: "default" | "alt" | "old" | "schema";
+  /** OPDRACHT-ui-accu-label-korter: show the battery types: auto (one set only), on, off. */
+  battery_types?: BatteryTypes;
   rest_today_kwh?: number | null;
   today: StroomToday;
   zero: ZeroView | null;
