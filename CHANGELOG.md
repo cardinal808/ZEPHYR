@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.525 — The panel notices when the browser runs an old panel
+- A bar at the top when the panel in the browser is another build than the one ZEPHYR has on disk, with what to do and a *Reload* (*Herladen*) button. The build stamp shows on the version.
+- A setting without a text in the panel shows its own name instead of a raw key.
+
 ### 0.8.524 — The plan sensor tells whether the plan is carried out
 - The `shadow` attribute of `sensor.zephyr_plan_action` was always `true`, a leftover from when the planner only ran in shadow mode. It now follows the real state, also right after switching live or shadow (issue #588).
 - A new attribute `executed` is `true` only when the sets follow the plan: live and in Dynamic forecasting.
