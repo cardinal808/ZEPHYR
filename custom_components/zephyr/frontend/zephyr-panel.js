@@ -1889,7 +1889,7 @@ var rt = {
 				colors_price: "Prijs (goedkoop, normaal, duur)",
 				colors_action: "Geplande actie",
 				colors_mono: "Eén kleur",
-				compact: "Compact (alleen de grafiek)"
+				compact: "Compact (alleen de grafiek, zonder labels, prijzen, samenvatting, legenda en SOC-lijn)"
 			},
 			prices_short: "Prijzen",
 			now_short: "nu",
@@ -3235,7 +3235,7 @@ var rt = {
 				colors_price: "Price (cheap, normal, dear)",
 				colors_action: "Planned action",
 				colors_mono: "One colour",
-				compact: "Compact (the chart only)"
+				compact: "Compact (the chart only, without labels, prices, summary, legend and SOC line)"
 			},
 			prices_short: "Prices",
 			now_short: "now",
@@ -3390,7 +3390,7 @@ function ot(e) {
 	return t ? t[2] === "label" ? t[1].replace(/_/g, " ") : "" : e;
 }
 // src/build.ts
-var st = "zephyr-build:c7067f2e4651", ct = st.slice(13);
+var st = "zephyr-build:743603ff2479", ct = st.slice(13);
 function lt(e) {
 	return !!e && ct !== "dev" && e !== ct;
 }
