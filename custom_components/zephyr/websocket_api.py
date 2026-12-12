@@ -14,7 +14,7 @@ from homeassistant.components.websocket_api import async_register_command
 from homeassistant.core import HomeAssistant, callback
 
 from .ws_common import _entry
-from .ws_consumers import ws_consumers, ws_consumers_merge, ws_consumers_remove, ws_consumers_update
+from .ws_consumers import ws_consumers, ws_consumers_merge, ws_consumers_order, ws_consumers_remove, ws_consumers_update
 from .ws_now import _excluded, now_snapshot, ws_plan, ws_subscribe
 from .ws_sets import (
     sets_view,
@@ -122,6 +122,7 @@ def async_setup(hass: HomeAssistant) -> None:
     async_register_command(hass, ws_consumers_update)
     async_register_command(hass, ws_consumers_remove)
     async_register_command(hass, ws_consumers_merge)
+    async_register_command(hass, ws_consumers_order)
     async_register_command(hass, ws_curtail_inverters_update)
     async_register_command(hass, ws_self_use)
     async_register_command(hass, ws_self_use_start)
