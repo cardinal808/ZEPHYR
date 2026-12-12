@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.518 — A supplier without a published import margin keeps its rules
+- When the supplier publishes no import margin (Budget Thuis, Pure Energie and others) and it is not filled in, ZEPHYR no longer falls back to the bare market price. It keeps the supplier's rules, such as a solar bonus and billing per hour, counts the margin as 0 and keeps asking for it.
+- The repair for a missing value names it in words ("import margin", "feed-in rate") instead of its field name, and says ZEPHYR counts it as 0 until filled in.
+
 ### 0.8.517 — Price forecast with *Low*: the band widens at most 1.5×
 - With *Low* the planner takes the bottom of the forecast band. When the learned band was widened up to 4× (few real prices fell inside it), that bottom came near € 0 all-in and the planner saw nights as almost free. With *Low* the band now widens at most 1.5×; the margin on forecast prices already makes the planner careful. The diagnostics show the factor used next to the learned one.
 
