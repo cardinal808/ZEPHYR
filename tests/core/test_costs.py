@@ -252,3 +252,21 @@ def test_counter_caps_per_quarter() -> None:
     assert counter_delta(100.0, 101.5, 1, cap) == pytest.approx(1.5)
     assert counter_step(100.0, None, 103.0, max_kwh=cap).kind == "jump"
     assert grid_quarter_cap(25, 3) == pytest.approx(25 * 3 * 230 * 0.25 / 1000)
+
+
+def test_a_fixed_contract_has_costs_without_a_market_price() -> None:
+    """OPDRACHT-vast-contract-zonder-prijssensor F1: the contract's rules, the market at 0; off-peak at night."""
+    import dataclasses
+
+    from zephyr_core.costs import FixedAmounts
+
+    fixed = dataclasses.replace(T, fixed=FixedAmounts(supply=0.1271, supply_offpeak=0.1371, feed_in=0.15, feed_in_cost=0.1125))
+    day = evaluate(q(import_kwh=0.25, market=None), fixed, Pools())
+    assert day["market"] is None and day["cost"] is not None
+    assert day["buy"] == pytest.approx(fixed.buy(0.0, T2026), abs=1e-4)
+    night_start = dt.datetime(2026, 11, 25, 23, 0, tzinfo=UTC)  # 00:00 local, a weekday: off-peak
+    night = evaluate(q(night_start, import_kwh=0.25, market=None), fixed, Pools())
+    assert night["buy"] == pytest.approx(fixed.buy(0.0, night_start), abs=1e-4) and night["buy"] > day["buy"]
+    with_market = evaluate(q(import_kwh=0.25, market=0.30), fixed, Pools())
+    assert with_market["market"] == 0.30 and with_market["buy"] == day["buy"]  # the contract, not the market
+    assert evaluate(q(import_kwh=0.25, market=None), T, Pools())["cost"] is None  # dynamic without a price: none

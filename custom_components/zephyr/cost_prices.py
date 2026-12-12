@@ -191,6 +191,65 @@ class PricesMixin(CostRecorderBase):
                 listener()
         return self.price_check
 
+    async def async_fill_fixed(self) -> int:
+        """OPDRACHT-vast-contract-zonder-prijssensor F1: with a fixed contract, the stored quarters
+        that have no costs (no price sensor) get them from the contract, once per contract (the
+        amounts as fingerprint). Quarters with a market price keep theirs. Returns the count."""
+        today = dt_util.now().date()
+        fixed = self.tariffs.tariffs_for(today).fixed
+        if fixed is None:
+            return 0
+        mark = repr(fixed)
+        if self.price_check.get("fixed") == mark:
+            return 0
+        tz = dt_util.get_default_time_zone()
+        now = dt_util.utcnow()
+        settled = (now - timedelta(minutes=15)).isoformat()
+        months = sorted({*self.months, *([self.current_month] if self.current_month else [])})
+        filled = 0
+        for month in months:
+            if month == self.current_month:
+                records = self.current
+            else:
+                records = list((await self._month_store(month).async_load() or {}).get("quarters") or [])
+            corrections: dict[str, dict[str, float]] = {}
+            for record in records:
+                start_text = record.get("start", "")
+                if start_text >= settled or record.get("cost") is not None or record.get("market") is not None:
+                    continue
+                if self.tariffs.tariffs_for(dt_util.as_local(datetime.fromisoformat(start_text)).date()).fixed is None:
+                    continue
+                corrections[start_text] = {}
+            if not corrections:
+                continue
+            first = min(corrections)
+            result = reevaluate(records, corrections, self.tariffs.tariffs_for, _days_in_month, tz, now.isoformat(timespec="seconds"))
+            if result is None:
+                continue
+            for record in records:
+                if record["start"] in corrections and record.get("cost") is not None:
+                    record["price_source"] = "fixed"
+                    filled += 1
+            first_day = dt_util.as_local(datetime.fromisoformat(first)).date().isoformat()
+            built: dict[str, dict[str, Any]] = {}
+            for record in records:
+                add_to_day(built.setdefault(dt_util.as_local(datetime.fromisoformat(record["start"])).date().isoformat(), {}), record)
+            # The pools run on from the first quarter: every day from there changes.
+            self.days.update({k: v for k, v in built.items() if k >= first_day and self.days.get(k, {}).get("source") is None})
+            if month == self.current_month:
+                self.pools = result[0]
+                self._save_month(month, records)
+            else:
+                await self._month_store(month).async_save({"quarters": records})
+        self.price_check = {**self.price_check, "fixed": mark, "fixed_filled": filled}
+        self._main.async_delay_save(self._main_data, 30)
+        if filled:
+            self._summaries.clear()
+            LOGGER.info("Cost log: %d quarters without a price get the costs of the fixed contract", filled)
+            for listener in list(self._listeners):
+                listener()
+        return filled
+
     @property
     def prices_final(self) -> bool:
         """Interpolated prices stay (EnergyZero did not answer at the last check): the panel then
