@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### 0.8.517 — Price forecast with *Low*: the band widens at most 1.5×
+- With *Low* the planner takes the bottom of the forecast band. When the learned band was widened up to 4× (few real prices fell inside it), that bottom came near € 0 all-in and the planner saw nights as almost free. With *Low* the band now widens at most 1.5×; the margin on forecast prices already makes the planner careful. The diagnostics show the factor used next to the learned one.
+
+### 0.8.516 — Main fuse: the automatic value for both connections
+- The settings view gives the automatic main fuse for one and for three phases, so the panel shows the right value as soon as the connection is changed, before saving.
+
+### 0.8.515 — Plan view: solar bonus and breaker limit per quarter
+- The plan view marks the quarters in which the supplier's solar bonus on export runs (`bonus_pct`) and the quarters in which the sets charge less because a consumer on their breaker runs (`breaker_charge_cap_w`).
+- At an export block in the bonus window the plan gives a note with its export price and the best export price later without the bonus (`export_best`), for the reason text.
+
+### 0.8.514 — Solar bonus status under the supplier
+- Settings, *Tariffs*: under the supplier how far the yearly solar bonus cap is (kWh or euros, calendar or contract year), in orange once the cap is reached or when the supplier gives no bonus to households with a home battery.
+- The line about no battery export inside the bonus window only shows while the bonus still runs.
+- *Why this plan*: the solar bonus line also shows in the simple why card.
+
 ### 0.8.513 — SolarFlow Mix: the solar of an inverter on the PV-IN AC port
 - For a SolarFlow Mix, ZEPHYR now estimates how much solar of an inverter on the PV-IN AC port passes through the set: what the set puts out and stores minus what comes from the grid and the packs. The set view shows it next to what the packs alone do, so the power of the set is no longer read as battery power only.
 - The set view and the diagnostics show whether the PV-IN AC port is open. A repair appears while it is closed and the plan expects sun: the inverter on it then delivers nothing.

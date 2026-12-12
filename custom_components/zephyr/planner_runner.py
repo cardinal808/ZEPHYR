@@ -760,6 +760,7 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         self._note_force_charge(outcome, battery)
         self._note_house_temperature(outcome)
         self._note_bonus_window(outcome, settings)
+        self._note_export_best(outcome)
         outcome.duration_s = time.perf_counter() - began
         self.price_forecast.compare = None
         if with_forecast and self.price_forecast.mode != MODE_USE:
@@ -773,6 +774,39 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         inputs = self._plan_inputs(now, source, from_reserve, solar_source, tariffs, battery, prev_action)
         self._publish(outcome, inputs)
         return outcome
+
+    def _note_export_best(self, outcome: Any) -> None:
+        """OPDRACHT-horizon-overmorgen-en-bonus-kleur: at the first export block that starts in a
+        quarter with a solar bonus, an ``export_best`` note: its export price, and the best export
+        price later that day (else the next) without the bonus to compare."""
+        rows = list(zip(outcome.slots, outcome.plan.actions, strict=False))
+        for i, (slot, action) in enumerate(rows):
+            if action not in (Action.EXPORT, Action.HOLD_EXPORT) or not slot.bonus_pct:
+                continue
+            j = i
+            while j < len(rows) and rows[j][1] is action:
+                j += 1
+
+            def price(s: Any, a: Any = action) -> float:
+                return float(s.battery_sell if a is Action.EXPORT else s.sell)
+
+            sell = sum(price(s) for s, _ in rows[i:j]) / (j - i)
+            day = dt_util.as_local(slot.start).date()
+            later = [s for s, _ in rows[j:] if not s.bonus_pct]
+            same = [s for s in later if dt_util.as_local(s.start).date() == day]
+            pool = same or [s for s in later if dt_util.as_local(s.start).date() == day + timedelta(days=1)]
+            best = max(pool, key=price) if pool else None
+            outcome.why_notes.append(
+                {
+                    "code": "export_best",
+                    "at": dt_util.as_local(slot.start).strftime("%H:%M"),
+                    "sell": round(sell, 4),
+                    "bonus_pct": slot.bonus_pct,
+                    "compare_sell": None if best is None else round(price(best), 4),
+                    "compare_at": None if best is None else dt_util.as_local(best.start).strftime("%H:%M"),
+                }
+            )
+            return
 
     def _note_bonus_window(self, outcome: Any, settings: PlannerSettings) -> None:
         """OPDRACHT-zonnebonus-geen-accu-export-in-tijdvak: with export from the battery on, a

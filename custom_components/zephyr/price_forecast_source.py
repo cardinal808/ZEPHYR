@@ -154,6 +154,10 @@ def _repair_run(run: dict[str, Any]) -> dict[str, Any]:
     return {**run, "slots": slots, "v": RUN_VERSION}
 
 
+LOW_BAND_MAX: Final = 1.5
+"""BEVINDING-prijsverwachting-laag-band-x4: the most the learned band widens with *Low*."""
+
+
 class PriceForecastSource:
     def __init__(self, hass: HomeAssistant, entry_id: str, options: Mapping[str, Any]) -> None:
         self.hass = hass
@@ -406,7 +410,16 @@ class PriceForecastSource:
         scales = self._scales
         if scales:
             today = dt_util.as_local(now).date()
-            forecast = scaled(forecast, lambda slot: scales.get((dt_util.as_local(slot.start).date() - today).days))
+            # BEVINDING-prijsverwachting-laag-band-x4: with *Low* the planner takes the bottom of the
+            # band; a band widened up to 4× put it near € 0 all-in. The margin of #546 already makes
+            # the planner careful with a forecast, so with *Low* the band widens at most 1.5×.
+            cap = LOW_BAND_MAX if self.value == VALUE_LOW else None
+
+            def scale_for(slot: Any) -> float | None:
+                f = scales.get((dt_util.as_local(slot.start).date() - today).days)
+                return f if f is None or cap is None else min(f, cap)
+
+            forecast = scaled(forecast, scale_for)
         self.last = extend_markets(markets, forecast, now, tz, self.days, self.value)
         if uses == "jeroen":
             self._keep_run(forecast, now, self.runs)  # DynTarNL and EpexPredictor keep theirs when asked
@@ -502,6 +515,8 @@ class PriceForecastSource:
                 "inside_band": round(sum(1 for r in rows if r[2] <= r[4] <= r[3]) / len(rows), 3),
                 "inside_band_raw": scaled_inside(band_rows, 1.0),
                 "band_scale": round(factor, 3),
+                # The factor the planner uses: with *Low* at most ``LOW_BAND_MAX``.
+                "band_scale_used": round(min(factor, LOW_BAND_MAX) if self.value == VALUE_LOW else factor, 3),
                 "band_days": len(band.get(ahead, {})),
                 "inside_band_scaled": scaled_inside(band_rows, factor) if learned else None,
                 **mean_metrics([day_metrics([r[1] for r in d], [r[4] for r in d]) for d in whole]),
