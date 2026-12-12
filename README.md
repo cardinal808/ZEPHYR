@@ -83,6 +83,42 @@ ZEPHYR recognises a set by the `product` field of its local zenSDK report and a 
 - **Your model or battery not in the list, or not tested?** A diagnostics download (Home Assistant → ZEPHYR → ⋮ → *Download diagnostics*) is all we need to add it; serial numbers are left out of it.
 - Battery not recognised? Home Assistant shows a repair notice. Enter the capacity via ZEPHYR → the set → *Reconfigure*, and please open an issue with the line from the notice.
 
+## Dashboard cards
+
+ZEPHYR adds cards for your own dashboards; all options are also in the card's visual editor. The prices card with the defaults:
+
+```yaml
+type: custom:zephyr-prices-card
+period: today
+```
+
+A bare chart, only the bars, *now* and the action lane:
+
+```yaml
+type: custom:zephyr-prices-card
+compact: true
+height: 80
+```
+
+All options of the prices card (shown with their defaults):
+
+```yaml
+type: custom:zephyr-prices-card
+title: Prices
+period: today          # today, tomorrow or both
+buttons: false         # buttons today / tomorrow / 48 hours
+lane: true             # the lane with the planned actions
+soc: true              # the SOC lines (expected and measured)
+labels: true           # highest, lowest and the day in the chart (off below 80 px)
+now_marker: true       # the line at now
+axis: false            # the prices on the left
+summary: true          # the price ranges above the chart
+legend: false          # the legend under the chart
+colors: price          # price, action or mono
+compact: false         # turns labels, axis, summary, legend and the SOC lines off
+height: 96             # 60–480 px
+```
+
 ## Recorder
 
 ZEPHYR keeps its own history (consumption profile, cost log, counters) in its own storage; it does not read its entities back from the recorder. What the recorder stores is only for your graphs.

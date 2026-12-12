@@ -71,6 +71,66 @@ export function storedPeriod(): Period {
   }
 }
 
+/** Options of the dashboard card (OPDRACHT-ui-prijskaart-opties); missing = as before. */
+export interface CardOpts {
+  title?: string;
+  lane?: boolean;
+  /** Buttons today / tomorrow / 48 h under the chart. */
+  buttons?: boolean;
+  labels?: boolean;
+  now_marker?: boolean;
+  axis?: boolean;
+  soc?: boolean;
+  summary?: boolean;
+  legend?: boolean;
+  colors?: "price" | "action" | "mono";
+  compact?: boolean;
+  height?: number;
+}
+
+/** What the card shows, from its options: `compact` turns labels, axis, summary and legend off,
+ * and a very low card (under 80 px) has no labels unless asked. */
+export function cardShows(o: CardOpts): {
+  labels: boolean;
+  now: boolean;
+  axis: boolean;
+  soc: boolean;
+  summary: boolean;
+  legend: boolean;
+  lane: boolean;
+} {
+  const bare = o.compact === true;
+  // A very low card has no room for labels; the default height (96 px) keeps them.
+  const low = (o.height ?? 96) < 80;
+  return {
+    labels: bare ? false : (o.labels ?? !low),
+    now: o.now_marker ?? true,
+    axis: bare ? false : (o.axis ?? false),
+    soc: bare ? (o.soc ?? false) : (o.soc ?? true),
+    summary: bare ? false : (o.summary ?? true),
+    legend: bare ? false : (o.legend ?? false),
+    lane: o.lane ?? true,
+  };
+}
+
+/** Labels that would sit on each other (or on *now*) are dropped: the lowest/highest of a day
+ * keeps its place, a later one within `gap` % of a kept one goes. */
+export function spacedMarks<T extends { i: number }>(
+  marks: T[],
+  n: number,
+  now: number,
+  gap = 12,
+): T[] {
+  const kept: T[] = [];
+  const at = (i: number) => ((i + 0.5) / n) * 100;
+  for (const m of marks) {
+    if (now >= 0 && Math.abs(at(m.i) - at(now)) < gap / 2) continue;
+    if (kept.some((k) => Math.abs(at(k.i) - at(m.i)) < gap)) continue;
+    kept.push(m);
+  }
+  return kept;
+}
+
 @element("zephyr-prices-plan")
 export class ZephyrPricesPlan extends LitElement {
   /** The supplier when the markup on purchase is missing (not published, not filled in); else null. */
@@ -87,12 +147,7 @@ export class ZephyrPricesPlan extends LitElement {
 
   /** Dashboard card (zephyr-prices-card): compact, without the panel's notes and day cells. */
   @property({ type: Boolean }) embedded = false;
-  @property({ attribute: false }) opts: {
-    title?: string;
-    lane?: boolean;
-    /** Buttons today / tomorrow / 48 h under the chart. */
-    buttons?: boolean;
-  } = {};
+  @property({ attribute: false }) opts: CardOpts = {};
   /** Chosen period; the panel keeps it, so the cards below follow it too. */
   @property({ attribute: false }) period: Period = storedPeriod();
   @state() private sel: number | null = null;
@@ -252,6 +307,7 @@ export class ZephyrPricesPlan extends LitElement {
         ? `${euro(st.min.buy as number, this.locale)} – ${euro(st.max.buy as number, this.locale)}`
         : null;
     const title = this.opts.title ?? this.tr("card.prices_short");
+    const show = cardShows(this.opts);
     const buttons = this.opts.buttons
       ? html`<div
           class="cbuttons"
@@ -286,13 +342,18 @@ export class ZephyrPricesPlan extends LitElement {
           >
           ${buttons}
         </div>
-        <span class="cmuted cranges"
-          >${today ? html`${this.tr("card.today_short")} <b>${range(today)}</b>` : nothing}
-          ${today ? " · " : ""}${this.tr("card.tomorrow_short")}
-          <b>${range(tomorrow) ?? this.tr("card.tomorrow_at")}</b></span
-        >
+        ${
+          show.summary
+            ? html`<span class="cmuted cranges"
+                >${today ? html`${this.tr("card.today_short")} <b>${range(today)}</b>` : nothing}
+                ${today ? " · " : ""}${this.tr("card.tomorrow_short")}
+                <b>${range(tomorrow) ?? this.tr("card.tomorrow_at")}</b></span
+              >`
+            : nothing
+        }
       </div>
       ${quarters.length ? this.chart(quarters) : html`<p class="empty">${this.tr("plan.no_quarters")}</p>`}
+      ${show.legend ? this.legend(quarters) : nothing}
     </section>`;
   }
 
@@ -652,6 +713,19 @@ export class ZephyrPricesPlan extends LitElement {
       });
     }
     const compact = this.embedded;
+    // The dashboard card's options; the panel shows everything.
+    const show = compact
+      ? cardShows(this.opts)
+      : {
+          labels: true,
+          now: true,
+          axis: true,
+          soc: true,
+          summary: true,
+          legend: true,
+          lane: true,
+        };
+    const colors = compact ? (this.opts.colors ?? "price") : "price";
     const tickIdx = ticks(
       quarters,
       compact
@@ -670,7 +744,9 @@ export class ZephyrPricesPlan extends LitElement {
     const pastLines = pastSocLines(quarters, this.view?.soc_now ?? null);
     const zero = s.lo < 0 ? ((0 - s.lo) / (s.hi - s.lo)) * 100 : null;
     return html`<div class="scroll">
-      <div class="chart ${n > 100 ? "wide" : ""} ${compact ? "compact" : ""}">
+      <div
+        class="chart ${n > 100 ? "wide" : ""} ${compact ? "compact" : ""} ${compact && show.axis ? "withaxis" : ""}"
+      >
         <div class="axis left" aria-hidden="true">
           <span>${euro(s.hi, this.locale)}</span
           ><span>${euro((s.hi + s.lo) / 2, this.locale)}</span
@@ -699,7 +775,13 @@ export class ZephyrPricesPlan extends LitElement {
             const tint =
               i === now || i === focus
                 ? null
-                : bandColor(priceBand.get(q.start));
+                : colors === "action"
+                  ? q.action
+                    ? actionFill(q.action)
+                    : null
+                  : colors === "mono"
+                    ? null
+                    : bandColor(priceBand.get(q.start));
             const neg = q.sell !== null && q.sell < 0 ? bar(q.sell, s) : null;
             return html`<div
                 class=${cls}
@@ -715,17 +797,28 @@ export class ZephyrPricesPlan extends LitElement {
             aria-hidden="true"
           >
             ${forecastPaths(quarters, this.view?.price_forecast?.slots, s).map((f) => svg`<polygon class="fband" points=${f.band}></polygon><polyline class="fline" points=${f.line}></polyline>`)}
-            ${pastLines.map((p) => svg`<polyline class="halo" points=${p}></polyline><polyline class="soc measured" points=${p}></polyline>`)}
-            ${pts ? svg`<polyline class="halo" points=${pts}></polyline><polyline class="soc" points=${pts}></polyline>` : nothing}
+            ${show.soc ? pastLines.map((p) => svg`<polyline class="halo" points=${p}></polyline><polyline class="soc measured" points=${p}></polyline>`) : nothing}
+            ${show.soc && pts ? svg`<polyline class="halo" points=${pts}></polyline><polyline class="soc" points=${pts}></polyline>` : nothing}
           </svg>
           ${splits.map(
             (k) =>
               html`<div class="split" style="left:${pct(k)}"></div>
-                <span class="dayname" style="left:calc(${pct(k)} + 6px)"
-                  >${day(quarters[k].start, this.locale, this.timeZone)}</span
-                >`,
+                ${
+                  show.labels
+                    ? html`<span
+                        class="dayname"
+                        style="left:calc(${pct(k)} + 6px)"
+                        >${day(quarters[k].start, this.locale, this.timeZone)}</span
+                      >`
+                    : nothing
+                }`,
           )}
-          ${marks.map(({ q, i }) => {
+          ${(show.labels
+            ? compact
+              ? spacedMarks(marks, n, now)
+              : marks
+            : []
+          ).map(({ q, i }) => {
             const left = Math.min(94, Math.max(6, ((i + 0.5) / n) * 100));
             const b = bar(q.buy as number, s);
             return html`<span
@@ -736,7 +829,7 @@ export class ZephyrPricesPlan extends LitElement {
             >`;
           })}
           ${
-            now >= 0
+            now >= 0 && show.now
               ? html`<div class="nowline" style="left:${pct(now)}"></div>
                   <span class="nowpill" style="left:${pct(now)}"
                     >${this.tr("plan.now_short")}</span
@@ -1059,6 +1152,16 @@ export class ZephyrPricesPlan extends LitElement {
       .chart.compact .axis,
       .chart.compact .nowpill {
         display: none;
+      }
+      /* OPDRACHT-ui-prijskaart-opties: the prices on the left, on request. */
+      .chart.compact.withaxis {
+        padding-left: 44px;
+      }
+      .chart.compact.withaxis .axis.left {
+        display: flex;
+        top: 20px;
+        width: 38px;
+        font-size: 10px;
       }
       .chart.compact .band {
         height: 5px;
