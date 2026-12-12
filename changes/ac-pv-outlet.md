@@ -1,0 +1,3 @@
+### Trial: let the AC solar of a SolarFlow Mix through
+- A SolarFlow Mix with an inverter on its PV-IN AC port lets that solar through only when it has somewhere to put it: stopped at 0 W the inverter delivers nothing, and with a full battery it is capped at what the Mix delivers. A new trial option *Let the AC solar of a Mix through* (Settings → Battery) keeps such a Mix charging 150 W instead of stopping while sun is expected, and lets the solar pass to the house and the grid when the battery is full (not at a negative price with curtailing on).
+- If the 150 W comes from the grid rather than the sun (no AC solar for 2 minutes), the trial waits 15 minutes. Everything it does is in the log and in the diagnostics per set.

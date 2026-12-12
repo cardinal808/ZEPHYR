@@ -24,6 +24,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 from .const import (
+    CONF_AC_PV_OUTLET,
     CONF_ALL_SETS_ACTIVE,
     CONF_APPLIANCE_AFTER_WASH,
     CONF_APPLIANCE_ENERGY,
@@ -911,6 +912,7 @@ class ZephyrOptionsFlow(OptionsFlow):
                 vol.Required(CONF_SWAP_KWH, default=options.get(CONF_SWAP_KWH, defaults.swap_kwh)): _box(0, 5, 0.1, "kWh"),
                 vol.Required(CONF_ALL_SETS_ACTIVE, default=options.get(CONF_ALL_SETS_ACTIVE, False)): bool,
                 vol.Required(CONF_EQUAL_POWER, default=options.get(CONF_EQUAL_POWER, False)): bool,
+                vol.Required(CONF_AC_PV_OUTLET, default=options.get(CONF_AC_PV_OUTLET, False)): bool,
                 vol.Required(CONF_HA_NOTIFICATIONS, default=options.get(CONF_HA_NOTIFICATIONS, True)): bool,
                 vol.Required(CONF_UI_LANGUAGE, default=text_language_option(options)): selector.SelectSelector(
                     selector.SelectSelectorConfig(options=list(UI_LANGUAGES), translation_key="ui_language")

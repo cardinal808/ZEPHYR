@@ -51,6 +51,14 @@ class ControlBase:
     def _log_event(self, event: str, **extra: Any) -> None:
         raise NotImplementedError
 
+    def _solar_expected_kw(self) -> float:
+        raise NotImplementedError
+
+    _ac_pv_intent: dict[str, dict[str, int]]
+    _ac_pv_outlets: dict[str, Any]
+    _ac_pv_ticked: float
+    entry: Any
+
     shadow: bool
     live_history: deque[dict[str, Any]]
     _foreign: deque[float]

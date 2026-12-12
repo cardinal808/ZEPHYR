@@ -19,6 +19,7 @@ from datetime import date
 from typing import Any, Final
 
 from .const import (
+    CONF_AC_PV_OUTLET,
     CONF_ALL_SETS_ACTIVE,
     CONF_CALIBRATION_DAYS,
     CONF_COST_EXPORT_COUNTERS,
@@ -220,6 +221,7 @@ FIELDS: Final[tuple[Field, ...]] = (
     # §4: all sets at once (each at least min_power), and the same power for each.
     Field(CONF_ALL_SETS_ACTIVE, "battery", "bool", False),
     Field(CONF_EQUAL_POWER, "battery", "bool", False),
+    Field(CONF_AC_PV_OUTLET, "battery", "bool", False),
     # OPDRACHT-schakelingen-op-vermogen: the power from which a set counts as charging or delivering. Live.
     Field(CONF_SWITCH_COUNT_THRESHOLD, "battery", "number", _S.switch_count_threshold, "W", 5, 200, 1),
     Field(CONF_P1_SOURCE, "sources", "select", P1_SOURCE_SINGLE, options=(P1_SOURCE_SINGLE, P1_SOURCE_PAIR), reload=True, section="meter"),
