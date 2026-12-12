@@ -31,6 +31,7 @@ import {
 } from "./format";
 import { language, t, type Lang } from "./i18n";
 import { BUILD_MARKER, PANEL_BUILD, panelStale } from "./build";
+import type { ConsumersView } from "./consumers";
 import { aircoLine, consumerName } from "./airco";
 import {
   blockDays,
@@ -169,6 +170,8 @@ export class ZephyrPanel extends LitElement {
   @state() private savingsView?: SavingsView;
   @state() private stroomView?: StroomView;
   @state() private appliancesView?: AppliancesView;
+  /** OPDRACHT-ui-verbruikers-een-lijst: null while the backend has no `zephyr/consumers` yet. */
+  @state() private consumersView: ConsumersView | null = null;
   /** Group to open in Instellingen (a link from elsewhere, e.g. the negative-price notice). */
   @state() private openGroup: string | null = null;
   private appliancesFor: number | null = null;
@@ -360,6 +363,18 @@ export class ZephyrPanel extends LitElement {
   }
 
   /** Appliances and their planned runs, fetched again when the revision changes. */
+  private async loadConsumers(): Promise<void> {
+    if (!this.hass) return;
+    try {
+      this.consumersView = await this.hass.callWS<ConsumersView>({
+        type: "zephyr/consumers",
+      });
+    } catch {
+      // An older backend: the two old lists stay.
+      this.consumersView = null;
+    }
+  }
+
   private async loadAppliances(): Promise<void> {
     const rev = this.now?.appliances_revision;
     if (
@@ -1039,6 +1054,7 @@ export class ZephyrPanel extends LitElement {
       this.setsTimer = window.setInterval(() => void this.loadSets(), 10_000);
     } else if (view === "settings") {
       void this.loadSettings();
+      void this.loadConsumers();
       void this.refreshSets();
     } else if (view === "plan" && !this.settingsView) {
       void this.loadSettings();
@@ -1437,6 +1453,11 @@ export class ZephyrPanel extends LitElement {
         .reload=${() => this.loadSettings()}
         .openGroup=${this.openGroup}
         .appliances=${this.appliancesView}
+        .consumers=${this.consumersView}
+        .consumersChanged=${() => {
+          void this.loadConsumers();
+          void this.loadSettings();
+        }}
         .saveAppliances=${this.saveAppliances}
         .removeAppliance=${this.removeAppliance}
       ></zephyr-settings>`;

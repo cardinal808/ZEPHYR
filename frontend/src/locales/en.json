@@ -518,7 +518,8 @@
       "testing": "Test phase",
       "vacation": "Vacation",
       "house": "Appliances",
-      "about": "About ZEPHYR"
+      "about": "About ZEPHYR",
+      "consumers": "Consumers"
     },
     "default": "standard: {value}",
     "none": "empty",
@@ -1179,7 +1180,8 @@
       "house": "appliances, floor",
       "testing": "live after restart",
       "about": "version, support",
-      "general": "language, notifications, house"
+      "general": "language, notifications, house",
+      "consumers": "appliances, air conditioning, charger, water heater"
     },
     "sets_one": "Set",
     "sets_many": "Sets",
@@ -2443,5 +2445,145 @@
     "conflict_w": "{start}–{end} together with the house {w} above the grid limit.",
     "tile_conflict": "Clashes with the grid limit",
     "tile_cheaper": "{saving} cheaper possible"
+  },
+  "consumers": {
+    "intro": "Everything with its own meter: appliances, air conditioners, the charger, the water heater.",
+    "add": "Add",
+    "pick_kind": "Choose the kind",
+    "by_control": "via ZEPHYR Control",
+    "kinds": {
+      "dishwasher": "Dishwasher",
+      "washer": "Washing machine",
+      "dryer_condenser": "Condenser dryer",
+      "boiler_electric": "Electric water heater",
+      "boiler_heatpump": "Heat pump water heater",
+      "airco": "Air conditioner",
+      "heat_pump": "Heat pump",
+      "ev": "Charger",
+      "quooker": "Quooker",
+      "other": "Other",
+      "dryer_heat_pump": "Heat pump dryer"
+    },
+    "name": "Name",
+    "kind": "Kind",
+    "meter": "Meter",
+    "climate": "Climate",
+    "how": "How",
+    "when": "When",
+    "block_plan": "Planning",
+    "block_battery": "From the battery",
+    "block_forecast": "Forecast",
+    "block_grid": "Grid",
+    "plan_mode": {
+      "none": "Not planned",
+      "run": "Per run",
+      "energy": "kWh per day",
+      "external": "External"
+    },
+    "time_mode": {
+      "ready": "Ready at",
+      "start": "Start at",
+      "cheapest": "As cheap as possible"
+    },
+    "time_hint": {
+      "ready": "ZEPHYR picks the cheapest start that finishes in time.",
+      "start": "A fixed start: ZEPHYR counts on it but picks nothing.",
+      "cheapest": "The cheapest start within 24 hours."
+    },
+    "energy_when": {
+      "cheapest": "Cheapest hours per day",
+      "ready": "Hot at …"
+    },
+    "energy_hint": {
+      "cheapest": "ZEPHYR gives power in the cheapest hours; the thermostat decides whether it heats.",
+      "ready": "The water must be hot at these times; the energy per day is split over them."
+    },
+    "add_time": "time",
+    "kwh_per_day": "Per day",
+    "power": "Power",
+    "learned_value": "learned: {v}",
+    "interruptible": "May be interrupted",
+    "after_washer": "After the wash of",
+    "not_after": "none",
+    "switch": "Switch",
+    "switch_by_zephyr": "ZEPHYR switches the plug",
+    "switch_warn": "ZEPHYR switches {entity} on and off itself following the plan. Turn off any other automation for this appliance, or they will switch against each other.",
+    "switch_off_run": "Off: start advice only. On: ZEPHYR turns the plug on at the planned time.",
+    "switch_off_energy": "Off: advice only, and the entities for your own automation.",
+    "not_from_battery": "Not from the battery",
+    "from_battery": "From the battery",
+    "per_mode": "not when {modes}",
+    "not_battery_at": "Not from the battery when",
+    "modes": {
+      "heat": "Heating",
+      "cool": "Cooling",
+      "dry": "Drying",
+      "fan_only": "Fan",
+      "heat_cool": "Heat/cool",
+      "auto": "Auto"
+    },
+    "no_mode_hint": "No mode chosen: the air conditioner may always run from the battery (it counts as house use).",
+    "forecast": {
+      "learn": "Learn",
+      "outdoor": "Outdoor temperature",
+      "irregular": "Do not predict"
+    },
+    "learn_days": "learning · {n} days",
+    "heating_limit": "Heating limit",
+    "irregular_needs": "Do not predict only works with not from the battery.",
+    "sets_breaker": "On the sets' breaker",
+    "breaker": {
+      "none": "No",
+      "L1": "L1",
+      "L2": "L2",
+      "L3": "L3",
+      "all": "3-phase"
+    },
+    "breaker_sum": {
+      "none": "not on the sets' breaker",
+      "on": "on the breaker ({phase})"
+    },
+    "breaker_needs": "Needs a power sensor.",
+    "needs_hint": "{choice} needs {what}.",
+    "need": {
+      "power_meter": "a power meter",
+      "energy_meter": "an energy meter",
+      "climate_entity": "a climate entity",
+      "weather": "a weather entity"
+    },
+    "chip_run_ready": "Per run · ready at {time}",
+    "chip_run_start": "Per run · start {time}",
+    "chip_run_cheapest": "Per run · as cheap as possible",
+    "chip_energy_cheapest": "Cheapest hours",
+    "chip_energy_ready": "Hot at {time}",
+    "chip_external": "External",
+    "chip_not_battery": "Not from the battery",
+    "chip_modes": "Not from the battery: per mode",
+    "chip_outdoor": "Outdoor temperature",
+    "chip_irregular": "Irregular",
+    "chip_breaker": "On the breaker",
+    "chip_switch": "ZEPHYR switches",
+    "take_defaults": "Use the defaults of {kind}?",
+    "take": "Yes, use them",
+    "keep": "No, keep",
+    "learned_lost": "What ZEPHYR learned about {name} ({what}) starts over.",
+    "lost_runs": "{n} runs",
+    "lost_days": "{n} days",
+    "save": "Save",
+    "cancel": "Cancel",
+    "remove": "Remove",
+    "remove_confirm": "Remove {name}?",
+    "err": {
+      "needs_meter": "This choice needs a meter.",
+      "owned_by_control": "This consumer belongs to ZEPHYR Control; remove it there.",
+      "invalid": "A field is not right ({field}).",
+      "not_found": "Not found: {field}.",
+      "not_for_kind": "Not possible for this kind."
+    },
+    "power_meter": "Power meter",
+    "energy_meter": "Energy counter",
+    "floor": "Place in the picture",
+    "floor_auto": "automatic",
+    "outside": "Outside"
   }
 }
