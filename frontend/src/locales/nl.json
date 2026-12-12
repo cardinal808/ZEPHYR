@@ -2311,7 +2311,7 @@
       "colors_price": "Prijs (goedkoop, normaal, duur)",
       "colors_action": "Geplande actie",
       "colors_mono": "Eén kleur",
-      "compact": "Compact (alleen de grafiek)"
+      "compact": "Compact (alleen de grafiek, zonder labels, prijzen, samenvatting, legenda en SOC-lijn)"
     },
     "prices_short": "Prijzen",
     "now_short": "nu",

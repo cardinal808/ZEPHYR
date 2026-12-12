@@ -44,3 +44,24 @@ describe("prices card options", () => {
     expect(spacedMarks(marks, 96, 79)).toEqual([{ i: 10 }, { i: 60 }]);
   });
 });
+
+describe("prices card editor", () => {
+  it("shows the defaults and saves only what differs", async () => {
+    const { ZephyrPricesCardEditorBody } = await import("../src/cards");
+    const ed = new ZephyrPricesCardEditorBody() as unknown as {
+      data(c: object): Record<string, unknown>;
+      clean(c: object): Record<string, unknown>;
+    };
+    const shown = ed.data({ type: "custom:zephyr-prices-card" });
+    expect(shown.lane).toBe(true);
+    expect(shown.labels).toBe(true);
+    expect(shown.colors).toBe("price");
+    expect(ed.clean({ ...shown, legend: true })).toEqual({
+      type: "custom:zephyr-prices-card",
+      legend: true,
+    });
+    expect(
+      ed.clean({ ...shown, compact: true, labels: true, axis: true }),
+    ).toEqual({ type: "custom:zephyr-prices-card", compact: true });
+  });
+});

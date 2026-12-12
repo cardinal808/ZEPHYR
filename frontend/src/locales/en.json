@@ -2311,7 +2311,7 @@
       "colors_price": "Price (cheap, normal, dear)",
       "colors_action": "Planned action",
       "colors_mono": "One colour",
-      "compact": "Compact (the chart only)"
+      "compact": "Compact (the chart only, without labels, prices, summary, legend and SOC line)"
     },
     "prices_short": "Prices",
     "now_short": "now",

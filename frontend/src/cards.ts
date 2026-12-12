@@ -1,5 +1,6 @@
 // Dashboard cards (mock 04-12): prices and plan, and the sets. Loaded on demand by
 // zephyr-cards.js (the small loader that HA loads on every page); this module is the real work.
+import { cardShows } from "./prices-plan";
 import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
 import { element } from "./define";
@@ -159,7 +160,7 @@ export class ZephyrPricesCardBody extends ZephyrCardBase {
         .period=${this.period ?? c.period ?? "today"}
         .opts=${{
           title: c.title,
-          lane: c.compact && c.lane === undefined ? true : c.lane,
+          lane: c.lane,
           buttons: c.buttons,
           labels: c.labels,
           now_marker: c.now_marker,
@@ -517,6 +518,14 @@ abstract class ZephyrEditorBase<C extends { type: string }> extends LitElement {
   @property({ attribute: false }) config?: C;
   protected abstract schema(): Schema;
   protected abstract label(name: string): string;
+  /** What the form shows; the prices card fills in its defaults so the switches match the card. */
+  protected data(config: C): C {
+    return config;
+  }
+  /** What is saved; the prices card leaves out what equals its default. */
+  protected clean(config: C): C {
+    return config;
+  }
 
   protected get uiLang(): Lang {
     return language(this.hass?.locale?.language ?? this.hass?.language);
@@ -526,13 +535,13 @@ abstract class ZephyrEditorBase<C extends { type: string }> extends LitElement {
     if (!this.hass || !this.config) return html``;
     return html`<ha-form
       .hass=${this.hass}
-      .data=${this.config}
+      .data=${this.data(this.config)}
       .schema=${this.schema()}
       .computeLabel=${(s: { name: string }) => this.label(s.name)}
       @value-changed=${(e: CustomEvent<{ value: C }>) =>
         this.dispatchEvent(
           new CustomEvent("config-changed", {
-            detail: { config: e.detail.value },
+            detail: { config: this.clean(e.detail.value) },
             bubbles: true,
             composed: true,
           }),
@@ -543,8 +552,48 @@ abstract class ZephyrEditorBase<C extends { type: string }> extends LitElement {
 
 @element("zephyr-prices-card-editor-body")
 export class ZephyrPricesCardEditorBody extends ZephyrEditorBase<PricesCardConfig> {
+  /** The switches show what the card does, also for options not set yet. */
+  protected override data(c: PricesCardConfig): PricesCardConfig {
+    const show = cardShows({ ...c, height: c.height });
+    return {
+      ...c,
+      buttons: c.buttons ?? false,
+      lane: show.lane,
+      soc: show.soc,
+      compact: c.compact ?? false,
+      labels: show.labels,
+      now_marker: show.now,
+      axis: show.axis,
+      summary: show.summary,
+      legend: show.legend,
+      colors: c.colors ?? "price",
+      height: c.height ?? 96,
+    };
+  }
+
+  /** Only what differs from the default goes into the card's YAML. */
+  protected override clean(c: PricesCardConfig): PricesCardConfig {
+    const out: Record<string, unknown> = { ...c };
+    const base = this.data({
+      type: c.type,
+      compact: c.compact,
+      height: c.height,
+    });
+    for (const key of Object.keys(base) as (keyof PricesCardConfig)[])
+      if (key !== "type" && out[key] === base[key]) delete out[key];
+    if (c.compact) {
+      for (const key of ["labels", "axis", "summary", "legend", "soc"])
+        delete out[key];
+      out.compact = true;
+    }
+    return out as unknown as PricesCardConfig;
+  }
+
   protected schema(): Schema {
     const L = (k: string) => t(this.uiLang, k);
+    // Compact turns these off: then their switches would do nothing, so they go.
+    const bare = this.config?.compact === true;
+    const unless = <T>(item: T): T[] => (bare ? [] : [item]);
     return [
       { name: "title", selector: { text: {} } },
       {
@@ -567,7 +616,7 @@ export class ZephyrPricesCardEditorBody extends ZephyrEditorBase<PricesCardConfi
         schema: [
           { name: "buttons", selector: { boolean: {} } },
           { name: "lane", selector: { boolean: {} } },
-          { name: "soc", selector: { boolean: {} } },
+          ...unless({ name: "soc", selector: { boolean: {} } }),
         ],
       },
       {
@@ -576,11 +625,11 @@ export class ZephyrPricesCardEditorBody extends ZephyrEditorBase<PricesCardConfi
         flatten: true,
         schema: [
           { name: "compact", selector: { boolean: {} } },
-          { name: "labels", selector: { boolean: {} } },
+          ...unless({ name: "labels", selector: { boolean: {} } }),
           { name: "now_marker", selector: { boolean: {} } },
-          { name: "axis", selector: { boolean: {} } },
-          { name: "summary", selector: { boolean: {} } },
-          { name: "legend", selector: { boolean: {} } },
+          ...unless({ name: "axis", selector: { boolean: {} } }),
+          ...unless({ name: "summary", selector: { boolean: {} } }),
+          ...unless({ name: "legend", selector: { boolean: {} } }),
           {
             name: "colors",
             selector: {
