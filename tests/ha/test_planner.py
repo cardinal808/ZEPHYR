@@ -82,7 +82,7 @@ async def test_plan_in_shadow_mode(hass: HomeAssistant, fake_sets: FakeSets, fre
     assert action is not None
     assert action.state in ("charge", "hold", "deliver")
     assert action.attributes["code"] in ("L", "H", "N")
-    assert action.attributes["shadow"] is True
+    assert action.attributes["shadow"] is True and action.attributes["executed"] is False
     assert len(action.attributes["timeline"]) == 23 * 4 + 96  # 01:00 today to the end of tomorrow
     assert hass.states.get("sensor.zephyr_plan_state").state == "active"
     reason = hass.states.get("sensor.zephyr_plan_reason").state
@@ -1679,3 +1679,40 @@ async def test_after_tomorrows_prices_the_plan_estimates_the_day_after(
     assert outcome.duration_s < 3.0
     view = planner.view()
     assert view["estimate_day"] == {"date": after.date().isoformat(), "from": after.isoformat(), "source": "pattern"}
+
+
+async def test_plan_action_follows_live_and_the_mode(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
+    """Issue #588: ``shadow`` is the real state of control, ``executed`` live in Dynamic forecasting."""
+    from .test_live import _switch
+
+    await hass.config.async_set_time_zone("Europe/Amsterdam")
+    freezer.move_to(datetime(2026, 11, 26, 1, 0, 0, tzinfo=dt_util.get_default_time_zone()))
+    _set_prices(hass)
+    await _setup(hass, fake_sets, freezer, (1, 0), price_entity=PRICE)
+    await _tick(hass, freezer, 2)
+
+    def attrs() -> tuple[Any, Any]:
+        state = hass.states.get("sensor.zephyr_plan_action")
+        assert state is not None
+        return state.attributes["shadow"], state.attributes["executed"]
+
+    assert attrs() == (True, False)
+
+    async def mode(option: str) -> None:
+        await hass.services.async_call("select", "select_option", {"entity_id": "select.zephyr_mode", "option": option}, blocking=True)
+        await _tick(hass, freezer, 1)
+
+    await mode("dynamic_forecasting")
+    assert attrs() == (True, False)  # shadow: calculated, not carried out
+    from .test_shadow import _p1
+
+    for _ in range(3):
+        await _p1(hass, freezer, 20)
+    await _switch(hass, True)
+    await _tick(hass, freezer, 1)
+    assert attrs() == (False, True)
+    await mode("zero_meter")
+    assert attrs() == (False, False)
+    await _switch(hass, False)
+    await _tick(hass, freezer, 1)
+    assert attrs() == (True, False)

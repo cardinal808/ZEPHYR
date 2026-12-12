@@ -33,7 +33,7 @@ from .const import CONF_SET_CYCLES_BEFORE
 from .control import ZephyrControl
 from .coordinator import SetCoordinator, SetData
 from .core.cycles import Cycles, set_cycles, total_cycles
-from .core.engine import Action, ReasonCode
+from .core.engine import Action, Mode, ReasonCode
 from .core.forecast_plan import ACTION_KEYS, PlanOutcome, PlanState, reason
 from .core.models import PackReport, SetStatus
 from .core.record_throttle import PowerThrottle, RssiThrottle, SlowThrottle
@@ -831,13 +831,24 @@ class ZephyrPlanSensorDescription(SensorEntityDescription):
     attrs_fn: Callable[[PlanRunner, PlanOutcome], dict[str, Any] | None] = lambda r, o: None
 
 
+def _plan_carried_out(runner: PlanRunner) -> tuple[bool, bool]:
+    """Issue #588: (shadow, executed). ``shadow``: ZEPHYR does not write to the sets. ``executed``:
+    live and in Dynamic forecasting, so the sets follow this plan."""
+    control = runner.runtime.control
+    if control is None:
+        return True, False
+    return control.shadow, not control.shadow and control.engine.mode is Mode.FORECAST
+
+
 def _plan_action_attrs(runner: PlanRunner, outcome: PlanOutcome) -> dict[str, Any]:
+    shadow, executed = _plan_carried_out(runner)
     return {
         "code": outcome.action.value,
         "blocks": [b.as_dict() for b in outcome.blocks[:24]],
         "timeline": outcome.timeline(),
         "indicative_from": None if outcome.indicative_from is None else outcome.indicative_from.isoformat(),
-        "shadow": True,
+        "shadow": shadow,
+        "executed": executed,
     }
 
 
@@ -917,6 +928,20 @@ class ZephyrPlanSensor(InstallationIds, SensorEntity):
 
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(self._runner.async_add_listener(self.async_write_ha_state))
+        control = self._runner.runtime.control
+        if self.entity_description.key == "plan_action" and control is not None:
+            # Issue #588: also after a switch live/shadow or another mode, not only on a new plan.
+            # The control step runs every few seconds: write only when the pair changes.
+            shown = _plan_carried_out(self._runner)
+
+            def on_control() -> None:
+                nonlocal shown
+                now = _plan_carried_out(self._runner)
+                if now != shown and self._runner.outcome is not None:
+                    shown = now
+                    self.async_write_ha_state()
+
+            self.async_on_remove(control.async_add_listener(on_control))
 
     @property
     def available(self) -> bool:
