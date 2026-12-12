@@ -240,6 +240,8 @@ OPDRACHT-ui-verbruikers-een-lijst): after any washer; a washer's id: after that 
 CONF_APPLIANCE_PLANNABLE: Final = "plannable"
 """OPDRACHT-ui-verbruikers-een-lijst: an appliance of kind *other* planned per run (default off)."""
 CONF_APPLIANCE_TIME_MODE: Final = "time_mode"
+CONF_APPLIANCE_MERGED: Final = "merged_consumer"
+"""OPDRACHT-ui-verbruikers-een-lijst §Migratie 4: the large consumer on the same meter merged into this appliance."""
 """OPDRACHT-ui-verbruikers-een-lijst: ``ready`` (done at ``time``), ``start`` (starts at ``time``)
 or ``cheapest`` (within 24 hours); replaces the parts of the day and the window when set."""
 CONF_APPLIANCE_TIME: Final = "time"
