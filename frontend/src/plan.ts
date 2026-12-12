@@ -141,6 +141,16 @@ export type WhyNote =
       to: string;
       supplier: string | null;
     }
+  /** OPDRACHT-ui-verbruikers-een-lijst §Besluiten 2: a water heater gets less than is due by its deadline. */
+  | {
+      code: "boiler_short";
+      load: string;
+      name: string;
+      need_kwh: number;
+      planned_kwh: number;
+      until: string;
+      power_w: number;
+    }
   /** IDEE-huis-op-buitentemperatuur: the house uses clearly more (or less) than its profile. */
   | {
       code: "house_temperature";

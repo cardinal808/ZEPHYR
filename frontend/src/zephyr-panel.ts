@@ -1664,6 +1664,26 @@ export class ZephyrPanel extends LitElement {
       );
   }
 
+  /** OPDRACHT-ui-verbruikers-een-lijst: a water heater gets less than is due before its deadline. */
+  private boilerShortLines(notes: WhyNote[]): TemplateResult[] {
+    return notes
+      .filter(
+        (n): n is Extract<WhyNote, { code: "boiler_short" }> =>
+          n.code === "boiler_short",
+      )
+      .map(
+        (n) =>
+          html`<p class="why-foot">
+            ${this.tr("why.b.boiler_short", {
+              name: n.name,
+              planned: kwh(n.planned_kwh, this.locale, 1),
+              need: kwh(n.need_kwh, this.locale, 1),
+              until: n.until,
+            })}
+          </p>`,
+      );
+  }
+
   /** OPDRACHT-horizon-overmorgen §2: export pays most at a quarter with a solar bonus. */
   private exportBestLines(notes: WhyNote[]): TemplateResult[] {
     return notes
@@ -2155,7 +2175,7 @@ export class ZephyrPanel extends LitElement {
       </ul>
       ${roomLines} ${this.pausedLines(notes)} ${this.exportBestLines(notes)}
       ${this.houseTempLines(notes)} ${this.bonusLines(notes)}
-      ${this.renderForceCharge(view)}
+      ${this.boilerShortLines(notes)} ${this.renderForceCharge(view)}
       ${savings.map(
         (n) =>
           html`<p class="why-foot">
@@ -2252,6 +2272,7 @@ export class ZephyrPanel extends LitElement {
       ${this.exportBestLines(view.why_notes ?? [])}
       ${this.bonusLines(view.why_notes ?? [])}
       ${this.houseTempLines(view.why_notes ?? [])}
+      ${this.boilerShortLines(view.why_notes ?? [])}
     </article>`;
   }
 

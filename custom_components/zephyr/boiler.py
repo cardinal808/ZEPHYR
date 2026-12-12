@@ -69,8 +69,8 @@ def ready_moments(ready_at: tuple[str, ...], now: datetime) -> list[datetime]:
     return sorted(out)
 
 
-def next_request(consumer: AircoConfig, kwh_day: float, used_today: float, power_w: float, now: datetime) -> tuple[float, datetime] | None:
-    """(kWh, deadline) for what is left; None when nothing is.
+def due_left(consumer: AircoConfig, kwh_day: float, used_today: float, now: datetime) -> tuple[float, datetime]:
+    """(kWh still due, deadline), not yet capped by what fits.
 
     Without ``ready_at``: the rest of the day's energy before midnight. With one or two moments:
     the day's energy split over them; before the next moment what is due by then, after the last
@@ -83,13 +83,22 @@ def next_request(consumer: AircoConfig, kwh_day: float, used_today: float, power
         if moment > local:
             due, deadline = kwh_day * (index + 1) / len(moments), moment
             break
-    left = due - used_today
-    # Never more than fits before the deadline at its power.
-    room = max((deadline - local).total_seconds() / 3600 * power_w / 1000, 0.0)
+    return due - used_today, dt_util.as_utc(deadline)
+
+
+def next_request(consumer: AircoConfig, kwh_day: float, used_today: float, power_w: float, now: datetime) -> tuple[float, datetime] | None:
+    """(kWh, deadline) for what is left; None when nothing is. Never more than fits before the
+    deadline at its power (``due_left`` minus that is what the plan warns about)."""
+    left, deadline = due_left(consumer, kwh_day, used_today, now)
+    room = max((deadline - now).total_seconds() / 3600 * power_w / 1000, 0.0)
     left = min(left, room)
     if left < MIN_KWH:
         return None
-    return round(left, 3), dt_util.as_utc(deadline)
+    return round(left, 3), deadline
+
+
+SHORT_KWH: Final = 0.2
+"""kWh a water heater may miss of what is due before a *Why this plan* note says so."""
 
 
 class BoilerPlanner:
@@ -188,6 +197,32 @@ class BoilerPlanner:
                 del samples[:-POWER_SAMPLES]
 
     # --- the requests ------------------------------------------------------------------------
+
+    def short_notes(self, plans: dict[str, Any], now: datetime | None = None) -> list[dict[str, Any]]:
+        """*Why this plan*: a ``boiler_short`` note per water heater whose planned kWh fall short
+        of what is due by its deadline (too few hours left at its power, or no grid room)."""
+        now = now or dt_util.utcnow()
+        out = []
+        for consumer in self.consumers():
+            due, deadline = due_left(consumer, self.kwh_day(consumer), self.used_today(consumer.id), now)
+            if due < MIN_KWH:
+                continue
+            plan = plans.get(consumer.id)
+            planned = plan.kwh if plan is not None else 0.0
+            if due - planned < SHORT_KWH:
+                continue
+            out.append(
+                {
+                    "code": "boiler_short",
+                    "load": consumer.id,
+                    "name": consumer.name,
+                    "need_kwh": round(due, 1),
+                    "planned_kwh": round(planned, 1),
+                    "until": dt_util.as_local(deadline).strftime("%H:%M"),
+                    "power_w": round(self.power_w(consumer)),
+                }
+            )
+        return out
 
     @callback
     def _check(self, _now: datetime | None = None) -> None:

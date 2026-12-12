@@ -978,6 +978,7 @@ var it = {
 				house_temperature_less_tomorrow: "Morgen zachter: ±{kwh} minder verbruik verwacht.",
 				house_temperature_more_today: "Vandaag kouder: ±{kwh} meer verbruik verwacht.",
 				house_temperature_less_today: "Vandaag zachter: ±{kwh} minder verbruik verwacht.",
+				boiler_short: "{name}: vóór {until} past maar {planned} van de {need} die nog nodig is. Er zijn te weinig goedkope uren over of te weinig ruimte op de aansluiting.",
 				export_best: "Terugleveren om {at} loont het meest: {sell} (met +{pct} % zonnebonus), hoger dan om {compare_at} ({compare_sell}).",
 				export_best_only: "Terugleveren om {at}: {sell}, met +{pct} % zonnebonus."
 			},
@@ -2466,6 +2467,7 @@ var it = {
 				house_temperature_less_tomorrow: "Milder tomorrow: about {kwh} less use expected.",
 				house_temperature_more_today: "Colder today: about {kwh} more use expected.",
 				house_temperature_less_today: "Milder today: about {kwh} less use expected.",
+				boiler_short: "{name}: only {planned} of the {need} still needed fits before {until}. There are too few hours left, or too little room on the grid connection.",
 				export_best: "Exporting at {at} pays most: {sell} (with +{pct} % solar bonus), more than at {compare_at} ({compare_sell}).",
 				export_best_only: "Exporting at {at}: {sell}, with +{pct} % solar bonus."
 			},
@@ -3674,7 +3676,7 @@ function st(e) {
 	return t ? t[2] === "label" ? t[1].replace(/_/g, " ") : "" : e;
 }
 // src/build.ts
-var ct = "zephyr-build:fb3102b4eb65", lt = ct.slice(13);
+var ct = "zephyr-build:c25b8d564352", lt = ct.slice(13);
 function ut(e) {
 	return !!e && lt !== "dev" && e !== lt;
 }
@@ -22367,6 +22369,16 @@ var $ = class extends w {
             ${this.tr(`why.b.house_temperature_${e.kwh >= 0 ? "more" : "less"}_${e.day === "today" ? "today" : "tomorrow"}`, { kwh: A(Math.abs(e.kwh), this.locale, 1) })}
           </p>`);
 	}
+	boilerShortLines(e) {
+		return e.filter((e) => e.code === "boiler_short").map((e) => x`<p class="why-foot">
+            ${this.tr("why.b.boiler_short", {
+			name: e.name,
+			planned: A(e.planned_kwh, this.locale, 1),
+			need: A(e.need_kwh, this.locale, 1),
+			until: e.until
+		})}
+          </p>`);
+	}
 	exportBestLines(e) {
 		return e.filter((e) => e.code === "export_best").map((e) => x`<p class="why-foot">
             ${this.tr(e.compare_sell == null ? "why.b.export_best_only" : "why.b.export_best", {
@@ -22634,7 +22646,7 @@ var $ = class extends w {
       </ul>
       ${h} ${this.pausedLines(n)} ${this.exportBestLines(n)}
       ${this.houseTempLines(n)} ${this.bonusLines(n)}
-      ${this.renderForceCharge(e)}
+      ${this.boilerShortLines(n)} ${this.renderForceCharge(e)}
       ${g.map((e) => x`<p class="why-foot">
             ${this.tr(e.day === o ? "why.b.saving_today" : "why.b.saving_day", {
 			day: N(`${e.day}T12:00:00Z`, this.locale, this.timeZone),
@@ -22697,6 +22709,7 @@ var $ = class extends w {
       ${this.exportBestLines(e.why_notes ?? [])}
       ${this.bonusLines(e.why_notes ?? [])}
       ${this.houseTempLines(e.why_notes ?? [])}
+      ${this.boilerShortLines(e.why_notes ?? [])}
     </article>`;
 	}
 	renderNow(e) {

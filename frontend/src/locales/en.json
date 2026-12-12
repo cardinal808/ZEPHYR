@@ -300,6 +300,7 @@
       "house_temperature_less_tomorrow": "Milder tomorrow: about {kwh} less use expected.",
       "house_temperature_more_today": "Colder today: about {kwh} more use expected.",
       "house_temperature_less_today": "Milder today: about {kwh} less use expected.",
+      "boiler_short": "{name}: only {planned} of the {need} still needed fits before {until}. There are too few hours left, or too little room on the grid connection.",
       "export_best": "Exporting at {at} pays most: {sell} (with +{pct} % solar bonus), more than at {compare_at} ({compare_sell}).",
       "export_best_only": "Exporting at {at}: {sell}, with +{pct} % solar bonus."
     },
