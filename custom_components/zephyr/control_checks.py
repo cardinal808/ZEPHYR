@@ -37,6 +37,8 @@ class LiveChecksMixin(ControlBase):
     SETTLE_FOR_CHECK = 6.0
     NOT_APPLIED_AFTER = 20.0
     EARLIER_COMMAND_FOR = 30.0
+    UNCERTAIN_HOLD = 10.0
+    """Issue #585: seconds after a command without an answer in which a mismatch does not count yet."""
     """A report equal to a command ZEPHYR sent this recently is a set catching up, not foreign."""
     """A set that still reports its old limits is starting, not controlled by someone else, until
     this long after the write (start from 0 W with the relay open: 9-17 s, seen 25-11)."""
@@ -135,8 +137,24 @@ class LiveChecksMixin(ControlBase):
             # §2.1.2: a report equal to one of ZEPHYR's own commands of the last 30 s is a set
             # catching up, never a restart to rewrite (that check runs again below).
             catching_up = mismatch and _matches_earlier(
-                report.input_limit, report.output_limit, writer.recent, now, self.EARLIER_COMMAND_FOR
+                report.input_limit, report.output_limit, writer.own_limits(), now, self.EARLIER_COMMAND_FOR
             )
+            if (
+                catching_up
+                and not _matches_earlier(report.input_limit, report.output_limit, writer.recent, now, self.EARLIER_COMMAND_FOR)
+                and self._uncertain_seen.get(key) != report.timestamp
+            ):
+                # Issue #585: the report shows a command that got no answer: the set carried it out.
+                self._uncertain_seen[key] = report.timestamp
+                writer.stats.uncertain_matches.append(now)
+                self._log_event(
+                    "uncertain_applied", set=self.runtime.coordinators[key].number, reported=[report.input_limit, report.output_limit]
+                )
+            uncertain_at = writer.uncertain_at()
+            if mismatch and not catching_up and uncertain_at is not None and now - uncertain_at < self.UNCERTAIN_HOLD:
+                # Issue #585: right after a command without an answer ZEPHYR sends it once more; the
+                # set may be between the two. A mismatch counts only after that.
+                continue
             if (
                 mismatch
                 and not catching_up
@@ -221,6 +239,8 @@ class LiveChecksMixin(ControlBase):
                         "reported": [report.input_limit, report.output_limit],
                         "sent": [sent["inputLimit"], sent["outputLimit"]],
                         "after_s": round(now - limits_at, 1),
+                        # Issue #585: was there a command without an answer shortly before?
+                        "uncertain_near": uncertain_at is not None and now - uncertain_at <= self.EARLIER_COMMAND_FOR,
                     }
                 )
                 del self._foreign_seen[:-4]
@@ -330,6 +350,7 @@ class LiveChecksMixin(ControlBase):
             "last_write": sorted(writer.last_props) if writer.last_props else None,
             "before": list(writer.limits_before) if writer.limits_before else None,
             "recent": [[round(now - at, 1), lim_in, lim_out] for at, lim_in, lim_out in writer.recent],
+            "uncertain": [[round(now - at, 1), lim_in, lim_out] for at, lim_in, lim_out in writer.uncertain],
             "report_age_s": age,
             "smart_mode": [sent.get("smartMode"), report.smart_mode],
             "ac_mode": None if report.ac_mode is None else int(report.ac_mode),

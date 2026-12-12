@@ -68,6 +68,7 @@ class ControlBase:
 
     _foreign_seen: list[dict[str, Any]]
     _checked_report: dict[str, int | None]
+    _uncertain_seen: dict[str, int | None]
     shortfalls: dict[str, ShortfallWatch]
     charge_ceilings: dict[str, ChargeCeiling]
     result: StepResult | None

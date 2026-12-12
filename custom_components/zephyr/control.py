@@ -253,6 +253,8 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
         self._listeners: list[Callable[[], None]] = []
         self._previous_mode = Mode.ZERO_METER
         self.writers = {key: SetWriter(hass, c) for key, c in runtime.coordinators.items()}
+        for writer in self.writers.values():
+            writer.may_retry = lambda: not self.shadow  # issue #585: a retry only while live
         for key, writer in self.writers.items():
             writer.on_written = partial(self._count_written, key)
             writer.on_superseded = partial(self._count_superseded, key)
@@ -302,6 +304,8 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
         self.price_entity: str | None = options.get(CONF_PRICE_ENTITY)
         self._foreign: deque[float] = deque(maxlen=20)
         self._checked_report: dict[str, int | None] = {}
+        self._uncertain_seen: dict[str, int | None] = {}
+        """Issue #585: the last report per set counted as an uncertain command carried out."""
         self._reverted: dict[str, bool] = {}
         self._shadow_limits: dict[str, tuple[int | None, int, int]] = {}
         """Per set in shadow mode: report timestamp and limits (in, out) last seen."""
@@ -440,6 +444,7 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
             writer.last_limits, writer.limits_at = old.last_limits, old.limits_at
             writer.last_ac_mode, writer.ac_mode_at = old.last_ac_mode, old.ac_mode_at
             writer.recent.extend(old.recent)
+            writer.uncertain.extend(old.uncertain)
         self.live_history.extend(handover.live_history)
         self.shortfalls.update(handover.shortfalls)
         self.charge_ceilings.update(handover.charge_ceilings)
@@ -730,6 +735,8 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
                 self._hand_over()
             for unsub in unsubs:
                 unsub()
+            for writer in self.writers.values():
+                writer.close()
             if self._test_task is not None and not self._test_task.done():
                 self._test_task.cancel()
             if self._self_use_task is not None and not self._self_use_task.done():
