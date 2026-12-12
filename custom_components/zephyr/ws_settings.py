@@ -477,20 +477,26 @@ async def ws_settings_set(hass: HomeAssistant, connection: ActiveConnection, msg
 def ws_aircos_update(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
     """The list of air conditioners from the panel (Instellingen → Correcties); one reload.
     Airco 1 also goes into the two loose options, so the HA options window shows it."""
-    from .const import CONF_EXCLUDED_AIRCOS, CONF_EXCLUDED_CLIMATE, CONF_EXCLUDED_ENERGY, CONF_WEATHER_ENTITY
-    from .core.aircos import FIRST_ID, meter_kind
-    from .core.control_loads import BY_CONTROL
-
     entry = _entry(hass)
     if entry is None:
         connection.send_error(msg["id"], "not_loaded", "ZEPHYR is not loaded")
         return
+    connection.send_result(msg["id"], apply_aircos(hass, entry, msg["aircos"], msg))
+
+
+def apply_aircos(hass: HomeAssistant, entry: ZephyrConfigEntry, aircos: list[dict[str, Any]], msg: Mapping[str, Any]) -> dict[str, Any]:
+    """Check and store the list of large consumers (also for ``zephyr/consumers/update``):
+    ``{ok, errors}`` or ``{ok, changed, reload, aircos}``. ``msg`` may carry ``weather_entity``."""
+    from .const import CONF_EXCLUDED_AIRCOS, CONF_EXCLUDED_CLIMATE, CONF_EXCLUDED_ENERGY, CONF_WEATHER_ENTITY
+    from .core.aircos import FIRST_ID, meter_kind
+    from .core.control_loads import BY_CONTROL
+
     errors: dict[str, str] = {}
     items: list[dict[str, Any]] = []
     used: set[str] = set()
     stored = entry.options.get(CONF_EXCLUDED_AIRCOS)
     previous = {str(i.get("id")): dict(i) for i in stored if isinstance(i, Mapping)} if isinstance(stored, list) else {}
-    for index, raw in enumerate(msg["aircos"]):
+    for index, raw in enumerate(aircos):
         ident = FIRST_ID if index == 0 else (raw.get("id") or "")
         if index == 0 and previous.get(str(raw.get("id")), {}).get("by") == BY_CONTROL:
             ident = str(raw.get("id"))  # Z5: a load of ZEPHYR Control keeps its id, also as the first one
@@ -498,7 +504,7 @@ def ws_aircos_update(hass: HomeAssistant, connection: ActiveConnection, msg: dic
             ident = next(
                 f"airco_{n}"
                 for n in range(2, 100)
-                if f"airco_{n}" not in used and f"airco_{n}" not in {str(r.get("id")) for r in msg["aircos"][index + 1 :]}
+                if f"airco_{n}" not in used and f"airco_{n}" not in {str(r.get("id")) for r in aircos[index + 1 :]}
             )
         used.add(ident)
         # A field the panel does not send keeps its stored value (a panel of before 0.8.246 sends
@@ -551,14 +557,12 @@ def ws_aircos_update(hass: HomeAssistant, connection: ActiveConnection, msg: dic
             item["by"] = before["by"]  # Z5: registered by ZEPHYR Control (the panel does not send it)
         items.append(item)
     if errors:
-        connection.send_result(msg["id"], {"ok": False, "errors": errors})
-        return
+        return {"ok": False, "errors": errors}
     weather = msg.get("weather_entity")
     if weather and (not weather.startswith("weather.") or hass.states.get(weather) is None):
         errors["weather_entity"] = "not_weather"
     if errors:
-        connection.send_result(msg["id"], {"ok": False, "errors": errors})
-        return
+        return {"ok": False, "errors": errors}
     options = dict(entry.options)
     options[CONF_EXCLUDED_AIRCOS] = items
     if "weather_entity" in msg:
@@ -579,7 +583,7 @@ def ws_aircos_update(hass: HomeAssistant, connection: ActiveConnection, msg: dic
     if changed:
         hass.config_entries.async_update_entry(entry, options=options)
         hass.config_entries.async_schedule_reload(entry.entry_id)
-    connection.send_result(msg["id"], {"ok": True, "changed": changed, "reload": changed, "aircos": [i["id"] for i in items]})
+    return {"ok": True, "changed": changed, "reload": changed, "aircos": [i["id"] for i in items]}
 
 
 @websocket_command({vol.Required("type"): "zephyr/price_forecast"})
