@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.8.530 — Water heaters planned as kWh per day
+- New kinds *Electric water heater* and *Heat pump water heater*. ZEPHYR plans what is left of their energy for the day in the cheapest hours (or before one or two *Hot at* times), together with the batteries. An electric one may be interrupted, a heat pump one runs in one go.
+- Its use per day and its power are learned from its meters, or filled in. Its use no longer goes into the house profile, as it comes into the plan by itself.
+- `binary_sensor.zephyr_<id>_run_now` and `sensor.zephyr_<id>_target_power` say when it should run. With *ZEPHYR switches the plug* ZEPHYR switches the chosen switch on and off as planned.
+
 ### 0.8.529 — A reservation frees the battery when the charger is done
 - A reservation for a charge point (fixed blocks with a battery rule) now ends early when the charger has a power or current meter: once it drew and then stays below 50 W for 10 minutes, the rest of the block no longer limits the battery and ZEPHYR plans again. If it starts drawing again in the block, the reservation counts again (once per block).
 - The release is kept over a restart and when the same blocks are sent again; other blocks clear it. API feature `fixed_block_release`.
