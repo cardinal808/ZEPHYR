@@ -1,0 +1,1176 @@
+// OPDRACHT-ui-verbruikers-een-lijst: one list *Consumers* instead of *Appliances* and *Large
+// consumers*. One consumer has a kind and four independent choices (plan, battery, forecast, grid);
+// the kind only sets the defaults. Contract: `zephyr/consumers` (+ `/update`, `/remove`).
+import { LitElement, css, html, nothing, type TemplateResult } from "lit";
+import { property, state } from "lit/decorators.js";
+import { element } from "./define";
+import { HVAC_MODES, type SetsBreaker } from "./aircos-edit";
+import { t, type Lang } from "./i18n";
+
+export type Kind =
+  | "dishwasher"
+  | "washer"
+  | "dryer_heat_pump"
+  | "dryer_condenser"
+  | "boiler_electric"
+  | "boiler_heatpump"
+  | "airco"
+  | "heat_pump"
+  | "ev"
+  | "quooker"
+  | "other";
+
+export const KINDS: Kind[] = [
+  "dishwasher",
+  "washer",
+  "dryer_heat_pump",
+  "dryer_condenser",
+  "boiler_electric",
+  "boiler_heatpump",
+  "airco",
+  "heat_pump",
+  "ev",
+  "quooker",
+  "other",
+];
+
+export type PlanMode = "none" | "run" | "energy" | "external";
+export type Forecast = "learn" | "outdoor" | "irregular";
+export type TimeMode = "ready" | "start" | "cheapest";
+
+export interface ConsumerEntities {
+  power?: string | null;
+  energy?: string | null;
+  extra_energy?: string[] | null;
+  voltage?: string | null;
+  climate?: string | null;
+  switch?: string | null;
+}
+
+/** One consumer as `zephyr/consumers` gives it. */
+export interface Consumer {
+  id: string;
+  name: string;
+  kind: Kind;
+  entities: ConsumerEntities;
+  plan_mode: PlanMode;
+  not_from_battery: boolean;
+  excluded_modes: string[];
+  forecast: Forecast;
+  heating_limit_c?: number | null;
+  cooling_limit_c?: number | null;
+  outdoor_entity?: string | null;
+  sets_breaker: SetsBreaker | null;
+  floor?: string | null;
+  outside?: boolean;
+  max_power_w?: number | null;
+  // run
+  time_mode?: TimeMode;
+  time?: string | null;
+  after_washer?: string | null;
+  // energy
+  power_w?: number | null;
+  kwh_per_day?: number | null;
+  ready_at?: string[];
+  interruptible?: boolean;
+  switch_by_zephyr?: boolean;
+  learned?: { runs: number; days: number };
+  learned_power_w?: number | null;
+  learned_kwh_day?: number | null;
+  /** `zephyr_control`: owned by ZEPHYR Control, read only. */
+  by?: string | null;
+  /** Per choice what is missing, e.g. `{"plan_mode.energy": ["power_meter"]}`. */
+  needs?: Record<string, string[]>;
+}
+
+export type KindDefaults = Pick<
+  Consumer,
+  "plan_mode" | "not_from_battery" | "excluded_modes" | "forecast"
+> &
+  Partial<Pick<Consumer, "time_mode" | "interruptible">>;
+
+export interface ConsumersView {
+  consumers: Consumer[];
+  kinds: Partial<Record<Kind, KindDefaults>>;
+  can_edit?: boolean;
+}
+
+/** Which plan modes a kind can have (the backend answers `not_for_kind` otherwise). */
+export function allowedModes(kind: Kind): PlanMode[] {
+  if (
+    ["dishwasher", "washer", "dryer_heat_pump", "dryer_condenser"].includes(
+      kind,
+    )
+  )
+    return ["run"];
+  if (kind === "ev") return ["external"];
+  if (kind === "airco") return ["none"];
+  if (kind === "other") return ["none", "run", "energy"];
+  return ["none", "energy"];
+}
+
+/** The fields `zephyr/consumers/update` takes; view-only fields (learned, needs, by, …) stay out. */
+const SEND: (keyof Consumer)[] = [
+  "id",
+  "name",
+  "kind",
+  "entities",
+  "plan_mode",
+  "not_from_battery",
+  "excluded_modes",
+  "forecast",
+  "sets_breaker",
+  "floor",
+  "heating_limit_c",
+  "cooling_limit_c",
+  "outdoor_entity",
+  "time_mode",
+  "time",
+  "after_washer",
+  "power_w",
+  "kwh_per_day",
+  "ready_at",
+  "interruptible",
+  "switch_by_zephyr",
+];
+
+/** What is sent to save a consumer: only the known fields, a new one without id, and per plan mode
+ * only its own fields. */
+export function payload(c: Consumer): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of SEND)
+    if (c[key] !== undefined && c[key] !== null) out[key] = c[key];
+  if (c.sets_breaker === null) out.sets_breaker = null;
+  if (!c.id) delete out.id;
+  if (c.plan_mode !== "run")
+    for (const k of ["time_mode", "time", "after_washer"]) delete out[k];
+  if (c.plan_mode !== "energy")
+    for (const k of ["power_w", "kwh_per_day", "ready_at", "interruptible"])
+      delete out[k];
+  if (c.plan_mode !== "run" && c.plan_mode !== "energy")
+    delete out.switch_by_zephyr;
+  return out;
+}
+
+/** The kinds that run in programmes (start advice); a dryer can follow the washer. */
+export function isDryer(k: Kind): boolean {
+  return k === "dryer_heat_pump" || k === "dryer_condenser";
+}
+
+/** Apply the kind's defaults to the four choices (*Use the defaults?* → yes). */
+export function withDefaults(
+  c: Consumer,
+  d: KindDefaults | undefined,
+): Consumer {
+  if (!d) return c;
+  return {
+    ...c,
+    plan_mode: d.plan_mode,
+    not_from_battery: d.not_from_battery,
+    excluded_modes: [...d.excluded_modes],
+    forecast: d.forecast,
+    ...(d.time_mode ? { time_mode: d.time_mode } : {}),
+    ...(d.interruptible !== undefined
+      ? { interruptible: d.interruptible }
+      : {}),
+  };
+}
+
+/** What is lost when the plan mode switches between per run and the others (runs or days). */
+export function learnedLost(
+  saved: Consumer | undefined,
+  draft: Consumer,
+): { what: "runs" | "days"; n: number } | null {
+  if (!saved) return null;
+  const wasRun = saved.plan_mode === "run";
+  if (wasRun === (draft.plan_mode === "run")) return null;
+  const n = wasRun ? (saved.learned?.runs ?? 0) : (saved.learned?.days ?? 0);
+  return n > 0 ? { what: wasRun ? "runs" : "days", n } : null;
+}
+
+/** Whether a choice is possible: `needs` names what is missing for it. */
+export function missing(c: Consumer, choice: string): string[] {
+  return c.needs?.[choice] ?? [];
+}
+
+/** The chips in the list, in a fixed order. */
+export function chips(
+  c: Consumer,
+): { key: string; tone: string; params?: Record<string, string> }[] {
+  const out: { key: string; tone: string; params?: Record<string, string> }[] =
+    [];
+  if (c.plan_mode === "run")
+    out.push(
+      c.time_mode === "cheapest" || !c.time
+        ? { key: "consumers.chip_run_cheapest", tone: "p" }
+        : {
+            key:
+              c.time_mode === "start"
+                ? "consumers.chip_run_start"
+                : "consumers.chip_run_ready",
+            tone: "p",
+            params: { time: c.time },
+          },
+    );
+  if (c.plan_mode === "energy")
+    out.push(
+      c.ready_at?.length
+        ? {
+            key: "consumers.chip_energy_ready",
+            tone: "p",
+            params: { time: c.ready_at.join(", ") },
+          }
+        : { key: "consumers.chip_energy_cheapest", tone: "p" },
+    );
+  if (c.plan_mode === "external")
+    out.push({ key: "consumers.chip_external", tone: "p" });
+  if (c.kind === "airco" && c.entities.climate) {
+    if (c.excluded_modes.length)
+      out.push({ key: "consumers.chip_modes", tone: "b" });
+  } else if (c.not_from_battery)
+    out.push({ key: "consumers.chip_not_battery", tone: "b" });
+  if (c.forecast === "outdoor")
+    out.push({ key: "consumers.chip_outdoor", tone: "t" });
+  if (c.forecast === "irregular")
+    out.push({ key: "consumers.chip_irregular", tone: "i" });
+  if (c.sets_breaker) out.push({ key: "consumers.chip_breaker", tone: "g" });
+  if (c.plan_mode !== "none" && c.entities.switch && c.switch_by_zephyr)
+    out.push({ key: "consumers.chip_switch", tone: "g" });
+  return out;
+}
+
+const ICON: Record<Kind, string> = {
+  dishwasher: "mdi:dishwasher",
+  washer: "mdi:washing-machine",
+  dryer_heat_pump: "mdi:tumble-dryer",
+  dryer_condenser: "mdi:tumble-dryer",
+  boiler_electric: "mdi:water-boiler",
+  boiler_heatpump: "mdi:water-boiler",
+  airco: "mdi:air-conditioner",
+  heat_pump: "mdi:heat-pump",
+  ev: "mdi:ev-station",
+  quooker: "mdi:kettle",
+  other: "mdi:power-plug",
+};
+
+type Call = (msg: Record<string, unknown>) => Promise<unknown>;
+
+@element("zephyr-consumers")
+export class ZephyrConsumers extends LitElement {
+  @property({ attribute: false }) view?: ConsumersView;
+  @property({ attribute: false }) uiLang: Lang = "nl";
+  @property({ attribute: false }) call?: Call;
+  /** Entity ids per domain for the pickers. */
+  @property({ attribute: false }) entities: string[] = [];
+  /** Called after a save or remove, to reload the list. */
+  @property({ attribute: false }) changed?: () => void;
+  @state() private open: string | null = null;
+  @state() private draft: Consumer | null = null;
+  @state() private ask: "defaults" | "lost" | null = null;
+  @state() private picking = false;
+  @state() private errors: Record<string, string> = {};
+  @state() private busy = false;
+
+  private tr(
+    key: string,
+    params: Record<string, string | number> = {},
+  ): string {
+    return t(this.uiLang, key, params);
+  }
+
+  private kindName(k: Kind): string {
+    return this.tr(`consumers.kinds.${k}`);
+  }
+
+  protected override render(): TemplateResult {
+    const list = this.view?.consumers ?? [];
+    return html`<div class="head">
+        <p class="muted">${this.tr("consumers.intro")}</p>
+        ${
+          this.view?.can_edit !== false
+            ? html`<button
+                type="button"
+                class="pri"
+                @click=${() => (this.picking = !this.picking)}
+              >
+                + ${this.tr("consumers.add")}
+              </button>`
+            : nothing
+        }
+      </div>
+      ${this.picking ? this.renderKinds() : nothing}
+      ${this.draft && !this.open ? this.renderForm(this.draft, undefined) : nothing}
+      <ul class="list">
+        ${list.map((c) =>
+          this.open === c.id && this.draft
+            ? html`<li class="openrow">${this.renderForm(this.draft, c)}</li>`
+            : this.renderRow(c),
+        )}
+      </ul>`;
+  }
+
+  private renderRow(c: Consumer): TemplateResult {
+    const meter = c.entities.power ?? c.entities.energy ?? "";
+    return html`<li>
+      <button type="button" class="row" @click=${() => this.edit(c)}>
+        <ha-icon class="ic" .icon=${ICON[c.kind]}></ha-icon>
+        <span class="txt">
+          <b>${c.name}</b>
+          <small
+            >${this.kindName(c.kind)}${meter ? ` · ${meter}` : ""}${c.by ? ` · ${this.tr("consumers.by_control")}` : ""}</small
+          >
+          <span class="chips">
+            ${chips(c).map(
+              (ch) =>
+                html`<span class="chip ${ch.tone}"
+                  >${this.tr(ch.key, ch.params ?? {})}</span
+                >`,
+            )}
+          </span>
+        </span>
+        <span class="muted">›</span>
+      </button>
+    </li>`;
+  }
+
+  private renderKinds(): TemplateResult {
+    return html`<div
+      class="kinds"
+      role="group"
+      aria-label=${this.tr("consumers.pick_kind")}
+    >
+      ${KINDS.map(
+        (k) =>
+          html`<button type="button" class="kind" @click=${() => this.add(k)}>
+            <ha-icon .icon=${ICON[k]}></ha-icon>${this.kindName(k)}
+          </button>`,
+      )}
+    </div>`;
+  }
+
+  private add(kind: Kind): void {
+    this.picking = false;
+    this.open = null;
+    this.errors = {};
+    this.draft = withDefaults(
+      {
+        id: "",
+        name: this.kindName(kind),
+        kind,
+        entities: {},
+        plan_mode: "none",
+        not_from_battery: false,
+        excluded_modes: [],
+        forecast: "learn",
+        sets_breaker: null,
+        time_mode: "ready",
+        time: "07:00",
+        ready_at: [],
+        interruptible: kind === "boiler_electric",
+        switch_by_zephyr: false,
+      },
+      this.view?.kinds[kind],
+    );
+  }
+
+  private edit(c: Consumer): void {
+    this.picking = false;
+    this.errors = {};
+    this.open = c.id;
+    this.draft = structuredClone(c);
+  }
+
+  private set(patch: Partial<Consumer>): void {
+    if (this.draft) this.draft = { ...this.draft, ...patch };
+  }
+
+  private seg<T extends string>(
+    values: T[],
+    current: T | null | undefined,
+    pick: (v: T) => void,
+    label: (v: T) => string,
+    disabled: (v: T) => boolean = () => false,
+  ): TemplateResult {
+    return html`<span class="seg">
+      ${values.map(
+        (v) =>
+          html`<button
+            type="button"
+            class=${v === current ? "on" : ""}
+            ?disabled=${disabled(v)}
+            aria-pressed=${v === current ? "true" : "false"}
+            @click=${() => pick(v)}
+          >
+            ${label(v)}
+          </button>`,
+      )}
+    </span>`;
+  }
+
+  private entityInput(
+    value: string | null | undefined,
+    domain: string,
+    pick: (v: string | null) => void,
+  ): TemplateResult {
+    const id = `ent-${domain}-${Math.random().toString(36).slice(2, 7)}`;
+    return html`<input
+        class="in"
+        list=${id}
+        .value=${value ?? ""}
+        placeholder=${`${domain}.…`}
+        @change=${(e: Event) => pick((e.target as HTMLInputElement).value.trim() || null)}
+      />
+      <datalist id=${id}>
+        ${this.entities
+          .filter((e) => e.startsWith(`${domain}.`))
+          .map((e) => html`<option value=${e}></option>`)}
+      </datalist>`;
+  }
+
+  private renderForm(d: Consumer, saved: Consumer | undefined): TemplateResult {
+    const ro = !!d.by || this.view?.can_edit === false;
+    return html`<form class="form" @submit=${(e: Event) => e.preventDefault()}>
+      <div class="f">
+        <label>${this.tr("consumers.name")}</label>
+        <input
+          class="in"
+          .value=${d.name}
+          ?disabled=${ro}
+          @input=${(e: Event) => this.set({ name: (e.target as HTMLInputElement).value })}
+        />
+        <label>${this.tr("consumers.kind")}</label>
+        <select
+          class="in"
+          ?disabled=${ro}
+          @change=${(e: Event) => this.switchKind((e.target as HTMLSelectElement).value as Kind)}
+        >
+          ${KINDS.map((k) => html`<option value=${k} ?selected=${k === d.kind}>${this.kindName(k)}</option>`)}
+        </select>
+        <label>${this.tr("consumers.power_meter")}</label>
+        ${this.entityInput(d.entities.power, "sensor", (v) => this.set({ entities: { ...d.entities, power: v } }))}
+        <label>${this.tr("consumers.energy_meter")}</label>
+        ${this.entityInput(d.entities.energy, "sensor", (v) => this.set({ entities: { ...d.entities, energy: v } }))}
+        <label>${this.tr("consumers.floor")}</label>
+        <select
+          class="in"
+          ?disabled=${ro}
+          @change=${(e: Event) =>
+            this.set({ floor: (e.target as HTMLSelectElement).value || null })}
+        >
+          <option value="" ?selected=${!d.floor}>
+            ${this.tr("consumers.floor_auto")}
+          </option>
+          ${(["ground", "first", "attic", "shed", "outside"] as const).map(
+            (f) =>
+              html`<option value=${f} ?selected=${d.floor === f}>
+                ${this.tr(f === "outside" ? "consumers.outside" : `settings.floors.${f}`)}
+              </option>`,
+          )}
+        </select>
+        ${
+          d.kind === "airco"
+            ? html`<label>${this.tr("consumers.climate")}</label>
+                ${this.entityInput(d.entities.climate, "climate", (v) => this.set({ entities: { ...d.entities, climate: v } }))}`
+            : nothing
+        }
+      </div>
+      ${this.renderPlan(d, ro)} ${this.renderBattery(d, ro)}
+      ${this.renderForecast(d, ro)} ${this.renderGrid(d, ro)}
+      ${
+        Object.keys(this.errors).length
+          ? html`<p class="warn">
+              ${Object.entries(this.errors)
+                .map(([k, v]) => this.tr(`consumers.err.${v}`, { field: k }))
+                .join(" ")}
+            </p>`
+          : nothing
+      }
+      ${this.ask === "defaults" ? this.renderAskDefaults(d) : nothing}
+      ${this.ask === "lost" ? this.renderAskLost(d, saved) : nothing}
+      <div class="acts">
+        ${saved && !d.by ? html`<button type="button" @click=${() => void this.removeOne(d)}>${this.tr("consumers.remove")}</button>` : nothing}
+        <button type="button" @click=${() => this.close()}>
+          ${this.tr("consumers.cancel")}
+        </button>
+        ${
+          ro
+            ? nothing
+            : html`<button
+                type="button"
+                class="pri"
+                ?disabled=${this.busy}
+                @click=${() => this.trySave(d, saved)}
+              >
+                ${this.tr("consumers.save")}
+              </button>`
+        }
+      </div>
+    </form>`;
+  }
+
+  /** A block: open with its controls, or closed with the choice as text. */
+  private block(
+    title: string,
+    summary: string,
+    body: TemplateResult,
+    open: boolean,
+  ): TemplateResult {
+    return html`<details class="blk" ?open=${open}>
+      <summary><b>${title}</b><span>${summary}</span></summary>
+      ${body}
+    </details>`;
+  }
+
+  private renderPlan(d: Consumer, ro: boolean): TemplateResult {
+    const modes = allowedModes(d.kind);
+    const needs = (m: PlanMode) => missing(d, `plan_mode.${m}`);
+    const greyHint = modes.filter((m) => needs(m).length);
+    const body = html`<div class="f">
+      <label>${this.tr("consumers.how")}</label>
+      ${this.seg(
+        modes,
+        d.plan_mode,
+        (m) => this.set({ plan_mode: m }),
+        (m) => this.tr(`consumers.plan_mode.${m}`),
+        (m) => ro || needs(m).length > 0,
+      )}
+      ${
+        greyHint.length
+          ? html`<span class="hint"
+              >${greyHint
+                .map((m) =>
+                  this.tr("consumers.needs_hint", {
+                    choice: this.tr(`consumers.plan_mode.${m}`),
+                    what: needs(m)
+                      .map((n) => this.tr(`consumers.need.${n}`))
+                      .join(", "),
+                  }),
+                )
+                .join(" ")}</span
+            >`
+          : nothing
+      }
+      ${d.plan_mode === "run" ? this.runFields(d, ro) : nothing}
+      ${d.plan_mode === "energy" ? this.energyFields(d, ro) : nothing}
+      ${d.plan_mode === "run" || d.plan_mode === "energy" ? this.switchFields(d, ro) : nothing}
+    </div>`;
+    return this.block(
+      this.tr("consumers.block_plan"),
+      this.tr(`consumers.plan_mode.${d.plan_mode}`),
+      body,
+      d.plan_mode === "run" || d.plan_mode === "energy",
+    );
+  }
+
+  private runFields(d: Consumer, ro: boolean): TemplateResult {
+    const tm = d.time_mode ?? "ready";
+    const washers = (this.view?.consumers ?? []).filter(
+      (c) => c.kind === "washer",
+    );
+    return html`<label>${this.tr("consumers.when")}</label>
+      <span class="line">
+        ${this.seg<TimeMode>(
+          ["ready", "start", "cheapest"],
+          tm,
+          (v) =>
+            this.set({
+              time_mode: v,
+              time: v === "cheapest" ? null : (d.time ?? "07:00"),
+            }),
+          (v) => this.tr(`consumers.time_mode.${v}`),
+          () => ro,
+        )}
+        ${
+          tm !== "cheapest"
+            ? html`<input
+                class="in time"
+                type="time"
+                .value=${d.time ?? "07:00"}
+                ?disabled=${ro}
+                @change=${(e: Event) => this.set({ time: (e.target as HTMLInputElement).value })}
+              />`
+            : nothing
+        }
+      </span>
+      <span class="hint">${this.tr(`consumers.time_hint.${tm}`)}</span>
+      ${
+        isDryer(d.kind) && washers.length
+          ? html`<label>${this.tr("consumers.after_washer")}</label>
+              <select
+                class="in"
+                ?disabled=${ro}
+                @change=${(e: Event) => this.set({ after_washer: (e.target as HTMLSelectElement).value || null })}
+              >
+                <option value="">${this.tr("consumers.not_after")}</option>
+                ${washers.map((w) => html`<option value=${w.id} ?selected=${w.id === d.after_washer}>${w.name}</option>`)}
+              </select>`
+          : nothing
+      }`;
+  }
+
+  private energyFields(d: Consumer, ro: boolean): TemplateResult {
+    const fixed = (d.ready_at ?? []).length > 0;
+    const num = (
+      v: number | null | undefined,
+      learned: number | null | undefined,
+      unit: string,
+      key: "kwh_per_day" | "power_w",
+    ) =>
+      html`<span class="line"
+        ><input
+          class="in num"
+          type="number"
+          step="any"
+          ?disabled=${ro}
+          .value=${v != null ? String(v) : ""}
+          placeholder=${learned != null ? this.tr("consumers.learned_value", { v: String(learned) }) : ""}
+          @change=${(e: Event) => {
+            const raw = (e.target as HTMLInputElement).value;
+            this.set({
+              [key]: raw === "" ? null : Number(raw),
+            } as Partial<Consumer>);
+          }}
+        />
+        ${unit}</span
+      >`;
+    return html`<label>${this.tr("consumers.when")}</label>
+      <span class="line">
+        ${this.seg<"cheapest" | "ready">(
+          ["cheapest", "ready"],
+          fixed ? "ready" : "cheapest",
+          (v) => this.set({ ready_at: v === "ready" ? ["07:00"] : [] }),
+          (v) => this.tr(`consumers.energy_when.${v}`),
+          () => ro,
+        )}
+        ${
+          fixed
+            ? (d.ready_at ?? []).map(
+                (time, i) =>
+                  html`<input
+                    class="in time"
+                    type="time"
+                    .value=${time}
+                    ?disabled=${ro}
+                    @change=${(e: Event) => {
+                      const next = [...(d.ready_at ?? [])];
+                      next[i] = (e.target as HTMLInputElement).value;
+                      this.set({ ready_at: next.filter(Boolean) });
+                    }}
+                  />`,
+              )
+            : nothing
+        }
+        ${
+          fixed && (d.ready_at ?? []).length < 2 && !ro
+            ? html`<button
+                type="button"
+                class="small"
+                @click=${() => this.set({ ready_at: [...(d.ready_at ?? []), "18:00"] })}
+              >
+                + ${this.tr("consumers.add_time")}
+              </button>`
+            : nothing
+        }
+      </span>
+      <span class="hint"
+        >${this.tr(fixed ? "consumers.energy_hint.ready" : "consumers.energy_hint.cheapest")}</span
+      >
+      <label>${this.tr("consumers.kwh_per_day")}</label>
+      ${num(d.kwh_per_day, d.learned_kwh_day, "kWh", "kwh_per_day")}
+      <label>${this.tr("consumers.power")}</label>
+      ${num(d.power_w, d.learned_power_w, "W", "power_w")}
+      <span></span>
+      <label class="check"
+        ><input
+          type="checkbox"
+          .checked=${!!d.interruptible}
+          ?disabled=${ro}
+          @change=${(e: Event) => this.set({ interruptible: (e.target as HTMLInputElement).checked })}
+        />${this.tr("consumers.interruptible")}</label
+      >`;
+  }
+
+  private switchFields(d: Consumer, ro: boolean): TemplateResult {
+    const sw = d.entities.switch;
+    return html`<label>${this.tr("consumers.switch")}</label>
+      ${this.entityInput(sw, "switch", (v) => this.set({ entities: { ...d.entities, switch: v } }))}
+      ${
+        sw
+          ? html`<span></span>
+              <label class="check"
+                ><input
+                  type="checkbox"
+                  .checked=${!!d.switch_by_zephyr}
+                  ?disabled=${ro}
+                  @change=${(e: Event) => this.set({ switch_by_zephyr: (e.target as HTMLInputElement).checked })}
+                />${this.tr("consumers.switch_by_zephyr")}</label
+              >
+              <span class="hint"
+                >${d.switch_by_zephyr ? this.tr("consumers.switch_warn", { entity: sw }) : this.tr(d.plan_mode === "run" ? "consumers.switch_off_run" : "consumers.switch_off_energy")}</span
+              >`
+          : nothing
+      }`;
+  }
+
+  private renderBattery(d: Consumer, ro: boolean): TemplateResult {
+    const perMode = d.kind === "airco" && !!d.entities.climate;
+    const summary = perMode
+      ? d.excluded_modes.length
+        ? this.tr("consumers.per_mode", {
+            modes: d.excluded_modes
+              .map((m) => this.tr(`consumers.modes.${m}`))
+              .join(", "),
+          })
+        : this.tr("consumers.from_battery")
+      : this.tr(
+          d.not_from_battery
+            ? "consumers.not_from_battery"
+            : "consumers.from_battery",
+        );
+    const body = perMode
+      ? html`<div class="f">
+          <label>${this.tr("consumers.not_battery_at")}</label>
+          <span class="seg">
+            ${HVAC_MODES.map((m) => {
+              const on = d.excluded_modes.includes(m);
+              return html`<button
+                type="button"
+                class=${on ? "on" : ""}
+                ?disabled=${ro}
+                @click=${() => {
+                  const next = on
+                    ? d.excluded_modes.filter((x) => x !== m)
+                    : [...d.excluded_modes, m];
+                  this.set({
+                    excluded_modes: HVAC_MODES.filter((x) => next.includes(x)),
+                    not_from_battery: next.length > 0,
+                  });
+                }}
+              >
+                ${this.tr(`consumers.modes.${m}`)}
+              </button>`;
+            })}
+          </span>
+          <span class="hint">${this.tr("consumers.no_mode_hint")}</span>
+        </div>`
+      : html`<div class="f">
+          <span></span>
+          <label class="check"
+            ><input
+              type="checkbox"
+              .checked=${d.not_from_battery}
+              ?disabled=${ro}
+              @change=${(e: Event) => this.set({ not_from_battery: (e.target as HTMLInputElement).checked })}
+            />${this.tr("consumers.not_from_battery")}</label
+          >
+        </div>`;
+    return this.block(
+      this.tr("consumers.block_battery"),
+      summary,
+      body,
+      perMode,
+    );
+  }
+
+  private renderForecast(d: Consumer, ro: boolean): TemplateResult {
+    const needOut = missing(d, "forecast.outdoor");
+    const learned = d.learned?.days ?? 0;
+    const summary =
+      d.forecast === "learn" && learned
+        ? this.tr("consumers.learn_days", { n: learned })
+        : this.tr(`consumers.forecast.${d.forecast}`);
+    const body = html`<div class="f">
+      <label>${this.tr("consumers.how")}</label>
+      ${this.seg<Forecast>(
+        ["learn", "outdoor", "irregular"],
+        d.forecast,
+        (v) => this.set({ forecast: v }),
+        (v) => this.tr(`consumers.forecast.${v}`),
+        (v) =>
+          ro ||
+          (v === "outdoor" && needOut.length > 0) ||
+          (v === "irregular" && !d.not_from_battery),
+      )}
+      ${
+        d.forecast === "outdoor"
+          ? html`<label>${this.tr("consumers.heating_limit")}</label>
+              <span class="line"
+                ><input
+                  class="in num"
+                  type="number"
+                  min="10"
+                  max="22"
+                  .value=${String(d.heating_limit_c ?? 16)}
+                  ?disabled=${ro}
+                  @change=${(e: Event) => this.set({ heating_limit_c: Number((e.target as HTMLInputElement).value) })}
+                />
+                °C</span
+              >`
+          : nothing
+      }
+      ${!d.not_from_battery ? html`<span class="hint">${this.tr("consumers.irregular_needs")}</span>` : nothing}
+    </div>`;
+    return this.block(
+      this.tr("consumers.block_forecast"),
+      summary,
+      body,
+      d.forecast === "outdoor",
+    );
+  }
+
+  private renderGrid(d: Consumer, ro: boolean): TemplateResult {
+    const values: ("none" | SetsBreaker)[] = ["none", "L1", "L2", "L3", "all"];
+    const cur = d.sets_breaker ?? "none";
+    const need = missing(d, "sets_breaker");
+    const body = html`<div class="f">
+      <label>${this.tr("consumers.sets_breaker")}</label>
+      ${this.seg(
+        values,
+        cur,
+        (v) => this.set({ sets_breaker: v === "none" ? null : v }),
+        (v) => this.tr(`consumers.breaker.${v}`),
+        () => ro || need.length > 0,
+      )}
+      ${need.length ? html`<span class="hint">${this.tr("consumers.breaker_needs")}</span>` : nothing}
+    </div>`;
+    return this.block(
+      this.tr("consumers.block_grid"),
+      this.tr(`consumers.breaker_sum.${cur === "none" ? "none" : "on"}`, {
+        phase: this.tr(`consumers.breaker.${cur}`),
+      }),
+      body,
+      !!d.sets_breaker,
+    );
+  }
+
+  private renderAskDefaults(d: Consumer): TemplateResult {
+    const def = this.view?.kinds[d.kind];
+    return html`<div class="dlg" role="dialog">
+      <b
+        >${this.tr("consumers.take_defaults", { kind: this.kindName(d.kind) })}</b
+      >
+      ${
+        def
+          ? html`<p class="muted">
+              ${this.tr(`consumers.plan_mode.${def.plan_mode}`)} ·
+              ${this.tr(def.not_from_battery ? "consumers.not_from_battery" : "consumers.from_battery")}
+              · ${this.tr(`consumers.forecast.${def.forecast}`)}
+            </p>`
+          : nothing
+      }
+      <div class="acts">
+        <button type="button" @click=${() => (this.ask = null)}>
+          ${this.tr("consumers.keep")}
+        </button>
+        <button
+          type="button"
+          class="pri"
+          @click=${() => {
+            this.draft = withDefaults(d, def);
+            this.ask = null;
+          }}
+        >
+          ${this.tr("consumers.take")}
+        </button>
+      </div>
+    </div>`;
+  }
+
+  private renderAskLost(
+    d: Consumer,
+    saved: Consumer | undefined,
+  ): TemplateResult {
+    const lost = learnedLost(saved, d);
+    if (!lost) return html``;
+    return html`<div class="dlg warnbox" role="alertdialog">
+      ${this.tr("consumers.learned_lost", { name: d.name, what: this.tr(`consumers.lost_${lost.what}`, { n: lost.n }) })}
+      <div class="acts">
+        <button type="button" @click=${() => (this.ask = null)}>
+          ${this.tr("consumers.cancel")}
+        </button>
+        <button type="button" class="pri" @click=${() => void this.save(d)}>
+          ${this.tr("consumers.save")}
+        </button>
+      </div>
+    </div>`;
+  }
+
+  private switchKind(kind: Kind): void {
+    if (!this.draft || kind === this.draft.kind) return;
+    this.draft = { ...this.draft, kind };
+    this.ask = "defaults";
+  }
+
+  private trySave(d: Consumer, saved: Consumer | undefined): void {
+    if (learnedLost(saved, d)) this.ask = "lost";
+    else void this.save(d);
+  }
+
+  private async save(d: Consumer): Promise<void> {
+    if (!this.call) return;
+    this.busy = true;
+    this.ask = null;
+    try {
+      const r = (await this.call({
+        type: "zephyr/consumers/update",
+        consumer: payload(d),
+      })) as { ok?: boolean; errors?: Record<string, string> } | null;
+      if (r && r.ok === false) {
+        this.errors = r.errors ?? {};
+        return;
+      }
+      this.close();
+      this.changed?.();
+    } catch (err) {
+      this.errors = { id: (err as { code?: string }).code ?? "invalid" };
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  private async removeOne(d: Consumer): Promise<void> {
+    if (
+      !this.call ||
+      !confirm(this.tr("consumers.remove_confirm", { name: d.name }))
+    )
+      return;
+    try {
+      await this.call({ type: "zephyr/consumers/remove", consumer_id: d.id });
+    } catch (err) {
+      const code = (err as { code?: string }).code;
+      this.errors = { id: code === "owned_by_control" ? code : "invalid" };
+      return;
+    }
+    this.close();
+    this.changed?.();
+  }
+
+  private close(): void {
+    this.open = null;
+    this.draft = null;
+    this.ask = null;
+    this.errors = {};
+  }
+
+  static override styles = css`
+    :host {
+      display: block;
+    }
+    .head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .muted {
+      color: var(--z-muted);
+      margin: 0;
+    }
+    button {
+      font: inherit;
+      color: var(--z-text);
+      background: transparent;
+      border: 1px solid var(--z-border);
+      border-radius: 999px;
+      padding: 5px 13px;
+      cursor: pointer;
+    }
+    button.pri {
+      background: var(--z-text);
+      color: var(--z-card);
+      border-color: var(--z-text);
+      font-weight: 600;
+    }
+    button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+    button.small {
+      padding: 2px 10px;
+      font-size: 12.5px;
+    }
+    .list {
+      list-style: none;
+      margin: 10px 0 0;
+      padding: 0;
+    }
+    .list > li + li {
+      border-top: 1px solid var(--z-border);
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 34px 1fr auto;
+      gap: 10px;
+      align-items: center;
+      width: 100%;
+      text-align: left;
+      border: 0;
+      border-radius: 0;
+      padding: 12px 0;
+    }
+    .ic {
+      --mdc-icon-size: 20px;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--z-track);
+      display: grid;
+      place-items: center;
+    }
+    .txt b {
+      display: block;
+    }
+    .txt small {
+      color: var(--z-muted);
+      font-size: 12px;
+    }
+    .chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 5px;
+    }
+    .chip {
+      font-size: 11.5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--z-track);
+    }
+    .chip.p {
+      background: color-mix(in srgb, var(--z-charge) 30%, transparent);
+    }
+    .chip.b {
+      background: color-mix(in srgb, var(--z-deliver) 30%, transparent);
+    }
+    .chip.t {
+      background: color-mix(in srgb, var(--z-export) 30%, transparent);
+    }
+    .chip.i {
+      background: color-mix(in srgb, var(--z-hold) 30%, transparent);
+    }
+    .chip.g {
+      background: color-mix(in srgb, var(--z-solar) 25%, transparent);
+    }
+    .kinds {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .kind {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+      --mdc-icon-size: 18px;
+    }
+    .form {
+      border: 1px solid var(--z-border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin: 10px 0;
+    }
+    .f {
+      display: grid;
+      grid-template-columns: 170px 1fr;
+      gap: 8px 14px;
+      align-items: center;
+      margin: 8px 0;
+    }
+    .in {
+      font: inherit;
+      color: var(--z-text);
+      background: transparent;
+      border: 1px solid var(--z-border);
+      border-radius: 8px;
+      padding: 6px 9px;
+      min-width: 0;
+    }
+    .in.time {
+      width: 7em;
+    }
+    .in.num {
+      width: 8em;
+    }
+    .line {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .hint {
+      grid-column: 2;
+      font-size: 12px;
+      color: var(--z-muted);
+    }
+    .check {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .seg {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 2px;
+      padding: 2px;
+      border: 1px solid var(--z-border);
+      border-radius: 999px;
+      justify-self: start;
+    }
+    .seg button {
+      border: 0;
+      padding: 3px 11px;
+      font-size: 12.5px;
+      color: var(--z-muted);
+    }
+    .seg button.on {
+      background: var(--z-text);
+      color: var(--z-card);
+    }
+    .blk {
+      border: 1px solid var(--z-border);
+      border-radius: 10px;
+      margin: 10px 0;
+      padding: 0 14px;
+    }
+    .blk summary {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      cursor: pointer;
+      list-style: none;
+    }
+    .blk summary span {
+      color: var(--z-muted);
+      font-size: 12.5px;
+    }
+    .acts {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .dlg {
+      border: 1px solid var(--z-border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin: 10px 0;
+      background: var(--z-track);
+    }
+    .warnbox,
+    .warn {
+      background: var(--z-warn-bg);
+      color: var(--z-warn-text);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    @media (max-width: 560px) {
+      .f {
+        grid-template-columns: 1fr;
+      }
+      .hint {
+        grid-column: 1;
+      }
+    }
+  `;
+}

@@ -1,5 +1,7 @@
 // Screen "Instellingen" (SPEC-ui §4.4; UI-6 reading, UI-7 changing).
 // Live fields save at once; sources and corrections are collected and saved together, because ZEPHYR restarts for them.
+import "./consumers";
+import type { ConsumersView } from "./consumers";
 import type { HouseTemperature } from "./house-temp";
 import { DONATE_URL, REPO_URL, donateQr } from "./about";
 import { kindText } from "./airco";
@@ -940,7 +942,11 @@ export class ZephyrSettings extends LitElement {
     if (!view)
       return html`<div class="card skeleton" aria-hidden="true"></div>`;
     // About is not a backend group: it has no fields, only links (10-12).
-    const groups = [...view.groups, ABOUT_GROUP];
+    // With the consumers list, *Appliances* (house) goes: its devices are in *Consumers*.
+    const groups = [
+      ...view.groups.filter((g) => !(this.consumers && g.key === "house")),
+      ABOUT_GROUP,
+    ];
     const index = Math.min(this.group, groups.length - 1);
     const current = groups[index];
     return html`<div class="layout">
@@ -956,14 +962,16 @@ export class ZephyrSettings extends LitElement {
                 this.tip = null;
               }}
             >
-              <span>${this.tr(`settings.groups.${g.key}`)}</span>
+              <span>${this.tr(`settings.groups.${this.groupKey(g)}`)}</span>
               ${this.groupSub(g)}
             </button>`,
         )}
       </nav>
       <section class="card fields" aria-labelledby="group-title">
         <div class="head">
-          <h2 id="group-title">${this.tr(`settings.groups.${current.key}`)}</h2>
+          <h2 id="group-title">
+            ${this.tr(`settings.groups.${this.groupKey(current)}`)}
+          </h2>
         </div>
         ${current === ABOUT_GROUP ? this.renderAbout() : nothing}
         ${view.can_edit || current === ABOUT_GROUP ? nothing : html`<p class="note">${this.tr("settings.readonly")}</p>`}
@@ -1015,7 +1023,19 @@ export class ZephyrSettings extends LitElement {
         }
         ${current.key === "vacation" && view.vacation ? this.renderVacation(view.vacation, view.can_edit) : nothing}
         ${current.key === "house" ? this.renderHouse(view.house ?? [], view.can_edit) : nothing}
-        ${current.key === "corrections" && view.aircos ? this.renderAircos(view.can_edit) : nothing}
+        ${
+          current.key === "corrections" && this.consumers
+            ? html`<zephyr-consumers
+                .view=${this.consumers}
+                .uiLang=${this.uiLang}
+                .call=${this.houseCall}
+                .entities=${Object.keys(this.states ?? {})}
+                .changed=${this.consumersChanged}
+              ></zephyr-consumers>`
+            : current.key === "corrections" && view.aircos
+              ? this.renderAircos(view.can_edit)
+              : nothing
+        }
         ${current.key === "battery" && this.sets?.sets.length ? this.renderSets(this.sets.sets, view.can_edit) : nothing}
         ${this.renderSections(current)}
         <ul>
@@ -1084,6 +1104,11 @@ export class ZephyrSettings extends LitElement {
     return active ? g.fields.filter((f) => f.section === active) : g.fields;
   }
 
+  /** The group's name: *Large consumers* is *Consumers* once the one list is there. */
+  private groupKey(g: SettingsGroup): string {
+    return this.consumers && g.key === "corrections" ? "consumers" : g.key;
+  }
+
   /** Under the group name in the menu: its subtabs, or a short line from the translations. */
   private groupSub(g: SettingsGroup): TemplateResult | typeof nothing {
     const sections = groupSections(g.fields);
@@ -1091,8 +1116,8 @@ export class ZephyrSettings extends LitElement {
       ? sections
           .map((s) => this.tr(`settings.sections.${s}`).toLowerCase())
           .join(" · ")
-      : this.tr(`settings.group_sub.${g.key}`);
-    return text && text !== `settings.group_sub.${g.key}`
+      : this.tr(`settings.group_sub.${this.groupKey(g)}`);
+    return text && text !== `settings.group_sub.${this.groupKey(g)}`
       ? html`<small>${text}</small>`
       : nothing;
   }
@@ -1137,6 +1162,9 @@ export class ZephyrSettings extends LitElement {
   ) => Promise<void>;
   @state() private houseDraft: Record<string, HouseDraft> | null = null;
   @property({ attribute: false }) appliances?: AppliancesView;
+  /** OPDRACHT-ui-verbruikers-een-lijst: with it, one list *Consumers* replaces the two old ones. */
+  @property({ attribute: false }) consumers: ConsumersView | null = null;
+  @property({ attribute: false }) consumersChanged?: () => void;
   @property({ attribute: false }) removeAppliance?: (
     id: string,
   ) => Promise<void>;
@@ -2634,7 +2662,7 @@ export class ZephyrSettings extends LitElement {
     }
     // The list of air conditioners replaces the counter and climate fields of airco 1 (OPDRACHT-meerdere-aircos §6).
     if (
-      this.view?.aircos &&
+      (this.view?.aircos || this.consumers) &&
       (f.key === "excluded_energy_entity" ||
         f.key === "excluded_climate_entity" ||
         // OPDRACHT-airco-standen: the modes are chosen per airco now.
