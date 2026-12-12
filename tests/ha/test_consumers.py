@@ -415,3 +415,28 @@ async def test_two_large_consumers_on_one_device_count_once(
     await hass.async_block_till_done()
     rows = {c["id"]: c for c in (await _ws(client, type="zephyr/consumers"))["consumers"]}
     assert double not in rows and rows[own]["duplicate"] is None
+
+
+async def test_the_order_of_the_list_is_kept_without_a_reload(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: Any
+) -> None:
+    """OPDRACHT-verbruikers-volgorde-opslaan: the order of the groups and the consumers in them is
+    stored as sent, given back in ``order``, and saving it does not reload ZEPHYR."""
+    from unittest.mock import patch
+
+    client, entry = await _start(hass, fake_sets, freezer, hass_ws_client)
+    assert (await _ws(client, type="zephyr/consumers"))["order"] == {"groups": [], "items": {}}
+    order = {"groups": ["climate", "white", "ev"], "items": {"ev": ["laadpaal", "x"], "white": []}}
+    with patch.object(hass.config_entries, "async_schedule_reload") as reload:
+        assert await _ws(client, type="zephyr/consumers/order", **order) == {"ok": True}
+        await hass.async_block_till_done()
+    reload.assert_not_called()
+    assert (await _ws(client, type="zephyr/consumers"))["order"] == order
+    house = entry.runtime_data.house
+    await house._save()
+    stored = await house._store.async_load()
+    assert stored["consumer_order"] == order
+    await client.send_json_auto_id({"type": "zephyr/consumers/order", "groups": "climate", "items": {}})
+    assert (await client.receive_json())["success"] is False  # not a list
+    await client.send_json_auto_id({"type": "zephyr/consumers/order", "groups": [], "items": ["ev"]})
+    assert (await client.receive_json())["success"] is False  # not a dict

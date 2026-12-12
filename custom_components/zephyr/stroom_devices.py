@@ -35,6 +35,17 @@ AIRCO = "airco"
 # "schema" is no picture: sun, grid, battery and charger as cards around the house.
 HOUSE_STYLES = ("default", "alt", "old", "schema")
 BATTERY_TYPES = ("auto", "on", "off")
+
+
+def clean_order(raw: Any) -> dict[str, Any]:
+    """``{"groups": [str], "items": {str: [str]}}``; anything else becomes empty."""
+    raw = raw if isinstance(raw, dict) else {}
+    groups = [str(g) for g in raw.get("groups") or [] if isinstance(g, str)]
+    items_raw = raw.get("items") if isinstance(raw.get("items"), dict) else {}
+    items = {str(k): [str(i) for i in v if isinstance(i, str)] for k, v in items_raw.items() if isinstance(v, list)}
+    return {"groups": groups, "items": items}
+
+
 """*Battery types in the picture*: automatic (only when the sets differ), always, never."""
 PICTURE_ITEMS = ("roof", "shed_solar", "battery", "grid", "ev", "home", "attic", "first", "ground", "shed")
 PICTURE_MAX_BYTES = 3_000_000
@@ -85,6 +96,8 @@ class StroomDevices:
         # Own picture (Instellingen → Apparaten): the image itself in a file next to the store.
         self.picture_path = hass.config.path(".storage", f"{DOMAIN}.{entry_id}.house_picture")
         self.picture: dict[str, Any] = self._empty_picture()
+        self.consumer_order: dict[str, Any] = clean_order(None)
+        """The order of *Consumers* in the panel (groups, and ids per group)."""
 
     # --- which consumers --------------------------------------------------------------
 
@@ -118,6 +131,7 @@ class StroomDevices:
         self.energy.restore(stored.get("energy"), dt_util.now().date())
         self.counters.restore(stored.get("counters"))
         self.picture = self._clean_picture(stored.get("picture"))
+        self.consumer_order = clean_order(stored.get("consumer_order"))
         unsubs: list[Callable[[], None]] = []
         entities = [p[3] for p in self.plugs()]
         if entities:
@@ -146,8 +160,15 @@ class StroomDevices:
                 "energy": self.energy.as_dict(),
                 "counters": self.counters.as_dict(),
                 "picture": self.picture,
+                "consumer_order": self.consumer_order,
             }
         )
+
+    async def async_set_consumer_order(self, groups: list[str], items: dict[str, list[str]]) -> None:
+        """OPDRACHT-verbruikers-volgorde-opslaan: the order of the groups and of the consumers in
+        each group, as the panel sends it (display only: no reload)."""
+        self.consumer_order = clean_order({"groups": groups, "items": items})
+        await self._save()
 
     # --- own picture --------------------------------------------------------------------
 
