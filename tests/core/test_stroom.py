@@ -112,6 +112,30 @@ def test_zero_score_survives_a_restart_on_the_same_day_only() -> None:
     assert other.view()["steering_s"] == 0
 
 
+def test_zero_score_restore_adds_to_the_first_steps() -> None:
+    """Issue #597: the store is read after the first steps made a bucket (also when not steering):
+    the stored day is added, not skipped."""
+    day = date(2026, 11, 27)
+    before = ZeroScore()
+    for i in range(300):
+        before.add(i, day, 3600 + i, True, 10)
+    stored = before.as_dict()
+    after = ZeroScore()
+    for i in range(3):  # three ticks in shadow before the store is read: an empty bucket exists
+        after.add(1000 + i, day, 3900 + i, False, None)
+    for i in range(3, 63):
+        after.add(1000 + i, day, 3900 + i, True, 10)
+    assert after.buckets
+    after.restore(stored, day)
+    assert after.view()["steering_s"] == 299 + 59
+    # A stored yesterday is not added to today.
+    late = ZeroScore()
+    late.add(0, date(2026, 11, 28), 60, True, 10)
+    late.add(1, date(2026, 11, 28), 61, True, 10)
+    late.restore(stored, date(2026, 11, 28))
+    assert late.view()["steering_s"] == 1 and late.view()["date"] == "2026-11-28"
+
+
 def test_regulation_log_keeps_ten_minutes_one_sample_per_second() -> None:
     from zephyr_core.stroom import RegulationLog
 
