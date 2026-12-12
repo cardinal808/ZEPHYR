@@ -24,7 +24,8 @@ export interface HomeAssistant {
 }
 
 export interface PanelInfo {
-  config?: { static?: string; version?: string };
+  /** `build`: the stamp of the panel bundle on disk (OPDRACHT-ui-paneelversie-controle). */
+  config?: { static?: string; version?: string; build?: string | null };
 }
 
 export interface Localized {

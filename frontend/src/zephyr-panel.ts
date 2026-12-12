@@ -30,6 +30,7 @@ import {
   number,
 } from "./format";
 import { language, t, type Lang } from "./i18n";
+import { BUILD_MARKER, PANEL_BUILD, panelStale } from "./build";
 import { aircoLine, consumerName } from "./airco";
 import {
   blockDays,
@@ -1195,7 +1196,9 @@ export class ZephyrPanel extends LitElement {
       ),
     );
     if (v.kind === "version")
-      return html`<span class="version">v${v.running}</span>`;
+      return html`<span class="version" title=${BUILD_MARKER}
+        >v${v.running}</span
+      >`;
     if (v.kind === "restart")
       return this.admin
         ? html`<span class="livewrap verwrap">
@@ -1332,6 +1335,15 @@ export class ZephyrPanel extends LitElement {
   }
 
   private renderBanner(): TemplateResult | typeof nothing {
+    // OPDRACHT-ui-paneelversie-controle: this browser runs another bundle than the one on disk.
+    const disk = this.panel?.config?.build;
+    if (panelStale(disk))
+      return html`<div class="banner" role="alert">
+        ${this.tr("status.panel_stale", { panel: PANEL_BUILD, disk: disk ?? "", version: this.panel?.config?.version ?? "" })}
+        <button type="button" class="link" @click=${() => location.reload()}>
+          ${this.tr("status.reload")}
+        </button>
+      </div>`;
     if (this.controlError && this.status === "ok")
       return html`<div class="banner" role="alert">
         ${this.tr("control.failed", { error: this.controlError })}
