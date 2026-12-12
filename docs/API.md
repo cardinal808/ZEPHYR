@@ -280,6 +280,18 @@ ZEPHYR's minimum and maximum, the set's own minimum and what the set reports. Un
 | `sensor.zephyr_energy_to_full` | kWh until the maximum. Attribute: `to_full_ac_kwh` (from the socket) |
 | `sensor.zephyr_set_<n>_energy_available` / `_energy_to_full` | the same per set, with `floor_soc` and `ceil_soc` (the limits used) and the AC value |
 
+### The plan as an entity
+`sensor.zephyr_plan_action` is the action of the plan for this quarter (`charge`, `hold`, `deliver`, …),
+updated with each plan and when control changes between live and shadow or to another mode.
+
+| Attribute | |
+|---|---|
+| `code` | the action code (`L`, `H`, `N`, `X`, …) |
+| `blocks`, `timeline` | the plan in blocks and per quarter (not recorded) |
+| `indicative_from` | first quarter with an estimated price, or `null` |
+| `shadow` | `true` while ZEPHYR does not write to the sets (shadow mode): the plan is calculated and shown only |
+| `executed` | `true` when the sets follow this plan: live and in the mode *Dynamic forecasting* |
+
 ### `zephyr.register_load` (feature `register_load`)
 A device another integration drives becomes a **large consumer** of ZEPHYR: the house profile, the
 controller (*not from the battery*) and the cost log count it, like a consumer the user adds in the
