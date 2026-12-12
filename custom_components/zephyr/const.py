@@ -232,7 +232,16 @@ CONF_APPLIANCE_PARTS: Final = "parts"
 CONF_APPLIANCE_UNTIL: Final = "window_until"
 """Time of day the run must be done (HH:MM); before the opening time = the next day."""
 CONF_APPLIANCE_AFTER_WASH: Final = "after_washer"
-"""Dryer: plan one run after the washing whenever the washing machine is planned."""
+"""Dryer: plan one run after the washing whenever the washing machine is planned. ``True`` (before
+OPDRACHT-ui-verbruikers-een-lijst): after any washer; a washer's id: after that one."""
+CONF_APPLIANCE_PLANNABLE: Final = "plannable"
+"""OPDRACHT-ui-verbruikers-een-lijst: an appliance of kind *other* planned per run (default off)."""
+CONF_APPLIANCE_TIME_MODE: Final = "time_mode"
+"""OPDRACHT-ui-verbruikers-een-lijst: ``ready`` (done at ``time``), ``start`` (starts at ``time``)
+or ``cheapest`` (within 24 hours); replaces the parts of the day and the window when set."""
+CONF_APPLIANCE_TIME: Final = "time"
+"""HH:MM:SS with ``time_mode`` ``ready`` or ``start``."""
+TIME_MODES: Final = ("ready", "start", "cheapest")
 
 
 INSTALLATION_MODEL: Final = {"nl": "Regeling en planner"}

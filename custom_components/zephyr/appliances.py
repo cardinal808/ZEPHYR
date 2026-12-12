@@ -27,13 +27,17 @@ from .const import (
     CONF_APPLIANCE_KIND,
     CONF_APPLIANCE_NAME,
     CONF_APPLIANCE_PARTS,
+    CONF_APPLIANCE_PLANNABLE,
     CONF_APPLIANCE_POWER,
+    CONF_APPLIANCE_TIME,
+    CONF_APPLIANCE_TIME_MODE,
     CONF_APPLIANCE_UNTIL,
     DOMAIN,
     EVENT_APPLIANCE_PLAN_CHANGED,
     EVENT_APPLIANCE_START,
     LOGGER,
     SUBENTRY_APPLIANCE,
+    TIME_MODES,
 )
 from .core.aircos import AircoConfig, appliance_doubles
 from .core.appliances import (
@@ -94,8 +98,19 @@ class Appliance:
         self.window_until: str = data.get(CONF_APPLIANCE_UNTIL) or "20:00"
         self.parts: list[str] = [p for p in data.get(CONF_APPLIANCE_PARTS) or [] if p in DAYPARTS]
         """Parts of the day a run may lie in (29-11); empty: the old window from–until."""
-        self.after_washer: bool = bool(data.get(CONF_APPLIANCE_AFTER_WASH, False))
-        """Dryer: planned along, once after the last wash, whenever the washing machine is planned."""
+        after = data.get(CONF_APPLIANCE_AFTER_WASH, False)
+        self.after_washer_id: str | None = after if isinstance(after, str) and after else None
+        """The washer this dryer follows; None with the old flag: any washer."""
+        self.after_washer: bool = bool(after)
+        """Dryer: planned along, once after the last wash, whenever the (or that) washing machine is planned."""
+        self.plannable: bool = self.kind != OTHER or bool(data.get(CONF_APPLIANCE_PLANNABLE, False))
+        """Planned per run (with the button, its use apart from the house). *Other* only when chosen."""
+        mode = data.get(CONF_APPLIANCE_TIME_MODE)
+        self.time_mode: str | None = mode if mode in TIME_MODES else None
+        """OPDRACHT-ui-verbruikers-een-lijst: when the run goes; None: the parts of the day or the window."""
+        self.time: str | None = data.get(CONF_APPLIANCE_TIME) or None
+        if self.time_mode is not None:
+            self.parts = []  # the time mode replaces the parts of the day
         self.runs: list[Run] = []
         self.samples: list[tuple[datetime, float]] = []
         self.power_w: float | None = None
@@ -117,9 +132,35 @@ class Appliance:
     def window(self, now: datetime) -> tuple[datetime, datetime]:
         """Where a run planned with the button may lie: the next 24 hours within the chosen
         parts of the day, or the old window from–until."""
+        if self.time_mode == "cheapest" or (self.time_mode is not None and not self.time):
+            return now, now + PARTS_HORIZON
+        if self.time_mode == "ready" and self.time:
+            return standard_window(now, "", self.time)
+        if self.time_mode == "start" and self.time:
+            # A fixed start: ZEPHYR counts with it but chooses nothing (window = the run itself).
+            _, start = standard_window(now, "", self.time)  # the next time it is that time
+            return start, start + timedelta(minutes=max(len(self.profile()), 1))
         if self.parts:
             return now, now + PARTS_HORIZON
         return standard_window(now, self.window_from, self.window_until)
+
+    @property
+    def plan_mode(self) -> str:
+        """``run`` (planned per run) or ``none`` (part of the house use)."""
+        return "run" if self.plannable else "none"
+
+    def when(self) -> dict[str, str | None]:
+        """``time_mode`` and ``time`` as the panel shows them; from the old parts or window when not set:
+        the end of the window or the last part of the day → ``ready``; none → ``cheapest``."""
+        if self.time_mode is not None:
+            return {"time_mode": self.time_mode, "time": self.time[:5] if self.time else None}
+        if self.parts:
+            ends = {"morning": "12:00", "afternoon": "18:00", "evening": "23:59", "night": "07:00"}
+            last = [p for p in ("night", "morning", "afternoon", "evening") if p in self.parts][-1]
+            return {"time_mode": "ready", "time": ends[last]}
+        if self.window_until:
+            return {"time_mode": "ready", "time": self.window_until[:5]}
+        return {"time_mode": "cheapest", "time": None}
 
     @property
     def threshold(self) -> float:
@@ -163,6 +204,7 @@ class Appliance:
         """Kind *other*, always on and no run in 7 days: it is part of the house's base use (§4.2.4)."""
         return (
             self.kind == OTHER
+            and not self.plannable
             and self.power_entity is not None
             and self.counted_runs == 0
             and self.since is not None
@@ -397,14 +439,14 @@ class ApplianceManager:
         planned as runs, and their use belongs in the house profile. Taking it out made a tester's
         profile half the real use (OPDRACHT-tweeling-soc-profiel §1.2). Not one that is also a
         large consumer *not from the battery*: its use is in the excluded load already."""
-        return bool(appliance.power_entity) and appliance.kind != OTHER and not self.excluded_double(appliance)
+        return bool(appliance.power_entity) and appliance.plannable and not self.excluded_double(appliance)
 
     def _integrate(self, appliance: Appliance, until: datetime) -> None:
         if appliance.power_w is not None and appliance.power_since is not None and until > appliance.power_since:
             kwh = appliance.meter.add(appliance.power_since, until, appliance.power_w)
             if self._apart(appliance):
                 self._energy_kwh += kwh
-            elif appliance.kind != OTHER and self.excluded_double(appliance):
+            elif appliance.plannable and self.excluded_double(appliance):
                 consumer = self.doubles()[appliance.id].id
                 self._double_kwh[consumer] = self._double_kwh.get(consumer, 0.0) + kwh
         appliance.power_since = until
@@ -426,7 +468,7 @@ class ApplianceManager:
         return hourly_energy(
             run
             for a in self.appliances.values()
-            if a.kind != OTHER and self.excluded_double(a) and self.doubles()[a.id].id not in skip
+            if a.plannable and self.excluded_double(a) and self.doubles()[a.id].id not in skip
             for run in a.runs
         )
 
@@ -627,6 +669,8 @@ class ApplianceManager:
         for dryer in self.appliances.values():
             if dryer.kind not in DRYERS or not dryer.after_washer or any(p.appliance == dryer.id for p in self.planned):
                 continue
+            if dryer.after_washer_id is not None and dryer.after_washer_id != washer_id:
+                continue  # it follows another washer
             start, end = dryer.window(now)
             run = PlannedRun(dryer.id, start, end, None, washer_id, parts=tuple(dryer.parts))
             self.planned.append(run)
