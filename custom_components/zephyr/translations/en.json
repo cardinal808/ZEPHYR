@@ -727,7 +727,8 @@
           "ui_language": "Language",
           "house_temperature": "House on the outdoor temperature",
           "house_heating_limit_c": "Heating limit of the house",
-          "house_cooling_limit_c": "Cooling limit of the house"
+          "house_cooling_limit_c": "Cooling limit of the house",
+          "ac_pv_outlet": "Trial: let the AC solar of a Mix through"
         },
         "data_description": {
           "p1_entity": "A meter that reports every second controls best. With corrections (EV, air conditioning) you can choose the corrected sensor of your current setup.",
@@ -828,7 +829,8 @@
           "ui_language": "Language of the texts ZEPHYR makes itself (reason, plan, notifications) and of the panel. Entity names, the options and repairs follow the language of your Home Assistant profile.",
           "house_temperature": "Without a meter on the heat pump: ZEPHYR learns from the house use per day how much more it uses per degree day, and corrects the plan with the weather forecast.",
           "house_heating_limit_c": "Below this outdoor temperature the house heats (degree days).",
-          "house_cooling_limit_c": "Above this outdoor temperature the house cools."
+          "house_cooling_limit_c": "Above this outdoor temperature the house cools.",
+          "ac_pv_outlet": "SolarFlow Mix with an inverter on its PV-IN AC port: never stopped at 0 W while sun is expected (it charges 150 W so the solar can go into the battery), and when full the solar passes through to the house and the grid."
         }
       }
     },

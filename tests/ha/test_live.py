@@ -1036,6 +1036,50 @@ async def test_preferred_set_from_the_panel(hass: HomeAssistant, fake_sets: Fake
     assert hass.config_entries.async_entries(DOMAIN)[0].runtime_data.control.engine.distributor.preferred is None
 
 
+async def test_a_mix_with_an_open_ac_port_is_not_stopped_while_sun_is_expected(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """OPDRACHT-mix-pv-in-ac-poort (d), trial: with the option on, a stop of a Mix with an open AC
+    port becomes 150 W charging while the plan expects sun; without the option nothing changes;
+    after 2 minutes without AC solar the outlet closes again."""
+    from custom_components.zephyr.const import DOMAIN
+
+    entry = await _install_with_p1(hass, fake_sets)
+    fake_sets.answers["10.0.0.10"]["properties"].update({"pvacSwitch": 1, "acCouplingState": 32787})
+    await _p1(hass, freezer, 20)
+    await _switch(hass, True)
+    for _ in range(3):
+        await _p1(hass, freezer, 20, seconds=15)  # the next reports carry the open port
+    control = hass.config_entries.async_entries(DOMAIN)[0].runtime_data.control
+    control._ac_pv_sun_kw = lambda: 0.5  # type: ignore[method-assign]
+    key = next(iter(entry.runtime_data.coordinators))
+    assert entry.runtime_data.coordinators[key].data.report.ac_pv_switch == 1
+    stop = {"inputLimit": 0, "outputLimit": 0, "smartMode": 1}
+    assert control._ac_pv_adjust(key, stop, time.monotonic()) == stop  # option off
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "ac_pv_outlet": True})
+    await hass.async_block_till_done()
+    control = hass.config_entries.async_entries(DOMAIN)[0].runtime_data.control
+    control._ac_pv_sun_kw = lambda: 0.5  # type: ignore[method-assign]
+    now = time.monotonic()
+    props = control._ac_pv_adjust(key, stop, now)
+    assert props["inputLimit"] == 150 and props["outputLimit"] == 0
+    writes = len(fake_sets.writes)
+    control._ac_pv_ticked = -1e9
+    control._ac_pv_tick(now)
+    await hass.async_block_till_done()
+    assert any(w[1].get("inputLimit") == 150 for w in fake_sets.writes[writes:]), fake_sets.writes[writes - 2 :]
+    assert control.ac_pv_view(key)["outlet"]["outlet_open"] is True
+    # No AC solar for 2 minutes: it charged from the grid, the outlet closes (0 W written).
+    for step in range(14):
+        control._ac_pv_ticked = -1e9
+        control._ac_pv_tick(now + 10 * (step + 1))
+        await hass.async_block_till_done()
+    assert fake_sets.writes[-1][1]["inputLimit"] == 0
+    view = control.ac_pv_view(key)["outlet"]
+    assert view["outlet_open"] is False and view["backoff_s"] > 0
+    assert [e for e in control.log if e.get("event") == "ac_pv_outlet_backoff"]
+
+
 async def test_the_zero_score_survives_a_reload_and_is_not_counted_twice(
     hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
 ) -> None:
