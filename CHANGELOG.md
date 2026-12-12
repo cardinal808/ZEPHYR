@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.8.526 — Prices card editor shows what the card does
+- The switches in the prices card's editor show the card's actual defaults, so turning one changes the preview.
+- With *Compact* on, the options it turns off are hidden instead of doing nothing.
+- The card's YAML only keeps what differs from the default.
+
 ### 0.8.525 — The panel notices when the browser runs an old panel
 - A bar at the top when the panel in the browser is another build than the one ZEPHYR has on disk, with what to do and a *Reload* (*Herladen*) button. The build stamp shows on the version.
 - A setting without a text in the panel shows its own name instead of a raw key.
