@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.541 — "Grid meter" instead of "P1"
+- The texts for the user say *grid meter* (*netmeter*) instead of *P1*, in the panel, the notices, the reasons and the options: ZEPHYR works with any meter of the connection, a P1 dongle, CT clamps (Shelly 3EM, Zendure 3CT) or another kWh meter with power. The help of *Grid measurement* says so.
+- Keys, entity ids and diagnostics fields stay the same.
+
 ### 0.8.540 — Shorter battery label in the power picture
 - With more than one set the battery in the *Power* (*Stroom*) picture shows only *Battery · n sets* with its state and charge; the full list of types is in the tooltip. One set still shows its type.
 - New choice *Battery types in the picture* under *Picture on Power*: *Automatic*, *Always* or *Never*. It applies to the house pictures and the scheme.
