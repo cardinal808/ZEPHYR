@@ -2119,7 +2119,19 @@ var qe = {
 			duplicate_hint: "Je houdt één verbruiker per beurt (met startadvies), met de keuzes van {other} zoals niet uit de accu. Wat ZEPHYR van allebei geleerd heeft, blijft.",
 			merge: "Samenvoegen",
 			remove_merged: "{name} wordt helemaal verwijderd, ook de samengevoegde meter.",
-			merged_meter: "Samengevoegd: deze teller hoort bij de meter die erin zit. Verwijderen haalt die ook weg."
+			merged_meter: "Samengevoegd: deze teller hoort bij de meter die erin zit. Verwijderen haalt die ook weg.",
+			groups: {
+				white: "Witgoed",
+				climate: "Verwarmen en koelen",
+				water: "Warm water",
+				ev: "Laadpaal",
+				other: "Overig"
+			},
+			order: "Volgorde",
+			order_done: "Klaar",
+			order_hint: "Sleep een verbruiker binnen zijn groep, of gebruik de pijltjes. Met de pijltjes bij een kopje verplaats je de hele groep.",
+			up: "omhoog",
+			down: "omlaag"
 		}
 	},
 	en: {
@@ -3622,7 +3634,19 @@ var qe = {
 			duplicate_hint: "You keep one consumer per run (with start advice), with the choices of {other} such as not from the battery. What ZEPHYR learned about both stays.",
 			merge: "Merge",
 			remove_merged: "{name} is removed completely, the merged meter too.",
-			merged_meter: "Merged: this counter belongs to the meter inside it. Remove takes that away too."
+			merged_meter: "Merged: this counter belongs to the meter inside it. Remove takes that away too.",
+			groups: {
+				white: "Washing and drying",
+				climate: "Heating and cooling",
+				water: "Hot water",
+				ev: "EV charger",
+				other: "Other"
+			},
+			order: "Order",
+			order_done: "Done",
+			order_hint: "Drag a consumer within its group, or use the arrows. The arrows at a heading move the whole group.",
+			up: "up",
+			down: "down"
 		}
 	}
 };

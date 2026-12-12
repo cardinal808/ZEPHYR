@@ -2607,6 +2607,18 @@
     "duplicate_hint": "You keep one consumer per run (with start advice), with the choices of {other} such as not from the battery. What ZEPHYR learned about both stays.",
     "merge": "Merge",
     "remove_merged": "{name} is removed completely, the merged meter too.",
-    "merged_meter": "Merged: this counter belongs to the meter inside it. Remove takes that away too."
+    "merged_meter": "Merged: this counter belongs to the meter inside it. Remove takes that away too.",
+    "groups": {
+      "white": "Washing and drying",
+      "climate": "Heating and cooling",
+      "water": "Hot water",
+      "ev": "EV charger",
+      "other": "Other"
+    },
+    "order": "Order",
+    "order_done": "Done",
+    "order_hint": "Drag a consumer within its group, or use the arrows. The arrows at a heading move the whole group.",
+    "up": "up",
+    "down": "down"
   }
 }
