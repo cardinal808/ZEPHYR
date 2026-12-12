@@ -401,6 +401,8 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
         self.solar_energy: list[str] = solar_counter_entities(options)
         self.solar_counter = CounterPower()
         self.zero = ZeroScore()
+        self._zero_restored = False
+        """Issue #597: the stored day is merged in once per start (not at all after a hand-over)."""
         self.regulation = RegulationLog()
         """The last 10 minutes of the controller (screen Stroom)."""
         """How well the meter stayed at its target today (screen Stroom)."""
@@ -448,6 +450,9 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
             writer.recent.extend(old.recent)
             writer.uncertain.extend(old.uncertain)
         self.live_history.extend(handover.live_history)
+        if handover.zero_score is not None:
+            self.zero = handover.zero_score  # issue #597: the day's score, not restored again
+            self._zero_restored = True
         self.shortfalls.update(handover.shortfalls)
         self.charge_ceilings.update(handover.charge_ceilings)
         if handover.set_calibration is not None:
@@ -486,6 +491,7 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
                 shortfalls=dict(self.shortfalls),
                 charge_ceilings=dict(self.charge_ceilings),
                 set_calibration=self.set_calibration_watch,
+                zero_score=self.zero,
             ),
         )
         self.shadow = True  # this setup writes nothing more
@@ -737,6 +743,10 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
                 self._hand_over()
             for unsub in unsubs:
                 unsub()
+            # Issue #597: the tick has stopped; keep the day's score and the month peaks (a reload
+            # also takes the score along in the hand-over; this is for a restart or a removal).
+            self.hass.async_create_task(self._save_zero(), "zephyr: save the zero score")
+            self.hass.async_create_task(self._save_peak(), "zephyr: save the month peaks")
             for writer in self.writers.values():
                 writer.close()
             if self._test_task is not None and not self._test_task.done():

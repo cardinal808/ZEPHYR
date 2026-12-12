@@ -55,6 +55,7 @@ class ControlBase:
     live_history: deque[dict[str, Any]]
     _foreign: deque[float]
     zero: ZeroScore
+    _zero_restored: bool
     offgrid: dict[str, dict[str, Any]]
 
     @callback

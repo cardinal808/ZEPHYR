@@ -209,15 +209,30 @@ class ZeroScore:
         }
 
     def restore(self, data: dict[str, Any] | None, today: date) -> None:
-        """Today's buckets from storage (after a restart); another day is dropped."""
+        """Today's buckets from storage (after a restart); another day is dropped.
+
+        Issue #597: added to what the first steps after the start collected (the stored buckets
+        are from before the restart, the new ones from after it), not skipped when there are
+        some already. Call it once per start."""
         if not data or data.get("day") != today.isoformat():
             return
-        self.day = today
+        if self.day != today:
+            self.day, self.buckets = today, {}
         for key, values in (data.get("buckets") or {}).items():
             try:
-                self.buckets[int(key)] = ZeroBucket(*(float(v) for v in values[:5]))
+                stored = ZeroBucket(*(float(v) for v in values[:5]))
+                index = int(key)
             except (TypeError, ValueError):
                 continue
+            now = self.buckets.get(index)
+            if now is None:
+                self.buckets[index] = stored
+                continue
+            now.steering += stored.steering
+            now.in_band += stored.in_band
+            now.import_wh += stored.import_wh
+            now.export_wh += stored.export_wh
+            now.abs_ws += stored.abs_ws
 
 
 REG_WINDOW_SECONDS: Final = 600

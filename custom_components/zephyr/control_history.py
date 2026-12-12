@@ -175,9 +175,13 @@ class LiveHistoryMixin(ControlBase):
         await self._writes_store.async_save(data)
 
     async def _restore_zero(self) -> None:
+        """Once per start (issue #597): the stored day merged into what the first steps collected.
+        Not after a hand-over: the score came along in memory."""
+        if self._zero_restored:
+            return
+        self._zero_restored = True
         data = await self._zero_store.async_load()
-        if self.zero.day is None or not self.zero.buckets:
-            self.zero.restore(data, dt_util.now().date())
+        self.zero.restore(data, dt_util.now().date())
 
     async def _save_zero(self, _now: datetime | None = None) -> None:
         if self.zero.day is not None:
