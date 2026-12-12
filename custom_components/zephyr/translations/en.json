@@ -122,12 +122,22 @@
         }
       },
       "abort": {
-        "reconfigure_successful": "Saved."
+        "reconfigure_successful": "Saved.",
+        "edit_in_panel": "Consumers are added and changed in the ZEPHYR panel: Settings → Consumers."
       },
       "error": {
         "name_empty": "Enter a name.",
         "name_long": "The name is too long (at most 40 characters).",
         "name_taken": "There is already an appliance with this name."
+      }
+    },
+    "consumer": {
+      "initiate_flow": {
+        "user": "Add consumer"
+      },
+      "entry_type": "Consumer",
+      "abort": {
+        "edit_in_panel": "Consumers are added and changed in the ZEPHYR panel: Settings → Consumers."
       }
     }
   },

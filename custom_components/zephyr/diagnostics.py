@@ -15,7 +15,8 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from . import ZephyrConfigEntry
-from .const import CONF_COST_IMPORT_COUNTERS, CONF_EXCLUDED_AIRCOS, CONF_HOST, CONF_SERIAL, CONF_SET_NAME
+from .const import CONF_COST_IMPORT_COUNTERS, CONF_HOST, CONF_SERIAL, CONF_SET_NAME
+from .consumer_store import consumer_items
 from .coordinator import HISTORY_COLUMNS, unknown_pack_details
 from .core.aircos import meter_warnings, shared_with
 from .core.control_loads import registered
@@ -349,7 +350,7 @@ async def _diagnostics(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[st
         # Z5: the states Control reported and the loads it registered (ids, no entity names).
         "zephyr_control": {
             "states": runtime.control_states.view() if getattr(runtime, "control_states", None) is not None else {},
-            "registered": registered(entry.options.get(CONF_EXCLUDED_AIRCOS)),
+            "registered": registered(consumer_items(entry)),
         },
         "planner": planner,
     }

@@ -358,6 +358,7 @@ def ws_consumers_update(hass: HomeAssistant, connection: ActiveConnection, msg: 
     """Store one consumer (new without ``id``). A field not sent keeps its value. ``{ok, errors}``
     with ``errors[<field>] = <code>``, or ``{ok, id, moved, reload}``; one reload."""
     from .const import CONF_APPLIANCE_NAME, CONF_APPLIANCE_POWER, SUBENTRY_APPLIANCE
+    from .consumer_store import ROLE_APPLIANCE, appliance_subentries, consumer_items
     from .core.appliances import name_error
     from .ws_settings import apply_aircos
 
@@ -367,8 +368,9 @@ def ws_consumers_update(hass: HomeAssistant, connection: ActiveConnection, msg: 
         return
     item = dict(msg["consumer"])
     ident = item.get("id") or None
-    appliances = {k: v for k, v in entry.subentries.items() if v.subentry_type == SUBENTRY_APPLIANCE}
-    aircos = _stored_aircos(entry)
+    # Step 3: every consumer is a subentry; its role (appliance or large consumer) changes in place.
+    appliances = {s.subentry_id: s for s in appliance_subentries(entry)}
+    aircos = consumer_items(entry)
     in_aircos = next((i for i, a in enumerate(aircos) if a.get("id") == ident), None)
     if ident is not None and ident not in appliances and in_aircos is None:
         connection.send_error(msg["id"], "not_found", f"Unknown consumer {ident}")
@@ -430,17 +432,22 @@ def ws_consumers_update(hass: HomeAssistant, connection: ActiveConnection, msg: 
             if data != dict(sub.data) or name != sub.title:
                 hass.config_entries.async_update_subentry(entry, sub, data=data, title=name)
             new_id = sub.subentry_id
+        elif in_aircos is not None and ident is not None and ident in entry.subentries:
+            # A large consumer becomes an appliance: the same subentry, the same id (step 3).
+            rest = [a for i, a in enumerate(aircos) if i != in_aircos]
+            former = entry.subentries[ident]
+            hass.config_entries.async_update_subentry(entry, former, data={**data, "role": ROLE_APPLIANCE}, title=name)
+            result = apply_aircos(hass, entry, rest, {})
+            if not result["ok"]:
+                hass.config_entries.async_update_subentry(entry, entry.subentries[ident], data=dict(former.data), title=former.title)
+                connection.send_result(msg["id"], {"ok": False, "errors": result["errors"]})
+                return
+            new_id = ident
+            moved = True
         else:
             subentry = ConfigSubentry(data=MappingProxyType(data), subentry_type=SUBENTRY_APPLIANCE, title=name, unique_id=None)
             hass.config_entries.async_add_subentry(entry, subentry)
             new_id = subentry.subentry_id
-            if in_aircos is not None:
-                result = apply_aircos(hass, entry, [a for i, a in enumerate(aircos) if i != in_aircos], {})
-                if not result["ok"]:
-                    hass.config_entries.async_remove_subentry(entry, new_id)
-                    connection.send_result(msg["id"], {"ok": False, "errors": result["errors"]})
-                    return
-                moved = True
     else:
         before = aircos[in_aircos] if in_aircos is not None else {}
         if sub is not None:
@@ -451,6 +458,8 @@ def ws_consumers_update(hass: HomeAssistant, connection: ActiveConnection, msg: 
             return
         if in_aircos is None:
             new.pop("id", None)
+            if sub is not None:
+                new["id"] = sub.subentry_id  # an appliance becomes a large consumer: the same id (step 3)
             aircos.append(new)
             index = len(aircos) - 1
         else:
@@ -469,9 +478,7 @@ def ws_consumers_update(hass: HomeAssistant, connection: ActiveConnection, msg: 
             connection.send_result(msg["id"], {"ok": False, "errors": mapped})
             return
         new_id = result["aircos"][index]
-        if sub is not None:
-            hass.config_entries.async_remove_subentry(entry, sub.subentry_id)
-            moved = True
+        moved = sub is not None
     hass.config_entries.async_schedule_reload(entry.entry_id)
     connection.send_result(msg["id"], {"ok": True, "id": new_id, "moved": moved, "reload": True})
 
@@ -489,9 +496,14 @@ def ws_consumers_remove(hass: HomeAssistant, connection: ActiveConnection, msg: 
     if entry is None:
         connection.send_error(msg["id"], "not_loaded", "ZEPHYR is not loaded")
         return
+    from .consumer_store import ROLE_CONSUMER, migrated, role
+
     ident = msg["consumer_id"]
     subentry = entry.subentries.get(ident)
-    if subentry is not None and subentry.subentry_type == SUBENTRY_APPLIANCE:
+    if subentry is not None and role(subentry) is not None and (migrated(entry) or subentry.subentry_type == SUBENTRY_APPLIANCE):
+        if role(subentry) == ROLE_CONSUMER and subentry.data.get("by"):
+            connection.send_error(msg["id"], "owned_by_control", "Registered by ZEPHYR Control: remove it there")
+            return
         hass.config_entries.async_remove_subentry(entry, ident)
         hass.config_entries.async_schedule_reload(entry.entry_id)
         connection.send_result(msg["id"], {"ok": True})

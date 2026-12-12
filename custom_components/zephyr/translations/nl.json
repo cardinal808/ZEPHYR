@@ -122,12 +122,22 @@
         }
       },
       "abort": {
-        "reconfigure_successful": "Opgeslagen."
+        "reconfigure_successful": "Opgeslagen.",
+        "edit_in_panel": "Verbruikers voeg je toe en wijzig je in het ZEPHYR-paneel: Instellingen → Verbruikers."
       },
       "error": {
         "name_empty": "Geef een naam.",
         "name_long": "De naam is te lang (max. 40 tekens).",
         "name_taken": "Er is al een apparaat met deze naam."
+      }
+    },
+    "consumer": {
+      "initiate_flow": {
+        "user": "Verbruiker toevoegen"
+      },
+      "entry_type": "Verbruiker",
+      "abort": {
+        "edit_in_panel": "Verbruikers voeg je toe en wijzig je in het ZEPHYR-paneel: Instellingen → Verbruikers."
       }
     }
   },

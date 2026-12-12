@@ -11,6 +11,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
+from custom_components.zephyr.consumer_store import consumer_items
 from custom_components.zephyr.diagnostics import async_get_config_entry_diagnostics
 
 from .conftest import FakeSets
@@ -78,7 +79,7 @@ async def test_learns_the_line_and_forecasts_tomorrow(hass: HomeAssistant, fake_
     reply = (await client.receive_json())["result"]
     assert reply["ok"]
     await hass.async_block_till_done()
-    assert entry.options["weather_entity"] == WEATHER and entry.options["excluded_aircos"][0]["temperature"] is True
+    assert entry.options["weather_entity"] == WEATHER and consumer_items(entry)[0]["temperature"] is True
 
     use = entry.runtime_data.temperature_use
     assert use is not None and use.enabled
@@ -179,7 +180,7 @@ async def test_heat_pump_may_run_from_the_battery_and_keeps_its_fields(
     await client.send_json_auto_id({"type": "zephyr/aircos/update", "aircos": [airco, heat_pump]})
     assert (await client.receive_json())["result"]["ok"]
     await hass.async_block_till_done()
-    stored = entry.options["excluded_aircos"][1]
+    stored = consumer_items(entry)[1]
     assert stored["kind"] == "heat_pump" and stored["not_from_battery"] is False and stored["climate_entity"] is None
 
     control = entry.runtime_data.control
@@ -195,7 +196,7 @@ async def test_heat_pump_may_run_from_the_battery_and_keeps_its_fields(
     await client.send_json_auto_id({"type": "zephyr/aircos/update", "aircos": old_panel})
     assert (await client.receive_json())["result"]["ok"]
     await hass.async_block_till_done()
-    kept = entry.options["excluded_aircos"][1]
+    kept = consumer_items(entry)[1]
     assert (
         kept["kind"] == "heat_pump" and kept["temperature"] is True and kept["energy_entities"] == ["sensor.wp_out_kwh", "sensor.wp_in_kwh"]
     )
@@ -260,7 +261,7 @@ async def test_a_charge_point_is_named_by_its_kind(hass: HomeAssistant, fake_set
     await client.send_json_auto_id({"type": "zephyr/aircos/update", "aircos": consumers})
     assert (await client.receive_json())["result"]["ok"]
     await hass.async_block_till_done()
-    stored = entry.options["excluded_aircos"][1]
+    stored = consumer_items(entry)[1]
     assert stored["kind"] == "ev" and stored["not_from_battery"] is True and stored["temperature"] is False
     control = entry.runtime_data.control
     assert [a.kind for a in control.aircos] == ["ev"]
@@ -343,7 +344,7 @@ async def test_cooling_is_learned_beside_last_winters_heating(
     hass: HomeAssistant, fake_sets: FakeSets, hass_ws_client: WebSocketGenerator
 ) -> None:
     entry, client = await _cooling_airco(hass, fake_sets, hass_ws_client, ["off", "heat", "cool", "dry"])
-    assert entry.options["excluded_aircos"][0]["cooling_limit_c"] == 22.0
+    assert consumer_items(entry)[0]["cooling_limit_c"] == 22.0
     use = entry.runtime_data.temperature_use
     # Last winter's heating days, kept from then (the dataset per mode, OPDRACHT §3).
     winter = {f"2026-01-{d:02d}": [float(d % 10 + 2), round(A * (d % 10 + 2) + B, 3), 20] for d in range(1, 31)}

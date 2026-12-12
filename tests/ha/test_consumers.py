@@ -102,10 +102,26 @@ async def test_moving_between_the_stores_and_removing(
         type="zephyr/consumers/update",
         consumer={"id": rows["Vaatwasser"]["id"], "kind": "heat_pump", "entities": {"energy": "sensor.ev_kwh"}, "forecast": "learn"},
     )
-    assert reply["ok"] and reply["moved"] and reply["id"] != rows["Vaatwasser"]["id"], reply
+    assert reply["ok"] and reply["moved"] and reply["id"] == rows["Vaatwasser"]["id"], reply  # step 3: the same id
     await hass.async_block_till_done()
     names = {c["name"]: c for c in (await _ws(client, type="zephyr/consumers"))["consumers"]}
     assert names["Vaatwasser"]["store"] == "consumer" and names["Vaatwasser"]["kind"] == "heat_pump"
+    # And back to per run: still the same id, an appliance again.
+    reply = await _ws(
+        client, type="zephyr/consumers/update", consumer={"id": rows["Vaatwasser"]["id"], "kind": "dishwasher", "entities": {"power": PLUG}}
+    )
+    assert reply["ok"] and reply["moved"] and reply["id"] == rows["Vaatwasser"]["id"], reply
+    await hass.async_block_till_done()
+    names = {c["name"]: c for c in (await _ws(client, type="zephyr/consumers"))["consumers"]}
+    assert names["Vaatwasser"]["store"] == "appliance" and names["Vaatwasser"]["plan_mode"] == "run"
+    assert rows["Vaatwasser"]["id"] in _entry.runtime_data.appliances.appliances
+    reply = await _ws(
+        client,
+        type="zephyr/consumers/update",
+        consumer={"id": rows["Vaatwasser"]["id"], "kind": "heat_pump", "entities": {"energy": "sensor.ev_kwh"}, "forecast": "learn"},
+    )
+    await hass.async_block_till_done()
+    names = {c["name"]: c for c in (await _ws(client, type="zephyr/consumers"))["consumers"]}
     # A large consumer without a meter for its plan: an error, nothing changed.
     reply = await _ws(client, type="zephyr/consumers/update", consumer={"id": names["Laadpaal"]["id"], "kind": "other", "plan_mode": "run"})
     assert reply == {"ok": False, "errors": {"plan_mode": "needs_meter"}}
@@ -122,11 +138,12 @@ async def test_a_consumer_of_zephyr_control_is_not_removed(
     hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: Any
 ) -> None:
     client, entry = await _start(hass, fake_sets, freezer, hass_ws_client)
-    options = dict(entry.options)
-    options["excluded_aircos"] = [{**options["excluded_aircos"][0], "by": "zephyr_control"}]
-    hass.config_entries.async_update_entry(entry, options=options)
+    from custom_components.zephyr.consumer_store import consumer_subentries
+
+    sub = consumer_subentries(entry)[0]
+    hass.config_entries.async_update_subentry(entry, sub, data={**sub.data, "by": "zephyr_control"})
     await hass.async_block_till_done()
-    ident = options["excluded_aircos"][0]["id"]
+    ident = sub.subentry_id
     await client.send_json_auto_id({"type": "zephyr/consumers/remove", "consumer_id": ident})
     reply = await client.receive_json()
     assert not reply["success"] and reply["error"]["code"] == "owned_by_control"
@@ -221,3 +238,55 @@ async def test_a_water_heater_learns_its_day_and_power(hass: HomeAssistant) -> N
     early = datetime(2026, 12, 13, 1, 0, tzinfo=tz)
     assert next_request(heater, 3.0, 0.0, 2000, early) == (3.0, dt_util.as_utc(datetime(2026, 12, 13, 7, 0, tzinfo=tz)))
     assert next_request(heater, 3.0, 2.99, 2000, early) is None  # done for today
+
+
+async def test_the_large_consumers_move_into_the_list_with_their_ids(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """OPDRACHT-ui-verbruikers-een-lijst step 3 (migration): an installation with the list in the
+    options (airco 1 by its loose counter, a consumer of ZEPHYR Control, an appliance) gets the
+    large consumers as subentries with the same ids and settings; the old list stays."""
+    from custom_components.zephyr.const import DOMAIN
+    from custom_components.zephyr.consumer_store import MIGRATED, SUBENTRY_CONSUMER, consumer_subentries
+
+    for entity in ("sensor.airco_kwh", "sensor.ev_kwh"):
+        hass.states.async_set(entity, "5.0", ENERGY)
+    hass.states.async_set("climate.airco", "heat", {"hvac_action": "heating"})
+    hass.states.async_set(PLUG, "0", POWER)
+    _set_prices(hass)
+    entry = await _setup(hass, fake_sets, freezer, (9, 0), price_entity=PRICE)
+    await _add(hass, entry, "Vaatwasser", "dishwasher", power_entity=PLUG, window_from="08:00:00", window_until="20:00:00")
+    old_list = [
+        {"id": "airco", "name": "Woonkamer", "energy_entity": "sensor.airco_kwh", "excluded_modes": ["heat"], "temperature": True},
+        {
+            "id": "laadpaal",
+            "name": "Laadpaal",
+            "kind": "ev",
+            "energy_entity": "sensor.ev_kwh",
+            "by": "zephyr_control",
+            "sets_breaker": None,
+        },
+    ]
+    # As an installation of before step 3: no mark, the list and airco 1's loose options.
+    for sub in consumer_subentries(entry):
+        hass.config_entries.async_remove_subentry(entry, sub.subentry_id)
+    options = {k: v for k, v in entry.options.items() if k != MIGRATED}
+    options.update({"excluded_aircos": old_list, "excluded_energy_entity": "sensor.airco_kwh", "excluded_climate_entity": "climate.airco"})
+    hass.config_entries.async_update_entry(entry, options=options)
+    await hass.async_block_till_done()
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    assert entry.options[MIGRATED] is True and entry.options["excluded_aircos"] == old_list  # the copy stays
+    subs = {s.subentry_id: s for s in consumer_subentries(entry)}
+    assert list(subs) == ["airco", "laadpaal"] and all(s.subentry_type == SUBENTRY_CONSUMER for s in subs.values())
+    assert subs["airco"].data["climate_entity"] == "climate.airco" and subs["airco"].data["temperature"] is True
+    assert subs["laadpaal"].data["by"] == "zephyr_control"
+    control = entry.runtime_data.control
+    assert [c.id for c in control.consumers] == ["airco", "laadpaal"]
+    assert control.consumers[0].not_from_battery and control.consumers[0].excluded_modes == ("heat",)
+    assert len(entry.runtime_data.appliances.appliances) == 1  # the appliance stays an appliance
+    # Once only: a second start changes nothing.
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert list(s.subentry_id for s in consumer_subentries(entry)) == ["airco", "laadpaal"]
