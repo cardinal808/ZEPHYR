@@ -377,3 +377,20 @@ def test_a_mode_change_within_a_counter_step_teaches_no_power_factor() -> None:
     load.observe_climate("heat", "heating", 1000.0)  # back on within the step
     load.observe_counter(100.0 + 2 * 10 * 230 * 600 / 3_600_000 * 0.83 + 0.5, 1200.0)  # 0.5 kWh while off
     assert load.power_factor == learned
+
+
+def test_two_large_consumers_on_one_device_are_a_pair() -> None:
+    """OPDRACHT-verbruikers-dubbel-herkennen §2: the same climate entity, a shared meter or one HA
+    device make a pair; the user's own one is kept. Indoor units of one multi-split are no pair."""
+    from zephyr_core.aircos import consumer_doubles
+
+    own = {"id": "airco", "energy_entity": "sensor.a_total", "power_entity": "sensor.a_power", "climate_entity": "climate.a"}
+    control = {"id": "ac", "energy_entity": "sensor.a_cycle", "by": "zephyr_control"}
+    assert consumer_doubles([control, own], {"sensor.a_cycle": "dev", "sensor.a_power": "dev"}) == {"ac": "airco"}
+    assert consumer_doubles([own, {**control, "power_entity": "sensor.a_power"}]) == {"ac": "airco"}
+    assert consumer_doubles([own, {**control, "climate_entity": "climate.a"}]) == {"ac": "airco"}
+    assert consumer_doubles([own, control]) == {}  # nothing in common
+    split = {"id": "airco_2", "energy_entity": "sensor.a_total", "climate_entity": "climate.b"}
+    assert consumer_doubles([own, split]) == {}  # one outdoor unit, two indoor units
+    first, second = {"id": "x", "energy_entity": "sensor.q"}, {"id": "y", "energy_entity": "sensor.q"}
+    assert consumer_doubles([first, second]) == {"y": "x"}  # both the user's: the first is kept
