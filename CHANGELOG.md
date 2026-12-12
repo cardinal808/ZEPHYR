@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.542 — House picture: the choice *Battery types in the picture* is stored
+- `zephyr/house/picture` takes `battery_types` (`auto`, `on`, `off`; default `auto`). It is stored with the other picture settings, so it holds on every device. Not sent: the stored value stays.
+- Given back in `zephyr/settings/get` (`house_picture.battery_types`) and in `zephyr/stroom` (`battery_types`).
+
 ### 0.8.541 — "Grid meter" instead of "P1"
 - The texts for the user say *grid meter* (*netmeter*) instead of *P1*, in the panel, the notices, the reasons and the options: ZEPHYR works with any meter of the connection, a P1 dongle, CT clamps (Shelly 3EM, Zendure 3CT) or another kWh meter with power. The help of *Grid measurement* says so.
 - Keys, entity ids and diagnostics fields stay the same.
