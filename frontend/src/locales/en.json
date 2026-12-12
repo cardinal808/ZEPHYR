@@ -1070,6 +1070,11 @@
         "label": "Cooling limit of the house",
         "help": "Above this outdoor temperature the house cools.",
         "more": "Default 22 °C. The cooling degree days count from here."
+      },
+      "ac_pv_outlet": {
+        "label": "Trial: let the AC solar of a Mix through",
+        "help": "SolarFlow Mix with an inverter on its PV-IN AC port: never stopped at 0 W while sun is expected (it charges 150 W so the solar can go into the battery), and when full the solar passes through to the house and the grid.",
+        "more": "Measured: a Mix with both limits at 0 W lets no solar of its AC port through, and when full it caps its own solar at what it delivers. With this trial a stopped Mix charges 150 W while the plan expects sun; when the AC solar then stays below 50 W for 2 minutes, that came from the grid and the trial waits 15 minutes. When full the Mix delivers at least the AC solar of the last minutes (not at a negative price with curtailing on). Everything it does is in the log."
       }
     },
     "restarting": "ZEPHYR is restarting with the new settings…",

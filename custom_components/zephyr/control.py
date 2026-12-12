@@ -83,6 +83,7 @@ from .const import (
     LOGGER,
     P1_SOURCE_PAIR,
 )
+from .control_ac_pv import AcPvMixin
 from .control_base import ControlBase
 from .control_checks import LiveChecksMixin
 from .control_history import LiveHistoryMixin
@@ -192,7 +193,7 @@ def _group_kind(group: MeterGroup) -> str:
     return group.members[0].kind if group.members else "airco"
 
 
-class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin, LiveChecksMixin, ControlBase):
+class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin, LiveChecksMixin, ControlBase):
     """Owns the engine and feeds it."""
 
     def __init__(self, hass: HomeAssistant, entry: ZephyrConfigEntry, runtime: ZephyrRuntime) -> None:
@@ -273,6 +274,10 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
         tries, failed_at, the mode reported when it failed, writes, last write)."""
         self.shortfalls: dict[str, ShortfallWatch] = {}
         self.ac_pv_seen: dict[str, dict[str, Any]] = {}
+        self._ac_pv_intent: dict[str, dict[str, int]] = {}
+        """OPDRACHT-mix-pv-in-ac-poort (d): per Mix the engine's last command (before the outlet)."""
+        self._ac_pv_outlets: dict[str, Any] = {}
+        self._ac_pv_ticked = 0.0
         """OPDRACHT-mix-pv-in-ac-poort: per Mix set the highest AC-coupled solar seen (W, when)."""
         self._ac_pv_checked = -1e9
         self._ac_pv_issue = False
@@ -1256,6 +1261,8 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
             "ac_pv_w": report.ac_pv_power,
             "pack_w": round(report.pack_power_ac, 1),
             "seen": self.ac_pv_seen.get(key),
+            # The trial *let the AC solar through* (d, b): what it does now.
+            "outlet": self.ac_pv_outlet_view(key, time.monotonic()),
         }
 
     def _watch_starts(self, now: float) -> None:
@@ -1457,7 +1464,8 @@ class ZephyrControl(LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin,
             for command in result.commands:
                 writer = self.writers.get(command.key)
                 if writer is not None:
-                    writer.send(command.props, command.kinds)
+                    writer.send(self._ac_pv_adjust(command.key, command.props, now), command.kinds)
+            self._ac_pv_tick(now)
         if result.mode_finished:
             LOGGER.debug("Fast mode finished, back to %s", self._previous_mode)
             self.engine.set_mode(self._previous_mode, now)
