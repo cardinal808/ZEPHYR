@@ -1176,9 +1176,10 @@
       "tariffs": "leverancier, opslagen, vaste kosten",
       "corrections": "warmtepomp, airco, laadpaal, quooker",
       "vacation": "niemand thuis",
-      "house": "plaatje, verdiepingen, apparaten",
+      "house": "apparaten, verdieping",
       "testing": "live na herstart",
-      "about": "versie, steunen"
+      "about": "versie, steunen",
+      "general": "taal, meldingen, huis"
     },
     "sets_one": "Set",
     "sets_many": "Sets",

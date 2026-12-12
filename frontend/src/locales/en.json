@@ -1176,9 +1176,10 @@
       "tariffs": "supplier, margins, fixed costs",
       "corrections": "heat pump, air conditioner, charge point, Quooker",
       "vacation": "nobody home",
-      "house": "picture, floors, appliances",
+      "house": "appliances, floor",
       "testing": "live after restart",
-      "about": "version, support"
+      "about": "version, support",
+      "general": "language, notifications, house"
     },
     "sets_one": "Set",
     "sets_many": "Sets",
