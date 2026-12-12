@@ -31,7 +31,14 @@ QUOOKER: Final = "quooker"
 """A boiling-water tap: short bursts to keep the water hot. May use the battery by default, no
 forecast on the outdoor temperature."""
 OTHER: Final = "other"
-KINDS: Final = (AIRCO, HEAT_PUMP, EV, QUOOKER, OTHER)
+BOILER_ELECTRIC: Final = "boiler_electric"
+BOILER_HEATPUMP: Final = "boiler_heatpump"
+"""OPDRACHT-ui-verbruikers-een-lijst §2: water heaters, planned as kWh per day (``plan_mode`` energy)."""
+BOILERS: Final = (BOILER_ELECTRIC, BOILER_HEATPUMP)
+KINDS: Final = (AIRCO, HEAT_PUMP, EV, QUOOKER, OTHER, BOILER_ELECTRIC, BOILER_HEATPUMP)
+PLAN_NONE: Final = "none"
+PLAN_ENERGY: Final = "energy"
+"""ZEPHYR plans kWh per day for it (``plan_flexible`` of its own), in the cheapest hours or before ``ready_at``."""
 """OPDRACHT-verbruikers-temperatuur §1: the large consumers in the list (before 0.8.246 only air conditioners)."""
 POWER: Final = "power"
 CURRENT: Final = "current"
@@ -78,6 +85,20 @@ class AircoConfig:
     per phase); the sets charge only with what it leaves. Needs a power or current meter."""
     by: str | None = None
     """``zephyr_control``: registered by ZEPHYR Control (SPEC-zephyr-control Z5); None: by the user."""
+    plan_mode: str = PLAN_NONE
+    """OPDRACHT-ui-verbruikers-een-lijst §2: ``energy`` = kWh per day planned by ZEPHYR."""
+    power_w: float | None = None
+    """W when it is on; None: learned."""
+    kwh_per_day: float | None = None
+    """kWh per day; None: learned (mean of the last 14 days)."""
+    ready_at: tuple[str, ...] = ()
+    """HH:MM, at most two: the energy of the day is ready by then (split over the moments); empty:
+    the cheapest hours of the day (the thermostat decides whether it heats)."""
+    interruptible: bool = True
+    """False: one run (a heat-pump water heater)."""
+    switch_entity: str | None = None
+    switch_by_zephyr: bool = False
+    """ZEPHYR switches ``switch_entity`` on and off as planned (only when chosen)."""
 
     @property
     def energy_entities(self) -> list[str]:
@@ -103,6 +124,13 @@ class AircoConfig:
             "irregular": self.irregular,
             "sets_breaker": self.sets_breaker,
             "by": self.by,
+            "plan_mode": self.plan_mode,
+            "power_w": self.power_w,
+            "kwh_per_day": self.kwh_per_day,
+            "ready_at": list(self.ready_at),
+            "interruptible": self.interruptible,
+            "switch_entity": self.switch_entity,
+            "switch_by_zephyr": self.switch_by_zephyr,
         }
 
 
@@ -128,6 +156,14 @@ def shared_breaker_w(consumer: AircoConfig, reading: float, kind: str | None, vo
 
 def _text(value: Any) -> str | None:
     return value if isinstance(value, str) and value else None
+
+
+def _positive(value: Any) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if number > 0 else None
 
 
 def _limit(value: Any) -> float:
@@ -206,13 +242,20 @@ def aircos_from_options(
                 excluded_modes=modes if kind == AIRCO else (),
                 extra_energy=extra,
                 # A car or a tap of boiling water does not follow the weather.
-                temperature=bool(item.get("temperature")) and kind not in (EV, QUOOKER),
+                temperature=bool(item.get("temperature")) and kind not in (EV, QUOOKER, *BOILERS),
                 heating_limit_c=_limit(item.get("heating_limit_c")),
                 cooling_limit_c=_cool_limit(item.get("cooling_limit_c")),
                 outdoor_entity=_text(item.get("outdoor_entity")),
                 sets_breaker=item["sets_breaker"] if current and item.get("sets_breaker") in BREAKER_PHASES else None,
                 irregular=item["irregular"] if isinstance(item.get("irregular"), bool) else None,
                 by=_text(item.get("by")),
+                plan_mode=PLAN_ENERGY if item.get("plan_mode") == PLAN_ENERGY and kind not in (AIRCO, EV) else PLAN_NONE,
+                power_w=_positive(item.get("power_w")),
+                kwh_per_day=_positive(item.get("kwh_per_day")),
+                ready_at=tuple(t[:5] for t in item.get("ready_at") or [] if isinstance(t, str) and len(t) >= 5)[:2],
+                interruptible=bool(item["interruptible"]) if isinstance(item.get("interruptible"), bool) else kind != BOILER_HEATPUMP,
+                switch_entity=_text(item.get("switch_entity")),
+                switch_by_zephyr=bool(item.get("switch_by_zephyr")) and bool(_text(item.get("switch_entity"))),
             )
         )
     if not items and energy:

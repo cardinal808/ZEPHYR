@@ -458,7 +458,7 @@ async def ws_settings_set(hass: HomeAssistant, connection: ActiveConnection, msg
                 # OPDRACHT-airco-koelgrens: above this it cools.
                 vol.Optional("cooling_limit_c"): vol.All(vol.Coerce(float), vol.Range(min=18, max=28)),
                 vol.Optional("outdoor_entity"): vol.Any(None, str),
-                vol.Optional("kind"): vol.In(["airco", "heat_pump", "ev", "quooker", "other"]),
+                vol.Optional("kind"): vol.In(["airco", "heat_pump", "ev", "quooker", "other", "boiler_electric", "boiler_heatpump"]),
                 vol.Optional("not_from_battery"): bool,
                 # OPDRACHT-airco-standen: the modes of this air conditioner (empty = always from the battery).
                 vol.Optional("excluded_modes"): [vol.In(HVAC_MODE_CHOICES)],
@@ -467,6 +467,14 @@ async def ws_settings_set(hass: HomeAssistant, connection: ActiveConnection, msg
                 vol.Optional("sets_breaker"): vol.Any(None, vol.In(["L1", "L2", "L3", "all"])),
                 # OPDRACHT-onregelmatige-verbruiker-niet-voorspellen: None = the default of the kind.
                 vol.Optional("irregular"): vol.Any(None, bool),
+                # OPDRACHT-ui-verbruikers-een-lijst §2: a water heater planned as kWh per day.
+                vol.Optional("plan_mode"): vol.In(["none", "energy"]),
+                vol.Optional("power_w"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=20000))),
+                vol.Optional("kwh_per_day"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=200))),
+                vol.Optional("ready_at"): vol.All([vol.Match(r"^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$")], vol.Length(max=2)),
+                vol.Optional("interruptible"): bool,
+                vol.Optional("switch_entity"): vol.Any(None, str),
+                vol.Optional("switch_by_zephyr"): bool,
             }
         ],
         vol.Optional("weather_entity"): vol.Any(None, str),
@@ -553,6 +561,20 @@ def apply_aircos(hass: HomeAssistant, entry: ZephyrConfigEntry, aircos: list[dic
         item["irregular"] = raw.get("irregular") if isinstance(raw.get("irregular"), bool) else None
         if item["sets_breaker"] and not item["power_entity"]:
             errors[f"{index}.sets_breaker"] = "needs_meter"
+        # OPDRACHT-ui-verbruikers-een-lijst §2: planned as kWh per day (a water heater).
+        item["plan_mode"] = "energy" if raw.get("plan_mode") == "energy" and item["kind"] not in ("airco", "ev") else "none"
+        for key in ("power_w", "kwh_per_day"):
+            item[key] = float(raw[key]) if isinstance(raw.get(key), int | float) and raw[key] > 0 else None
+        item["ready_at"] = [t[:5] for t in raw.get("ready_at") or [] if isinstance(t, str)][:2]
+        item["interruptible"] = (
+            bool(raw["interruptible"]) if isinstance(raw.get("interruptible"), bool) else item["kind"] != "boiler_heatpump"
+        )
+        item["switch_entity"] = raw.get("switch_entity") or None
+        item["switch_by_zephyr"] = bool(raw.get("switch_by_zephyr")) and bool(item["switch_entity"])
+        if item["switch_entity"] and hass.states.get(item["switch_entity"]) is None:
+            errors[f"{index}.switch_entity"] = "not_found"
+        if item["plan_mode"] == "energy" and not item["power_entity"]:
+            errors[f"{index}.plan_mode"] = "needs_meter"
         if before.get("by"):
             item["by"] = before["by"]  # Z5: registered by ZEPHYR Control (the panel does not send it)
         items.append(item)

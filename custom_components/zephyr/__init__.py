@@ -102,6 +102,8 @@ class ZephyrRuntime:
     appliances: ApplianceManager | None = None
     flexible: Any = None
     """Flexible loads (``flexible.FlexibleManager``, SPEC-zephyr-control Z2)."""
+    boilers: Any = None
+    """Water heaters planned as kWh per day (``boiler.BoilerPlanner``)."""
     control_states: Any = None
     """What the loads of ZEPHYR Control do now (``control_loads.ControlStateListener``, Z5)."""
     prices: CoreNordPool | None = None
@@ -710,6 +712,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrConfigEntry) -> bo
     entry.async_on_unload(
         await runtime.flexible.async_start(lambda: runtime.planner.async_request("settings") if runtime.planner is not None else None)
     )
+    from .boiler import BoilerPlanner
+
+    runtime.boilers = BoilerPlanner(hass, entry.entry_id, runtime)
+    entry.async_on_unload(await runtime.boilers.async_start())
     from .control_loads import ControlStateListener
 
     runtime.control_states = ControlStateListener(hass)

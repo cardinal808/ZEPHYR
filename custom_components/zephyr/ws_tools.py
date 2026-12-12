@@ -138,6 +138,13 @@ KEEP_FIELDS: Final = (
     "energy_entities",
     "sets_breaker",
     "irregular",
+    "plan_mode",
+    "power_w",
+    "kwh_per_day",
+    "ready_at",
+    "interruptible",
+    "switch_entity",
+    "switch_by_zephyr",
 )
 
 
