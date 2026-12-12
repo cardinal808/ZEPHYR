@@ -44,6 +44,18 @@ async def test_upload_place_serve_and_remove(
     entry = await _setup(hass, fake_sets, freezer, (9, 0), price_entity=PRICE)
     assert stroom_view(entry)["picture"] is None
     assert stroom_view(entry)["house_style"] == "default"  # the 3-storey house
+    assert stroom_view(entry)["battery_types"] == "auto"  # OPDRACHT-accutypes-opslaan: the default
+    for value in ("on", "off", "auto", "off"):
+        await client.send_json_auto_id({"type": "zephyr/house/picture", "custom": False, "battery_types": value})
+        reply = await client.receive_json()
+        assert reply.get("result", {}).get("battery_types") == value, reply
+    assert stroom_view(entry)["battery_types"] == "off" and settings_view(hass, entry)["house_picture"]["battery_types"] == "off"
+    await client.send_json_auto_id({"type": "zephyr/house/picture", "custom": False, "battery_types": "maybe"})
+    assert not (await client.receive_json())["success"]  # unknown value
+    await client.send_json_auto_id({"type": "zephyr/house/picture", "custom": False})
+    assert (await client.receive_json())["result"]["battery_types"] == "off"  # not sent: kept
+    house = entry.runtime_data.house
+    assert house._clean_picture({"style": "alt"})["battery_types"] == "auto"  # an old store
     # A fresh token: the fixture's would have expired while the clock moved to 09:00.
     refresh = await hass.auth.async_create_refresh_token(hass_admin_user, "https://example.com/app")
     auth = {"Authorization": f"Bearer {hass.auth.async_create_access_token(refresh)}"}
@@ -92,4 +104,5 @@ async def test_upload_place_serve_and_remove(
     assert (await client.receive_json())["result"]["has_image"] is False
     assert not os.path.exists(path)
     assert stroom_view(entry)["house_style"] == "alt"  # removing the upload keeps the chosen house
+    assert stroom_view(entry)["battery_types"] == "off"  # and the battery types
     assert (await http.get("/api/zephyr/house_picture", headers=auth)).status == 404
