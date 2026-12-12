@@ -34,6 +34,8 @@ AIRCO = "airco"
 # Built-in pictures: the default house (3 storeys), the alternative house (2 storeys), the old house;
 # "schema" is no picture: sun, grid, battery and charger as cards around the house.
 HOUSE_STYLES = ("default", "alt", "old", "schema")
+BATTERY_TYPES = ("auto", "on", "off")
+"""*Battery types in the picture*: automatic (only when the sets differ), always, never."""
 PICTURE_ITEMS = ("roof", "shed_solar", "battery", "grid", "ev", "home", "attic", "first", "ground", "shed")
 PICTURE_MAX_BYTES = 3_000_000
 _MAGIC = ((b"\xff\xd8\xff", "image/jpeg"), (b"\x89PNG", "image/png"))
@@ -151,7 +153,17 @@ class StroomDevices:
 
     @staticmethod
     def _empty_picture() -> dict[str, Any]:
-        return {"custom": False, "style": "default", "version": 0, "mime": None, "width": 0, "height": 0, "items": {}, "hidden": []}
+        return {
+            "custom": False,
+            "style": "default",
+            "version": 0,
+            "mime": None,
+            "width": 0,
+            "height": 0,
+            "items": {},
+            "hidden": [],
+            "battery_types": "auto",
+        }
 
     def _clean_picture(self, raw: Any) -> dict[str, Any]:
         out = self._empty_picture()
@@ -164,6 +176,7 @@ class StroomDevices:
         out["custom"] = bool(raw.get("custom")) and out["mime"] is not None
         out["items"] = self._clean_items(raw.get("items"))
         out["hidden"] = [x for x in raw.get("hidden") or [] if x in PICTURE_ITEMS]
+        out["battery_types"] = raw.get("battery_types") if raw.get("battery_types") in BATTERY_TYPES else "auto"
         return out
 
     @staticmethod
@@ -190,6 +203,7 @@ class StroomDevices:
             "height": p["height"],
             "items": p["items"],
             "hidden": p["hidden"],
+            "battery_types": p["battery_types"],
         }
 
     async def async_set_picture_image(self, data: bytes, width: int, height: int) -> None:
@@ -210,8 +224,13 @@ class StroomDevices:
             handle.write(data)
         os.replace(tmp, self.picture_path)
 
-    async def async_set_picture(self, custom: bool, items: dict[str, Any], hidden: list[str], style: str | None = None) -> None:
-        """Own picture on or off, which built-in house, and where each item's box and spot are (fractions of the picture)."""
+    async def async_set_picture(
+        self, custom: bool, items: dict[str, Any], hidden: list[str], style: str | None = None, battery_types: str | None = None
+    ) -> None:
+        """Own picture on or off, which built-in house, and where each item's box and spot are (fractions of the picture).
+        ``battery_types``: the kind of each set in its label (OPDRACHT-accutypes-opslaan); None keeps it."""
+        if battery_types in BATTERY_TYPES:
+            self.picture["battery_types"] = battery_types
         self.picture["custom"] = custom and self.picture["mime"] is not None
         if style in HOUSE_STYLES:
             self.picture["style"] = style
@@ -222,7 +241,12 @@ class StroomDevices:
     async def async_clear_picture(self) -> None:
         """Remove the own picture; the default house returns."""
         await self.hass.async_add_executor_job(self._remove_picture)
-        self.picture = {**self._empty_picture(), "style": self.picture["style"], "version": self.picture["version"] + 1}
+        self.picture = {
+            **self._empty_picture(),
+            "style": self.picture["style"],
+            "battery_types": self.picture["battery_types"],
+            "version": self.picture["version"] + 1,
+        }
         await self._save()
 
     def _remove_picture(self) -> None:
