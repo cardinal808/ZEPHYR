@@ -191,6 +191,14 @@ async def test_a_water_heater_is_planned_as_kwh_per_day(
     boilers = entry.runtime_data.boilers
     boilers._check()
     assert flexible.requests[ident].energy_kwh == 2.5
+    # Why this plan: a note when the plan holds clearly less than is due (here: nothing placed).
+    from custom_components.zephyr.core.flexible import FlexPlan
+
+    short = boilers.short_notes({ident: FlexPlan(load=ident, need_kwh=2.5)})
+    assert short == [
+        {"code": "boiler_short", "load": ident, "name": "Boiler", "need_kwh": 2.5, "planned_kwh": 0.0, "until": "00:00", "power_w": 2000}
+    ]
+    assert boilers.short_notes({ident: FlexPlan(load=ident, need_kwh=2.5, quarters={dt_util.utcnow(): 2.4})}) == []
     reply = await _ws(
         client,
         type="zephyr/consumers/update",

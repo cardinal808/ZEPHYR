@@ -921,6 +921,7 @@ var qe = {
 				house_temperature_less_tomorrow: "Morgen zachter: ±{kwh} minder verbruik verwacht.",
 				house_temperature_more_today: "Vandaag kouder: ±{kwh} meer verbruik verwacht.",
 				house_temperature_less_today: "Vandaag zachter: ±{kwh} minder verbruik verwacht.",
+				boiler_short: "{name}: vóór {until} past maar {planned} van de {need} die nog nodig is. Er zijn te weinig goedkope uren over of te weinig ruimte op de aansluiting.",
 				export_best: "Terugleveren om {at} loont het meest: {sell} (met +{pct} % zonnebonus), hoger dan om {compare_at} ({compare_sell}).",
 				export_best_only: "Terugleveren om {at}: {sell}, met +{pct} % zonnebonus."
 			},
@@ -2267,6 +2268,7 @@ var qe = {
 				house_temperature_less_tomorrow: "Milder tomorrow: about {kwh} less use expected.",
 				house_temperature_more_today: "Colder today: about {kwh} more use expected.",
 				house_temperature_less_today: "Milder today: about {kwh} less use expected.",
+				boiler_short: "{name}: only {planned} of the {need} still needed fits before {until}. There are too few hours left, or too little room on the grid connection.",
 				export_best: "Exporting at {at} pays most: {sell} (with +{pct} % solar bonus), more than at {compare_at} ({compare_sell}).",
 				export_best_only: "Exporting at {at}: {sell}, with +{pct} % solar bonus."
 			},

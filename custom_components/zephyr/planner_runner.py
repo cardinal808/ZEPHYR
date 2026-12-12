@@ -759,6 +759,9 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         explain(outcome, settings, dt_util.get_default_time_zone(), indicative=with_forecast and self.price_forecast.mode == MODE_USE)
         self._note_force_charge(outcome, battery)
         self._note_house_temperature(outcome)
+        boilers, flexible = self.runtime.boilers, self.runtime.flexible
+        if boilers is not None and flexible is not None:
+            outcome.why_notes.extend(boilers.short_notes(flexible.plans))
         self._note_bonus_window(outcome, settings)
         self._note_export_best(outcome)
         outcome.duration_s = time.perf_counter() - began
