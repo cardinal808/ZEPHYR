@@ -32,6 +32,7 @@ class AcPvMixin(ControlBase):
         self._ac_pv_intent[key] = dict(props)
         state = self._ac_pv_outlets.setdefault(key, OutletState())
         ceil = min(x for x in (self.engine.settings.max_soc, report.max_soc, 100.0) if x is not None)
+        floor = max(x for x in (self.engine.settings.min_soc, report.min_soc, 0.0) if x is not None)
         curtail = self.runtime.curtail
         changed = adjust(
             props,
@@ -40,7 +41,8 @@ class AcPvMixin(ControlBase):
             ac_mode=int(report.ac_mode) if report.ac_mode is not None else None,
             soc=report.soc,
             ceil_soc=ceil,
-            sun_expected_kw=self._solar_expected_kw(),
+            floor_soc=floor,
+            sun_expected_kw=self._ac_pv_sun_kw(),
             curtail_now=bool(curtail is not None and curtail.export_blocked),
         )
         for event in state.events:
@@ -64,6 +66,21 @@ class AcPvMixin(ControlBase):
             last = writer.last_limits or {}
             if (props.get("inputLimit"), props.get("outputLimit")) != (last.get("inputLimit"), last.get("outputLimit")):
                 writer.send(props, [])
+
+    def _ac_pv_sun_kw(self) -> float:
+        """kW of solar the plan expects in this or the next quarter (the lift starts ahead)."""
+        from datetime import timedelta
+
+        from homeassistant.util import dt as dt_util
+
+        planner = self.runtime.planner
+        outcome = planner.outcome if planner is not None else None
+        if outcome is None or not outcome.slots:
+            return self._solar_expected_kw()
+        now = dt_util.utcnow()
+        quarter = now.replace(minute=now.minute - now.minute % 15, second=0, microsecond=0)
+        wanted = (quarter, quarter + timedelta(minutes=15))
+        return max((s.solar_kwh * 4 for s in outcome.slots if s.start in wanted), default=0.0)
 
     def ac_pv_outlet_view(self, key: str, now: float) -> dict[str, Any] | None:
         state = self._ac_pv_outlets.get(key)

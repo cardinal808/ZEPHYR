@@ -1051,7 +1051,7 @@ async def test_a_mix_with_an_open_ac_port_is_not_stopped_while_sun_is_expected(
     for _ in range(3):
         await _p1(hass, freezer, 20, seconds=15)  # the next reports carry the open port
     control = hass.config_entries.async_entries(DOMAIN)[0].runtime_data.control
-    control._solar_expected_kw = lambda: 0.5  # type: ignore[method-assign]
+    control._ac_pv_sun_kw = lambda: 0.5  # type: ignore[method-assign]
     key = next(iter(entry.runtime_data.coordinators))
     assert entry.runtime_data.coordinators[key].data.report.ac_pv_switch == 1
     stop = {"inputLimit": 0, "outputLimit": 0, "smartMode": 1}
@@ -1059,7 +1059,7 @@ async def test_a_mix_with_an_open_ac_port_is_not_stopped_while_sun_is_expected(
     hass.config_entries.async_update_entry(entry, options={**entry.options, "ac_pv_outlet": True})
     await hass.async_block_till_done()
     control = hass.config_entries.async_entries(DOMAIN)[0].runtime_data.control
-    control._solar_expected_kw = lambda: 0.5  # type: ignore[method-assign]
+    control._ac_pv_sun_kw = lambda: 0.5  # type: ignore[method-assign]
     now = time.monotonic()
     props = control._ac_pv_adjust(key, stop, now)
     assert props["inputLimit"] == 150 and props["outputLimit"] == 0

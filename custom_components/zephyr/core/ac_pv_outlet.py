@@ -11,6 +11,10 @@ So, for such a Mix while the plan expects sun (a trial behind an option):
   When the zero-meter then sees solar going to the grid, it raises the charging as always. If the
   AC solar stays below ``NO_SUN_W`` for ``CHECK_S`` while the outlet is open, that charging comes
   from the grid: the outlet closes for ``BACKOFF_S``.
+* **Near the minimum:** the Mix lets no AC solar in below its own minimum SOC (and hardly at
+  it, measured 12-12). While sun is expected it is charged up to ``floor + LIFT_SOC`` with
+  ``LIFT_W`` first, also from the grid (a few tenths of a kWh), so the solar has a way in. No
+  back-off there: the solar may only start once it is above the minimum.
 * **Full:** deliver at least what the AC solar did in the last minutes, so it can pass to the
   house and the grid (not at a negative price when curtailing is on).
 
@@ -24,6 +28,9 @@ from collections import deque
 from dataclasses import dataclass, field
 from typing import Any, Final
 
+LIFT_SOC: Final = 2.0
+"""SOC points above the minimum a Mix is charged to while sun is expected."""
+LIFT_W: Final = 300
 OUTLET_W: Final = 150
 """W of charging that keeps the AC port's way into the battery open."""
 NO_SUN_W: Final = 50.0
@@ -45,6 +52,7 @@ class OutletState:
     since: float | None = None
     backoff_until: float = 0.0
     passing: bool = False
+    lifting: bool = False
     sun: deque[tuple[float, float]] = field(default_factory=lambda: deque(maxlen=120))
     events: list[dict[str, Any]] = field(default_factory=list)
 
@@ -63,6 +71,7 @@ class OutletState:
         return {
             "outlet_open": self.since is not None,
             "passing": self.passing,
+            "lifting": self.lifting,
             "backoff_s": round(max(self.backoff_until - now, 0.0)),
             "recent_sun_w": round(self.recent_sun(now)),
         }
@@ -80,6 +89,7 @@ def adjust(
     ac_mode: int | None,
     soc: float,
     ceil_soc: float,
+    floor_soc: float = 0.0,
     sun_expected_kw: float,
     curtail_now: bool,
 ) -> dict[str, int] | None:
@@ -98,6 +108,15 @@ def adjust(
         out = {"outputLimit": int(sun), "inputLimit": 0, "smartMode": 1}
         return {"acMode": DELIVER, **out} if ac_mode != DELIVER else out
     state.passing = False
+    if soc < floor_soc + LIFT_SOC and int(props.get("outputLimit", 0)) == 0 and int(props.get("inputLimit", 0)) < LIFT_W:
+        # Near the minimum: lift it first; the solar cannot come in below it.
+        state.since = None
+        if not state.lifting:
+            state.lifting = True
+            state.events.append({"event": "ac_pv_outlet_lift", "to_soc": round(floor_soc + LIFT_SOC, 1)})
+        out = {"inputLimit": LIFT_W, "outputLimit": 0, "smartMode": 1}
+        return {"acMode": CHARGE, **out} if ac_mode != CHARGE else out
+    state.lifting = False
     if not stopped(props) or now < state.backoff_until:
         if not stopped(props):
             state.since = None

@@ -51,3 +51,16 @@ def test_full_the_ac_solar_passes_through() -> None:
     assert _adjust(low, state, 60, soc=99.5, curtail_now=True) is None  # negative price, curtailing: no
     high = {"inputLimit": 0, "outputLimit": 900, "smartMode": 1}
     assert _adjust(high, state, 60, soc=99.5) is None  # delivers more already
+
+
+def test_near_the_minimum_it_is_lifted_first() -> None:
+    """Below its minimum the Mix lets no AC solar in: charge 300 W up to minimum + 2 %, no back-off."""
+    state = OutletState()
+    lift = _adjust(STOP, state, 0, soc=9.0, floor_soc=10.0)
+    assert lift == {"acMode": 1, "inputLimit": 300, "outputLimit": 0, "smartMode": 1}
+    for t in range(0, 300, 10):
+        state.observe(t, 0.0)
+    assert state.backoff_until == 0  # no back-off while lifting
+    assert _adjust({"inputLimit": 300, "outputLimit": 0, "smartMode": 1}, state, 300, soc=11.0, floor_soc=10.0, ac_mode=1) is None
+    assert _adjust(STOP, state, 310, soc=12.0, floor_soc=10.0)["inputLimit"] == OUTLET_W  # above: the outlet
+    assert _adjust(STOP, OutletState(), 0, soc=9.0, floor_soc=10.0, sun_expected_kw=0.0) is None  # no sun: as now
