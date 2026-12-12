@@ -138,6 +138,12 @@
       "entry_type": "Consumer",
       "abort": {
         "edit_in_panel": "Consumers are added and changed in the ZEPHYR panel: Settings → Consumers."
+      },
+      "step": {
+        "user": {
+          "title": "Consumer",
+          "description": "Consumers are added and changed in the ZEPHYR panel."
+        }
       }
     }
   },

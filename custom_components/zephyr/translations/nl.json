@@ -138,6 +138,12 @@
       "entry_type": "Verbruiker",
       "abort": {
         "edit_in_panel": "Verbruikers voeg je toe en wijzig je in het ZEPHYR-paneel: Instellingen → Verbruikers."
+      },
+      "step": {
+        "user": {
+          "title": "Verbruiker",
+          "description": "Verbruikers voeg je toe en wijzig je in het ZEPHYR-paneel."
+        }
       }
     }
   },
