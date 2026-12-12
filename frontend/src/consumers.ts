@@ -81,6 +81,10 @@ export interface Consumer {
   by?: string | null;
   /** Per choice what is missing, e.g. `{"plan_mode.energy": ["power_meter"]}`. */
   needs?: Record<string, string[]>;
+  /** The other consumer on the same meter (on both of the pair), else null. Absent on an older backend. */
+  duplicate?: { id: string; name: string } | null;
+  /** On a merged appliance: the id of the large consumer inside it (no longer a row of its own). */
+  merged_with?: string | null;
 }
 
 export type KindDefaults = Pick<
@@ -193,12 +197,53 @@ export function missing(c: Consumer, choice: string): string[] {
   return c.needs?.[choice] ?? [];
 }
 
-/** The chips in the list, in a fixed order. */
-export function chips(
+/** The pair to offer *Merge* for, on the appliance's row: it has the runs, the other one is the
+ * large consumer. Not when either belongs to ZEPHYR Control or the list cannot be edited. */
+export function mergeOffer(
   c: Consumer,
-): { key: string; tone: string; params?: Record<string, string> }[] {
-  const out: { key: string; tone: string; params?: Record<string, string> }[] =
-    [];
+  list: Consumer[],
+): { appliance_id: string; consumer_id: string; other: string } | null {
+  const twin = c.duplicate;
+  if (!twin || c.plan_mode !== "run" || c.merged_with || c.by) return null;
+  const other = list.find((o) => o.id === twin.id);
+  if (other?.by) return null;
+  return { appliance_id: c.id, consumer_id: twin.id, other: twin.name };
+}
+
+/** The list with the large consumer of a pair right after its appliance, so the notice sits
+ * between the two. */
+export function pairUp(list: Consumer[]): Consumer[] {
+  const twinOf = new Map<string, string>();
+  for (const c of list)
+    if (c.plan_mode === "run" && c.duplicate) twinOf.set(c.duplicate.id, c.id);
+  const out: Consumer[] = [];
+  for (const c of list) {
+    if (twinOf.has(c.id) && list.some((a) => a.id === twinOf.get(c.id)))
+      continue;
+    out.push(c);
+    const twin = c.plan_mode === "run" ? c.duplicate?.id : undefined;
+    const t = twin ? list.find((o) => o.id === twin) : undefined;
+    if (t) out.push(t);
+  }
+  return out;
+}
+
+/** The kinds a consumer can switch to: a merged one keeps its runs. */
+export function kindsFor(c: Consumer): Kind[] {
+  return c.merged_with
+    ? KINDS.filter((k) => allowedModes(k).includes("run"))
+    : KINDS;
+}
+
+type Chip = {
+  key: string;
+  tone: string;
+  params?: Record<string, string>;
+};
+
+/** The chips in the list, in a fixed order. */
+export function chips(c: Consumer): Chip[] {
+  const out: Chip[] = [];
   if (c.plan_mode === "run")
     out.push(
       c.time_mode === "cheapest" || !c.time
@@ -270,6 +315,8 @@ export class ZephyrConsumers extends LitElement {
   @state() private picking = false;
   @state() private errors: Record<string, string> = {};
   @state() private busy = false;
+  /** Per appliance id the error of its *Merge*. */
+  @state() private mergeErr: Record<string, string> = {};
 
   private tr(
     key: string,
@@ -283,7 +330,7 @@ export class ZephyrConsumers extends LitElement {
   }
 
   protected override render(): TemplateResult {
-    const list = this.view?.consumers ?? [];
+    const list = pairUp(this.view?.consumers ?? []);
     return html`<div class="head">
         <p class="muted">${this.tr("consumers.intro")}</p>
         ${
@@ -304,7 +351,7 @@ export class ZephyrConsumers extends LitElement {
         ${list.map((c) =>
           this.open === c.id && this.draft
             ? html`<li class="openrow">${this.renderForm(this.draft, c)}</li>`
-            : this.renderRow(c),
+            : html`${this.renderRow(c)}${this.renderDuplicate(c, list)}`,
         )}
       </ul>`;
   }
@@ -331,6 +378,63 @@ export class ZephyrConsumers extends LitElement {
         <span class="muted">›</span>
       </button>
     </li>`;
+  }
+
+  /** Under the appliance of a pair on the same meter: one notice with *Merge*. */
+  private renderDuplicate(
+    c: Consumer,
+    list: Consumer[],
+  ): TemplateResult | typeof nothing {
+    const m = mergeOffer(c, list);
+    if (!m || this.view?.can_edit === false) return nothing;
+    const err = this.mergeErr[c.id];
+    return html`<li class="dup" role="note">
+      <ha-icon class="ic" icon="mdi:link-variant"></ha-icon>
+      <span class="txt">
+        <b>${this.tr("consumers.duplicate", { name: c.name })}</b>
+        <small
+          >${this.tr("consumers.duplicate_hint", { other: m.other })}</small
+        >
+        ${err ? html`<small class="warn">${this.tr(`consumers.err.${err}`)}</small>` : nothing}
+      </span>
+      <button
+        type="button"
+        class="pri"
+        ?disabled=${this.busy}
+        @click=${() => void this.merge(m.appliance_id, m.consumer_id)}
+      >
+        ${this.tr("consumers.merge")}
+      </button>
+    </li>`;
+  }
+
+  private async merge(
+    appliance_id: string,
+    consumer_id: string,
+  ): Promise<void> {
+    if (!this.call) return;
+    this.busy = true;
+    const fail = (code: string) =>
+      (this.mergeErr = { ...this.mergeErr, [appliance_id]: code });
+    try {
+      const r = (await this.call({
+        type: "zephyr/consumers/merge",
+        appliance_id,
+        consumer_id,
+      })) as { ok?: boolean; errors?: Record<string, string> } | null;
+      if (r && r.ok === false) {
+        const code = Object.values(r.errors ?? {})[0] ?? "invalid";
+        fail(code);
+        if (code === "not_found" || code === "merged") this.changed?.();
+        return;
+      }
+      this.mergeErr = {};
+      this.changed?.();
+    } catch (err) {
+      fail((err as { code?: string }).code ?? "invalid");
+    } finally {
+      this.busy = false;
+    }
   }
 
   private renderKinds(): TemplateResult {
@@ -444,12 +548,20 @@ export class ZephyrConsumers extends LitElement {
           ?disabled=${ro}
           @change=${(e: Event) => this.switchKind((e.target as HTMLSelectElement).value as Kind)}
         >
-          ${KINDS.map((k) => html`<option value=${k} ?selected=${k === d.kind}>${this.kindName(k)}</option>`)}
+          ${kindsFor(d).map((k) => html`<option value=${k} ?selected=${k === d.kind}>${this.kindName(k)}</option>`)}
         </select>
         <label>${this.tr("consumers.power_meter")}</label>
         ${this.entityInput(d.entities.power, "sensor", (v) => this.set({ entities: { ...d.entities, power: v } }))}
         <label>${this.tr("consumers.energy_meter")}</label>
         ${this.entityInput(d.entities.energy, "sensor", (v) => this.set({ entities: { ...d.entities, energy: v } }))}
+        ${
+          d.merged_with
+            ? html`<span></span
+                ><small class="muted merged"
+                  >${this.tr("consumers.merged_meter")}</small
+                >`
+            : nothing
+        }
         <label>${this.tr("consumers.floor")}</label>
         <select
           class="in"
@@ -931,7 +1043,14 @@ export class ZephyrConsumers extends LitElement {
   private async removeOne(d: Consumer): Promise<void> {
     if (
       !this.call ||
-      !confirm(this.tr("consumers.remove_confirm", { name: d.name }))
+      !confirm(
+        this.tr(
+          d.merged_with
+            ? "consumers.remove_merged"
+            : "consumers.remove_confirm",
+          { name: d.name },
+        ),
+      )
     )
       return;
     try {
@@ -1023,6 +1142,27 @@ export class ZephyrConsumers extends LitElement {
     .txt small {
       color: var(--z-muted);
       font-size: 12px;
+    }
+    .dup {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin: -2px 0 6px 0;
+      padding: 10px 12px;
+      border: 1px dashed var(--z-accent, #2bd4a4);
+      border-radius: 10px;
+    }
+    .dup .txt {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      flex: 1;
+    }
+    .dup small {
+      color: var(--z-muted);
+    }
+    .dup small.warn {
+      color: var(--z-warn, #e0a040);
     }
     .chips {
       display: flex;

@@ -2106,13 +2106,20 @@ var qe = {
 				owned_by_control: "Deze verbruiker hoort bij ZEPHYR Control; verwijder hem daar.",
 				invalid: "Een veld klopt niet ({field}).",
 				not_found: "Niet gevonden: {field}.",
-				not_for_kind: "Dit kan niet bij deze soort."
+				not_for_kind: "Dit kan niet bij deze soort.",
+				merged: "Al samengevoegd.",
+				not_duplicate: "Deze twee hebben niet dezelfde meter."
 			},
 			power_meter: "Vermogensmeter",
 			energy_meter: "Energieteller",
 			floor: "Plek in het plaatje",
 			floor_auto: "automatisch",
-			outside: "Buiten"
+			outside: "Buiten",
+			duplicate: "{name} staat twee keer in de lijst, met dezelfde meter. Samenvoegen?",
+			duplicate_hint: "Je houdt één verbruiker per beurt (met startadvies), met de keuzes van {other} zoals niet uit de accu. Wat ZEPHYR van allebei geleerd heeft, blijft.",
+			merge: "Samenvoegen",
+			remove_merged: "{name} wordt helemaal verwijderd, ook de samengevoegde meter.",
+			merged_meter: "Samengevoegd: deze teller hoort bij de meter die erin zit. Verwijderen haalt die ook weg."
 		}
 	},
 	en: {
@@ -3602,13 +3609,20 @@ var qe = {
 				owned_by_control: "This consumer belongs to ZEPHYR Control; remove it there.",
 				invalid: "A field is not right ({field}).",
 				not_found: "Not found: {field}.",
-				not_for_kind: "Not possible for this kind."
+				not_for_kind: "Not possible for this kind.",
+				merged: "Already merged.",
+				not_duplicate: "These two do not share a meter."
 			},
 			power_meter: "Power meter",
 			energy_meter: "Energy counter",
 			floor: "Place in the picture",
 			floor_auto: "automatic",
-			outside: "Outside"
+			outside: "Outside",
+			duplicate: "{name} is in the list twice, with the same meter. Merge?",
+			duplicate_hint: "You keep one consumer per run (with start advice), with the choices of {other} such as not from the battery. What ZEPHYR learned about both stays.",
+			merge: "Merge",
+			remove_merged: "{name} is removed completely, the merged meter too.",
+			merged_meter: "Merged: this counter belongs to the meter inside it. Remove takes that away too."
 		}
 	}
 };
