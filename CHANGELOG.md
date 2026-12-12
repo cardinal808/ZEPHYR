@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.8.540 — Shorter battery label in the power picture
+- With more than one set the battery in the *Power* (*Stroom*) picture shows only *Battery · n sets* with its state and charge; the full list of types is in the tooltip. One set still shows its type.
+- New choice *Battery types in the picture* under *Picture on Power*: *Automatic*, *Always* or *Never*. It applies to the house pictures and the scheme.
+- The panel sends the choice only to a backend that keeps it; until then the picture follows *Automatic*.
+
 ### 0.8.539 — Water heater: a note in *Why this plan* when its day does not fit
 - When the plan holds clearly less for a water heater (*kWh per day*) than is still due by its deadline, *Why this plan* says so: how much fits of how much, and before when. That happens when too few hours are left at its power, or when the grid connection has too little room.
 
