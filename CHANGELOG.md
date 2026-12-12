@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### 0.8.520 — Shared breaker in the plan tooltip, and the widened band
+- *Prices and plan*: the tooltip of a quarter says when the sets charge at most a lower power because a consumer shares their breaker, with its name.
+- Under the price forecast: with *Low* (*Laag*), a line that the planner uses the bottom of a widened band and by how much, with a link to *Value from the band* (*Waarde uit de band*).
+- The forecast in the plan view carries the band widening per day (`band_scales`).
+
+### 0.8.519 — The plan looks a day further once tomorrow's prices are known
+- Once tomorrow's prices are published (around 13:00) the plan also estimates the day after tomorrow, from tomorrow's prices or from the price forecast. Charging in the coming night is then already in the evening plan, instead of appearing only after midnight when a new day is added.
+- Estimated prices from the day before now carry the same margin as a forecast without a measurement (5 ct), so the plan only waits for them when they are clearly better.
+- The estimated day stays outside the totals and the saving; the plan view says which day it is and what it comes from.
+
 ### 0.8.518 — A supplier without a published import margin keeps its rules
 - When the supplier publishes no import margin (Budget Thuis, Pure Energie and others) and it is not filled in, ZEPHYR no longer falls back to the bare market price. It keeps the supplier's rules, such as a solar bonus and billing per hour, counts the margin as 0 and keeps asking for it.
 - The repair for a missing value names it in words ("import margin", "feed-in rate") instead of its field name, and says ZEPHYR counts it as 0 until filled in.
