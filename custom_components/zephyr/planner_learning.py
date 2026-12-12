@@ -33,6 +33,9 @@ class LearningMixin(PlanRunnerBase):
         """Learn from a closed cost quarter; return the plan fields for its record (B38)."""
         appliances = self.runtime.appliances
         energy = appliances.take_energy() if appliances is not None else 0.0
+        # A water heater planned as kWh per day comes into the plan by its request: not in the house too.
+        boilers = self.runtime.boilers
+        energy += boilers.take_energy() if boilers is not None else 0.0
         # IDEE-evcc-plan-in-zephyr Z8: a charge point whose charging comes in by requests (fixed
         # blocks of EVCC) is not learned in the excluded profile, so it is not in the plan twice.
         linked = self._linked_consumers()

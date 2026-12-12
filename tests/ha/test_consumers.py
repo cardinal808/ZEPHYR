@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta
 from typing import Any
 
 from freezegun.api import FrozenDateTimeFactory
@@ -129,3 +130,94 @@ async def test_a_consumer_of_zephyr_control_is_not_removed(
     await client.send_json_auto_id({"type": "zephyr/consumers/remove", "consumer_id": ident})
     reply = await client.receive_json()
     assert not reply["success"] and reply["error"]["code"] == "owned_by_control"
+
+
+async def test_a_water_heater_is_planned_as_kwh_per_day(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: Any
+) -> None:
+    """OPDRACHT-ui-verbruikers-een-lijst §2: a water heater gets a request of its own for what is
+    left of its day (the cheapest hours, or before *Hot at*), entities, and with *ZEPHYR switches
+    the plug* its switch follows the plan."""
+    from pytest_homeassistant_custom_component.common import async_mock_service
+
+    calls_on = async_mock_service(hass, "homeassistant", "turn_on")
+    calls_off = async_mock_service(hass, "homeassistant", "turn_off")
+    client, entry = await _start(hass, fake_sets, freezer, hass_ws_client)
+    hass.states.async_set("sensor.boiler_kwh", "100.0", ENERGY)
+    hass.states.async_set("sensor.boiler_w", "0", POWER)
+    hass.states.async_set("switch.boiler", "off")
+    view = await _ws(client, type="zephyr/consumers")
+    assert view["kinds"]["boiler_heatpump"]["interruptible"] is False
+    reply = await _ws(
+        client,
+        type="zephyr/consumers/update",
+        consumer={
+            "kind": "boiler_electric",
+            "name": "Boiler",
+            "entities": {"power": "sensor.boiler_w", "energy": "sensor.boiler_kwh", "switch": "switch.boiler"},
+            "power_w": 2000,
+            "kwh_per_day": 4,
+        },
+    )
+    assert reply["ok"], reply
+    await hass.async_block_till_done()
+    ident = reply["id"]
+    flexible = entry.runtime_data.flexible
+    request = flexible.requests[ident]
+    midnight = (dt_util.now() + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    assert request.energy_kwh == 4.0 and request.deadline == dt_util.as_utc(midnight) and request.interruptible
+    assert request.min_w == request.max_w == 2000 and request.consumer == ident
+    row = next(c for c in (await _ws(client, type="zephyr/consumers"))["consumers"] if c["id"] == ident)
+    assert row["plan_mode"] == "energy" and row["entities"]["switch"] == "switch.boiler" and row["kwh_per_day"] == 4
+    # Used 1.5 kWh: the request goes down; *Hot at* 07:00 and 18:00: half the day before 07:00.
+    hass.states.async_set("sensor.boiler_kwh", "101.5", ENERGY)
+    boilers = entry.runtime_data.boilers
+    boilers._check()
+    assert flexible.requests[ident].energy_kwh == 2.5
+    reply = await _ws(
+        client,
+        type="zephyr/consumers/update",
+        consumer={"id": ident, "kind": "boiler_electric", "ready_at": ["07:00", "18:00"], "switch_by_zephyr": True},
+    )
+    assert reply["ok"]
+    await hass.async_block_till_done()
+    request = entry.runtime_data.flexible.requests[ident]
+    assert dt_util.as_local(request.deadline).hour == 18  # 09:00 now: 07:00 is past, 18:00 next
+    # The switch follows the plan's power for this quarter, only on a change.
+    flexible = entry.runtime_data.flexible
+    boilers = entry.runtime_data.boilers
+    flexible.power_now = lambda load, now=None: 2000.0  # type: ignore[method-assign]
+    boilers._switched.clear()
+    on, off = len(calls_on), len(calls_off)
+    boilers._switch()
+    boilers._switch()
+    await hass.async_block_till_done()
+    assert len(calls_on) == on + 1 and calls_on[-1].data["entity_id"] == "switch.boiler"
+    hass.states.async_set("switch.boiler", "on")
+    flexible.power_now = lambda load, now=None: 0.0  # type: ignore[method-assign]
+    boilers._switch()
+    boilers._switch()
+    await hass.async_block_till_done()
+    assert len(calls_off) == off + 1
+    # Not planned any more: its request goes.
+    reply = await _ws(client, type="zephyr/consumers/update", consumer={"id": ident, "kind": "other", "plan_mode": "none"})
+    assert reply["ok"]
+    await hass.async_block_till_done()
+    assert ident not in entry.runtime_data.flexible.requests
+
+
+async def test_a_water_heater_learns_its_day_and_power(hass: HomeAssistant) -> None:
+    from custom_components.zephyr.boiler import next_request
+    from custom_components.zephyr.core.aircos import AircoConfig
+
+    await hass.config.async_set_time_zone("Europe/Amsterdam")
+    tz = dt_util.get_default_time_zone()
+    heater = AircoConfig(id="b", name="Boiler", energy_entity="sensor.b", kind="boiler_heatpump", plan_mode="energy", ready_at=("07:00",))
+    night = datetime(2026, 12, 12, 23, 0, tzinfo=tz)
+    assert next_request(heater, 3.0, 0.0, 2000, night) == (
+        2.0,
+        dt_util.as_utc(datetime(2026, 12, 13, 0, 0, tzinfo=tz)),
+    )  # after 07:00: before midnight, as fits
+    early = datetime(2026, 12, 13, 1, 0, tzinfo=tz)
+    assert next_request(heater, 3.0, 0.0, 2000, early) == (3.0, dt_util.as_utc(datetime(2026, 12, 13, 7, 0, tzinfo=tz)))
+    assert next_request(heater, 3.0, 2.99, 2000, early) is None  # done for today

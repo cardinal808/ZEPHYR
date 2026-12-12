@@ -25,11 +25,10 @@ if TYPE_CHECKING:
 
 APPLIANCE_KINDS: Final = ("dishwasher", "washer", "dryer_heat_pump", "dryer_condenser")
 """Kinds learned per run: always in the appliance store."""
-LARGE_KINDS: Final = ("airco", "heat_pump", "ev", "quooker")
+LARGE_KINDS: Final = ("airco", "heat_pump", "ev", "quooker", "boiler_electric", "boiler_heatpump")
 """Kinds learned per hour: always in the list of large consumers."""
 KINDS: Final = (*APPLIANCE_KINDS, *LARGE_KINDS, "other")
-PLAN_MODES: Final = ("none", "run", "external")
-"""``energy`` (the water heater) follows in step 2."""
+PLAN_MODES: Final = ("none", "run", "energy", "external")
 FORECASTS: Final = ("learn", "outdoor", "irregular")
 FLOORS: Final = ("attic", "first", "ground", "shed", "outside")
 
@@ -49,6 +48,24 @@ DEFAULTS: Final[dict[str, dict[str, Any]]] = {
     "heat_pump": {"plan_mode": "none", "not_from_battery": False, "excluded_modes": [], "forecast": "outdoor", "sets_breaker": None},
     "ev": {"plan_mode": "external", "not_from_battery": True, "excluded_modes": [], "forecast": "irregular", "sets_breaker": None},
     "quooker": {"plan_mode": "none", "not_from_battery": False, "excluded_modes": [], "forecast": "learn", "sets_breaker": None},
+    "boiler_electric": {
+        "plan_mode": "energy",
+        "not_from_battery": False,
+        "excluded_modes": [],
+        "forecast": "learn",
+        "sets_breaker": None,
+        "interruptible": True,
+        "ready_at": [],
+    },
+    "boiler_heatpump": {
+        "plan_mode": "energy",
+        "not_from_battery": False,
+        "excluded_modes": [],
+        "forecast": "learn",
+        "sets_breaker": None,
+        "interruptible": False,
+        "ready_at": [],
+    },
     "other": {"plan_mode": "none", "not_from_battery": False, "excluded_modes": [], "forecast": "learn", "sets_breaker": None},
 }
 """The standard of each kind (``kinds`` in ``zephyr/consumers``); every choice stays open."""
@@ -78,6 +95,9 @@ def _needs(entities: dict[str, Any], weather: str | None) -> dict[str, list[str]
     if not entities.get("energy"):
         out["plan_mode.none"] = ["energy_meter"]
         out["plan_mode.external"] = ["energy_meter"]
+    energy = [*([] if entities.get("power") else ["power_meter"]), *([] if entities.get("energy") else ["energy_meter"])]
+    if energy:
+        out["plan_mode.energy"] = energy
     outdoor = [*([] if entities.get("energy") else ["energy_meter"]), *([] if weather else ["weather"])]
     if outdoor:
         out["forecast.outdoor"] = outdoor
@@ -140,9 +160,10 @@ def consumers_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, A
             "extra_energy": [e for e in item.get("energy_entities") or [] if e != item.get("energy_entity")],
             "voltage": item.get("voltage_entity"),
             "climate": item.get("climate_entity"),
-            "switch": None,
+            "switch": item.get("switch_entity"),
         }
         kind = item.get("kind") or "airco"
+        boilers = entry.runtime_data.boilers
         out.append(
             {
                 "id": item["id"],
@@ -150,7 +171,7 @@ def consumers_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, A
                 "name": item.get("name") or "",
                 "kind": kind,
                 "entities": entities,
-                "plan_mode": "external" if kind == "ev" else "none",
+                "plan_mode": "external" if kind == "ev" else item.get("plan_mode") or "none",
                 "not_from_battery": bool(item.get("not_from_battery")),
                 "excluded_modes": list(item.get("excluded_modes") or []),
                 "forecast": _forecast(bool(item.get("temperature")), item.get("irregular"), kind),
@@ -165,8 +186,13 @@ def consumers_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, A
                 "time": None,
                 "after_washer": None,
                 "learned": {"runs": 0, "days": len(learned.get("days") or {})},
-                "learned_power_w": None,
-                "learned_kwh_day": None,
+                "learned_power_w": boilers.learned_power_w(item["id"]) if boilers is not None else None,
+                "learned_kwh_day": boilers.learned_kwh_day(item["id"]) if boilers is not None else None,
+                "power_w": item.get("power_w"),
+                "kwh_per_day": item.get("kwh_per_day"),
+                "ready_at": list(item.get("ready_at") or []),
+                "interruptible": item.get("interruptible", True),
+                "switch_by_zephyr": bool(item.get("switch_by_zephyr")),
                 "max_power_w": item.get("max_power_w"),
                 "by": item.get("by"),
                 "also_appliance": item.get("also_appliance"),
@@ -211,6 +237,11 @@ CONSUMER_SCHEMA: Final = {
     vol.Optional("time_mode"): vol.Any(None, vol.In(("ready", "start", "cheapest"))),
     vol.Optional("time"): vol.Any(None, "", _HHMM),
     vol.Optional("after_washer"): vol.Any(None, str),
+    vol.Optional("power_w"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=20000))),
+    vol.Optional("kwh_per_day"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=200))),
+    vol.Optional("ready_at"): vol.All([_HHMM], vol.Length(max=2)),
+    vol.Optional("interruptible"): bool,
+    vol.Optional("switch_by_zephyr"): bool,
 }
 
 
@@ -243,9 +274,26 @@ def _to_airco(item: dict[str, Any], before: dict[str, Any]) -> dict[str, Any]:
         energy = out.get("energy_entity")
         extra = entities.get("extra_energy", [e for e in before.get("energy_entities") or [] if e != before.get("energy_entity")])
         out["energy_entities"] = [e for e in [energy, *extra] if e]
-    for key in ("not_from_battery", "excluded_modes", "sets_breaker", "floor", "heating_limit_c", "cooling_limit_c", "outdoor_entity"):
+    for key in (
+        "not_from_battery",
+        "excluded_modes",
+        "sets_breaker",
+        "floor",
+        "heating_limit_c",
+        "cooling_limit_c",
+        "outdoor_entity",
+        "power_w",
+        "kwh_per_day",
+        "ready_at",
+        "interruptible",
+        "switch_by_zephyr",
+    ):
         if key in item:
             out[key] = item[key]
+    if "switch" in entities:
+        out["switch_entity"] = entities["switch"]
+    if "plan_mode" in item:
+        out["plan_mode"] = "energy" if item["plan_mode"] == "energy" else "none"
     if "forecast" in item:
         out["temperature"] = item["forecast"] == "outdoor"
         out["irregular"] = item["forecast"] == "irregular"
@@ -339,6 +387,9 @@ def ws_consumers_update(hass: HomeAssistant, connection: ActiveConnection, msg: 
         else:
             item["plan_mode"] = DEFAULTS[kind]["plan_mode"] if ident is None else ("external" if kind == "ev" else "none")
     if item["plan_mode"] == "run" and kind in LARGE_KINDS:
+        connection.send_result(msg["id"], {"ok": False, "errors": {"plan_mode": "not_for_kind"}})
+        return
+    if item["plan_mode"] == "energy" and kind in ("airco", "ev", *APPLIANCE_KINDS):
         connection.send_result(msg["id"], {"ok": False, "errors": {"plan_mode": "not_for_kind"}})
         return
     if item["plan_mode"] == "external" and kind != "ev":
