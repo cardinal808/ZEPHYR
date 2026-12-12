@@ -1044,6 +1044,8 @@ export class ZephyrPanel extends LitElement {
       void this.loadSettings();
     } else if (view === "savings") {
       void this.loadSavings();
+      // The note "solar measured by the sets" needs the settings once.
+      if (!this.settingsView) void this.loadSettings();
     } else if (view === "stroom") {
       void this.loadStroom();
       this.setsTimer = window.setInterval(() => void this.loadStroom(), 5_000);
@@ -1458,6 +1460,7 @@ export class ZephyrPanel extends LitElement {
       return html`<zephyr-savings
         class=${this.status === "ok" ? "" : "stale"}
         .view=${this.savingsView}
+        .solarFromSets=${!!this.settingsView?.solar_from_sets}
         .uiLang=${this.uiLang}
         .locale=${this.locale}
         .timeZone=${this.timeZone}

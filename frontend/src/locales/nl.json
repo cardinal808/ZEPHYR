@@ -1368,7 +1368,8 @@
     "bonus_full": "Zonnebonus {period}: de grens van {cap} is bereikt; ZEPHYR rekent zonder bonus.",
     "bonus_calendar_year": "dit kalenderjaar",
     "bonus_contract_year": "dit contractjaar",
-    "bonus_household": "{supplier} geeft geen zonnebonus aan huishoudens met een thuisbatterij. ZEPHYR rekent daarom zonder bonus."
+    "bonus_household": "{supplier} geeft geen zonnebonus aan huishoudens met een thuisbatterij. ZEPHYR rekent daarom zonder bonus.",
+    "solar_from_sets": "Nu telt de zon van de sets. Heb je ook een omvormer met panelen, kies hier zijn teller; de zon van de sets telt dan gewoon mee."
   },
   "airco": {
     "blocked": "{name} {kw} · niet uit de accu",
@@ -1768,7 +1769,9 @@
     "rp_err_no_connection": "Geen verbinding met Home Assistant.",
     "rp_pick": "Kies een dag",
     "rp_other": "Andere datum…",
-    "rp_confirm": "Klopt, niet meer melden"
+    "rp_confirm": "Klopt, niet meer melden",
+    "solar_from_sets": "Zon gemeten door de sets. Heb je ook een omvormer met panelen, kies dan zijn teller onder",
+    "solar_from_sets_link": "Bronnen → Zon"
   },
   "flow": {
     "title": "Nu",
