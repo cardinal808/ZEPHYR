@@ -10,18 +10,21 @@ from __future__ import annotations
 
 import contextlib
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import Any, Final
 
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.event import async_track_time_change
+from homeassistant.helpers.event import async_track_time_change, async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, LOGGER
-from .core.flexible import FlexPlan, FlexRequest, expired
+from .core.flexible import FlexPlan, FlexRequest, ReleaseWatch, expired
 
 STORAGE_VERSION: Final = 1
+WATCH_EVERY: Final = timedelta(seconds=30)
+"""Z8e: how often the meter of a load with fixed blocks is read."""
 LINK_DAYS: Final = 14
 """A large consumer stays linked to its requests this long after the last one."""
 EVENT_PLAN_FEEDBACK: Final = "zephyr_plan_feedback"
@@ -49,6 +52,10 @@ class FlexibleManager:
         """Large consumer id → when a request last named it (IDEE-evcc-plan-in-zephyr Z8): its use
         comes into the plan by the requests, so it is not learned in the excluded profile."""
         self._fired: dict[str, tuple[Any, ...]] = {}
+        self.watches: dict[str, ReleaseWatch] = {}
+        """Z8e per load: what its meter did in the fixed blocks."""
+        self.consumers: Callable[[], list[Any]] = list
+        """The large consumers (``AircoConfig``), set by the control: whose meter a load reads."""
         self._feedback: dict[str, tuple[Any, ...]] = {}
         """Per load what the last ``zephyr_plan_feedback`` said."""
         """Per load what the last event said (blocks, reachable), so only a change fires one."""
@@ -66,8 +73,87 @@ class FlexibleManager:
         for key, when in (stored.get("linked") or {}).items():
             with contextlib.suppress(TypeError, ValueError):
                 self.linked[str(key)] = datetime.fromisoformat(str(when))
+        for key, raw in (stored.get("watches") or {}).items():
+            with contextlib.suppress(TypeError, ValueError, AttributeError):
+                self.watches[str(key)] = ReleaseWatch.from_dict(raw)
         # Each quarter the entities say what runs now (the plan itself changes less often).
-        return async_track_time_change(self.hass, self._on_quarter, minute=[0, 15, 30, 45], second=1)
+        unsubs = [
+            async_track_time_change(self.hass, self._on_quarter, minute=[0, 15, 30, 45], second=1),
+            async_track_time_interval(self.hass, self._watch, WATCH_EVERY),
+        ]
+
+        def stop() -> None:
+            for unsub in unsubs:
+                unsub()
+
+        return stop
+
+    def _meter_w(self, req: FlexRequest) -> float | None:
+        """Z8e: W the load's consumer draws now (its power meter; A × V for a current meter), or
+        None without a meter or reading. The consumer: the one named, else the only charge point."""
+        from .core.aircos import CURRENT, meter_kind, meter_value
+
+        consumers = self.consumers()
+        consumer = next((c for c in consumers if c.id == req.consumer), None) if req.consumer else None
+        if consumer is None and not req.consumer:
+            evs = [c for c in consumers if c.kind == "ev"]
+            consumer = evs[0] if len(evs) == 1 else None
+        if consumer is None or not consumer.power_entity:
+            return None
+        state = self.hass.states.get(consumer.power_entity)
+        if state is None:
+            return None
+        unit = state.attributes.get("unit_of_measurement")
+        value = meter_value(state.state, unit)
+        if value is None:
+            return None
+        if meter_kind(unit, state.attributes.get("device_class")) == CURRENT:
+            volts = None
+            if consumer.voltage_entity and (v := self.hass.states.get(consumer.voltage_entity)) is not None:
+                with contextlib.suppress(TypeError, ValueError):
+                    volts = float(v.state)
+            return value * (volts if volts and volts > 0 else 230.0)
+        return value
+
+    @callback
+    def _watch(self, _now: datetime | None = None) -> None:
+        """Z8e: release a load's fixed blocks once its meter says it is done (and back once if it
+        draws again in a block)."""
+        now = dt_util.utcnow()
+        changed = False
+        for load, req in list(self.requests.items()):
+            if not req.fixed:
+                continue
+            watch = self.watches.setdefault(load, ReleaseWatch())
+            before = (sorted(watch.drew), dict(watch.restores))
+            step = watch.step(req, self._meter_w(req), now)
+            if step == "release":
+                done = watch.below_since or now
+                self.requests[load] = replace(req, released_at=done)
+                LOGGER.info("Flexible load %s done at %s: its fixed blocks and battery rule no longer count", load, done.isoformat())
+                self._fire_release(load, done)
+            elif step == "restore":
+                self.requests[load] = replace(req, released_at=None)
+                LOGGER.info("Flexible load %s draws again: its fixed blocks count again", load)
+                self._fire_release(load, None)
+            if step is not None or before != (sorted(watch.drew), dict(watch.restores)):
+                changed = True
+            if step is not None:
+                self._notify()
+                self._replan()
+        if changed:
+            self._save()
+
+    def _fire_release(self, load: str, at: datetime | None) -> None:
+        self.hass.bus.async_fire(
+            EVENT_PLAN_CHANGED,
+            {
+                "load": load,
+                "released": at is not None,
+                "reason": "load_finished" if at is not None else "load_draws_again",
+                "released_at": at.isoformat() if at else None,
+            },
+        )
 
     @callback
     def _on_quarter(self, _now: datetime) -> None:
@@ -116,12 +202,22 @@ class FlexibleManager:
 
     def _save(self) -> None:
         # At once (a request is rare): a reload right after it must still find it.
-        data = {"requests": [r.as_dict() for r in self.requests.values()], "linked": {k: v.isoformat() for k, v in self.linked.items()}}
+        data = {
+            "requests": [r.as_dict() for r in self.requests.values()],
+            "linked": {k: v.isoformat() for k, v in self.linked.items()},
+            "watches": {k: w.as_dict() for k, w in self.watches.items() if k in self.requests},
+        }
         self.hass.async_create_task(self._store.async_save(data), "zephyr: save flexible loads")
 
     def request(self, req: FlexRequest) -> None:
         """A new or changed request (one per load): the planner places it in the next plan."""
         new = req.load not in self.requests
+        old = self.requests.get(req.load)
+        if old is not None and old.released_at is not None and (old.fixed_blocks, old.battery) == (req.fixed_blocks, req.battery):
+            # Z8e: the same blocks sent again (an adapter repeats them): the release stays.
+            req = replace(req, released_at=old.released_at)
+        else:
+            self.watches.pop(req.load, None)  # another request: what the meter did starts over
         self.requests[req.load] = req
         if req.consumer:
             self.linked[req.consumer] = dt_util.utcnow()
@@ -158,15 +254,18 @@ class FlexibleManager:
         return {k for k, when in self.linked.items() if now - when <= timedelta(days=LINK_DAYS)}
 
     def active(self, now: datetime) -> list[FlexRequest]:
-        """The requests still ahead; the expired ones are dropped."""
+        """The requests still ahead, as the planner and the control use them (Z8e: without the
+        fixed blocks after a release); the expired ones are dropped."""
         gone = [k for k, r in self.requests.items() if expired(r, now)]
         for key in gone:
             del self.requests[key]
             self.plans.pop(key, None)
             self._fire(key, {"blocks": [], "kwh": 0.0, "need_kwh": 0.0, "cost": 0.0, "reachable": False, "cleared": True})
+        for key in gone:
+            self.watches.pop(key, None)
         if gone:
             self._save()
-        return list(self.requests.values())
+        return [r.effective() for r in self.requests.values()]
 
     def _fire_feedback(self, load: str, plan: FlexPlan | None) -> None:
         """Z9: fired when the conflicts change, or a cheaper plan appears, moves or goes."""
