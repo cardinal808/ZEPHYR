@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.529 — A reservation frees the battery when the charger is done
+- A reservation for a charge point (fixed blocks with a battery rule) now ends early when the charger has a power or current meter: once it drew and then stays below 50 W for 10 minutes, the rest of the block no longer limits the battery and ZEPHYR plans again. If it starts drawing again in the block, the reservation counts again (once per block).
+- The release is kept over a restart and when the same blocks are sent again; other blocks clear it. API feature `fixed_block_release`.
+
 ### 0.8.528 — One list of consumers (backend for the panel)
 - New panel commands that show appliances and large consumers as one list of *consumers*, each with a kind and four choices: plan (per run, not planned, planned by another system), from the battery, forecast (learn, outdoor temperature, irregular) and grid (on the sets' breaker). The kind gives the defaults.
 - A run can now be *ready at* a time, *start at* a time or go *as cheap as possible* (within 24 hours), instead of parts of the day. Existing appliances keep their window until it is changed.
