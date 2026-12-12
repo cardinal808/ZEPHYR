@@ -649,6 +649,10 @@ def evaluate(q: QuarterInput, tariffs: Tariffs, pools: Pools, days_in_month: int
 
     buy = sell = sal_part = None
     billed = q.market if q.billed_market is None else q.billed_market
+    if billed is None and tariffs.fixed is not None:
+        # OPDRACHT-vast-contract-zonder-prijssensor F1: a fixed contract needs no market price
+        # (V18: the core's rules with the market at 0). ``market`` stays empty in the record.
+        billed = 0.0
     if billed is not None:
         buy = tariffs.buy(billed, q.start)
         sell, sal_part = tariffs.sell(billed, q.start, q.daylight)

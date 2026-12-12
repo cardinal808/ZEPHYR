@@ -86,4 +86,6 @@ def _days_in_month(day: date) -> int:
 
 def _needs_price(record: Mapping[str, Any]) -> bool:
     """An interpolated price, or none at all: to be replaced by a real one."""
+    if record.get("price_source") == "fixed":
+        return False  # a fixed contract needs no market price (OPDRACHT-vast-contract-zonder-prijssensor)
     return record.get("price_source") == "interpolated" or ("cost" in record and record.get("market") is None)

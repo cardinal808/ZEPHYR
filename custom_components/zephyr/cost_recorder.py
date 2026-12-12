@@ -238,6 +238,7 @@ class CostRecorder(FillMixin, PricesMixin, CorrectionsMixin, ReportsMixin, CostR
             self.fill_version = FILL_VERSION
             await self.async_save()
         self._open(quarter_floor(now))
+        self.hass.async_create_background_task(self.async_fill_fixed(), "zephyr: costs of quarters without a price, fixed contract")
         unsubs: list[Callable[[], None]] = [
             async_track_time_change(self.hass, self._on_boundary, minute=[0, 15, 30, 45], second=0),
             # Once a day: interpolated prices of any age and the last day against EnergyZero.
@@ -542,6 +543,8 @@ class CostRecorder(FillMixin, PricesMixin, CorrectionsMixin, ReportsMixin, CostR
         if c.market is None and self.price_entity:
             # No price at all yet (start of a new log): mark it; ``_retry_prices`` fills it later.
             record["fill_causes"] = sorted({*(record.get("fill_causes") or []), "price"})
+        if c.market is None and self.tariffs.tariffs_for(local_start.date()).fixed is not None:
+            record["price_source"] = "fixed"  # costs from the fixed contract, no market price
         if c.price_source is not None:
             record["price_source"] = c.price_source
             if c.price_source == "interpolated":

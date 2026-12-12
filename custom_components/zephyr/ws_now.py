@@ -305,6 +305,12 @@ def ws_plan(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, An
         return
     planner = entry.runtime_data.planner
     if planner is None:
+        tariffs = entry.runtime_data.tariffs
+        if tariffs is not None and tariffs.tariffs_for(dt_util.now().date()).fixed is not None:
+            # OPDRACHT-vast-contract-zonder-prijssensor F2-A: no plan needed, the battery keeps the
+            # meter at zero. The panel explains it instead of an empty plan.
+            connection.send_error(msg["id"], "fixed_contract", "A fixed contract needs no plan: the battery keeps the meter at zero")
+            return
         connection.send_error(msg["id"], "no_price_source", "No price sensor chosen in the options")
         return
     connection.send_result(msg["id"], planner.view())
