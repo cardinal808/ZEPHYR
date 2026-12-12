@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.546 — Consumers: the order of the list is kept
+- New `zephyr/consumers/order` (groups, and the consumers per group) stores the order the panel shows *Consumers* in, so it holds on every device. Display only: ZEPHYR does not reload.
+- `zephyr/consumers` gives it back as `order` (empty by default).
+
 ### 0.8.545 — Consumers in groups, in your own order
 - *Consumers* (*Verbruikers*) is shown in groups by kind: *Washing and drying* (*Witgoed*), *Heating and cooling*, *Hot water*, *EV charger* and *Other*; empty groups are left out.
 - New button *Order* (*Volgorde*): drag a consumer within its group, or use the arrows; the arrows at a heading move the whole group. *Done* saves the order.

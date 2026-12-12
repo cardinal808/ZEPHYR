@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 import voluptuous as vol
 from homeassistant.components.websocket_api.connection import ActiveConnection
-from homeassistant.components.websocket_api.decorators import require_admin, websocket_command
+from homeassistant.components.websocket_api.decorators import async_response, require_admin, websocket_command
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.core import HomeAssistant, callback
 
@@ -186,7 +186,8 @@ def consumers_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, A
                 row["duplicate"] = {"id": twin["id"], "name": twin["name"]}
                 twin["duplicate"] = {"id": a.id, "name": a.name}
     out.extend(r for r in rows if r["id"] not in merged.values())
-    return {"consumers": out, "kinds": DEFAULTS, "weather_entity": weather}
+    order = entry.runtime_data.house.consumer_order if entry.runtime_data.house is not None else {"groups": [], "items": {}}
+    return {"consumers": out, "kinds": DEFAULTS, "weather_entity": weather, "order": order}
 
 
 MERGED_FIELDS: Final = (
@@ -610,6 +611,26 @@ def _update_partner(
         .replace("climate_entity", "entities.climate"): v
         for k, v in result["errors"].items()
     }
+
+
+@websocket_command(
+    {
+        vol.Required("type"): "zephyr/consumers/order",
+        vol.Required("groups"): vol.All([str], vol.Length(max=50)),
+        vol.Required("items"): vol.Schema({str: vol.All([str], vol.Length(max=200))}),
+    }
+)
+@require_admin
+@async_response
+async def ws_consumers_order(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """OPDRACHT-verbruikers-volgorde-opslaan: store the order of the groups and the consumers in
+    them, as sent (the panel skips what it does not know). Display only: no reload."""
+    entry = _entry(hass)
+    if entry is None or entry.runtime_data.house is None:
+        connection.send_error(msg["id"], "not_loaded", "ZEPHYR is not loaded")
+        return
+    await entry.runtime_data.house.async_set_consumer_order(msg["groups"], msg["items"])
+    connection.send_result(msg["id"], {"ok": True})
 
 
 @websocket_command({vol.Required("type"): "zephyr/consumers/merge", vol.Required("appliance_id"): str, vol.Required("consumer_id"): str})
