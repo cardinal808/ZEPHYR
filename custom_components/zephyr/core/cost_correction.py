@@ -46,6 +46,8 @@ def _input(record: Mapping[str, Any], extra: Mapping[str, float]) -> QuarterInpu
     if "pools" not in record or "daylight" not in record or "coverage" not in record:
         return None
     solar = record.get("solar_kwh")
+    if solar is None and "solar_from_sets" in extra:
+        solar = extra["solar_from_sets"]  # OPDRACHT-zon-van-sets-zonder-externe-teller: a solar value at last
     return QuarterInput(
         start=datetime.fromisoformat(record["start"]),
         minutes=float(record["minutes"]),
@@ -96,7 +98,7 @@ def reevaluate(
         new = {**old, **{k: v for k, v in fresh.items() if k not in KEEP_FROM_OLD}, "pools": before}
         if "market" in extra:
             new["corrected_at"] = corrected_at  # a real price replaced an interpolated one
-        if any(k != "market" for k in extra):
+        if any(k not in ("market", "solar_from_sets") for k in extra):
             new["corrected_at"] = corrected_at
             counted = {k: v for k, v in COUNTER_FLOWS.items() if extra.get(k)}
             brief = old["start"] in short and set(extra) <= {*COUNTER_FLOWS, "market"}
