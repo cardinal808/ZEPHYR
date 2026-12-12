@@ -337,6 +337,29 @@ is the user's own one (`known`): check them before you report a plan for it.
 `load`: removes a consumer that was registered; one the user added in the panel stays. Response
 `{"load", "changed", "reload"}`.
 
+### `zephyr.get_consumers` (feature `list_consumers`)
+The large consumers ZEPHYR knows (no fields): look here before `register_load`, to offer the user's
+own consumer instead of adding one, and to find loads you registered but no longer know.
+
+```json
+{"consumers": [{"id": "airco_2", "name": "Woonkamer", "kind": "airco",
+  "energy_entity": "sensor.x_total", "power_entity": "sensor.x_power", "climate_entity": "climate.x",
+  "device_id": "abc123", "registered": false, "not_from_battery": true, "has_power": true}]}
+```
+
+| Field | |
+|---|---|
+| `id` | its id (as `load` / `consumer` elsewhere in this contract) |
+| `name`, `kind` | as in the panel; `kind` as for `register_load` (and `boiler_electric`, `boiler_heatpump`) |
+| `energy_entity`, `power_entity` | its meters, or `null` |
+| `climate_entity` | the climate entity, when ZEPHYR has one for it; else `null` |
+| `device_id` | the Home Assistant device of its counter (entity registry), or `null` |
+| `registered` | `true` when `register_load` made it (another integration), `false` when the user added it |
+| `not_from_battery`, `has_power` | as in the response of `register_load` |
+
+All large consumers are listed, also one that is not counted because another one measures the same
+device. Planned appliances are not here: see `zephyr.get_appliances`. Later versions only add fields.
+
 ### Event `zephyr_control_state` (feature `register_load`)
 **Fired by the other integration**, when a load it drives changes state:
 

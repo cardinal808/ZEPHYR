@@ -1274,6 +1274,10 @@
           "description": "From the long-term statistics of Home Assistant, or (solar only) estimated from the days around it."
         }
       }
+    },
+    "get_consumers": {
+      "name": "Get consumers",
+      "description": "The large consumers ZEPHYR knows, with their meters and whether another integration registered them (for other integrations)."
     }
   },
   "device": {

@@ -141,3 +141,30 @@ def control_loaded(hass: HomeAssistant) -> bool:
     from homeassistant.config_entries import ConfigEntryState
 
     return any(e.state is ConfigEntryState.LOADED for e in hass.config_entries.async_entries(CONTROL_DOMAIN))
+
+
+def contract_consumers(hass: HomeAssistant, entry: Any) -> list[dict[str, Any]]:
+    """``zephyr.get_consumers``: every large consumer (also the second one of a pair on one device),
+    with its meters, the HA device of its counter and whether ``register_load`` made it."""
+    from .consumer_store import device_map, effective_options
+    from .core.aircos import aircos_from_options
+
+    consumers = aircos_from_options(
+        effective_options(entry), energy_key=CONF_EXCLUDED_ENERGY, climate_key=CONF_EXCLUDED_CLIMATE, list_key=CONF_EXCLUDED_AIRCOS
+    )
+    devices = device_map(hass, [c.energy_entity for c in consumers])
+    return [
+        {
+            "id": c.id,
+            "name": c.name,
+            "kind": c.kind,
+            "energy_entity": c.energy_entity or None,
+            "power_entity": c.power_entity,
+            "climate_entity": c.climate_entity,
+            "device_id": devices.get(c.energy_entity),
+            "registered": bool(c.by),
+            "not_from_battery": c.not_from_battery,
+            "has_power": c.power_entity is not None,
+        }
+        for c in consumers
+    ]

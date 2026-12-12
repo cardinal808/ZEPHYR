@@ -417,6 +417,48 @@ async def test_two_large_consumers_on_one_device_count_once(
     assert double not in rows and rows[own]["duplicate"] is None
 
 
+async def test_other_integrations_can_list_the_large_consumers(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: Any
+) -> None:
+    """OPDRACHT-zephyr-api-consumers-list: ``zephyr.get_consumers`` (feature ``list_consumers``)
+    gives every large consumer with its meters, device and whether ``register_load`` made it."""
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.zephyr.const import DOMAIN
+
+    _client, entry = await _start(hass, fake_sets, freezer, hass_ws_client)
+    api = await hass.services.async_call(DOMAIN, "get_api", {}, blocking=True, return_response=True)
+    assert "list_consumers" in api["features"]
+    device = dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id, identifiers={("test", "charger")})
+    registered = er.async_get(hass).async_get_or_create("sensor", "test", "wall_kwh", suggested_object_id="wall_kwh", device_id=device.id)
+    assert registered.entity_id == "sensor.wall_kwh"
+    hass.states.async_set("sensor.wall_kwh", "1.0", ENERGY)
+    answer = await hass.services.async_call(
+        DOMAIN, "register_load", {"load": "wall", "kind": "other", "energy_entity": "sensor.wall_kwh"}, blocking=True, return_response=True
+    )
+    assert answer["changed"]
+    await hass.async_block_till_done()
+    result = await hass.services.async_call(DOMAIN, "get_consumers", {}, blocking=True, return_response=True)
+    rows = {c["id"]: c for c in result["consumers"]}
+    assert "wall" in rows
+    charger = next(c for c in rows.values() if c["name"] == "Laadpaal")
+    assert charger == {
+        "id": charger["id"],
+        "name": "Laadpaal",
+        "kind": "ev",
+        "energy_entity": "sensor.ev_kwh",
+        "power_entity": None,
+        "climate_entity": None,
+        "device_id": None,
+        "registered": False,
+        "not_from_battery": True,
+        "has_power": False,
+    }
+    assert rows["wall"]["registered"] is True and rows["wall"]["device_id"] == device.id
+    assert all(c["kind"] != "dishwasher" for c in rows.values())  # appliances are not listed
+
+
 async def test_the_order_of_the_list_is_kept_without_a_reload(
     hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: Any
 ) -> None:

@@ -238,4 +238,5 @@ unregister_load:
       required: true
       selector:
         text:
+get_consumers:
 get_appliances:
