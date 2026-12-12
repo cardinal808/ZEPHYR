@@ -1260,12 +1260,10 @@ async def test_a_load_of_zephyr_control_is_registered_and_reports_its_state(
 
     # The user's own charge point on the same counter, on the battery and without a power meter:
     # Control sees that in the answer (OPDRACHT-control-evcc-adapter §3).
-    from custom_components.zephyr.const import CONF_EXCLUDED_AIRCOS, CONF_EXCLUDED_ENERGY
+    from custom_components.zephyr.consumer_store import write_items
 
     own = {"id": "mine", "name": "Laadpaal", "kind": "ev", "energy_entity": "sensor.charger_energy", "not_from_battery": False}
-    hass.config_entries.async_update_entry(
-        entry, options={**entry.options, CONF_EXCLUDED_AIRCOS: [own], CONF_EXCLUDED_ENERGY: "sensor.charger_energy"}
-    )
+    write_items(hass, entry, [own])  # step 3: the consumers are subentries
     await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     result = await hass.services.async_call(DOMAIN, "register_load", data, blocking=True, return_response=True)

@@ -636,6 +636,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrConfigEntry) -> bo
         manufacturer="ZEPHYR",
         model=installation_model(hass.config.language),
     )
+    # OPDRACHT-ui-verbruikers-een-lijst step 3: once, the large consumers become subentries (same ids).
+    from .consumer_store import migrate as migrate_consumers
+
+    migrate_consumers(hass, entry)
     runtime = ZephyrRuntime(options=dict(entry.options))
     runtime.installation_device_id = installation.id
     began = mark = time.monotonic()
@@ -687,9 +691,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrConfigEntry) -> bo
     runtime.costs = CostRecorder(hass, entry.entry_id, dict(entry.options), runtime, runtime.tariffs)
     runtime.tariffs.export_since = runtime.costs.export_since  # core 0.14: the solar bonus cap
     runtime.tariffs.bonus_since = runtime.costs.bonus_since  # core 0.15: the cap in euros
+    from .consumer_store import effective_options
     from .planner_runner import PlanRunner
 
-    planner = PlanRunner(hass, entry.entry_id, dict(entry.options), runtime)
+    planner = PlanRunner(hass, entry.entry_id, effective_options(entry), runtime)
     runtime.planner = planner if planner.enabled else None
     from .vacation import VacationManager
 
@@ -803,7 +808,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrConfigEntry) -> bo
         entry.async_on_unload(await runtime.solar.async_start())
     from .temperature_use import TemperatureUse
 
-    runtime.temperature_use = TemperatureUse(hass, entry.entry_id, dict(entry.options), runtime)
+    runtime.temperature_use = TemperatureUse(hass, entry.entry_id, effective_options(entry), runtime)
     if runtime.temperature_use.enabled:
         entry.async_on_unload(await runtime.temperature_use.async_start())
     lap("recorders")

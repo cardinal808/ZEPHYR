@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### 0.8.534 — The "Zero on the meter" score of the day survives a restart and a reload
+- After an update or restart the card *Zero on the meter today* could start over (issue #597): the stored day was skipped when the controller had already taken a step or two before it was read. It is now added to what was collected since the start, once.
+- A reload takes the day's score along, and the score and the month peaks are saved when ZEPHYR stops.
+
+### 0.8.533 — Consumers in one list (storage)
+- The large consumers are now stored like the appliances, one entry per consumer, with the same ids, settings and what was learned. Nothing needs to be filled in again; entity names stay the same.
+- Changing a consumer between *per run* and the other plans keeps its id and entities.
+- The old list stays in the settings for one release, so going back to the previous version still works (without what was changed since).
+- In Home Assistant's integration page the consumers are listed too; they are added and changed in the ZEPHYR panel (*Settings → Consumers*).
+- Translations: the consumer subentry gets a (never shown) step text, which hassfest requires.
+
 ### 0.8.532 — House picture under General
 - Settings: the house picture (*Picture on Power*) moves to *General* (*Algemeen*), under the language and notifications. *Appliances* keeps the appliances and their floor; it becomes part of the coming *Consumers* list.
 

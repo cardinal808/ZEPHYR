@@ -36,9 +36,9 @@ from .const import (
     EVENT_APPLIANCE_PLAN_CHANGED,
     EVENT_APPLIANCE_START,
     LOGGER,
-    SUBENTRY_APPLIANCE,
     TIME_MODES,
 )
+from .consumer_store import appliance_subentries
 from .core.aircos import AircoConfig, appliance_doubles
 from .core.appliances import (
     CONFIRM_S,
@@ -230,9 +230,7 @@ class ApplianceManager:
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry[Any]) -> None:
         self.hass = hass
         self.entry = entry
-        self.appliances: dict[str, Appliance] = {
-            s.subentry_id: Appliance(s) for s in entry.subentries.values() if s.subentry_type == SUBENTRY_APPLIANCE
-        }
+        self.appliances: dict[str, Appliance] = {s.subentry_id: Appliance(s) for s in appliance_subentries(entry)}
         self.planned: list[PlannedRun] = []
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}.appliances")
         self._listeners: list[Callable[[], None]] = []

@@ -1078,3 +1078,29 @@ async def test_a_mix_with_an_open_ac_port_is_not_stopped_while_sun_is_expected(
     view = control.ac_pv_view(key)["outlet"]
     assert view["outlet_open"] is False and view["backoff_s"] > 0
     assert [e for e in control.log if e.get("event") == "ac_pv_outlet_backoff"]
+
+
+async def test_the_zero_score_survives_a_reload_and_is_not_counted_twice(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """Issue #597: a reload takes the day's score along (hand-over); the stored day is merged in
+    once per start; unloading saves it."""
+    from custom_components.zephyr.const import DOMAIN
+
+    entry = await _install_with_p1(hass, fake_sets)
+    await _p1(hass, freezer, 20)
+    await _switch(hass, True)
+    for _ in range(30):
+        await _p1(hass, freezer, 20)
+    control = entry.runtime_data.control
+    steered = control.zero.view()["steering_s"]
+    assert steered > 0
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    control = hass.config_entries.async_entries(DOMAIN)[0].runtime_data.control
+    assert control.zero.view()["steering_s"] >= steered
+    await control._restore_zero()
+    await control._restore_zero()
+    assert control.zero.view()["steering_s"] < 2 * steered  # not added again
+    stored = await control._zero_store.async_load()
+    assert stored is not None and stored["day"] == control.zero.view()["date"]  # saved at the unload

@@ -48,6 +48,8 @@ class Handover:
     """The shortfall watches per set (core/shortfall.py), a running period included."""
     set_calibration: Any = None
     """The sets' own calibration periods (core/calibration.py ``SetCalibration``)."""
+    zero_score: Any = None
+    """The zero score of the day (core/stroom.py ``ZeroScore``, issue #597): nothing lost on a reload."""
     plan: Any = None
     """The planner's last outcome: used until the new setup has its own plan (scan #11)."""
     at: float = field(default_factory=lambda: time.monotonic())

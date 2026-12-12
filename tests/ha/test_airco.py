@@ -11,6 +11,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
+from custom_components.zephyr.consumer_store import consumer_items
 from custom_components.zephyr.diagnostics import async_get_config_entry_diagnostics
 
 from .conftest import FakeSets
@@ -374,7 +375,7 @@ async def test_modes_per_airco(hass: HomeAssistant, fake_sets: FakeSets, hass_ws
     await client.send_json_auto_id({"type": "zephyr/aircos/update", "aircos": [first, second]})
     assert (await client.receive_json())["result"]["ok"]
     await hass.async_block_till_done()
-    stored = entry.options["excluded_aircos"]
+    stored = consumer_items(entry)
     assert stored[0]["excluded_modes"] == [] and stored[0]["not_from_battery"] is False
     assert stored[1]["excluded_modes"] == ["heat"] and stored[1]["not_from_battery"] is True
     control = entry.runtime_data.control
@@ -392,7 +393,7 @@ async def test_modes_per_airco(hass: HomeAssistant, fake_sets: FakeSets, hass_ws
     await client.send_json_auto_id({"type": "zephyr/aircos/update", "aircos": older})
     assert (await client.receive_json())["result"]["ok"]
     await hass.async_block_till_done()
-    assert [a["excluded_modes"] for a in entry.options["excluded_aircos"]] == [["cool"], ["heat"]]
+    assert [a["excluded_modes"] for a in consumer_items(entry)] == [["cool"], ["heat"]]
 
 
 async def test_the_shared_modes_may_be_empty(hass: HomeAssistant, fake_sets: FakeSets, hass_ws_client: WebSocketGenerator) -> None:
