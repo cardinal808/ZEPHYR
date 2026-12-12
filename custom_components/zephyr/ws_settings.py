@@ -43,12 +43,10 @@ def _aircos_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> list[dict[str
 
     control = entry.runtime_data.control
     # All large consumers, also those that may run from the battery (OPDRACHT-verbruikers-temperatuur).
-    aircos = (
-        control.consumers
-        if control is not None
-        else aircos_from_options(
-            effective_options(entry), energy_key=CONF_EXCLUDED_ENERGY, climate_key=CONF_EXCLUDED_CLIMATE, list_key=CONF_EXCLUDED_AIRCOS
-        )
+    # From the options, not ``control.consumers``: the panel also shows the second one of a pair on
+    # one device, which is not counted (OPDRACHT-verbruikers-dubbel-herkennen).
+    aircos = aircos_from_options(
+        effective_options(entry), energy_key=CONF_EXCLUDED_ENERGY, climate_key=CONF_EXCLUDED_CLIMATE, list_key=CONF_EXCLUDED_AIRCOS
     )
     shared = shared_with(aircos)
     warnings = meter_warnings(aircos)

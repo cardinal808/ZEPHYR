@@ -527,3 +527,38 @@ def learned_sparse(members: tuple[AircoConfig, ...] | list[AircoConfig]) -> bool
     heat pump or a consumer that follows the temperature on it is learned in the sparse profile (an hour only when it ran on most days); the
     temperature-driven ones keep their plain mean, with the temperature correction on top."""
     return all(a.kind not in OUTDOOR_KINDS and not a.temperature for a in members)
+
+
+def consumer_doubles(items: Sequence[Mapping[str, Any]], device_of: Mapping[str, str] | None = None) -> dict[str, str]:
+    """OPDRACHT-verbruikers-dubbel-herkennen §2: large consumers that measure the same device, as
+    ``{dropped id: kept id}``. A pair: the same climate entity, a shared meter entity, or meters of
+    the same HA device (``device_of``: entity → device id). Two with different climate entities are
+    never a pair (indoor units of one multi-split). The user's own one is kept (not ``by``), else
+    the first. Counted once: the dropped one is left out where use is counted."""
+    devices = device_of or {}
+
+    def meters(item: Mapping[str, Any]) -> set[str]:
+        return {str(e) for e in (item.get("energy_entity"), *(item.get("energy_entities") or []), item.get("power_entity")) if e}
+
+    def pair(a: Mapping[str, Any], b: Mapping[str, Any]) -> bool:
+        ca, cb = a.get("climate_entity"), b.get("climate_entity")
+        if ca and cb:
+            return bool(ca == cb)
+        ma, mb = meters(a) | ({ca} if ca else set()), meters(b) | ({cb} if cb else set())
+        if meters(a) & meters(b):
+            return True
+        da = {devices[e] for e in ma if e in devices}
+        return bool(da & {devices[e] for e in mb if e in devices})
+
+    out: dict[str, str] = {}
+    listed = [i for i in items if i.get("id")]
+    for index, a in enumerate(listed):
+        for b in listed[index + 1 :]:
+            ia, ib = str(a["id"]), str(b["id"])
+            if ia in out or ib in out or not pair(a, b):
+                continue
+            if a.get("by") and not b.get("by"):
+                out[ia] = ib
+            else:
+                out[ib] = ia
+    return out

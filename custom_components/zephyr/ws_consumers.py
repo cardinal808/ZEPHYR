@@ -116,6 +116,18 @@ def consumers_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, A
     out: list[dict[str, Any]] = []
     rows = _consumer_rows(hass, entry, weather)
     by_id = {r["id"]: r for r in rows}
+    # OPDRACHT-verbruikers-dubbel-herkennen §2: two large consumers on one device; one is counted.
+    from .consumer_store import consumer_doubles_of
+    from .control_loads import control_loaded
+
+    for dropped, kept in consumer_doubles_of(hass, entry).items():
+        if dropped in by_id and kept in by_id:
+            by_id[kept]["duplicate"] = by_id[kept]["duplicate"] or {"id": dropped, "name": by_id[dropped]["name"]}
+            by_id[dropped]["duplicate"] = by_id[dropped]["duplicate"] or {"id": kept, "name": by_id[kept]["name"]}
+            by_id[dropped]["counted"] = False
+    gone = not control_loaded(hass)
+    for row in rows:
+        row["control_gone"] = bool(row.get("by")) and gone
     merged = merged_pairs(entry, set(by_id))
     doubles = {a: c.id for a, c in manager.doubles().items() if c.id in by_id} if manager is not None else {}
     if manager is not None:
@@ -154,6 +166,8 @@ def consumers_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, A
                     "by": None,
                     "merged_with": None,
                     "duplicate": None,
+                    "counted": True,
+                    "control_gone": False,
                     "needs": _needs(entities, weather),
                 }
             )
@@ -256,6 +270,8 @@ def _consumer_rows(hass: HomeAssistant, entry: ZephyrConfigEntry, weather: str |
                 "meter_warning": item.get("meter_warning"),
                 "merged_with": None,
                 "duplicate": None,
+                "counted": True,
+                "control_gone": False,
                 "needs": _needs(entities, weather),
             }
         )
@@ -635,12 +651,14 @@ def ws_consumers_merge(hass: HomeAssistant, connection: ActiveConnection, msg: d
     connection.send_result(msg["id"], {"ok": True, "id": appliance, "reload": True})
 
 
-@websocket_command({vol.Required("type"): "zephyr/consumers/remove", vol.Required("consumer_id"): str})
+@websocket_command(
+    {vol.Required("type"): "zephyr/consumers/remove", vol.Required("consumer_id"): str, vol.Optional("force", default=False): bool}
+)
 @require_admin
 @callback
 def ws_consumers_remove(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
     """Remove a consumer (``consumer_id``: ``id`` is the message number). One of ZEPHYR Control:
-    error ``owned_by_control``."""
+    error ``owned_by_control``, unless ``force`` while Control is not loaded (``control_gone``)."""
     from .const import SUBENTRY_APPLIANCE
     from .ws_settings import apply_aircos
 
@@ -649,11 +667,12 @@ def ws_consumers_remove(hass: HomeAssistant, connection: ActiveConnection, msg: 
         connection.send_error(msg["id"], "not_loaded", "ZEPHYR is not loaded")
         return
     from .consumer_store import ROLE_CONSUMER, migrated, role
+    from .control_loads import control_loaded
 
     ident = msg["consumer_id"]
     subentry = entry.subentries.get(ident)
     if subentry is not None and role(subentry) is not None and (migrated(entry) or subentry.subentry_type == SUBENTRY_APPLIANCE):
-        if role(subentry) == ROLE_CONSUMER and subentry.data.get("by"):
+        if role(subentry) == ROLE_CONSUMER and subentry.data.get("by") and not (msg["force"] and not control_loaded(hass)):
             connection.send_error(msg["id"], "owned_by_control", "Registered by ZEPHYR Control: remove it there")
             return
         partner = merged_pairs(entry).get(ident)
@@ -668,7 +687,7 @@ def ws_consumers_remove(hass: HomeAssistant, connection: ActiveConnection, msg: 
     if found is None:
         connection.send_error(msg["id"], "not_found", f"Unknown consumer {ident}")
         return
-    if found.get("by"):
+    if found.get("by") and not (msg["force"] and not control_loaded(hass)):
         connection.send_error(msg["id"], "owned_by_control", "Registered by ZEPHYR Control: remove it there")
         return
     result = apply_aircos(hass, entry, [a for a in aircos if a.get("id") != ident], {})

@@ -86,8 +86,23 @@ def _first(items: list[dict[str, Any]]) -> tuple[str | None, str | None]:
     return items[0].get("energy_entity") or None, items[0].get("climate_entity") or None
 
 
-def register(raw_items: Any, energy: str | None, climate: str | None, req: LoadRegistration) -> Registered:
-    """``raw_items``: the stored list; ``energy``/``climate``: the loose options of airco 1."""
+def _same_device(item: Mapping[str, Any], req: LoadRegistration, device_of: Mapping[str, str]) -> bool:
+    """OPDRACHT-verbruikers-dubbel-herkennen §1: the user's consumer measures the same device as the
+    request: the same power meter, or an entity of the same HA device as the request's meters."""
+    if req.power_entity and req.power_entity == item.get("power_entity"):
+        return True
+    wanted = {device_of[e] for e in (req.energy_entity, req.power_entity) if e and e in device_of}
+    if not wanted:
+        return False
+    entities = (item.get("energy_entity"), *(item.get("energy_entities") or []), item.get("power_entity"), item.get("climate_entity"))
+    return any(e and device_of.get(e) in wanted for e in entities)
+
+
+def register(
+    raw_items: Any, energy: str | None, climate: str | None, req: LoadRegistration, device_of: Mapping[str, str] | None = None
+) -> Registered:
+    """``raw_items``: the stored list; ``energy``/``climate``: the loose options of airco 1;
+    ``device_of``: entity → HA device id (for recognising the user's consumer of the same device)."""
     if req.kind not in KINDS:
         raise LoadError("bad_kind")
     if not req.load or req.load == FIRST_ID:
@@ -103,6 +118,11 @@ def register(raw_items: Any, energy: str | None, climate: str | None, req: LoadR
     if same_meter is not None and same_meter.get("by") != BY_CONTROL:
         # The user's own consumer: Control uses its id, ZEPHYR changes nothing.
         return Registered(items, *_first(items), load=str(same_meter.get("id")), known=True, changed=False)
+    if same_meter is None:
+        # Another counter, but the user's consumer of the same device (power meter, climate, device).
+        same_device = next((i for i in items if i.get("by") != BY_CONTROL and _same_device(i, req, device_of or {})), None)
+        if same_device is not None:
+            return Registered(items, *_first(items), load=str(same_device.get("id")), known=True, changed=False)
     if own is not None and own.get("by") != BY_CONTROL:
         raise LoadError("load_taken")
     if same_meter is not None and same_meter is not own:

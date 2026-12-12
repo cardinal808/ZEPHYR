@@ -135,3 +135,22 @@ def test_sets_breaker_by_control_is_set_kept_and_cleared() -> None:
     assert again.items[0]["sets_breaker"] == "all" and not again.changed
     cleared = register(first.items, first.first_energy, first.first_climate, dataclasses.replace(EV, sets_breaker="none"))
     assert cleared.items[0]["sets_breaker"] is None and cleared.changed
+
+
+def test_the_users_consumer_of_the_same_device_is_used_not_added() -> None:
+    """OPDRACHT-verbruikers-dubbel-herkennen §1: another counter, but the same power meter or the
+    same HA device as the user's consumer: known, nothing added."""
+    own = [
+        {"id": "airco", "name": "Woonkamer", "energy_entity": "sensor.unit_total", "power_entity": "sensor.unit_power"},
+        {"id": "airco_2", "name": "Boven", "energy_entity": "sensor.upstairs_total", "climate_entity": "climate.upstairs"},
+    ]
+    same_power = LoadRegistration(load="ac", kind="airco", energy_entity="sensor.unit_cycle", power_entity="sensor.unit_power")
+    result = register(own, "sensor.unit_total", None, same_power)
+    assert result.known and not result.changed and result.load == "airco"
+    same_device = LoadRegistration(load="ac", kind="airco", energy_entity="sensor.upstairs_cycle")
+    devices = {"sensor.upstairs_cycle": "dev_b", "climate.upstairs": "dev_b", "sensor.unit_total": "dev_a"}
+    result = register(own, "sensor.unit_total", None, same_device, devices)
+    assert result.known and result.load == "airco_2"
+    other = LoadRegistration(load="ac", kind="airco", energy_entity="sensor.elsewhere")
+    result = register(own, "sensor.unit_total", None, other, {**devices, "sensor.elsewhere": "dev_c"})
+    assert result.changed and not result.known and result.load == "ac"

@@ -93,6 +93,58 @@ def effective_options(entry: ConfigEntry[Any]) -> dict[str, Any]:
     return options
 
 
+def device_map(hass: HomeAssistant, entities: Any) -> dict[str, str]:
+    """Entity → HA device id, for the entities that have one."""
+    from homeassistant.helpers import entity_registry as er
+
+    registry = er.async_get(hass)
+    out: dict[str, str] = {}
+    for entity in {e for e in entities if isinstance(e, str) and e}:
+        found = registry.async_get(entity)
+        if found is not None and found.device_id:
+            out[entity] = found.device_id
+    return out
+
+
+def item_entities(items: Any) -> list[str]:
+    return [
+        str(e)
+        for i in items
+        for e in (i.get("energy_entity"), *(i.get("energy_entities") or []), i.get("power_entity"), i.get("climate_entity"))
+        if e
+    ]
+
+
+def consumer_doubles_of(hass: HomeAssistant, entry: ConfigEntry[Any]) -> dict[str, str]:
+    """{dropped id: kept id} of the large consumers that measure the same device (§2)."""
+    from .core.aircos import consumer_doubles
+
+    items = effective_options(entry).get(CONF_EXCLUDED_AIRCOS) or []
+    items = [i for i in items if isinstance(i, Mapping)]
+    return consumer_doubles(items, device_map(hass, item_entities(items)))
+
+
+def counted_options(hass: HomeAssistant, entry: ConfigEntry[Any]) -> dict[str, Any]:
+    """The options where use is counted (controller, planner, temperature): ``effective_options``
+    without the second one of a pair of large consumers on the same device
+    (OPDRACHT-verbruikers-dubbel-herkennen §2: counted once, the user's own one goes first)."""
+    options = effective_options(entry)
+    dropped = consumer_doubles_of(hass, entry)
+    if not dropped:
+        return options
+    items = [i for i in options.get(CONF_EXCLUDED_AIRCOS) or [] if isinstance(i, Mapping) and str(i.get("id")) not in dropped]
+    first_before = (options.get(CONF_EXCLUDED_AIRCOS) or [{}])[0]
+    options[CONF_EXCLUDED_AIRCOS] = items
+    if items and items[0] is not first_before:
+        # Airco 1's loose options follow the first one that is counted.
+        for key, field in ((CONF_EXCLUDED_ENERGY, "energy_entity"), (CONF_EXCLUDED_CLIMATE, "climate_entity")):
+            if items[0].get(field):
+                options[key] = items[0][field]
+            else:
+                options.pop(key, None)
+    return options
+
+
 def _title(item: Mapping[str, Any]) -> str:
     return str(item.get("name") or KIND_TITLES.get(str(item.get("kind") or "airco"), "Consumer"))
 

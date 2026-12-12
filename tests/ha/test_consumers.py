@@ -355,3 +355,63 @@ async def test_the_same_meter_twice_is_merged_into_one(
     await hass.async_block_till_done()
     left = [c["name"] for c in (await _ws(client, type="zephyr/consumers"))["consumers"]]
     assert left == ["Laadpaal"]
+
+
+async def test_two_large_consumers_on_one_device_count_once(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: Any
+) -> None:
+    """OPDRACHT-verbruikers-dubbel-herkennen: register_load with another counter but the same power
+    meter gives the user's consumer; a pair that is already there is marked ``duplicate``, counted
+    once (the user's own one), and the one of Control can go with ``force`` while Control is not loaded."""
+    from custom_components.zephyr.const import DOMAIN
+    from custom_components.zephyr.consumer_store import consumer_subentries
+
+    client, entry = await _start(hass, fake_sets, freezer, hass_ws_client)
+    for entity, attrs, value in (("sensor.hp_kwh", ENERGY, "10"), ("sensor.hp_cycle", ENERGY, "0.2"), ("sensor.hp_w", POWER, "0")):
+        hass.states.async_set(entity, value, attrs)
+    reply = await _ws(
+        client,
+        type="zephyr/consumers/update",
+        consumer={"kind": "heat_pump", "name": "Warmtepomp", "entities": {"energy": "sensor.hp_kwh", "power": "sensor.hp_w"}},
+    )
+    assert reply["ok"], reply
+    own = reply["id"]
+    await hass.async_block_till_done()
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    answer = await hass.services.async_call(
+        DOMAIN,
+        "register_load",
+        {"load": "hp", "kind": "heat_pump", "energy_entity": "sensor.hp_cycle", "power_entity": "sensor.hp_w"},
+        blocking=True,
+        return_response=True,
+    )
+    assert answer["known"] and answer["load"] == own and not answer["changed"]  # §1: nothing added
+    # A pair from before this check: a second consumer on the same power meter, by Control.
+    reply = await _ws(
+        client,
+        type="zephyr/consumers/update",
+        consumer={"kind": "heat_pump", "name": "WP (Control)", "entities": {"energy": "sensor.hp_cycle", "power": "sensor.hp_w"}},
+    )
+    assert reply["ok"], reply
+    double = reply["id"]
+    await hass.async_block_till_done()
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    sub = next(s for s in consumer_subentries(entry) if s.subentry_id == double)
+    hass.config_entries.async_update_subentry(entry, sub, data={**sub.data, "by": "zephyr_control"})
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    rows = {c["id"]: c for c in (await _ws(client, type="zephyr/consumers"))["consumers"]}
+    assert rows[own]["duplicate"] == {"id": double, "name": "WP (Control)"} and rows[own]["counted"]
+    assert rows[double]["duplicate"] == {"id": own, "name": "Warmtepomp"} and rows[double]["counted"] is False
+    assert rows[double]["control_gone"] is True and rows[own]["control_gone"] is False
+    counted = [c.id for c in entry.runtime_data.control.consumers]
+    assert own in counted and double not in counted  # §2: counted once
+    await client.send_json_auto_id({"type": "zephyr/consumers/remove", "consumer_id": double})
+    reply = await client.receive_json()
+    assert not reply["success"] and reply["error"]["code"] == "owned_by_control"
+    await client.send_json_auto_id({"type": "zephyr/consumers/remove", "consumer_id": double, "force": True})
+    assert (await client.receive_json())["result"]["ok"]  # §3: Control is not loaded
+    await hass.async_block_till_done()
+    rows = {c["id"]: c for c in (await _ws(client, type="zephyr/consumers"))["consumers"]}
+    assert double not in rows and rows[own]["duplicate"] is None

@@ -335,10 +335,11 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
         """Hiccups of the P1 entity: (monotonic end, length in s); kept over a reload."""
         self._test_task: asyncio.Task[None] | None = None
         # B41: loads the battery may not feed (the air conditioners while heating; OPDRACHT-meerdere-aircos).
-        from .consumer_store import effective_options
+        from .consumer_store import counted_options
 
+        # OPDRACHT-verbruikers-dubbel-herkennen: two large consumers on one device are counted once.
         self.consumers: list[AircoConfig] = aircos_from_options(
-            effective_options(entry), energy_key=CONF_EXCLUDED_ENERGY, climate_key=CONF_EXCLUDED_CLIMATE, list_key=CONF_EXCLUDED_AIRCOS
+            counted_options(hass, entry), energy_key=CONF_EXCLUDED_ENERGY, climate_key=CONF_EXCLUDED_CLIMATE, list_key=CONF_EXCLUDED_AIRCOS
         )
         """All large consumers in the list (OPDRACHT-verbruikers-temperatuur)."""
         self.aircos: list[AircoConfig] = not_from_battery(self.consumers)

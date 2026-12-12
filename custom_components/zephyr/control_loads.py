@@ -57,8 +57,13 @@ def register_load(hass: HomeAssistant, entry: Any, req: LoadRegistration) -> dic
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="entity_not_found", translation_placeholders={"entity": entity}
             )
+    from .consumer_store import device_map, item_entities
+
+    stored = _stored(entry)
+    raw = [i for i in stored[0] or [] if isinstance(i, dict)]
+    device_of = device_map(hass, [*item_entities(raw), stored[1], stored[2], req.energy_entity, req.power_entity])
     try:
-        result = register(*_stored(entry), req)
+        result = register(*stored, req, device_of)
     except LoadError as err:
         raise ServiceValidationError(
             translation_domain=DOMAIN, translation_key=str(err), translation_placeholders={"load": req.load}
@@ -66,6 +71,9 @@ def register_load(hass: HomeAssistant, entry: Any, req: LoadRegistration) -> dic
     _apply(hass, entry, result)
     if result.changed:
         LOGGER.info("Load %s registered by ZEPHYR Control (%s)", result.load, req.kind)
+    elif result.known and result.load != req.load:
+        # OPDRACHT-verbruikers-dubbel-herkennen §4: no second consumer for the same device.
+        LOGGER.info("Load %s of ZEPHYR Control is the user's consumer %s: nothing added", req.load, result.load)
     # Control's check before it reports a plan (OPDRACHT-control-evcc-adapter §3): is the consumer
     # kept off the battery, and does it have a power meter? For the user's own consumer (known) as
     # ZEPHYR reads it now; for a new one as registered.
@@ -123,3 +131,13 @@ class ControlStateListener:
 
     def view(self) -> dict[str, Any]:
         return self.states.view()
+
+
+CONTROL_DOMAIN: Final = "zephyr_control"
+
+
+def control_loaded(hass: HomeAssistant) -> bool:
+    """ZEPHYR Control is installed and loaded (a load of it can only be removed there then)."""
+    from homeassistant.config_entries import ConfigEntryState
+
+    return any(e.state is ConfigEntryState.LOADED for e in hass.config_entries.async_entries(CONTROL_DOMAIN))
