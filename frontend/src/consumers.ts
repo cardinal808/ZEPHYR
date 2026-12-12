@@ -97,6 +97,15 @@ export interface ConsumersView {
   consumers: Consumer[];
   kinds: Partial<Record<Kind, KindDefaults>>;
   can_edit?: boolean;
+  /** The user's own order; absent on a backend that does not keep it (then no *Order* button). */
+  order?: ConsumerOrder | null;
+}
+
+/** Groups top to bottom, and per group the consumer ids top to bottom. Whatever is missing
+ * follows in the default order (groups) or by name (consumers). */
+export interface ConsumerOrder {
+  groups: string[];
+  items: Record<string, string[]>;
 }
 
 /** Which plan modes a kind can have (the backend answers `not_for_kind` otherwise). */
@@ -228,6 +237,77 @@ export function pairUp(list: Consumer[]): Consumer[] {
   return out;
 }
 
+export type GroupKey = "white" | "climate" | "water" | "ev" | "other";
+
+const GROUP_OF: Record<Kind, GroupKey> = {
+  dishwasher: "white",
+  washer: "white",
+  dryer_heat_pump: "white",
+  dryer_condenser: "white",
+  airco: "climate",
+  heat_pump: "climate",
+  boiler_electric: "water",
+  boiler_heatpump: "water",
+  quooker: "water",
+  ev: "ev",
+  other: "other",
+};
+const GROUPS: GroupKey[] = ["white", "climate", "water", "ev", "other"];
+
+/** The list in groups by kind, each by name;
+ * empty groups are left out. The large consumer of a pair stays right after its appliance. */
+export function groupList(
+  list: Consumer[],
+  order?: ConsumerOrder | null,
+): { key: GroupKey; items: Consumer[] }[] {
+  const paired = new Set(
+    list
+      .filter((c) => c.plan_mode === "run" && c.duplicate)
+      .map((c) => c.duplicate!.id),
+  );
+  const group = (c: Consumer): GroupKey => GROUP_OF[c.kind];
+  const byName = (a: Consumer, b: Consumer) =>
+    a.name.localeCompare(b.name, undefined, { numeric: true });
+  const at = (ids: string[] | undefined, id: string) => {
+    const i = ids?.indexOf(id) ?? -1;
+    return i < 0 ? Infinity : i;
+  };
+  const groups = [
+    ...(order?.groups ?? []).filter((g): g is GroupKey =>
+      GROUPS.includes(g as GroupKey),
+    ),
+    ...GROUPS,
+  ].filter((g, i, all) => all.indexOf(g) === i);
+  return groups
+    .map((key) => ({
+      key,
+      items: pairUp(
+        list
+          .filter((c) => group(c) === key && !paired.has(c.id))
+          .sort((a, b) => {
+            const ids = order?.items[key];
+            return at(ids, a.id) - at(ids, b.id) || byName(a, b);
+          }),
+      ).flatMap((c) => {
+        const twin =
+          c.plan_mode === "run" && c.duplicate
+            ? list.find((o) => o.id === c.duplicate!.id)
+            : undefined;
+        return twin ? [c, twin] : [c];
+      }),
+    }))
+    .filter((g) => g.items.length);
+}
+
+/** `list` with the item at `from` moved to `to`. */
+export function moved<T>(list: T[], from: number, to: number): T[] {
+  if (to < 0 || to >= list.length || from === to) return list;
+  const out = [...list];
+  const [x] = out.splice(from, 1);
+  out.splice(to, 0, x);
+  return out;
+}
+
 /** The kinds a consumer can switch to: a merged one keeps its runs. */
 export function kindsFor(c: Consumer): Kind[] {
   return c.merged_with
@@ -315,6 +395,9 @@ export class ZephyrConsumers extends LitElement {
   @state() private picking = false;
   @state() private errors: Record<string, string> = {};
   @state() private busy = false;
+  /** The order being changed (*Order* mode), else null. */
+  @state() private ordering: ConsumerOrder | null = null;
+  private dragging: { group: string; id: string } | null = null;
   /** Per appliance id the error of its *Merge*. */
   @state() private mergeErr: Record<string, string> = {};
 
@@ -333,27 +416,67 @@ export class ZephyrConsumers extends LitElement {
     const list = pairUp(this.view?.consumers ?? []);
     return html`<div class="head">
         <p class="muted">${this.tr("consumers.intro")}</p>
-        ${
-          this.view?.can_edit !== false
-            ? html`<button
-                type="button"
-                class="pri"
-                @click=${() => (this.picking = !this.picking)}
-              >
-                + ${this.tr("consumers.add")}
-              </button>`
-            : nothing
-        }
+        <span class="btns">
+          ${
+            this.ordering
+              ? html`<button
+                    type="button"
+                    @click=${() => (this.ordering = null)}
+                  >
+                    ${this.tr("consumers.cancel")}
+                  </button>
+                  <button
+                    type="button"
+                    class="pri"
+                    ?disabled=${this.busy}
+                    @click=${() => void this.saveOrder()}
+                  >
+                    ${this.tr("consumers.order_done")}
+                  </button>`
+              : this.view?.can_edit !== false
+                ? html`${
+                      this.view?.order !== undefined && list.length > 1
+                        ? html`<button
+                            type="button"
+                            @click=${() => this.startOrdering(list)}
+                          >
+                            ${this.tr("consumers.order")}
+                          </button>`
+                        : nothing
+                    }
+                    <button
+                      type="button"
+                      class="pri"
+                      @click=${() => (this.picking = !this.picking)}
+                    >
+                      + ${this.tr("consumers.add")}
+                    </button>`
+                : nothing
+          }
+        </span>
       </div>
       ${this.picking ? this.renderKinds() : nothing}
       ${this.draft && !this.open ? this.renderForm(this.draft, undefined) : nothing}
-      <ul class="list">
-        ${list.map((c) =>
-          this.open === c.id && this.draft
-            ? html`<li class="openrow">${this.renderForm(this.draft, c)}</li>`
-            : html`${this.renderRow(c)}${this.renderDuplicate(c, list)}`,
-        )}
-      </ul>`;
+      ${
+        this.ordering
+          ? this.renderOrdering(list)
+          : groupList(list, this.view?.order).map(
+              (g) =>
+                html`<h4 class="grp">
+                    ${this.tr(`consumers.groups.${g.key}`)}
+                    <span class="muted">${g.items.length}</span>
+                  </h4>
+                  <ul class="list">
+                    ${g.items.map((c) =>
+                      this.open === c.id && this.draft
+                        ? html`<li class="openrow">
+                            ${this.renderForm(this.draft, c)}
+                          </li>`
+                        : html`${this.renderRow(c)}${this.renderDuplicate(c, list)}`,
+                    )}
+                  </ul>`,
+            )
+      }`;
   }
 
   private renderRow(c: Consumer): TemplateResult {
@@ -378,6 +501,122 @@ export class ZephyrConsumers extends LitElement {
         <span class="muted">›</span>
       </button>
     </li>`;
+  }
+
+  private startOrdering(list: Consumer[]): void {
+    const groups = groupList(list, this.view?.order);
+    this.close();
+    this.picking = false;
+    this.ordering = {
+      groups: groups.map((g) => g.key),
+      items: Object.fromEntries(
+        groups.map((g) => [g.key, g.items.map((c) => c.id)]),
+      ),
+    };
+  }
+
+  private moveGroup(i: number, to: number): void {
+    if (!this.ordering) return;
+    this.ordering = {
+      ...this.ordering,
+      groups: moved(this.ordering.groups, i, to),
+    };
+  }
+
+  private moveItem(group: string, from: number, to: number): void {
+    if (!this.ordering) return;
+    const ids = this.ordering.items[group] ?? [];
+    this.ordering = {
+      ...this.ordering,
+      items: { ...this.ordering.items, [group]: moved(ids, from, to) },
+    };
+  }
+
+  /** *Order* mode: the groups with arrows at the heading, each consumer with a handle to drag
+   * (within its group) and arrows. */
+  private renderOrdering(list: Consumer[]): TemplateResult {
+    const o = this.ordering!;
+    const byId = new Map(list.map((c) => [c.id, c]));
+    const arrows = (
+      i: number,
+      n: number,
+      move: (to: number) => void,
+      name: string,
+    ) =>
+      html`<span class="arrows">
+        <button
+          type="button"
+          class="ar"
+          ?disabled=${i === 0}
+          aria-label=${`${name}: ${this.tr("consumers.up")}`}
+          @click=${() => move(i - 1)}
+        >
+          ▲
+        </button>
+        <button
+          type="button"
+          class="ar"
+          ?disabled=${i === n - 1}
+          aria-label=${`${name}: ${this.tr("consumers.down")}`}
+          @click=${() => move(i + 1)}
+        >
+          ▼
+        </button>
+      </span>`;
+    return html`<p class="muted small">${this.tr("consumers.order_hint")}</p>
+      ${o.groups.map((g, gi) => {
+        const ids = o.items[g] ?? [];
+        const name = this.tr(`consumers.groups.${g}`);
+        return html`<div class="ogrp">
+          <h4 class="grp">
+            ${name}
+            ${arrows(gi, o.groups.length, (to) => this.moveGroup(gi, to), name)}
+          </h4>
+          <ul class="list olist">
+            ${ids.map((id, i) => {
+              const c = byId.get(id);
+              if (!c) return nothing;
+              return html`<li
+                class="orow"
+                draggable="true"
+                @dragstart=${(e: DragEvent) => {
+                  this.dragging = { group: g, id };
+                  e.dataTransfer?.setData("text/plain", id);
+                }}
+                @dragover=${(e: DragEvent) => {
+                  if (this.dragging?.group === g) e.preventDefault();
+                }}
+                @drop=${(e: DragEvent) => {
+                  e.preventDefault();
+                  const d = this.dragging;
+                  this.dragging = null;
+                  if (d?.group === g) this.moveItem(g, ids.indexOf(d.id), i);
+                }}
+                @dragend=${() => (this.dragging = null)}
+              >
+                <span class="handle" aria-hidden="true">⠿</span>
+                <ha-icon class="ic" .icon=${ICON[c.kind]}></ha-icon>
+                <b>${c.name}</b>
+                ${arrows(i, ids.length, (to) => this.moveItem(g, i, to), c.name)}
+              </li>`;
+            })}
+          </ul>
+        </div>`;
+      })}`;
+  }
+
+  private async saveOrder(): Promise<void> {
+    if (!this.call || !this.ordering) return;
+    this.busy = true;
+    try {
+      await this.call({ type: "zephyr/consumers/order", ...this.ordering });
+      this.ordering = null;
+      this.changed?.();
+    } catch (err) {
+      this.errors = { order: (err as { code?: string }).code ?? "invalid" };
+    } finally {
+      this.busy = false;
+    }
   }
 
   /** Under the appliance of a pair on the same meter: one notice with *Merge*. */
@@ -1110,8 +1349,69 @@ export class ZephyrConsumers extends LitElement {
     }
     .list {
       list-style: none;
-      margin: 10px 0 0;
+      margin: 0;
       padding: 0;
+    }
+    .btns {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .btns button {
+      white-space: nowrap;
+    }
+    .orow {
+      display: grid;
+      grid-template-columns: 18px 26px 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 8px 4px;
+      cursor: grab;
+    }
+    .handle {
+      color: var(--z-muted);
+      font-size: 16px;
+    }
+    .arrows {
+      display: inline-flex;
+      gap: 4px;
+      margin-left: auto;
+    }
+    .ar {
+      font: inherit;
+      font-size: 11px;
+      width: 28px;
+      height: 26px;
+      border-radius: 6px;
+      border: 1px solid var(--z-border);
+      background: none;
+      color: var(--z-text);
+      cursor: pointer;
+    }
+    .ar:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+    .ogrp .grp {
+      width: 100%;
+    }
+    .small {
+      font-size: 13px;
+    }
+    .grp {
+      display: flex;
+      gap: 8px;
+      align-items: baseline;
+      margin: 18px 0 2px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--z-muted);
+    }
+    .grp .muted {
+      font-weight: 400;
+      letter-spacing: 0;
     }
     .list > li + li {
       border-top: 1px solid var(--z-border);
