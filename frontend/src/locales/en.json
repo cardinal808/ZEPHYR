@@ -1346,7 +1346,12 @@
     "table_missing_import_top": "The markup on purchase is missing: {supplier} does not publish it. Fill it in at Purchase markup; until then your purchase prices are about 1–3 ct too low.",
     "bonus_no_export": "ZEPHYR does not export from the battery to the grid inside the window ({window} this month), so your solar bonus stays safe. Supplying your own house goes on as usual.",
     "house_temp_own_line": "Your heat pump already has its own line; it does not count twice here.",
-    "house_temp_own_line_other": "A consumer with On outdoor temperature already has its own line; it does not count twice here."
+    "house_temp_own_line_other": "A consumer with On outdoor temperature already has its own line; it does not count twice here.",
+    "bonus_use": "Solar bonus {period}: {used} of {cap}.",
+    "bonus_full": "Solar bonus {period}: the cap of {cap} is reached; ZEPHYR calculates without the bonus.",
+    "bonus_calendar_year": "this calendar year",
+    "bonus_contract_year": "this contract year",
+    "bonus_household": "{supplier} gives no solar bonus to households with a home battery. ZEPHYR therefore calculates without the bonus."
   },
   "airco": {
     "blocked": "{name} {kw} · not from the battery",

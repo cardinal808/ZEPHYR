@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import dataclasses
 import hashlib
 import json
 from datetime import date, datetime, timedelta
@@ -456,3 +457,33 @@ async def test_an_unpublished_import_margin_keeps_the_supplier_rules(
     assert "markup_import" not in issue.translation_placeholders["fields"]
     provider.apply_options({"tariff_supplier": "budget_thuis", "tariff_markup_import": 0.02})
     assert "markup_import" not in provider.tariffs_for(dt_util.now().date()).missing
+
+
+async def test_bonus_pct_per_quarter_and_export_best(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
+    """OPDRACHT-horizon-overmorgen-en-bonus-kleur: the bonus % on the quarters in the window, and an
+    ``export_best`` note at an export block in it, against the best later export price without it."""
+    from types import SimpleNamespace
+
+    from custom_components.zephyr.core.forecast_plan import QUARTER, HorizonSlot
+    from custom_components.zephyr.core.planner import Action
+
+    entry = await _setup(hass, fake_sets, freezer)
+    freezer.move_to("2027-01-05T08:00:00+00:00")
+    provider = entry.runtime_data.tariffs
+    assert provider is not None
+    provider.apply_options({"tariff_supplier": "budget_thuis", "tariff_markup_import": 0.02})
+    planner = entry.runtime_data.planner
+    local = dt_util.get_default_time_zone()
+    starts = [datetime(2027, 1, 5, 12, 0, tzinfo=local), datetime(2027, 1, 5, 19, 0, tzinfo=local)]
+    slots = [HorizonSlot(dt_util.as_utc(t) + i * QUARTER, 0.10, 0.30, 0.13, 0.0, 0.0, False) for t in starts for i in range(2)]
+    out = planner._with_battery_sell(slots)
+    assert out[0].bonus_pct == pytest.approx(30.0) and out[2].bonus_pct is None  # Budget Thuis 2027: 30 %, not at 19:00
+    out = [s if s.bonus_pct is None else dataclasses.replace(s, sell=0.13) for s in out]
+    out[2:] = [dataclasses.replace(s, sell=0.11) for s in out[2:]]
+    outcome = SimpleNamespace(
+        slots=out, plan=SimpleNamespace(actions=[Action.HOLD_EXPORT, Action.HOLD_EXPORT, Action.HOLD, Action.HOLD]), why_notes=[]
+    )
+    planner._note_export_best(outcome)
+    note = outcome.why_notes[0]
+    assert note["code"] == "export_best" and note["at"] == "12:00" and note["bonus_pct"] == pytest.approx(30.0)
+    assert note["sell"] == pytest.approx(0.13) and note["compare_sell"] == pytest.approx(0.11) and note["compare_at"] == "19:00"

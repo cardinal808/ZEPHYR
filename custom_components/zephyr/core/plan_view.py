@@ -105,6 +105,10 @@ def plan_quarters(
                 "excluded": round(slot.excluded_kwh, 3),
                 "appliances": round(slot.appliance_kwh, 3),
                 "indicative": slot.indicative,
+                # OPDRACHT-horizon-overmorgen-en-bonus-kleur: the solar bonus in this quarter.
+                **({"bonus_pct": slot.bonus_pct} if slot.bonus_pct else {}),
+                # OPDRACHT-ui-gedeelde-automaat: the sets charge at most this (a consumer on their breaker).
+                **({"breaker_charge_cap_w": round(slot.breaker_charge_cap_kw * 1000)} if slot.breaker_charge_cap_kw is not None else {}),
                 **_surplus(slot.sell, step.spill, curtail),
                 **({"empty": True} if _empty(action, step, slot) else {}),
             }

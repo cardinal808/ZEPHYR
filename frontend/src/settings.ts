@@ -114,8 +114,14 @@ const RESET = Symbol("reset");
 
 /** Core 0.14: the solar bonus with a yearly cap (on `tariff_contract_start`). */
 export interface BonusStatus {
-  kwh_year: number;
+  kwh_year: number | null;
   used_kwh?: number | null;
+  /** Core 0.15: a cap in euros, and no bonus at all for a household with a home battery. */
+  eur_year?: number | null;
+  used_eur?: number | null;
+  household_battery_excluded?: boolean;
+  /** "calendar_year" or "delivery_year" (from the contract start). */
+  year?: string | null;
   /** false: the bonus is not for battery export (Budget Thuis). */
   battery?: boolean;
   /** 12 × [from, to] minutes, local time; null without a window per month. */
@@ -142,16 +148,41 @@ export function supplierLabel(
   return key;
 }
 
-/** The window this month when the bonus is not for the battery; null otherwise. */
+/** The bonus status from `tariff_contract_start`; null without a capped bonus. */
+export function bonusStatus(
+  view: SettingsView | undefined | null,
+): BonusStatus | null {
+  for (const g of view?.groups ?? [])
+    for (const f of g.fields)
+      if (f.key === "tariff_contract_start") return f.bonus ?? null;
+  return null;
+}
+
+/** What the yearly cap stands at; null without a cap. `full` once the bonus is used up. */
+export function bonusUse(
+  b: BonusStatus | null,
+): { unit: "kwh" | "eur"; used: number; cap: number; full: boolean } | null {
+  if (!b || b.household_battery_excluded) return null;
+  if (b.eur_year != null) {
+    const used = b.used_eur ?? 0;
+    return { unit: "eur", used, cap: b.eur_year, full: used >= b.eur_year };
+  }
+  if (b.kwh_year != null) {
+    const used = b.used_kwh ?? 0;
+    return { unit: "kwh", used, cap: b.kwh_year, full: used >= b.kwh_year };
+  }
+  return null;
+}
+
+/** The window this month when the bonus is not for the battery and still runs; null otherwise. */
 export function bonusNoExportWindow(
   view: SettingsView | undefined | null,
   month: number,
 ): string | null {
-  let bonus: BonusStatus | null | undefined;
-  for (const g of view?.groups ?? [])
-    for (const f of g.fields)
-      if (f.key === "tariff_contract_start") bonus = f.bonus;
-  const h = bonus?.battery === false ? bonus.hours?.[month] : null;
+  const bonus = bonusStatus(view);
+  if (!bonus || bonus.household_battery_excluded || bonusUse(bonus)?.full)
+    return null;
+  const h = bonus.battery === false ? bonus.hours?.[month] : null;
   return h ? minutesRange(h[0], h[1]) : null;
 }
 
@@ -3685,9 +3716,43 @@ export class ZephyrSettings extends LitElement {
   private bonusNoExport(f: SettingField): TemplateResult | typeof nothing {
     if (f.key !== "tariff_supplier") return nothing;
     const window = bonusNoExportWindow(this.view, new Date().getMonth());
-    if (!window) return nothing;
-    return html`<span class="src"
-      >${this.tr("settings.bonus_no_export", { window })}</span
+    return html`${this.bonusUseLine()}${
+      window
+        ? html`<span class="src"
+            >${this.tr("settings.bonus_no_export", { window })}</span
+          >`
+        : nothing
+    }`;
+  }
+
+  /** Core 0.15: how far the yearly bonus cap is, or that a home battery rules the bonus out. */
+  private bonusUseLine(): TemplateResult | typeof nothing {
+    const b = bonusStatus(this.view);
+    if (!b) return nothing;
+    if (b.household_battery_excluded)
+      return html`<span class="src warn"
+        >${this.tr("settings.bonus_household", { supplier: this.supplierName() })}</span
+      >`;
+    const use = bonusUse(b);
+    if (!use) return nothing;
+    const nf = (v: number, d: number) =>
+      new Intl.NumberFormat(this.locale, {
+        minimumFractionDigits: d,
+        maximumFractionDigits: d,
+      }).format(v);
+    const amount = (v: number) =>
+      use.unit === "eur" ? `€ ${nf(v, 2)}` : `${nf(v, 0)} kWh`;
+    const period = this.tr(
+      b.year === "delivery_year"
+        ? "settings.bonus_contract_year"
+        : "settings.bonus_calendar_year",
+    );
+    return html`<span class=${use.full ? "src warn" : "src"}
+      >${this.tr(use.full ? "settings.bonus_full" : "settings.bonus_use", {
+        period,
+        used: amount(Math.min(use.used, use.cap)),
+        cap: amount(use.cap),
+      })}</span
     >`;
   }
 
@@ -5363,6 +5428,9 @@ export class ZephyrSettings extends LitElement {
     .src {
       color: var(--z-muted);
       font-size: 11.5px;
+    }
+    .src.warn {
+      color: var(--z-warn-text);
     }
     li.srcwide {
       display: block;
