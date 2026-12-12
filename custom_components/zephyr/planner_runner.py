@@ -84,7 +84,7 @@ from .core.plan_execution import IDLE_KWH, stronger
 from .core.plan_view import local_midnight, plan_view
 from .core.plan_why import explain
 from .core.planner import Action, PlannerSettings
-from .core.price_forecast import MODE_USE
+from .core.price_forecast import DEFAULT_MARGIN, MODE_USE
 from .core.price_window import PriceSlot
 from .curtail import planner_curtails
 from .planner_const import HOUSE_NOTE_KWH, MIN_FILL_HOURS
@@ -179,6 +179,8 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         """The last best starts of the planned appliances, reused within a quarter."""
         self.forecast_margins: dict[str, float] = {}
         """OPDRACHT-plan-wacht-op-verwachte-prijs: per day the margin (all-in) on forecast prices."""
+        self.estimate_source = "pattern"
+        """OPDRACHT-horizon-overmorgen: what the indicative quarters of the last plan came from."""
         self.spread: dict[str, Any] | None = None
         """The settings of the last plan run, with the calibration it used (diagnostics)."""
         """*Force charging* on since (OPDRACHT-laden-forceren): the plan fills the battery to 100 % on
@@ -596,6 +598,7 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
             chart["mode"] = self.price_forecast.mode
             chart["compare"] = self.price_forecast.compare
         view["price_forecast"] = chart
+        view["estimate_day"] = self._estimate_day(tz)
         # OPDRACHT-laden-forceren: on since (None: off).
         view["force_charge"] = None if self.force_charge_since is None else self.force_charge_since.isoformat()
         view["force_charge_at"] = None if self.force_charge_at is None else self.force_charge_at.isoformat()
@@ -605,6 +608,37 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         # OPDRACHT-ui-prijsverschil-maat: the day's price difference and from when grid charging pays.
         view["spread"] = self._spread(view["quarters"], tz)
         return view
+
+    def _with_pattern_margin(self, slots: list[Any]) -> list[Any]:
+        """OPDRACHT-horizon-overmorgen §1: an indicative quarter from the pattern of the day before
+        carries the forecast's margin without a measurement (``DEFAULT_MARGIN``, all-in), so the
+        planner only waits for it when it beats a known price by more."""
+        tariffs = self.runtime.tariffs
+        out = []
+        for slot in slots:
+            if not slot.indicative or slot.uncertainty:
+                out.append(slot)
+                continue
+            day = dt_util.as_local(slot.start).date()
+            factor = tariffs.tariffs_for(day).vat_factor if tariffs is not None else 1.21
+            out.append(dataclasses.replace(slot, uncertainty=DEFAULT_MARGIN * factor))
+        return out
+
+    def _estimate_day(self, tz: Any) -> dict[str, Any] | None:
+        """OPDRACHT-horizon-overmorgen §3: the day the plan estimates (its quarters are indicative,
+        not in the totals), and from what: the pattern of the day before or the price forecast."""
+        outcome = self.outcome
+        start = None if outcome is None else outcome.indicative_from
+        if start is None:
+            return None
+        out: dict[str, Any] = {"date": start.astimezone(tz).date().isoformat(), "from": start.astimezone(tz).isoformat()}
+        if self.estimate_source == "forecast":
+            chart = self.price_forecast.chart()
+            out["source"] = "forecast"
+            out["forecast_source"] = None if chart is None else chart.get("source")
+        else:
+            out["source"] = "pattern"
+        return out
 
     def _with_forecast_margins(self, slots: list[Any]) -> list[Any]:
         """OPDRACHT-plan-wacht-op-verwachte-prijs: a forecast quarter carries how much its price may be
@@ -700,8 +734,11 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         slots = horizon(markets)
         if with_forecast and self.price_forecast.mode == MODE_USE:
             slots = self._with_forecast_margins(slots)
+            self.estimate_source = "forecast"
         else:
             self.forecast_margins = {}
+            slots = self._with_pattern_margin(slots)
+            self.estimate_source = "pattern"
         prev_action = previous.action if previous is not None and previous.slots else Action.DELIVER
         # Force charging: "full" outweighs any price (the layer of §3.5), and within the known
         # prices only (OPDRACHT-laden-forceren-alleen-bekende-prijzen): not on the forecast.
