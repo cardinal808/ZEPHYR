@@ -65,6 +65,33 @@ FIRST_FETCH_DELAY = 60.0
 """s after startup before the first check (startup stays fast)."""
 STORAGE_VERSION = 1
 ISSUE_MISSING: Final = "tariff_value_missing"
+# The repair names the missing values as the Tariffs settings do, not by their field name.
+MISSING_LABELS: Final[dict[str, dict[str, str]]] = {
+    "nl": {
+        "markup_import": "inkoopvergoeding",
+        "markup_export": "opslag teruglevering",
+        "markup_export_in_saldo": "opslag teruglevering binnen saldering",
+        "supply": "leveringstarief",
+        "supply_offpeak": "leveringstarief daluren",
+        "feed_in": "terugleververgoeding",
+    },
+    "en": {
+        "markup_import": "import margin",
+        "markup_export": "export margin",
+        "markup_export_in_saldo": "export margin within net metering",
+        "supply": "supply rate",
+        "supply_offpeak": "off-peak supply rate",
+        "feed_in": "feed-in rate",
+    },
+}
+
+
+def missing_text(missing: tuple[str, ...], language: str) -> str:
+    """The missing values in words, in Home Assistant's language (repairs follow it)."""
+    labels = MISSING_LABELS["nl" if language.split("-")[0] == "nl" else "en"]
+    return ", ".join(labels.get(m, m.replace("_", " ")) for m in missing)
+
+
 ISSUE_COUNTRY: Final = "tariff_country_unsupported"
 """A contract ZEPHYR has no Belgian rules for yet (a fixed contract in Belgium)."""
 ISSUE_GRID_AREA: Final = "tariff_grid_area_missing"
@@ -334,8 +361,14 @@ class TariffProvider:
                     field = "supplier_values"  # the table has no amounts for this supplier yet (P5b-2)
                 tariffs = Tariffs(fixed_month=self.fixed_month, source="fallback", missing=(field,), country="BE")
             elif tariffs is None:
-                # The supplier publishes no import margin and the user has not filled it in (core 0.10: 14 suppliers).
-                tariffs = Tariffs(fixed_month=self.fixed_month, source="fallback", missing=("markup_import",))
+                # The supplier publishes no import margin and the user has not filled it in (core 0.10:
+                # 14 suppliers). OPDRACHT-ui-opslag-niet-gepubliceerd §4: keep the supplier's rules (a
+                # solar bonus, billing per hour) with the margin at 0 until it is filled in, and ask for it.
+                retry = self.table.tariffs(self.core_supplier, day, {**user, "markup_import": 0.0}, self.fixed_month, self.grid_area, None)
+                if retry is not None:
+                    tariffs = replace(retry, missing=tuple(dict.fromkeys((*retry.missing, "markup_import"))))
+                else:
+                    tariffs = Tariffs(fixed_month=self.fixed_month, source="fallback", missing=("markup_import",))
         if tariffs is None:
             tariffs = Tariffs(fixed_month=self.fixed_month, source="fallback")
         if len(self._cache) > 40:
@@ -517,7 +550,7 @@ class TariffProvider:
                 is_fixable=False,
                 severity=ir.IssueSeverity.WARNING,
                 translation_key=ISSUE_MISSING,
-                translation_placeholders={"supplier": name, "fields": ", ".join(missing)},
+                translation_placeholders={"supplier": name, "fields": missing_text(missing, str(self.hass.config.language or "en"))},
             )
         else:
             ir.async_delete_issue(self.hass, DOMAIN, ISSUE_MISSING)

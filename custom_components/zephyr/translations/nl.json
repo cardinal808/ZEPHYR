@@ -548,7 +548,7 @@
     },
     "tariff_value_missing": {
       "title": "Tarief ontbreekt voor {supplier}",
-      "description": "{supplier} publiceert dit niet: {fields}. ZEPHYR rekent teruglevering buiten de saldering daarom met de kale marktprijs. Vul de verkoopvergoeding in onder Instellingen → Tarieven (je vindt hem in je contractbevestiging of op de jaarafrekening). De melding verdwijnt vanzelf zodra de waarde er is."
+      "description": "{supplier} publiceert dit niet: {fields}. Tot je het invult rekent ZEPHYR met 0 voor die waarde, met de overige regels van {supplier} (zoals een bonus). Vul het in onder Instellingen → Tarieven (je vindt het in je contractbevestiging of op de jaarafrekening). De melding verdwijnt vanzelf zodra de waarde er is."
     },
     "tariff_country_unsupported": {
       "title": "Prijzen voor {supplier} volgen nog",
