@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.537 — Consumers: merge an appliance and a large consumer on the same meter
+- `zephyr/consumers` marks an appliance and a large consumer that measure the same thing (`duplicate`: the other's id and name).
+- New `zephyr/consumers/merge`: the large consumer goes into the appliance. It becomes one consumer per run with the large consumer's choices (not from the battery, forecast, breaker); both keep what they learned, and it is still counted once. Changing those choices on the appliance stores them on the large consumer; removing it removes both.
+
 ### 0.8.536 — One list of consumers in the panel
 - Settings: *Large consumers* (*Grote verbruikers*) and *Appliances* (*Apparaten*) become one list *Consumers* (*Verbruikers*): appliances, air conditioners, the charger, the water heater, with chips for what is on.
 - *Add* asks for the kind first and fills in its defaults. The form has four blocks: *Planning*, *From the battery*, *Forecast* and *Grid*; choices that need another meter are grey with the reason.
