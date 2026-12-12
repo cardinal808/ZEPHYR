@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.8.535 — Trial: let the AC solar of a SolarFlow Mix through
+- A SolarFlow Mix with an inverter on its PV-IN AC port lets that solar through only when it has somewhere to put it: stopped at 0 W the inverter delivers nothing, and with a full battery it is capped at what the Mix delivers. A new trial option *Let the AC solar of a Mix through* (Settings → Battery) keeps such a Mix charging 150 W instead of stopping while sun is expected, and lets the solar pass to the house and the grid when the battery is full (not at a negative price with curtailing on).
+- If the 150 W comes from the grid rather than the sun (no AC solar for 2 minutes), the trial waits 15 minutes. Everything it does is in the log and in the diagnostics per set.
+- Below the Mix's own minimum the AC solar cannot come in at all: while sun is expected (this or the next quarter) the trial first charges the Mix to 2 % above its minimum with 300 W, also from the grid.
+
 ### 0.8.534 — The "Zero on the meter" score of the day survives a restart and a reload
 - After an update or restart the card *Zero on the meter today* could start over (issue #597): the stored day was skipped when the controller had already taken a step or two before it was read. It is now added to what was collected since the start, once.
 - A reload takes the day's score along, and the score and the month peaks are saved when ZEPHYR stops.
