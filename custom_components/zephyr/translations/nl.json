@@ -1274,6 +1274,10 @@
           "description": "Uit de langetermijnstatistiek van Home Assistant, of (alleen zon) geschat uit de dagen eromheen."
         }
       }
+    },
+    "get_consumers": {
+      "name": "Verbruikers opvragen",
+      "description": "De grote verbruikers die ZEPHYR kent, met hun meters en of een andere integratie ze aanmeldde (voor andere integraties)."
     }
   },
   "device": {

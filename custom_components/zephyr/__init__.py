@@ -239,6 +239,7 @@ API_FEATURES = (
     "plan_view",
     "fixed_block_battery",
     "fixed_block_release",
+    "list_consumers",
 )
 """What this ZEPHYR offers under ``API_VERSION``; new parts of the contract add a feature."""
 
@@ -407,6 +408,18 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         return {"appliances": out}
 
     hass.services.async_register(DOMAIN, "get_appliances", get_appliances, supports_response=SupportsResponse.ONLY)
+
+    async def get_consumers(call: ServiceCall) -> ServiceResponse:
+        """OPDRACHT-zephyr-api-consumers-list: the large consumers, so another integration can see
+        what ZEPHYR knows before it registers a load (feature ``list_consumers``)."""
+        from .control_loads import contract_consumers
+
+        out: list[Any] = []
+        for entry in hass.config_entries.async_loaded_entries(DOMAIN):
+            out.extend(contract_consumers(hass, entry))
+        return {"consumers": out}
+
+    hass.services.async_register(DOMAIN, "get_consumers", get_consumers, supports_response=SupportsResponse.ONLY)
 
     async def clear_appliance(call: ServiceCall) -> None:
         manager, appliance = _appliance(call.data["appliance"])
