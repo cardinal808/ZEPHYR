@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.8.531 — Solar from the sets when there is no solar counter
+- With panels only on the sets and no solar counter chosen, the solar the sets measure now counts as the solar of the house: the solar line, the solar saving and the own use on *Savings*, and `solar_kwh`/`house_kwh` in the export. The quarters already stored get it too, from the statistics of the sets' own solar counter.
+- The solar forecast learns from the same counter then.
+- With a solar counter chosen nothing changes (counter plus the sets, as before).
+
 ### 0.8.530 — Water heaters planned as kWh per day
 - New kinds *Electric water heater* and *Heat pump water heater*. ZEPHYR plans what is left of their energy for the day in the cheapest hours (or before one or two *Hot at* times), together with the batteries. An electric one may be interrupted, a heat pump one runs in one go.
 - Its use per day and its power are learned from its meters, or filled in. Its use no longer goes into the house profile, as it comes into the plan by itself.
