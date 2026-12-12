@@ -36,9 +36,9 @@
     "title": "Nu",
     "waiting": "Wacht op de eerste meting…",
     "shadow_note": "Zo zou ZEPHYR het doen (schaduwmodus).",
-    "p1_import": "P1 · afname",
-    "p1_export": "P1 · teruglevering",
-    "p1_zero": "P1",
+    "p1_import": "Net · afname",
+    "p1_export": "Net · teruglevering",
+    "p1_zero": "Net",
     "p1_computed": "Berekend",
     "p1_measured": "gemeten",
     "p1_computed_hint": "Berekend: wat de meter zou tonen als ZEPHYR stuurde. Gemeten nu: {measured}.",
@@ -589,22 +589,22 @@
         "more": "Standaard 100 %: de hele accu is bruikbaar en de set haalt vanzelf geregeld 100 %, wat de SOC-meting gelijk zet en de cellen balanceert."
       },
       "p1_source": {
-        "label": "P1-meting",
+        "label": "Netmeting",
         "help": "Eén sensor met het netto vermogen, of afname en teruglevering apart.",
-        "more": "Kies Eén sensor als je meter één vermogen geeft dat negatief wordt bij teruglevering (meestal bij een P1-dongle zoals HomeWizard). Kies Afname en teruglevering bij twee aparte sensoren (DSMR-integratie). Hoe vaker de meter meldt, hoe beter: DSMR 5 meldt elke seconde, DSMR 4 elke 10 s. Meldt de meter langer dan 10 s niets, dan stopt ZEPHYR veilig."
+        "more": "De meter van je aansluiting: een P1-dongle (HomeWizard, DSMR), CT-klemmen (Shelly 3EM, Zendure 3CT) of een andere kWh-meter met vermogen. Kies Eén sensor als je meter één vermogen geeft dat negatief wordt bij teruglevering (meestal bij een P1-dongle zoals HomeWizard, of CT-klemmen). Kies Afname en teruglevering bij twee aparte sensoren (DSMR-integratie). Hoe vaker de meter meldt, hoe beter: DSMR 5 meldt elke seconde, DSMR 4 elke 10 s. Meldt de meter langer dan 10 s niets, dan stopt ZEPHYR veilig."
       },
       "p1_entity": {
-        "label": "P1-sensor (netto)",
+        "label": "Netmeter (netto)",
         "help": "Vermogen van het net: + = afname, − = teruglevering.",
-        "more": "Een vermogenssensor in W of kW, positief bij afname. Bijvoorbeeld Active power van een HomeWizard P1-meter. Niet de kWh-teller."
+        "more": "Een vermogenssensor in W of kW, positief bij afname. Bijvoorbeeld Active power van een HomeWizard P1-meter, of Totaal vermogen van een Shelly 3EM. Niet de kWh-teller."
       },
       "p1_import_entity": {
-        "label": "P1 afname",
+        "label": "Netmeter afname",
         "help": "Vermogen dat uit het net komt.",
         "more": "Bijvoorbeeld Power consumption van de DSMR-integratie (in kW of W). ZEPHYR rekent afname − teruglevering."
       },
       "p1_export_entity": {
-        "label": "P1 teruglevering",
+        "label": "Netmeter teruglevering",
         "help": "Vermogen dat naar het net gaat.",
         "more": "Bijvoorbeeld Power production van de DSMR-integratie. Hoort bij dezelfde meter als de afname-sensor."
       },
@@ -720,7 +720,7 @@
       },
       "live_off_after_restart": {
         "label": "Live sturen uit na een herstart (testfase)",
-        "help": "Uit (standaard): na een herstart komt live sturen vanzelf terug zodra de P1 meldt en de sets online zijn (als het aan stond). Aan: het blijft uit en je zet het zelf weer aan.",
+        "help": "Uit (standaard): na een herstart komt live sturen vanzelf terug zodra de netmeter meldt en de sets online zijn (als het aan stond). Aan: het blijft uit en je zet het zelf weer aan.",
         "more": "Standaard uit: na een herstart komt live sturen vanzelf terug. Aan alleen tijdens het testen, als je na elke herstart eerst wilt kijken voordat ZEPHYR de accu weer stuurt."
       },
       "vacation_when_away": {
@@ -795,7 +795,7 @@
       },
       "p1_l1_entity": {
         "label": "Vermogen fase L1",
-        "help": "Optioneel: vermogen op fase L1. Bij twee P1-sensoren de afname op L1.",
+        "help": "Optioneel: vermogen op fase L1. Bij twee sensoren van de netmeter de afname op L1.",
         "more": "Alleen voor de diagnose (wat het net per fase doet als sets schakelen) en later om de fase van elke set te herkennen. Bijvoorbeeld Power consumption phase L1 van de DSMR-integratie, of Active power L1 van een HomeWizard-meter."
       },
       "p1_l1_export_entity": {
@@ -805,7 +805,7 @@
       },
       "p1_l2_entity": {
         "label": "Vermogen fase L2",
-        "help": "Optioneel: vermogen op fase L2. Bij twee P1-sensoren de afname op L2.",
+        "help": "Optioneel: vermogen op fase L2. Bij twee sensoren van de netmeter de afname op L2.",
         "more": "Alleen voor de diagnose (wat het net per fase doet als sets schakelen) en later om de fase van elke set te herkennen. Bijvoorbeeld Power consumption phase L1 van de DSMR-integratie, of Active power L1 van een HomeWizard-meter."
       },
       "p1_l2_export_entity": {
@@ -815,7 +815,7 @@
       },
       "p1_l3_entity": {
         "label": "Vermogen fase L3",
-        "help": "Optioneel: vermogen op fase L3. Bij twee P1-sensoren de afname op L3.",
+        "help": "Optioneel: vermogen op fase L3. Bij twee sensoren van de netmeter de afname op L3.",
         "more": "Alleen voor de diagnose (wat het net per fase doet als sets schakelen) en later om de fase van elke set te herkennen. Bijvoorbeeld Power consumption phase L1 van de DSMR-integratie, of Active power L1 van een HomeWizard-meter."
       },
       "p1_l3_export_entity": {
@@ -1115,7 +1115,7 @@
       "not_an_entity": "Dit soort entiteit past hier niet.",
       "entity_missing": "Entiteit niet gevonden.",
       "unknown_key": "Onbekende instelling.",
-      "p1_missing": "Kies een P1-sensor.",
+      "p1_missing": "Kies een netmeter.",
       "p1_pair_incomplete": "Kies zowel de afname- als de terugleversensor.",
       "p1_pair_same": "Afname en teruglevering moeten twee verschillende sensoren zijn.",
       "excluded_needs_counter": "De klimaatentiteit werkt alleen samen met de energieteller van de airco. Kies de teller of maak de klimaatentiteit leeg.",
@@ -1241,7 +1241,7 @@
     "appl_base_load": "Dit apparaat draait altijd; het zit al in het basisverbruik.",
     "switched_own": "Overgezet naar Eigen tarieven: de bedragen van {supplier} staan erin, met jouw aanpassing. Pas aan wat je wilt; Annuleren zet het terug.",
     "supplier_note_kept": "Met een leverancier gelden de bedragen uit de tarieventabel ({source}). Vul je zelf een bedrag in, dan ga je over naar Eigen tarieven; je eigen bedragen blijven daar bewaard.",
-    "p1_on_change": "Je P1-sensor meldt alleen als de waarde verandert. ZEPHYR werkt daar omheen, maar een sensor die elk telegram meldt, is beter. Bij de DSMR-integratie zijn dat vaak de vermogenssensoren voor afname en teruglevering (Power consumption en Power production).",
+    "p1_on_change": "Je netmeter meldt alleen als de waarde verandert. ZEPHYR werkt daar omheen, maar een sensor die elk telegram meldt, is beter. Bij de DSMR-integratie zijn dat vaak de vermogenssensoren voor afname en teruglevering (Power consumption en Power production).",
     "auto_group_fuse": "Automatisch: {a} A (meer dan één set).",
     "src_loading": "Prijsbronnen zoeken…",
     "src_recommended": "Aanbevolen",
@@ -1405,8 +1405,8 @@
     "failed": "Lukte niet: {error}",
     "close": "Sluiten",
     "blocker": {
-      "no_p1": "Geen P1-sensor gekozen.",
-      "p1_silent": "De P1-sensor meldt niets.",
+      "no_p1": "Geen netmeter gekozen.",
+      "p1_silent": "De netmeter meldt niets.",
       "no_sets": "Geen sets.",
       "offline": "{set} is offline.",
       "serial": "{set} meldt een ander serienummer.",
@@ -1588,12 +1588,12 @@
       "blocked": "geblokkeerd",
       "temperature": "temperatuur",
       "calibrating": "kalibratie",
-      "p1_lost": "geen P1",
-      "p1_stale": "P1-meting verouderd",
-      "p1_missing": "geen P1",
-      "p1_too_slow": "P1 te traag",
-      "p1_probe": "P1-test",
-      "p1_hold_fixed": "P1 stil: vast",
+      "p1_lost": "geen netmeter",
+      "p1_stale": "netmeting verouderd",
+      "p1_missing": "geen netmeter",
+      "p1_too_slow": "netmeter te traag",
+      "p1_probe": "test netmeter",
+      "p1_hold_fixed": "netmeter stil: vast",
       "plan_charge_wait": "wacht",
       "delivering": "leveren",
       "charging_solar": "zon laden",
@@ -1698,7 +1698,7 @@
     "optional": "optioneel",
     "choose_entity": "Kies of typ een entiteit",
     "bf_title": "Eerdere dagen terugrekenen",
-    "bf_intro": "Het kostenlogboek meet sinds {date}. Voor de dagen daarvoor rekent ZEPHYR de besparing terug uit de uurstatistiek van Home Assistant: je P1-tellers (uit Instellingen), de laad- en leverteller van de accu, zon en prijs.",
+    "bf_intro": "Het kostenlogboek meet sinds {date}. Voor de dagen daarvoor rekent ZEPHYR de besparing terug uit de uurstatistiek van Home Assistant: de tellers van je netmeter (uit Instellingen), de laad- en leverteller van de accu, zon en prijs.",
     "bf_first": "Vanaf",
     "bf_charge": "Accu geladen (energieteller, kWh)",
     "bf_discharge": "Accu geleverd (energieteller, kWh)",
@@ -1711,7 +1711,7 @@
     "bf_done": "{n} dagen teruggerekend ({first} – {last}). {skipped} uur zonder tellerstand, {unpriced} uur zonder prijs.",
     "bf_nothing": "Geen dagen om terug te rekenen in deze periode.",
     "bf_removed": "{n} teruggerekende dagen weggehaald.",
-    "bf_err_no_counters": "Kies eerst de P1-tellers voor afname en teruglevering in Instellingen → Bronnen.",
+    "bf_err_no_counters": "Kies eerst de tellers van je netmeter (afname en teruglevering) in Instellingen → Bronnen.",
     "bf_err_no_battery_counters": "Kies de laad- en leverteller van de accu.",
     "bf_err_entity_missing": "Niet gevonden: {entities}.",
     "bf_err_bad_date": "Ongeldige datum.",
@@ -1756,7 +1756,7 @@
     "rp_date": "Dag",
     "rp_counters": "Tellers",
     "rp_c_solar": "Zon",
-    "rp_c_grid": "Net (P1)",
+    "rp_c_grid": "Net",
     "rp_c_all": "Zon en net",
     "rp_import": "afname",
     "rp_export": "teruglevering",
@@ -1843,11 +1843,11 @@
     "reg_title": "Regeling · laatste 10 minuten",
     "reg_sub": "Of ZEPHYR snel genoeg bijstuurt en de accu doet wat gevraagd wordt",
     "reg_empty": "Nog geen metingen sinds de start.",
-    "reg_p1": "P1 t.o.v. doel (afname +)",
+    "reg_p1": "Netmeter t.o.v. doel (afname +)",
     "reg_battery": "Accu (+ laden, − leveren)",
     "reg_ago": "−{m} min",
     "reg_now": "nu",
-    "reg_dev": "P1 t.o.v. doel",
+    "reg_dev": "Netmeter t.o.v. doel",
     "reg_sp": "gevraagd aan accu",
     "reg_bat": "accu werkelijk",
     "reg_idle": "niet op nul",
@@ -2243,7 +2243,7 @@
       "soc": "Accu moet tussen 30 en 80 % staan (nu {v} %).",
       "solar": "Er komt zon binnen op de set; meet na zonsondergang.",
       "low_use": "Het verbruik is te laag ({v} W); er zou teruggeleverd worden. Probeer het als er meer aan staat.",
-      "p1": "De P1-meter meldt niet.",
+      "p1": "De netmeter meldt niet.",
       "foreign": "Er stuurt nog iets anders de set aan. Zet dat eerst uit (Zendure-app/HEMS of een automatisering).",
       "busy": "Er loopt al een test.",
       "flash": "Te veel schrijfacties naar het flashgeheugen het afgelopen uur; probeer later.",
@@ -2255,7 +2255,7 @@
     "done": "klaar",
     "aborted": {
       "foreign": "afgebroken: andere regelaar",
-      "p1": "afgebroken: P1 meldde niet",
+      "p1": "afgebroken: netmeter meldde niet",
       "jump": "afgebroken: verbruik sprong",
       "soc": "afgebroken: accu te vol of te leeg",
       "set_error": "afgebroken: fout van de set",

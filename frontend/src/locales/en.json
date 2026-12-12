@@ -36,9 +36,9 @@
     "title": "Now",
     "waiting": "Waiting for the first measurement…",
     "shadow_note": "What ZEPHYR would do (shadow mode).",
-    "p1_import": "P1 · import",
-    "p1_export": "P1 · export",
-    "p1_zero": "P1",
+    "p1_import": "Grid · import",
+    "p1_export": "Grid · export",
+    "p1_zero": "Grid",
     "p1_computed": "Computed",
     "p1_measured": "measured",
     "p1_computed_hint": "Computed: what the meter would show if ZEPHYR were in control. Measured now: {measured}.",
@@ -589,22 +589,22 @@
         "more": "Default 100 %: the whole battery is usable and the set reaches 100 % regularly by itself, which resets its SOC reading and balances the cells."
       },
       "p1_source": {
-        "label": "P1 measurement",
+        "label": "Grid measurement",
         "help": "One sensor with net power, or import and export separately.",
-        "more": "Choose One sensor if your meter gives one power that goes negative when exporting (usually a P1 dongle such as HomeWizard). Choose Import and export with two separate sensors (DSMR integration). The more often the meter reports, the better: DSMR 5 reports every second, DSMR 4 every 10 s. If the meter is silent for more than 10 s, ZEPHYR stops safely."
+        "more": "The meter of your connection: a P1 dongle (HomeWizard, DSMR), CT clamps (Shelly 3EM, Zendure 3CT) or another kWh meter with power. Choose One sensor if your meter gives one power that goes negative when exporting (usually a P1 dongle such as HomeWizard, or CT clamps). Choose Import and export with two separate sensors (DSMR integration). The more often the meter reports, the better: DSMR 5 reports every second, DSMR 4 every 10 s. If the meter is silent for more than 10 s, ZEPHYR stops safely."
       },
       "p1_entity": {
-        "label": "P1 sensor (net)",
+        "label": "Grid meter (net)",
         "help": "Grid power: + = import, − = export.",
-        "more": "A power sensor in W or kW, positive when importing. For example Active power of a HomeWizard P1 meter. Not the kWh counter."
+        "more": "A power sensor in W or kW, positive when importing. For example Active power of a HomeWizard P1 meter, or Total power of a Shelly 3EM. Not the kWh counter."
       },
       "p1_import_entity": {
-        "label": "P1 import",
+        "label": "Grid meter import",
         "help": "Power from the grid.",
         "more": "For example Power consumption of the DSMR integration (in kW or W). ZEPHYR uses import − export."
       },
       "p1_export_entity": {
-        "label": "P1 export",
+        "label": "Grid meter export",
         "help": "Power to the grid.",
         "more": "For example Power production of the DSMR integration. Must belong to the same meter as the import sensor."
       },
@@ -720,7 +720,7 @@
       },
       "live_off_after_restart": {
         "label": "Live control off after a restart (test phase)",
-        "help": "Off (default): after a restart live control comes back on its own as soon as the P1 reports and the sets are online (if it was on). On: it stays off and you switch it on yourself.",
+        "help": "Off (default): after a restart live control comes back on its own as soon as the grid meter reports and the sets are online (if it was on). On: it stays off and you switch it on yourself.",
         "more": "Default off: after a restart live control comes back by itself. On only while testing, if you want to check after every restart before ZEPHYR controls the battery again."
       },
       "vacation_when_away": {
@@ -795,7 +795,7 @@
       },
       "p1_l1_entity": {
         "label": "Power phase L1",
-        "help": "Optional: power on phase L1. With two P1 sensors, the import on L1.",
+        "help": "Optional: power on phase L1. With two grid meter sensors, the import on L1.",
         "more": "Only for the diagnostics (what the grid does per phase while sets switch) and later to recognise the phase of each set. For example Power consumption phase L1 of the DSMR integration, or Active power L1 of a HomeWizard meter."
       },
       "p1_l1_export_entity": {
@@ -805,7 +805,7 @@
       },
       "p1_l2_entity": {
         "label": "Power phase L2",
-        "help": "Optional: power on phase L2. With two P1 sensors, the import on L2.",
+        "help": "Optional: power on phase L2. With two grid meter sensors, the import on L2.",
         "more": "Only for the diagnostics (what the grid does per phase while sets switch) and later to recognise the phase of each set. For example Power consumption phase L1 of the DSMR integration, or Active power L1 of a HomeWizard meter."
       },
       "p1_l2_export_entity": {
@@ -815,7 +815,7 @@
       },
       "p1_l3_entity": {
         "label": "Power phase L3",
-        "help": "Optional: power on phase L3. With two P1 sensors, the import on L3.",
+        "help": "Optional: power on phase L3. With two grid meter sensors, the import on L3.",
         "more": "Only for the diagnostics (what the grid does per phase while sets switch) and later to recognise the phase of each set. For example Power consumption phase L1 of the DSMR integration, or Active power L1 of a HomeWizard meter."
       },
       "p1_l3_export_entity": {
@@ -1115,7 +1115,7 @@
       "not_an_entity": "This kind of entity does not fit here.",
       "entity_missing": "Entity not found.",
       "unknown_key": "Unknown setting.",
-      "p1_missing": "Choose a P1 sensor.",
+      "p1_missing": "Choose a grid meter.",
       "p1_pair_incomplete": "Choose both the import and the export sensor.",
       "p1_pair_same": "Import and export must be two different sensors.",
       "excluded_needs_counter": "The climate entity only works together with the air conditioner's energy counter. Choose the counter or clear the climate entity.",
@@ -1241,7 +1241,7 @@
     "appl_base_load": "This appliance is always on; it is already part of the base use.",
     "switched_own": "Switched to own tariffs: the amounts of {supplier} are filled in, with your change. Adjust what you like; Cancel undoes it.",
     "supplier_note_kept": "With a supplier the amounts from the tariff table apply ({source}). Fill in an amount yourself and you switch to own tariffs; your own amounts are kept there.",
-    "p1_on_change": "Your P1 sensor only reports when the value changes. ZEPHYR works around it, but a sensor that reports every telegram is better. With the DSMR integration these are often the power sensors for import and export (Power consumption and Power production).",
+    "p1_on_change": "Your grid meter only reports when the value changes. ZEPHYR works around it, but a sensor that reports every telegram is better. With the DSMR integration these are often the power sensors for import and export (Power consumption and Power production).",
     "auto_group_fuse": "Automatic: {a} A (more than one set).",
     "src_loading": "Looking for price sources…",
     "src_recommended": "Recommended",
@@ -1405,8 +1405,8 @@
     "failed": "Did not work: {error}",
     "close": "Close",
     "blocker": {
-      "no_p1": "No P1 sensor chosen.",
-      "p1_silent": "The P1 sensor is not reporting.",
+      "no_p1": "No grid meter chosen.",
+      "p1_silent": "The grid meter is not reporting.",
       "no_sets": "No sets.",
       "offline": "{set} is offline.",
       "serial": "{set} reports a different serial number.",
@@ -1588,12 +1588,12 @@
       "blocked": "blocked",
       "temperature": "temperature",
       "calibrating": "calibration",
-      "p1_lost": "no P1",
-      "p1_stale": "P1 not fresh",
-      "p1_missing": "no P1",
-      "p1_too_slow": "P1 too slow",
-      "p1_probe": "P1 test",
-      "p1_hold_fixed": "P1 silent: held",
+      "p1_lost": "no grid meter",
+      "p1_stale": "grid meter not fresh",
+      "p1_missing": "no grid meter",
+      "p1_too_slow": "grid meter too slow",
+      "p1_probe": "grid meter test",
+      "p1_hold_fixed": "grid meter silent: held",
       "plan_charge_wait": "waiting",
       "delivering": "delivering",
       "charging_solar": "solar charging",
@@ -1698,7 +1698,7 @@
     "optional": "optional",
     "choose_entity": "Choose or type an entity",
     "bf_title": "Work out earlier days",
-    "bf_intro": "The cost log measures since {date}. For the days before, ZEPHYR works out the savings from Home Assistant's hourly statistics: your P1 counters (from Settings), the battery's charge and discharge counters, solar and price.",
+    "bf_intro": "The cost log measures since {date}. For the days before, ZEPHYR works out the savings from Home Assistant's hourly statistics: your grid meter's counters (from Settings), the battery's charge and discharge counters, solar and price.",
     "bf_first": "From",
     "bf_charge": "Battery charged (energy counter, kWh)",
     "bf_discharge": "Battery delivered (energy counter, kWh)",
@@ -1711,7 +1711,7 @@
     "bf_done": "{n} days worked out ({first} – {last}). {skipped} hours without a counter reading, {unpriced} hours without a price.",
     "bf_nothing": "No days to work out in this period.",
     "bf_removed": "{n} worked-out days removed.",
-    "bf_err_no_counters": "First choose the P1 counters for import and export in Settings → Sources.",
+    "bf_err_no_counters": "First choose your grid meter's counters for import and export in Settings → Sources.",
     "bf_err_no_battery_counters": "Choose the battery's charge and discharge counters.",
     "bf_err_entity_missing": "Not found: {entities}.",
     "bf_err_bad_date": "Invalid date.",
@@ -1756,7 +1756,7 @@
     "rp_date": "Day",
     "rp_counters": "Counters",
     "rp_c_solar": "Solar",
-    "rp_c_grid": "Grid (P1)",
+    "rp_c_grid": "Grid",
     "rp_c_all": "Solar and grid",
     "rp_import": "import",
     "rp_export": "export",
@@ -1843,11 +1843,11 @@
     "reg_title": "Regulation · last 10 minutes",
     "reg_sub": "Whether ZEPHYR corrects fast enough and the battery does what it is asked",
     "reg_empty": "No samples since the start yet.",
-    "reg_p1": "P1 against target (import +)",
+    "reg_p1": "Grid meter against target (import +)",
     "reg_battery": "Battery (+ charging, − delivering)",
     "reg_ago": "−{m} min",
     "reg_now": "now",
-    "reg_dev": "P1 against target",
+    "reg_dev": "Grid meter against target",
     "reg_sp": "asked of the battery",
     "reg_bat": "battery actual",
     "reg_idle": "not at zero",
@@ -2243,7 +2243,7 @@
       "soc": "The battery must be between 30 and 80 % (now {v} %).",
       "solar": "Solar is coming in on the set; measure after sunset.",
       "low_use": "Use is too low ({v} W); power would be exported. Try when more is on.",
-      "p1": "The P1 meter does not report.",
+      "p1": "The grid meter does not report.",
       "foreign": "Something else still controls the set. Turn that off first (Zendure app/HEMS or an automation).",
       "busy": "A test is already running.",
       "flash": "Too many flash writes in the last hour; try later.",
@@ -2255,7 +2255,7 @@
     "done": "done",
     "aborted": {
       "foreign": "aborted: other controller",
-      "p1": "aborted: P1 did not report",
+      "p1": "aborted: the grid meter did not report",
       "jump": "aborted: use jumped",
       "soc": "aborted: battery too full or too empty",
       "set_error": "aborted: set error",

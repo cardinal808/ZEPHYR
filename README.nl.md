@@ -13,7 +13,7 @@
 
 [English](README.md) &nbsp; [![ZEPHYR steunen via Ko-fi](https://img.shields.io/badge/Ko--fi-ZEPHYR%20steunen-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/cardinal808)
 
-**ZEPHYR** is een Home Assistant-integratie (HACS) voor thuisaccu's van Zendure. ZEPHYR praat rechtstreeks met je Zendure-set in je eigen netwerk (de lokale zenSDK-API, geen cloud), houdt je P1-meter op nul en plant per kwartier wanneer de accu laadt, vasthoudt of levert, op basis van dynamische stroomprijzen, de zonverwachting en wat je huis gewoonlijk verbruikt.
+**ZEPHYR** is een Home Assistant-integratie (HACS) voor thuisaccu's van Zendure. ZEPHYR praat rechtstreeks met je Zendure-set in je eigen netwerk (de lokale zenSDK-API, geen cloud), houdt je netmeter op nul (een P1-meter, CT-klemmen of een andere kWh-meter met vermogen) en plant per kwartier wanneer de accu laadt, vasthoudt of levert, op basis van dynamische stroomprijzen, de zonverwachting en wat je huis gewoonlijk verbruikt.
 
 ![Het scherm Plan: prijzen en het accuplan voor vandaag en morgen](docs/plan-nl.webp)
 
@@ -24,7 +24,7 @@
 ## Wat het doet
 
 **Stuurt de accu**
-- **Nul op de meter:** volgt je P1-meter, laadt de accu met zonne-overschot en levert wat het huis verbruikt, zodat er zo min mogelijk naar of van het net gaat.
+- **Nul op de meter:** volgt je netmeter, laadt de accu met zonne-overschot en levert wat het huis verbruikt, zodat er zo min mogelijk naar of van het net gaat.
 - **Dynamische Forecasting:** dezelfde regeling, gestuurd door een plan. ZEPHYR bepaalt per kwartier of de accu laadt (met zon of uit het net), de lading vasthoudt voor later, of levert.
 - Daarnaast **Standby**, **Snel opladen** en **Snel ontladen**.
 - **Schaduwmodus:** ZEPHYR kan eerst naast je huidige systeem meedraaien en alleen uitrekenen wat het zou doen, zonder de accu aan te sturen. Live sturen is één schakelaar.
@@ -48,7 +48,7 @@
 1. In HACS: *Aangepaste repositories* → `https://github.com/cardinal808/ZEPHYR` toevoegen als type *Integratie*, daarna **ZEPHYR** installeren.
 2. Herstart Home Assistant.
 3. Meestal wordt je set automatisch gevonden (*Instellingen → Apparaten en diensten*). Anders voeg je **ZEPHYR** toe en vul je het IP-adres van de set in.
-4. Open het paneel **ZEPHYR** in de zijbalk → *Instellingen* en kies je P1-meter, prijsbron en zonverwachting (er worden voorstellen getoond). ZEPHYR start in de schaduwmodus.
+4. Open het paneel **ZEPHYR** in de zijbalk → *Instellingen* en kies je netmeter (P1, DSMR 5 of 4, of CT-klemmen), prijsbron en zonverwachting (er worden voorstellen getoond). ZEPHYR start in de schaduwmodus.
 
 Vereisten: HEMS uit in de Zendure-app; Home Assistant 2026.1 of nieuwer.
 

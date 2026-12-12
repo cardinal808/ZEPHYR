@@ -24,7 +24,7 @@
 ## What it does
 
 **Controls the battery**
-- **Zero on the meter:** follows your P1 meter and lets the battery charge with surplus solar and deliver what the house uses, so as little as possible goes to or comes from the grid.
+- **Zero on the meter:** follows your grid meter and lets the battery charge with surplus solar and deliver what the house uses, so as little as possible goes to or comes from the grid.
 - **Dynamic Forecasting:** the same control, steered by a plan. ZEPHYR decides per quarter hour whether to charge (from solar or from the grid), hold the charge for later, or deliver.
 - Also **Standby**, **Fast charge** and **Fast discharge**.
 - **Shadow mode:** ZEPHYR can first run alongside your current system and only calculate what it would do, without controlling the battery. Live control is one switch.
@@ -48,7 +48,7 @@
 1. In HACS: *Custom repositories* → add `https://github.com/cardinal808/ZEPHYR` as type *Integration*, then install **ZEPHYR**.
 2. Restart Home Assistant.
 3. Your set is usually found automatically (*Settings → Devices & services*). Otherwise add **ZEPHYR** and enter the IP address of the set.
-4. Open the **ZEPHYR** panel in the sidebar → *Settings* and choose your P1 meter, price source and solar forecast (suggestions are shown). ZEPHYR starts in shadow mode.
+4. Open the **ZEPHYR** panel in the sidebar → *Settings* and choose your grid meter (P1, DSMR 5 or 4, or CT clamps), price source and solar forecast (suggestions are shown). ZEPHYR starts in shadow mode.
 
 Requirements: HEMS turned off in the Zendure app; Home Assistant 2026.1 or newer.
 
@@ -124,7 +124,7 @@ height: 96             # 60–480 px
 ZEPHYR keeps its own history (consumption profile, cost log, counters) in its own storage; it does not read its entities back from the recorder. What the recorder stores is only for your graphs.
 
 - **Worth keeping:** the energy counters (`sensor.zephyr_energy_*`, `sensor.zephyr_set_*_energy_*`), costs and savings, state of charge, `sensor.zephyr_power` and the plan sensors.
-- **Off by default:** `sensor.zephyr_grid_power` (a copy of your own P1 sensor), charge and discharge power (`power` has both: + charging, − delivering), Wi-Fi signal, and with one set the power and setpoint per set (the same as the totals).
+- **Off by default:** `sensor.zephyr_grid_power` (a copy of your own grid meter), charge and discharge power (`power` has both: + charging, − delivering), Wi-Fi signal, and with one set the power and setpoint per set (the same as the totals).
 - **Written sparingly:** power sensors write a new value on a change of at least 10 W and 2 %, a change of sign or 0, or after 10 s; the reason only when the decision changes (its text is an attribute that is not recorded); the 24-hour counters at most every 5 minutes.
 
 Leave out what you do not need, for example:
