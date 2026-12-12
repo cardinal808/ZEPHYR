@@ -237,3 +237,78 @@ def test_feedback_counts_the_sun_and_hides_a_small_saving() -> None:
     assert plan.best is not None and plan.best.solar_kwh > 1.0 and plan.feedback()["best"] is not None
     flat = place_all(_slots([0.30] * 16 + [0.29] * 32), [_fixed(4, 8)], (), NOW)[1]["ev"]
     assert 0.0 <= flat.saving < 0.10 and flat.feedback()["best"] is None
+
+
+# --- Z8e: release the blocks when the load is done ------------------------------------------------
+
+
+def _blocked(**kw: object) -> FlexRequest:
+    start = datetime(2026, 12, 13, 1, 0, tzinfo=UTC)
+    blocks = ((start, start + timedelta(hours=4), 11000.0),)
+    return FlexRequest(
+        load="ev",
+        energy_kwh=44,
+        deadline=blocks[0][1],
+        max_w=11000,
+        fixed_blocks=blocks,
+        battery="limit",
+        battery_max_charge_w=800,
+        **kw,  # type: ignore[arg-type]
+    )
+
+
+def _run(watch: object, req: FlexRequest, readings: list[tuple[int, float | None]]) -> list[tuple[int, str]]:
+    """(minute after 01:00, W) every 30 s up to the next reading; the steps that came out."""
+    from zephyr_core.flexible import ReleaseWatch
+
+    assert isinstance(watch, ReleaseWatch)
+    start = req.fixed_blocks[0][0]
+    out = []
+    for (minute, w), (nxt, _) in itertools.pairwise([*readings, (readings[-1][0] + 1, None)]):
+        t = minute * 60
+        while t < nxt * 60:
+            now = start + timedelta(seconds=t)
+            step = watch.step(req, w, now)
+            if step == "release":
+                req = FlexRequest(**{**{f: getattr(req, f) for f in req.__dataclass_fields__}, "released_at": watch.below_since})
+                out.append((t // 60, step))
+            elif step == "restore":
+                req = FlexRequest(**{**{f: getattr(req, f) for f in req.__dataclass_fields__}, "released_at": None})
+                out.append((t // 60, step))
+            t += 30
+    return out
+
+
+def test_a_load_done_releases_its_blocks() -> None:
+    from zephyr_core.flexible import ReleaseWatch
+
+    req = _blocked()
+    steps = _run(ReleaseWatch(), req, [(0, 11000.0), (210, 3.0), (240, 3.0)])  # done at 04:30
+    assert steps == [(220, "release")]  # 10 min below 50 W
+
+
+def test_not_released_before_it_drew_and_not_without_a_meter() -> None:
+    from zephyr_core.flexible import ReleaseWatch
+
+    req = _blocked()
+    assert _run(ReleaseWatch(), req, [(0, 0.0), (60, 11000.0), (100, 0.0), (130, 0.0)]) == [(110, "release")]
+    assert _run(ReleaseWatch(), req, [(0, 0.0), (239, 0.0)]) == []  # never drew
+    assert _run(ReleaseWatch(), req, [(0, 11000.0), (30, None), (239, None)]) == []  # no reading
+
+
+def test_drawing_again_brings_the_rule_back_once() -> None:
+    from zephyr_core.flexible import ReleaseWatch
+
+    req = _blocked()
+    steps = _run(ReleaseWatch(), req, [(0, 11000.0), (60, 0.0), (80, 2000.0), (90, 0.0), (110, 2000.0), (120, 0.0), (140, 0.0)])
+    assert steps == [(70, "release"), (82, "restore"), (100, "release")]  # no second restore
+
+
+def test_effective_cuts_the_blocks_at_the_release() -> None:
+    req = _blocked()
+    start = req.fixed_blocks[0][0]
+    done = FlexRequest(**{**{f: getattr(req, f) for f in req.__dataclass_fields__}, "released_at": start + timedelta(hours=3, minutes=30)})
+    assert done.effective().fixed_blocks == ((start, start + timedelta(hours=3, minutes=30), 11000.0),)
+    assert FlexRequest.from_dict(done.as_dict()).released_at == done.released_at
+    early = FlexRequest(**{**{f: getattr(req, f) for f in req.__dataclass_fields__}, "released_at": start - timedelta(minutes=1)})
+    assert early.effective().fixed_blocks == ()

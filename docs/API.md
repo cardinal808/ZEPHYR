@@ -209,6 +209,18 @@ The plan and the live control both follow it: a plan that lags behind a new requ
 charge or deliver in a `hold` block. `battery` without `fixed_blocks`, or `limit` without a value,
 raises a `ServiceValidationError`.
 
+#### Released when the load is done (feature `fixed_block_release`)
+With a power (or current) meter on the load's consumer (`consumer`, or the only charge point), the
+blocks end early when the load is done: inside a block the meter was above 500 W for 2 minutes
+and is then below 50 W for 10 minutes. From then on the rest of that block and the blocks after it
+no longer count, neither their battery rule nor their energy, and ZEPHYR plans again. The request
+gets `released_at` (in `zephyr.get_plan` → `flexible.loads.<load>.request`) and the event
+`zephyr_plan_changed` comes with `released: true`, `reason: "load_finished"` and `released_at`.
+If the load draws again (above 500 W for 2 minutes) in one of its blocks, the blocks count again
+(`released: false`, `reason: "load_draws_again"`), once per block. Sending the same blocks again
+keeps the release; other blocks or another `battery` clear it. Without a meter the blocks run to
+their end.
+
 ### Event `zephyr_plan_feedback` (feature `plan_feedback`)
 For a load with fixed blocks: where its plan and the house together go over the grid limit (main
 fuse, maximum import, peak target), and whether ZEPHYR would charge the same kWh cheaper. Fired

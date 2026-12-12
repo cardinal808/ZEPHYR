@@ -236,6 +236,7 @@ API_FEATURES = (
     "plan_feedback",
     "plan_view",
     "fixed_block_battery",
+    "fixed_block_release",
 )
 """What this ZEPHYR offers under ``API_VERSION``; new parts of the contract add a feature."""
 
@@ -707,6 +708,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrConfigEntry) -> bo
     from .flexible import FlexibleManager
 
     runtime.flexible = FlexibleManager(hass, entry.entry_id)
+    # Z8e: the meter of a load's consumer tells when it is done.
+    runtime.flexible.consumers = lambda: list(runtime.control.consumers) if runtime.control is not None else []
     entry.async_on_unload(
         await runtime.flexible.async_start(lambda: runtime.planner.async_request("settings") if runtime.planner is not None else None)
     )

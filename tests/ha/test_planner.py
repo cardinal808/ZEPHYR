@@ -1716,3 +1716,73 @@ async def test_plan_action_follows_live_and_the_mode(hass: HomeAssistant, fake_s
     await _switch(hass, False)
     await _tick(hass, freezer, 1)
     assert attrs() == (True, False)
+
+
+async def test_a_reservation_is_released_when_the_charger_is_done(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """OPDRACHT-reservering-vervalt-als-laden-klaar (Z8e): the charger draws, then 10 min near 0 W:
+    the block and its battery rule are gone, the plan is made again; kept over a restart; a new
+    request with other blocks clears it."""
+    hass.states.async_set("sensor.charger_energy", "120.5", {"unit_of_measurement": "kWh", "device_class": "energy"})
+    hass.states.async_set("sensor.charger_power", "0", {"unit_of_measurement": "W", "device_class": "power"})
+    _set_prices(hass)
+    entry = await _setup(hass, fake_sets, freezer, (17, 30), price_entity=PRICE)
+    await _tick(hass, freezer, 10)
+    data = {"load": "charger", "kind": "ev", "energy_entity": "sensor.charger_energy", "power_entity": "sensor.charger_power"}
+    await hass.services.async_call(DOMAIN, "register_load", data, blocking=True, return_response=True)
+    await hass.async_block_till_done()
+    start = dt_util.now().replace(minute=30, second=0, microsecond=0)
+    blocks = [{"start": start.isoformat(), "end": (start + timedelta(hours=3)).isoformat(), "power_w": 11000}]
+    events: list[Any] = []
+    hass.bus.async_listen("zephyr_plan_changed", lambda e: events.append(e.data))
+    await hass.services.async_call(
+        DOMAIN,
+        "plan_flexible",
+        {"load": "ev", "fixed_blocks": blocks, "battery": "limit", "battery_max_charge_w": 800},
+        blocking=True,
+        return_response=True,
+    )
+    control = entry.runtime_data.control
+    assert control._block_rule() == ("limit", 800.0)
+
+    async def minutes(n: int, watts: float) -> None:
+        hass.states.async_set("sensor.charger_power", str(watts), {"unit_of_measurement": "W", "device_class": "power"})
+        for _ in range(n * 2):
+            freezer.tick(timedelta(seconds=30))
+            async_fire_time_changed(hass)
+            await hass.async_block_till_done()
+
+    await minutes(3, 11000)
+    await minutes(5, 0)
+    flexible = entry.runtime_data.flexible
+    assert flexible.requests["ev"].released_at is None  # 5 min: not yet
+    await minutes(6, 0)
+    released = flexible.requests["ev"].released_at
+    assert released is not None and control._block_rule() is None
+    assert [e for e in events if e.get("released") and e.get("reason") == "load_finished"]
+    plan = await hass.services.async_call(DOMAIN, "get_plan", {}, blocking=True, return_response=True)
+    assert plan["flexible"]["loads"]["ev"]["request"]["released_at"] == released.isoformat()
+    planner = entry.runtime_data.planner
+    await planner.async_wait()
+    later = [s for s in planner.outcome.slots if s.start >= dt_util.utcnow() + timedelta(minutes=15)]
+    assert later and all(s.battery_rule is None for s in later)
+    # The same blocks again (an adapter repeats them): still released. Over a restart too.
+    await hass.services.async_call(
+        DOMAIN,
+        "plan_flexible",
+        {"load": "ev", "fixed_blocks": blocks, "battery": "limit", "battery_max_charge_w": 800},
+        blocking=True,
+        return_response=True,
+    )
+    assert flexible.requests["ev"].released_at == released
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    flexible = entry.runtime_data.flexible
+    assert flexible.requests["ev"].released_at == released and "drew" in flexible.watches["ev"].as_dict()
+    # Another request: the release is gone.
+    other = [{"start": start.isoformat(), "end": (start + timedelta(hours=4)).isoformat(), "power_w": 11000}]
+    await hass.services.async_call(
+        DOMAIN, "plan_flexible", {"load": "ev", "fixed_blocks": other, "battery": "hold"}, blocking=True, return_response=True
+    )
+    assert flexible.requests["ev"].released_at is None

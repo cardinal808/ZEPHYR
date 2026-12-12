@@ -68,6 +68,9 @@ class FlexRequest:
     (grid charging at most ``battery_max_charge_w``)."""
     battery_max_charge_w: float | None = None
     """Z8b ``limit``: total W the batteries may charge from the grid in the blocks."""
+    released_at: datetime | None = None
+    """Z8e: the load was done (its meter near 0 W after it drew): from here on its fixed blocks and
+    their battery rule no longer count. A new request for the load clears it."""
 
     @property
     def fixed(self) -> bool:
@@ -90,6 +93,7 @@ class FlexRequest:
             "consumer": self.consumer,
             "battery": self.battery,
             "battery_max_charge_w": self.battery_max_charge_w,
+            "released_at": self.released_at.isoformat() if self.released_at else None,
         }
 
     @classmethod
@@ -113,7 +117,17 @@ class FlexRequest:
             consumer=str(data["consumer"]) if data.get("consumer") else None,
             battery=str(data.get("battery") or BATTERY_FREE) if data.get("battery") in BATTERY_RULES else BATTERY_FREE,
             battery_max_charge_w=float(data["battery_max_charge_w"]) if data.get("battery_max_charge_w") is not None else None,
+            released_at=datetime.fromisoformat(str(data["released_at"])) if data.get("released_at") else None,
         )
+
+    def effective(self) -> FlexRequest:
+        """Z8e: the request as the planner and the control use it: after ``released_at`` no fixed
+        blocks (the one running then ends there)."""
+        if self.released_at is None or not self.fixed_blocks:
+            return self
+        cut = self.released_at
+        blocks = tuple((a, min(b, cut), w) for a, b, w in self.fixed_blocks if a < cut and min(b, cut) > a)
+        return replace(self, fixed_blocks=blocks)
 
 
 @dataclass(slots=True)
@@ -602,3 +616,61 @@ def place_all(
 
 def expired(req: FlexRequest, now: datetime) -> bool:
     return req.deadline <= now - timedelta(minutes=1)
+
+
+# --- Z8e: release the blocks when the load is done ----------------------------------------------
+
+DREW_W: Final = 500.0
+"""Z8e: above this the load really drew (for at least ``DREW_S``)."""
+DREW_S: Final = 120.0
+DONE_W: Final = 50.0
+"""Z8e: below this for at least ``DONE_S``, after it drew in the same block: the load is done."""
+DONE_S: Final = 600.0
+RESTORES_PER_BLOCK: Final = 1
+"""Z8e: drawing again after a release brings the rule back once per block (no flapping)."""
+
+
+@dataclass(slots=True)
+class ReleaseWatch:
+    """Z8e per load: what the meter did in the fixed blocks. ``drew`` and ``restores`` are kept
+    over a restart (with the block start, ISO); the timers start again (10 min to measure)."""
+
+    drew: set[str] = field(default_factory=set)
+    restores: dict[str, int] = field(default_factory=dict)
+    above_since: datetime | None = None
+    below_since: datetime | None = None
+
+    def as_dict(self) -> dict[str, Any]:
+        return {"drew": sorted(self.drew), "restores": dict(self.restores)}
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> ReleaseWatch:
+        return cls(
+            drew={str(x) for x in data.get("drew") or []}, restores={str(k): int(v) for k, v in (data.get("restores") or {}).items()}
+        )
+
+    def step(self, req: FlexRequest, watts: float | None, now: datetime) -> str | None:
+        """One meter reading: ``release``, ``restore`` or None. Only inside one of the request's own
+        fixed blocks; without a reading the timers stop (no release on missing data)."""
+        block = next((a for a, b, _ in req.fixed_blocks if a <= now < b), None)
+        if block is None or watts is None:
+            self.above_since = self.below_since = None
+            return None
+        key = block.isoformat()
+        if watts > DREW_W:
+            self.below_since = None
+            self.above_since = self.above_since or now
+            if (now - self.above_since).total_seconds() >= DREW_S:
+                self.drew.add(key)
+                if req.released_at is not None and self.restores.get(key, 0) < RESTORES_PER_BLOCK:
+                    self.restores[key] = self.restores.get(key, 0) + 1
+                    return "restore"
+            return None
+        self.above_since = None
+        if watts >= DONE_W:
+            self.below_since = None
+            return None
+        self.below_since = self.below_since or now
+        if req.released_at is None and key in self.drew and (now - self.below_since).total_seconds() >= DONE_S:
+            return "release"
+        return None
