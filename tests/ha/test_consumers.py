@@ -290,3 +290,60 @@ async def test_the_large_consumers_move_into_the_list_with_their_ids(
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     assert list(s.subentry_id for s in consumer_subentries(entry)) == ["airco", "laadpaal"]
+
+
+async def test_the_same_meter_twice_is_merged_into_one(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: Any
+) -> None:
+    """OPDRACHT-ui-verbruikers-een-lijst §Migratie 4: an appliance and a large consumer on the same
+    meter are marked ``duplicate``; *Merge* makes them one consumer per run with the large
+    consumer's choices; both stay stored; removing it removes both."""
+    from custom_components.zephyr.const import DOMAIN
+
+    client, entry = await _start(hass, fake_sets, freezer, hass_ws_client)
+    hass.states.async_set("sensor.vw_kwh", "2.0", ENERGY)
+    reply = await _ws(
+        client,
+        type="zephyr/consumers/update",
+        consumer={
+            "kind": "other",
+            "name": "Vaatwasser groot",
+            "entities": {"power": PLUG, "energy": "sensor.vw_kwh"},
+            "not_from_battery": True,
+        },
+    )
+    assert reply["ok"], reply
+    big = reply["id"]
+    await hass.async_block_till_done()
+    rows = {c["name"]: c for c in (await _ws(client, type="zephyr/consumers"))["consumers"]}
+    washer = rows["Vaatwasser"]["id"]
+    assert rows["Vaatwasser"]["duplicate"] == {"id": big, "name": "Vaatwasser groot"}
+    assert rows["Vaatwasser groot"]["duplicate"] == {"id": washer, "name": "Vaatwasser"}
+    assert rows["Laadpaal"]["duplicate"] is None
+    reply = await _ws(client, type="zephyr/consumers/merge", appliance_id=washer, consumer_id=rows["Laadpaal"]["id"])
+    assert reply == {"ok": False, "errors": {"consumer_id": "not_duplicate"}}
+    reply = await _ws(client, type="zephyr/consumers/merge", appliance_id=washer, consumer_id=big)
+    assert reply == {"ok": True, "id": washer, "reload": True}
+    await hass.async_block_till_done()
+    rows = {c["name"]: c for c in (await _ws(client, type="zephyr/consumers"))["consumers"]}
+    assert list(rows) == ["Vaatwasser", "Laadpaal"]
+    row = rows["Vaatwasser"]
+    assert row["merged_with"] == big and row["duplicate"] is None and row["plan_mode"] == "run"
+    assert row["not_from_battery"] is True and row["entities"]["energy"] == "sensor.vw_kwh" and row["entities"]["power"] == PLUG
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    assert [c.id for c in entry.runtime_data.control.consumers if c.id == big]  # still counted once, as before
+    # Its choices go to the large consumer.
+    reply = await _ws(client, type="zephyr/consumers/update", consumer={"id": washer, "kind": "dishwasher", "not_from_battery": False})
+    assert reply["ok"], reply
+    await hass.async_block_till_done()
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    assert next(c for c in entry.runtime_data.control.consumers if c.id == big).not_from_battery is False
+    reply = await _ws(client, type="zephyr/consumers/update", consumer={"id": washer, "kind": "heat_pump"})
+    assert reply == {"ok": False, "errors": {"plan_mode": "merged"}}
+    reply = await _ws(client, type="zephyr/consumers/merge", appliance_id=washer, consumer_id=big)
+    assert reply["errors"] == {"consumer_id": "merged"}
+    await client.send_json_auto_id({"type": "zephyr/consumers/remove", "consumer_id": washer})
+    assert (await client.receive_json())["result"]["ok"]
+    await hass.async_block_till_done()
+    left = [c["name"] for c in (await _ws(client, type="zephyr/consumers"))["consumers"]]
+    assert left == ["Laadpaal"]

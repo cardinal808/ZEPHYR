@@ -108,13 +108,16 @@ def _needs(entities: dict[str, Any], weather: str | None) -> dict[str, list[str]
 
 def consumers_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any]:
     """``zephyr/consumers``: both stores as one list, plus the standard of each kind."""
-    from .ws_settings import _aircos_view, _weather_view
+    from .ws_settings import _weather_view
 
     weather = _weather_view(hass, entry)["used"]
     house = entry.runtime_data.house
     manager = entry.runtime_data.appliances
-    temperature = entry.runtime_data.temperature_use
     out: list[dict[str, Any]] = []
+    rows = _consumer_rows(hass, entry, weather)
+    by_id = {r["id"]: r for r in rows}
+    merged = merged_pairs(entry, set(by_id))
+    doubles = {a: c.id for a, c in manager.doubles().items() if c.id in by_id} if manager is not None else {}
     if manager is not None:
         washers = [a.id for a in manager.appliances.values() if a.kind == "washer"]
         for a in manager.appliances.values():
@@ -149,9 +152,63 @@ def consumers_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, A
                     "learned_kwh_day": None,
                     "max_power_w": None,
                     "by": None,
+                    "merged_with": None,
+                    "duplicate": None,
                     "needs": _needs(entities, weather),
                 }
             )
+            row = out[-1]
+            other = by_id.get(merged.get(a.id, ""))
+            if other is not None:
+                # One consumer per run with the choices of the large consumer (both keep what they learned).
+                for key in MERGED_FIELDS:
+                    row[key] = other.get(key)
+                row["entities"] = {**entities, **{k: other["entities"][k] for k in ("energy", "extra_energy", "voltage", "climate")}}
+                row["learned"] = {"runs": a.counted_runs, "days": other["learned"]["days"]}
+                row["merged_with"] = other["id"]
+                row["needs"] = _needs(row["entities"], weather)
+            elif a.id in doubles and doubles[a.id] not in merged.values():
+                twin = by_id[doubles[a.id]]
+                row["duplicate"] = {"id": twin["id"], "name": twin["name"]}
+                twin["duplicate"] = {"id": a.id, "name": a.name}
+    out.extend(r for r in rows if r["id"] not in merged.values())
+    return {"consumers": out, "kinds": DEFAULTS, "weather_entity": weather}
+
+
+MERGED_FIELDS: Final = (
+    "not_from_battery",
+    "excluded_modes",
+    "forecast",
+    "sets_breaker",
+    "heating_limit_c",
+    "cooling_limit_c",
+    "can_cool",
+    "outdoor_entity",
+    "max_power_w",
+)
+"""What a merged appliance shows (and stores) of its large consumer."""
+
+
+def merged_pairs(entry: ZephyrConfigEntry, consumers: set[str] | None = None) -> dict[str, str]:
+    """Appliance id → id of the large consumer merged into it (only while that one exists)."""
+    from .const import CONF_APPLIANCE_MERGED
+    from .consumer_store import appliance_subentries, consumer_items
+
+    known = consumers if consumers is not None else {str(i.get("id")) for i in consumer_items(entry)}
+    out: dict[str, str] = {}
+    for sub in appliance_subentries(entry):
+        other = sub.data.get(CONF_APPLIANCE_MERGED)
+        if isinstance(other, str) and other in known and other not in out.values():
+            out[sub.subentry_id] = other
+    return out
+
+
+def _consumer_rows(hass: HomeAssistant, entry: ZephyrConfigEntry, weather: str | None) -> list[dict[str, Any]]:
+    """The large consumers as rows of the list."""
+    from .ws_settings import _aircos_view
+
+    temperature = entry.runtime_data.temperature_use
+    out: list[dict[str, Any]] = []
     for item in _aircos_view(hass, entry):
         learned = (temperature.learned.get(item["id"]) or {}) if temperature is not None else {}
         entities = {
@@ -197,10 +254,12 @@ def consumers_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, A
                 "by": item.get("by"),
                 "also_appliance": item.get("also_appliance"),
                 "meter_warning": item.get("meter_warning"),
+                "merged_with": None,
+                "duplicate": None,
                 "needs": _needs(entities, weather),
             }
         )
-    return {"consumers": out, "kinds": DEFAULTS, "weather_entity": weather}
+    return out
 
 
 @websocket_command({vol.Required("type"): "zephyr/consumers"})
@@ -398,6 +457,11 @@ def ws_consumers_update(hass: HomeAssistant, connection: ActiveConnection, msg: 
         connection.send_result(msg["id"], {"ok": False, "errors": {"plan_mode": "not_for_kind"}})
         return
     to_appliance = _is_appliance(kind, item["plan_mode"]) or (kind == "other" and was_appliance and item["plan_mode"] == "none")
+    partner = merged_pairs(entry).get(ident or "")
+    if partner is not None and not to_appliance:
+        # Merged: it stays one consumer per run (split it first by removing it and adding it again).
+        connection.send_result(msg["id"], {"ok": False, "errors": {"plan_mode": "merged"}})
+        return
     entities = item.get("entities") or {}
     errors: dict[str, str] = {}
     for key, entity in entities.items():
@@ -429,6 +493,11 @@ def ws_consumers_update(hass: HomeAssistant, connection: ActiveConnection, msg: 
             return
         data[CONF_APPLIANCE_NAME] = name
         if sub is not None:
+            if partner is not None:
+                errors = _update_partner(hass, entry, aircos, partner, item)
+                if errors:
+                    connection.send_result(msg["id"], {"ok": False, "errors": errors})
+                    return
             if data != dict(sub.data) or name != sub.title:
                 hass.config_entries.async_update_subentry(entry, sub, data=data, title=name)
             new_id = sub.subentry_id
@@ -483,6 +552,89 @@ def ws_consumers_update(hass: HomeAssistant, connection: ActiveConnection, msg: 
     connection.send_result(msg["id"], {"ok": True, "id": new_id, "moved": moved, "reload": True})
 
 
+PARTNER_KEYS: Final = (
+    "not_from_battery",
+    "excluded_modes",
+    "forecast",
+    "sets_breaker",
+    "heating_limit_c",
+    "cooling_limit_c",
+    "outdoor_entity",
+)
+
+
+def _update_partner(
+    hass: HomeAssistant, entry: ZephyrConfigEntry, aircos: list[dict[str, Any]], partner: str, item: dict[str, Any]
+) -> dict[str, str]:
+    """The choices of a merged appliance that its large consumer holds; ``{}`` when stored."""
+    from .ws_settings import apply_aircos
+
+    index = next((i for i, a in enumerate(aircos) if a.get("id") == partner), None)
+    if index is None:
+        return {}
+    before = aircos[index]
+    entities = {k: v for k, v in (item.get("entities") or {}).items() if k in ("energy", "extra_energy", "voltage", "climate")}
+    part: dict[str, Any] = {k: item[k] for k in PARTNER_KEYS if k in item}
+    if not part and not entities:
+        return {}
+    part["kind"] = before.get("kind") or "other"
+    if entities:
+        part["entities"] = entities
+    new = _to_airco(part, before)
+    if not new.get("energy_entity"):
+        return {"entities.energy": "needs_meter"}
+    aircos = [*aircos[:index], new, *aircos[index + 1 :]]
+    result = apply_aircos(hass, entry, aircos, {})
+    if result["ok"]:
+        return {}
+    prefix = f"{index}."
+    return {
+        (k[len(prefix) :] if k.startswith(prefix) else k)
+        .replace("energy_entity", "entities.energy")
+        .replace("climate_entity", "entities.climate"): v
+        for k, v in result["errors"].items()
+    }
+
+
+@websocket_command({vol.Required("type"): "zephyr/consumers/merge", vol.Required("appliance_id"): str, vol.Required("consumer_id"): str})
+@require_admin
+@callback
+def ws_consumers_merge(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """*Merge* (``consumers.duplicate``): the large consumer on the same meter as an appliance goes
+    into it: one consumer per run with the large consumer's choices. Both stay stored (each keeps
+    what it learned: runs and hourly profile), so counting once goes on as before. Errors:
+    ``not_found``, ``owned_by_control``, ``not_duplicate``, ``merged``."""
+    from .const import CONF_APPLIANCE_MERGED
+    from .consumer_store import appliance_subentries, consumer_items
+
+    entry = _entry(hass)
+    if entry is None:
+        connection.send_error(msg["id"], "not_loaded", "ZEPHYR is not loaded")
+        return
+    appliance, consumer = msg["appliance_id"], msg["consumer_id"]
+    sub = next((s for s in appliance_subentries(entry) if s.subentry_id == appliance), None)
+    found = next((c for c in consumer_items(entry) if c.get("id") == consumer), None)
+    errors: dict[str, str] = {}
+    pairs = merged_pairs(entry)
+    manager = entry.runtime_data.appliances
+    if sub is None:
+        errors["appliance_id"] = "not_found"
+    elif found is None:
+        errors["consumer_id"] = "not_found"
+    elif found.get("by"):
+        errors["consumer_id"] = "owned_by_control"
+    elif appliance in pairs or consumer in pairs.values():
+        errors["consumer_id"] = "merged"
+    elif manager is None or (twin := manager.doubles().get(appliance)) is None or twin.id != consumer:
+        errors["consumer_id"] = "not_duplicate"
+    if errors or sub is None:
+        connection.send_result(msg["id"], {"ok": False, "errors": errors})
+        return
+    hass.config_entries.async_update_subentry(entry, sub, data={**sub.data, CONF_APPLIANCE_MERGED: consumer})
+    hass.config_entries.async_schedule_reload(entry.entry_id)
+    connection.send_result(msg["id"], {"ok": True, "id": appliance, "reload": True})
+
+
 @websocket_command({vol.Required("type"): "zephyr/consumers/remove", vol.Required("consumer_id"): str})
 @require_admin
 @callback
@@ -504,7 +656,10 @@ def ws_consumers_remove(hass: HomeAssistant, connection: ActiveConnection, msg: 
         if role(subentry) == ROLE_CONSUMER and subentry.data.get("by"):
             connection.send_error(msg["id"], "owned_by_control", "Registered by ZEPHYR Control: remove it there")
             return
+        partner = merged_pairs(entry).get(ident)
         hass.config_entries.async_remove_subentry(entry, ident)
+        if partner is not None and partner in entry.subentries:
+            hass.config_entries.async_remove_subentry(entry, partner)  # merged: the one consumer goes as a whole
         hass.config_entries.async_schedule_reload(entry.entry_id)
         connection.send_result(msg["id"], {"ok": True})
         return
