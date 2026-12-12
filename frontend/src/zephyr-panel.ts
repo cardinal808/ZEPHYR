@@ -30,7 +30,7 @@ import {
   number,
 } from "./format";
 import { language, t, type Lang } from "./i18n";
-import { aircoLine } from "./airco";
+import { aircoLine, consumerName } from "./airco";
 import {
   blockDays,
   blocksFor,
@@ -1554,6 +1554,7 @@ export class ZephyrPanel extends LitElement {
         .period=${this.period}
         .runs=${this.runInputs()}
         .missingMarkup=${missingImportMarkup(this.settingsView)}
+        .breakerNames=${this.breakerNames()}
         @zephyr-period=${(e: CustomEvent<Period>) => (this.period = e.detail)}
         @zephyr-force-charge=${(e: CustomEvent<boolean>) =>
           void this.forceCharge(e.detail)}
@@ -1596,6 +1597,17 @@ export class ZephyrPanel extends LitElement {
           )}
         </p>`;
       });
+  }
+
+  /** OPDRACHT-ui-gedeelde-automaat §3: the consumers on the sets' breaker, for the plan tooltip. */
+  private breakerNames(): string {
+    const all = this.settingsView?.aircos ?? [];
+    return all
+      .map((a, i) =>
+        a.sets_breaker ? consumerName(all, i, this.uiLang) : null,
+      )
+      .filter((n): n is string => !!n)
+      .join(", ");
   }
 
   /** IDEE-huis-op-buitentemperatuur: colder or milder than these weeks, so more or less house use. */

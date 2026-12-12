@@ -11,7 +11,7 @@ import {
 } from "lit";
 import { property, state } from "lit/decorators.js";
 
-import { clock, day, euro, kwh, numberFormat, percent } from "./format";
+import { clock, day, euro, kwh, numberFormat, percent, watts } from "./format";
 import { t, type Lang } from "./i18n";
 import {
   bandColor,
@@ -71,6 +71,8 @@ export function storedPeriod(): Period {
 export class ZephyrPricesPlan extends LitElement {
   /** The supplier when the markup on purchase is missing (not published, not filled in); else null. */
   @property({ attribute: false }) missingMarkup: string | null = null;
+  /** OPDRACHT-ui-gedeelde-automaat §3: names of the consumers on the sets' breaker. */
+  @property() breakerNames = "";
   @property({ attribute: false }) view?: PlanView;
   @property({ attribute: false }) uiLang: Lang = "en";
   @property() locale = "en";
@@ -493,10 +495,12 @@ export class ZephyrPricesPlan extends LitElement {
         >${this.tr("plan.fc_source", { name: f.source.name })}</span
       >`;
     const days = forecastDays(f.slots, shown, this.timeZone);
+    const band = this.bandLine(f);
     if (!days.length)
       return html`<p class="fcline">
-        <b>${this.tr("plan.fc_label")}</b>${tail}
-      </p>`;
+          <b>${this.tr("plan.fc_label")}</b>${tail}
+        </p>
+        ${band}`;
     return html`${days.map(
       (d, i) =>
         html`<p class="fcline">
@@ -511,7 +515,38 @@ export class ZephyrPricesPlan extends LitElement {
             at: clock(d.max.start, this.locale, this.timeZone),
           })}${i === days.length - 1 ? tail : nothing}
         </p>`,
-    )}`;
+    )}${band}`;
+  }
+
+  /** BEVINDING-prijsverwachting-laag-band-x4: with *Low* the planner takes the bottom of a widened band. */
+  private bandLine(
+    f: NonNullable<PlanView["price_forecast"]>,
+  ): TemplateResult | typeof nothing {
+    if (f.value === "mid") return nothing;
+    const scales = Object.values(f.band_scales ?? {});
+    if (!scales.length) return nothing;
+    const x = Math.max(...scales);
+    return html`<p class="fcline muted">
+      ${this.tr("plan.fc_band_low", {
+        x: new Intl.NumberFormat(this.locale, {
+          maximumFractionDigits: 1,
+        }).format(x),
+      })}
+      <button
+        type="button"
+        class="link"
+        @click=${() =>
+          this.dispatchEvent(
+            new CustomEvent("zephyr-open-settings", {
+              detail: "sources",
+              bubbles: true,
+              composed: true,
+            }),
+          )}
+      >
+        ${this.tr("plan.fc_band_link")}
+      </button>
+    </p>`;
   }
 
   private chart(quarters: Quarter[]): TemplateResult {
@@ -786,6 +821,21 @@ export class ZephyrPricesPlan extends LitElement {
       }
       ${q.excluded ? html`<span>${this.tr("plan.tip_airco", { kwh: kwh(q.excluded, this.locale, 2) })}</span>` : nothing}
       ${q.appliances ? html`<span>${this.tr("plan.tip_appliances", { kwh: kwh(q.appliances, this.locale, 2) })}</span>` : nothing}
+      ${
+        q.breaker_charge_cap_w != null && !q.past
+          ? html`<span
+              >${this.tr(
+                this.breakerNames
+                  ? "plan.tip_breaker"
+                  : "plan.tip_breaker_plain",
+                {
+                  kw: watts(q.breaker_charge_cap_w, this.locale),
+                  names: this.breakerNames,
+                },
+              )}</span
+            >`
+          : nothing
+      }
     </div>`;
   }
 

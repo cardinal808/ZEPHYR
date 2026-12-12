@@ -196,7 +196,11 @@
     "spread2_gain": "Full battery ({kwh}) charged and delivered: about {eur} gain",
     "spread2_loss": "Full battery ({kwh}) charged and delivered: about {eur} loss",
     "markup_missing": "The markup on purchase is missing ({supplier} does not publish it): the prices below are about 1–3 ct too low.",
-    "markup_missing_link": "Fill it in"
+    "markup_missing_link": "Fill it in",
+    "tip_breaker": "Charging max {kw} (breaker shared with {names})",
+    "tip_breaker_plain": "Charging max {kw} (shared breaker)",
+    "fc_band_low": "The planner uses the bottom of the band, widened {x}× because the forecast was often off.",
+    "fc_band_link": "Value from the band"
   },
   "blocks": {
     "title": "Blocks",

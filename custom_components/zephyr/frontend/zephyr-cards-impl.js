@@ -755,7 +755,11 @@ var Ve = {
 			spread2_gain: "Volle accu ({kwh}) laden en leveren: ±\xA0{eur} winst",
 			spread2_loss: "Volle accu ({kwh}) laden en leveren: ±\xA0{eur} verlies",
 			markup_missing: "De opslag op de inkoop ontbreekt ({supplier} publiceert die niet): de prijzen hieronder zijn ±1–3 ct te laag.",
-			markup_missing_link: "Invullen"
+			markup_missing_link: "Invullen",
+			tip_breaker: "Laden max. {kw} (automaat gedeeld met {names})",
+			tip_breaker_plain: "Laden max. {kw} (automaat gedeeld)",
+			fc_band_low: "De planner rekent met de onderkant van de band, {x}× verbreed omdat de verwachting er vaak naast zat.",
+			fc_band_link: "Waarde uit de band"
 		},
 		blocks: {
 			title: "Blokken",
@@ -2072,7 +2076,11 @@ var Ve = {
 			spread2_gain: "Full battery ({kwh}) charged and delivered: about {eur} gain",
 			spread2_loss: "Full battery ({kwh}) charged and delivered: about {eur} loss",
 			markup_missing: "The markup on purchase is missing ({supplier} does not publish it): the prices below are about 1–3 ct too low.",
-			markup_missing_link: "Fill it in"
+			markup_missing_link: "Fill it in",
+			tip_breaker: "Charging max {kw} (breaker shared with {names})",
+			tip_breaker_plain: "Charging max {kw} (shared breaker)",
+			fc_band_low: "The planner uses the bottom of the band, widened {x}× because the forecast was often off.",
+			fc_band_link: "Value from the band"
 		},
 		blocks: {
 			title: "Blocks",
@@ -3633,7 +3641,7 @@ function wt() {
 }
 var q = class extends O {
 	constructor(...e) {
-		super(...e), this.missingMarkup = null, this.uiLang = "en", this.locale = "en", this.timeZone = "UTC", this.narrow = !1, this.runs = [], this.embedded = !1, this.opts = {}, this.period = wt(), this.sel = null, this.fcInfo = !1, this.scrolledFor = "";
+		super(...e), this.missingMarkup = null, this.breakerNames = "", this.uiLang = "en", this.locale = "en", this.timeZone = "UTC", this.narrow = !1, this.runs = [], this.embedded = !1, this.opts = {}, this.period = wt(), this.sel = null, this.fcInfo = !1, this.scrolledFor = "";
 	}
 	tr(e, t = {}) {
 		return M(this.uiLang, e, t);
@@ -3891,7 +3899,7 @@ var q = class extends O {
 		let r = Ze(n), i = C` · ${this.tr(`plan.${r}`, { action: this.tr(`plan.fc_action_${n.compare?.action_with ?? "H"}`) })} ·
       <span class="src"
         >${this.tr("plan.fc_source", { name: n.source.name })}</span
-      >`, a = Qe(n.slots, t, this.timeZone);
+      >`, a = Qe(n.slots, t, this.timeZone), o = this.bandLine(n);
 		return a.length ? C`${a.map((e, t) => C`<p class="fcline">
           <b
             >${this.tr("plan.fc_label")}
@@ -3903,9 +3911,30 @@ var q = class extends O {
 			lowat: z(e.min.start, this.locale, this.timeZone),
 			at: z(e.max.start, this.locale, this.timeZone)
 		})}${t === a.length - 1 ? i : T}
-        </p>`)}` : C`<p class="fcline">
-        <b>${this.tr("plan.fc_label")}</b>${i}
-      </p>`;
+        </p>`)}${o}` : C`<p class="fcline">
+          <b>${this.tr("plan.fc_label")}</b>${i}
+        </p>
+        ${o}`;
+	}
+	bandLine(e) {
+		if (e.value === "mid") return T;
+		let t = Object.values(e.band_scales ?? {});
+		if (!t.length) return T;
+		let n = Math.max(...t);
+		return C`<p class="fcline muted">
+      ${this.tr("plan.fc_band_low", { x: new Intl.NumberFormat(this.locale, { maximumFractionDigits: 1 }).format(n) })}
+      <button
+        type="button"
+        class="link"
+        @click=${() => this.dispatchEvent(new CustomEvent("zephyr-open-settings", {
+			detail: "sources",
+			bubbles: !0,
+			composed: !0
+		}))}
+      >
+        ${this.tr("plan.fc_band_link")}
+      </button>
+    </p>`;
 	}
 	chart(e) {
 		let t = e.length, n = ft(this.view?.quarters ?? e, this.timeZone), r = nt(e), i = e.length ? new Date(e[0].start).getTime() : 0, a = e.length ? new Date(e[t - 1].start).getTime() : 0;
@@ -4074,6 +4103,12 @@ var q = class extends O {
             >` : T}
       ${e.excluded ? C`<span>${this.tr("plan.tip_airco", { kwh: L(e.excluded, this.locale, 2) })}</span>` : T}
       ${e.appliances ? C`<span>${this.tr("plan.tip_appliances", { kwh: L(e.appliances, this.locale, 2) })}</span>` : T}
+      ${e.breaker_charge_cap_w != null && !e.past ? C`<span
+              >${this.tr(this.breakerNames ? "plan.tip_breaker" : "plan.tip_breaker_plain", {
+			kw: F(e.breaker_charge_cap_w, this.locale),
+			names: this.breakerNames
+		})}</span
+            >` : T}
     </div>`;
 	}
 	summary(e) {
@@ -4768,7 +4803,7 @@ var q = class extends O {
     `];
 	}
 };
-K([k({ attribute: !1 })], q.prototype, "missingMarkup", void 0), K([k({ attribute: !1 })], q.prototype, "view", void 0), K([k({ attribute: !1 })], q.prototype, "uiLang", void 0), K([k()], q.prototype, "locale", void 0), K([k()], q.prototype, "timeZone", void 0), K([k({ type: Boolean })], q.prototype, "narrow", void 0), K([k({ attribute: !1 })], q.prototype, "runs", void 0), K([k({ type: Boolean })], q.prototype, "embedded", void 0), K([k({ attribute: !1 })], q.prototype, "opts", void 0), K([k({ attribute: !1 })], q.prototype, "period", void 0), K([A()], q.prototype, "sel", void 0), K([A()], q.prototype, "fcInfo", void 0), q = K([j("zephyr-prices-plan")], q);
+K([k({ attribute: !1 })], q.prototype, "missingMarkup", void 0), K([k()], q.prototype, "breakerNames", void 0), K([k({ attribute: !1 })], q.prototype, "view", void 0), K([k({ attribute: !1 })], q.prototype, "uiLang", void 0), K([k()], q.prototype, "locale", void 0), K([k()], q.prototype, "timeZone", void 0), K([k({ type: Boolean })], q.prototype, "narrow", void 0), K([k({ attribute: !1 })], q.prototype, "runs", void 0), K([k({ type: Boolean })], q.prototype, "embedded", void 0), K([k({ attribute: !1 })], q.prototype, "opts", void 0), K([k({ attribute: !1 })], q.prototype, "period", void 0), K([A()], q.prototype, "sel", void 0), K([A()], q.prototype, "fcInfo", void 0), q = K([j("zephyr-prices-plan")], q);
 // src/set-meter.ts
 var Tt = {
 	power_mode: "none",
