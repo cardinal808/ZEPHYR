@@ -29,6 +29,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    AC_PV_SEEN_W,
     CONF_ALL_SETS_ACTIVE,
     CONF_EQUAL_POWER,
     CONF_EXCLUDED_AIRCOS,
@@ -63,6 +64,7 @@ from .const import (
     CONF_PEAK_TARGET,
     CONF_PREFERRED_SET,
     CONF_PRICE_ENTITY,
+    CONF_SET_AC_PV_SEEN,
     CONF_SOLAR_MIN_ON,
     CONF_SOLAR_POWER,
     CONF_SOLAR_SHED,
@@ -106,7 +108,7 @@ from .core.aircos import (
 )
 from .core.calibration import SetCalibration
 from .core.charge_ceiling import ChargeCeiling, packs_signature
-from .core.device_table import min_power_floor, min_power_of
+from .core.device_table import min_power_floor, min_power_of, set_max_power
 from .core.engine import Mode, SetView, StepResult, ZephyrEngine, charge_groups, fuse_groups, shared_on, within_groups
 from .core.excluded_load import ExcludedLoad, ExcludedLoads, power_limit
 from .core.grid_guard import NOMINAL_V, PhaseReading, headroom
@@ -1220,7 +1222,10 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
             seen = self.ac_pv_seen.setdefault(key, {"max_w": 0.0, "at": None})
             if report.ac_pv_power is not None and report.ac_pv_power > seen["max_w"]:
                 seen["max_w"], seen["at"] = round(report.ac_pv_power), dt_util.utcnow().isoformat(timespec="seconds")
-            if not report.ac_pv_switch:
+                self._keep_ac_pv_seen(key, seen["max_w"])
+            # OPDRACHT-mix-4000-vermogen-en-meldingen §2: the port is closed by default; only a set
+            # with an inverter on it (seen, or said by the user) is worth a repair.
+            if not report.ac_pv_switch and self.ac_pv_inverter(key):
                 closed.append(c.number)
         if closed and self._solar_expected_kw() > AC_PV_PORT_SOLAR_KW:
             if not self._ac_pv_issue:
@@ -1238,6 +1243,36 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
         elif self._ac_pv_issue and not closed:
             ir.async_delete_issue(self.hass, DOMAIN, ISSUE_AC_PV_PORT)
             self._ac_pv_issue = False
+
+    def ac_pv_inverter(self, key: str) -> bool | None:
+        """An inverter on the set's PV-IN AC port: the user's choice, else (automatic) whether AC
+        solar of 100 W or more was ever seen (also before a restart). None: not a set with that port."""
+        c = self.runtime.coordinators.get(key)
+        if c is None:
+            return None
+        report = c.data.report if c.data is not None else None
+        stored = self.entry.subentries[c.subentry_id].data.get(CONF_SET_AC_PV_SEEN) if c.subentry_id in self.entry.subentries else None
+        if (report is None or report.ac_pv_switch is None) and stored is None:
+            return None
+        choice = c.own.ac_pv_inverter
+        if choice != "auto":
+            return choice == "yes"
+        seen = max(float(stored or 0), float(self.ac_pv_seen.get(key, {}).get("max_w") or 0))
+        return seen >= AC_PV_SEEN_W
+
+    def _keep_ac_pv_seen(self, key: str, watts: float) -> None:
+        """Keep the AC solar seen over a restart: written once when it first reaches 100 W, and
+        then only for a clearly higher one (a subentry write is not free)."""
+        c = self.runtime.coordinators.get(key)
+        if c is None or c.subentry_id not in self.entry.subentries or watts < AC_PV_SEEN_W:
+            return
+        sub = self.entry.subentries[c.subentry_id]
+        stored = float(sub.data.get(CONF_SET_AC_PV_SEEN) or 0)
+        if stored >= AC_PV_SEEN_W and watts < stored * 1.5:
+            return
+        self.runtime.quiet_updates += 1
+        if not self.hass.config_entries.async_update_subentry(self.entry, sub, data={**sub.data, CONF_SET_AC_PV_SEEN: round(watts)}):
+            self.runtime.quiet_updates -= 1
 
     def _solar_expected_kw(self) -> float:
         """kW of solar the plan expects in the running quarter (0 without a plan)."""
@@ -1584,14 +1619,14 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
 
     @staticmethod
     def _reported(views: list[SetView], kind: str) -> list[int]:
-        """What each online set reports as its maximum (W); 2400 when it reports nothing. A set
+        """What each online set can do at most (W): its report and its model; 2400 without either. A set
         that reports 0 counts as 0 (blocked by someone else), not as the default."""
         out = []
         for v in views:
             if v.report is None or not v.online:
                 continue
             value = v.report.charge_max_limit if kind == "charge" else v.report.inverse_max_power
-            limit = 2400 if value is None else int(value)
+            limit = round(set_max_power(v.report.product, value, kind))
             if kind == "charge" and v.charge_ceiling is not None:
                 limit = min(limit, round(v.charge_ceiling))  # OPDRACHT-laadmaximum-per-set-leren
             if kind == "deliver" and v.deliver_ceiling is not None:

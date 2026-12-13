@@ -22,7 +22,13 @@ from typing import Any, Final
 
 from .controller import ControllerInput, ZeroMeterController
 from .counters import SetCounters
-from .device_table import charging_allowed_by_temperature, cold_startup_time, delivering_allowed_by_temperature, startup_time
+from .device_table import (
+    charging_allowed_by_temperature,
+    cold_startup_time,
+    delivering_allowed_by_temperature,
+    set_max_power,
+    startup_time,
+)
 from .distributor import FAST, NORMAL, PLANNED, Distributor, DistSet
 from .excluded_load import ExclusionAligner, exclusion_for_controller
 from .grid_filter import GridFilter
@@ -1348,8 +1354,9 @@ class ZephyrEngine:
         assert r is not None
         state = self._sets[view.key]
         # Per set only the set's own maximum; the setting is a total (see _group_limits).
-        charge = float(min(x for x in (r.charge_max_limit, 2400) if x is not None))
-        deliver = float(min(x for x in (r.inverse_max_power, 2400) if x is not None))
+        # The set's report and its model (a 4000 Mix: 4000 W), not a fixed 2400.
+        charge = set_max_power(r.product, r.charge_max_limit, "charge")
+        deliver = set_max_power(r.product, r.inverse_max_power, "deliver")
         why: Reason | None = None
         temp = r.max_pack_temperature
         if not charging_allowed_by_temperature(r.product, temp):

@@ -20,6 +20,7 @@ from homeassistant.util import dt as dt_util
 from .const import (
     CONF_CAPACITY_OVERRIDE,
     CONF_PREFERRED_SET,
+    CONF_SET_AC_PV_INVERTER,
     CONF_SET_CYCLES_BEFORE,
     CONF_SET_GROUP,
     CONF_SET_MAX_CHARGE,
@@ -142,6 +143,8 @@ def sets_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any]:
                 # OPDRACHT-verdeler-opties §1: Set gebruiken, own maximum, own minimum SOC, capacity override.
                 **coordinator.own.view(),
                 "capacity_override_kwh": coordinator.capacity_override,
+                # §2: whether ZEPHYR counts an inverter on the PV-IN AC port (Mix; None for other sets).
+                "ac_pv_inverter_found": control.ac_pv_inverter(key) if control is not None else None,
                 # OPDRACHT-model-solarflow-mix §3: what ZEPHYR recognises by itself, so the panel can say
                 # "Automatisch: 8,0 kWh" and suggest clearing an override that is the same.
                 "capacity_auto_kwh": _auto_capacity(report),
@@ -295,6 +298,8 @@ async def ws_sets_offgrid(hass: HomeAssistant, connection: ActiveConnection, msg
                 vol.Optional("min_soc"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=5, max=90))),
                 # OPDRACHT-groepszekering-per-fase §2: the circuit of the set (empty: by its phase).
                 vol.Optional("group"): vol.Any(None, "", vol.In(["A", "B", "C", "D"])),
+                # OPDRACHT-mix-4000-vermogen-en-meldingen §2: an inverter on the PV-IN AC port (Mix).
+                vol.Optional("ac_pv_inverter"): vol.In(["auto", "yes", "no"]),
                 vol.Optional("capacity_kwh"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0.1, max=100))),
                 # OPDRACHT-ac-meter-per-set §A: the own AC meter (None: no meter).
                 vol.Optional("meter"): vol.Any(
@@ -362,6 +367,11 @@ def ws_sets_update(hass: HomeAssistant, connection: ActiveConnection, msg: dict[
                     data[conf] = item[key]
                 else:
                     data.pop(conf, None)
+        if "ac_pv_inverter" in item:
+            if item["ac_pv_inverter"] == "auto":
+                data.pop(CONF_SET_AC_PV_INVERTER, None)
+            else:
+                data[CONF_SET_AC_PV_INVERTER] = item["ac_pv_inverter"]
         if "use" in item:
             if item["use"]:
                 data.pop(CONF_SET_USE, None)  # on is the default

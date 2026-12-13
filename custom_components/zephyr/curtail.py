@@ -48,6 +48,7 @@ from .core.curtail_inverters import (
     roles,
 )
 from .core.curtail_limit import should_write
+from .core.device_table import set_max_power
 from .prices import price_state
 
 if TYPE_CHECKING:
@@ -288,7 +289,8 @@ class CurtailManager:
             report = data.report if data is not None else None
             if report is None or not coordinator.health.online or report.soc >= max_soc - 1:
                 continue
-            room += max(float(report.charge_max_limit or 2400) - max(report.charge_power_ac, 0.0), 0.0)
+            most = set_max_power(report.product, report.charge_max_limit or None, "charge")
+            room += max(most - max(report.charge_power_ac, 0.0), 0.0)
         return room
 
     async def _switch(self, inverter: Inverter, on: bool) -> None:

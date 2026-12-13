@@ -30,6 +30,12 @@ CONF_SET_MIN_SOC: Final = "min_soc"
 CONF_SET_GROUP: Final = "fuse_group"
 """OPDRACHT-groepszekering-per-fase §2: the circuit (A–D) of a set; sets in one group share its fuse."""
 """Own minimum SOC per set (%, B24): only above the general one; the set counts as empty there."""
+CONF_SET_AC_PV_INVERTER: Final = "ac_pv_inverter"
+"""OPDRACHT-mix-4000-vermogen-en-meldingen §2: an inverter on the Mix's PV-IN AC port: ``yes``,
+``no``, or absent (automatic: yes once AC solar of 100 W or more was seen)."""
+CONF_SET_AC_PV_SEEN: Final = "ac_pv_seen_w"
+"""The highest AC solar seen on that port (W), kept over a restart (written once it is 100 W or more)."""
+AC_PV_SEEN_W: Final = 100
 SET_NAME_MAX: Final = 30
 CONF_PRODUCT: Final = "product"
 CONF_NUMBER: Final = "number"

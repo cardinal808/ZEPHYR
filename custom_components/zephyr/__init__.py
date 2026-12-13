@@ -141,7 +141,7 @@ SERVICE_TEST_COMMAND = "test_command"
 SERVICE_MEASURE_SMALL_POWER = "measure_small_power"
 TEST_COMMAND_SCHEMA = vol.Schema(
     {
-        vol.Required("power"): vol.All(vol.Coerce(int), vol.Range(min=-2400, max=2400)),
+        vol.Required("power"): vol.All(vol.Coerce(int), vol.Range(min=-4000, max=4000)),
         vol.Optional("duration", default=60): vol.All(vol.Coerce(float), vol.Range(min=1, max=60)),
     }
 )
