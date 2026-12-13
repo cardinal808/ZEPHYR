@@ -2502,6 +2502,7 @@ export class ZephyrSettings extends LitElement {
               .reload=${this.reloadSets}
               .states=${this.states}
               .meterHistory=${this.meterHistory}
+              .general=${this.generalSoc()}
               @close=${() => (this.editingSet = null)}
             ></zephyr-set-edit>`
           : nothing
@@ -4653,6 +4654,17 @@ export class ZephyrSettings extends LitElement {
         } else if (raw.trim()) this.localError(f, "entity_missing");
       })}
     </div>`;
+  }
+
+  /** The general SOC limits as saved, for the own limits per set. */
+  private generalSoc(): { min: number; max: number } | null {
+    const fields = this.view?.groups.flatMap((x) => x.fields) ?? [];
+    const v = (k: string) => fields.find((f) => f.key === k)?.value;
+    const min = Number(v("min_soc"));
+    const max = Number(v("max_soc"));
+    return Number.isFinite(min) && Number.isFinite(max) && v("min_soc") != null
+      ? { min, max }
+      : null;
   }
 
   static override styles = css`

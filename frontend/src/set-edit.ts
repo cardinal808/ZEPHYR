@@ -25,6 +25,85 @@ import {
 } from "./set-meter";
 import { setLabel, type FuseGroupName, type Phase, type SetInfo } from "./sets";
 
+type OwnKey =
+  "min_soc" | "max_soc" | "max_charge" | "max_deliver" | "capacity_kwh";
+type OwnValues = Partial<Record<OwnKey, number | null>>;
+
+/** The own settings of a set as text for the inputs. */
+export function ownDraft(
+  s: SetInfo | undefined,
+  locale: string,
+): Record<OwnKey, string> {
+  const txt = (v: number | null | undefined) =>
+    v == null
+      ? ""
+      : String(v).replace(".", locale.startsWith("nl") ? "," : ".");
+  return {
+    min_soc: txt(s?.min_soc),
+    max_soc: txt(s?.max_soc),
+    max_charge: txt(s?.max_charge),
+    max_deliver: txt(s?.max_deliver),
+    capacity_kwh: txt(s?.capacity_override_kwh),
+  };
+}
+
+/** Typed text to numbers: empty is null (the general value), not a number is NaN. */
+export function ownValues(d: Record<OwnKey, string>): OwnValues {
+  const out: OwnValues = {};
+  for (const [k, raw] of Object.entries(d) as [OwnKey, string][]) {
+    const t = raw.trim().replace(",", ".");
+    out[k] = t ? Number(t) : null;
+  }
+  return out;
+}
+
+/** Per field what is wrong, as the backend checks it (B24): an own minimum only above the general,
+ * an own maximum only below it and at least 10 above the minimum. */
+export function ownErrors(
+  v: OwnValues,
+  general: { min: number; max: number } | null,
+): Partial<Record<OwnKey, string>> {
+  const e: Partial<Record<OwnKey, string>> = {};
+  const bad = (x: number | null | undefined, lo: number, hi: number) =>
+    x != null && (!Number.isFinite(x) || x < lo || x > hi);
+  if (bad(v.min_soc, 5, 90)) e.min_soc = "range_min";
+  else if (v.min_soc != null && general && v.min_soc <= general.min)
+    e.min_soc = "above_general";
+  if (bad(v.max_soc, 50, 100)) e.max_soc = "range_max";
+  else if (v.max_soc != null && general && v.max_soc >= general.max)
+    e.max_soc = "below_general";
+  else if (
+    v.max_soc != null &&
+    v.max_soc < (v.min_soc ?? general?.min ?? 0) + 10
+  )
+    e.max_soc = "gap";
+  if (bad(v.max_charge, 0, 10_000)) e.max_charge = "range_w";
+  if (bad(v.max_deliver, 0, 10_000)) e.max_deliver = "range_w";
+  if (bad(v.capacity_kwh, 0.1, 100)) e.capacity_kwh = "range_kwh";
+  return e;
+}
+
+/** What to send: only the keys the backend gave, only when changed. */
+export function ownPayload(
+  s: SetInfo,
+  v: OwnValues,
+  use: boolean,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if ("use" in s && use !== (s.use !== false)) out.use = use;
+  const pairs: [OwnKey, keyof SetInfo][] = [
+    ["min_soc", "min_soc"],
+    ["max_soc", "max_soc"],
+    ["max_charge", "max_charge"],
+    ["max_deliver", "max_deliver"],
+    ["capacity_kwh", "capacity_override_kwh"],
+  ];
+  for (const [k, from] of pairs)
+    if (from in s && (v[k] ?? null) !== ((s[from] as number | null) ?? null))
+      out[k] = v[k] ?? null;
+  return out;
+}
+
 @element("zephyr-set-edit")
 export class ZephyrSetEdit extends LitElement {
   @property({ attribute: false }) set?: SetInfo;
@@ -40,6 +119,12 @@ export class ZephyrSetEdit extends LitElement {
       group?: FuseGroupName | null;
       cycles_before?: number | null;
       meter?: SetMeterConfig | null;
+      use?: boolean;
+      min_soc?: number | null;
+      max_soc?: number | null;
+      max_charge?: number | null;
+      max_deliver?: number | null;
+      capacity_kwh?: number | null;
     }[],
   ) => Promise<void>;
   /** HA states, for the sensor lists of the meter (OPDRACHT-ac-meter-per-set §A). */
@@ -59,6 +144,11 @@ export class ZephyrSetEdit extends LitElement {
   /** OPDRACHT-groepszekering-per-fase §2: the circuit; null = by its phase. */
   @state() private draftGroup: FuseGroupName | null = null;
   @state() private draftCycles = "";
+  /** The general SOC limits (*Accu en grenzen*), for the placeholders and the checks. */
+  @property({ attribute: false }) general: { min: number; max: number } | null =
+    null;
+  @state() private own: Record<OwnKey, string> = ownDraft(undefined, "en");
+  @state() private draftUse = true;
   @state() private busy = false;
   @state() private editError: string | null = null;
   @state() private copied = false;
@@ -88,6 +178,8 @@ export class ZephyrSetEdit extends LitElement {
       this.draftPhase = this.set.phase ?? null;
       this.draftGroup = this.set.group ?? null;
       this.draftMeter = meterDraft(this.set.meter);
+      this.own = ownDraft(this.set, this.locale);
+      this.draftUse = this.set.use !== false;
       this.meterOpen = !!this.set.meter;
       this.draftCycles =
         this.set.cycles_before == null
@@ -117,6 +209,112 @@ export class ZephyrSetEdit extends LitElement {
   }
 
   /** The typed cycles as a number; null when empty, NaN when not a number in range. */
+  /** *Gebruik en grenzen*: only the fields the backend knows (their keys are in the set). */
+  private renderOwn(s: SetInfo): TemplateResult | typeof nothing {
+    if (!("use" in s)) return nothing;
+    const own = ownValues(this.own);
+    const err = ownErrors(own, this.general);
+    const g = this.general;
+    const field = (
+      key: OwnKey,
+      unit: string,
+      placeholder: string,
+      help?: string,
+    ) =>
+      html`<label for=${`se-${key}`}>${this.tr(`sets.own.${key}`)}</label>
+        <div>
+          <div class="namebox cycles">
+            <input
+              id=${`se-${key}`}
+              type="text"
+              inputmode="decimal"
+              placeholder=${placeholder}
+              .value=${this.own[key]}
+              ?disabled=${this.busy || !this.draftUse}
+              @input=${(e: Event) =>
+                (this.own = {
+                  ...this.own,
+                  [key]: (e.target as HTMLInputElement).value,
+                })}
+            />
+            <span class="count">${unit}</span>
+          </div>
+          ${
+            err[key]
+              ? html`<p class="cyhelp err" role="alert">
+                  ${this.tr(`sets.own.err_${err[key]}`, {
+                    min: g?.min ?? "–",
+                    max: g?.max ?? "–",
+                  })}
+                </p>`
+              : help
+                ? html`<p class="cyhelp muted">${help}</p>`
+                : nothing
+          }
+        </div>`;
+    const fwMin = (own.min_soc ?? 0) > 50;
+    const fwMax = (own.max_soc ?? 100) < 70;
+    return html`<div class="own">
+      <h3>${this.tr("sets.own.title")}</h3>
+      <label class="use">
+        <input
+          type="checkbox"
+          .checked=${this.draftUse}
+          ?disabled=${this.busy}
+          @change=${(e: Event) => (this.draftUse = (e.target as HTMLInputElement).checked)}
+        />
+        <span>
+          <b>${this.tr("sets.own.use")}</b>
+          <small class="muted"
+            >${this.tr(this.draftUse ? "sets.own.use_on" : "sets.own.use_off")}</small
+          >
+        </span>
+      </label>
+      ${
+        this.draftUse
+          ? html`<div class="form">
+              ${field(
+                "min_soc",
+                "%",
+                g ? this.tr("sets.own.general", { v: g.min }) : "",
+                fwMin ? this.tr("sets.own.firmware_range") : undefined,
+              )}
+              ${
+                "max_soc" in s
+                  ? field(
+                      "max_soc",
+                      "%",
+                      g ? this.tr("sets.own.general", { v: g.max }) : "",
+                      this.tr(
+                        fwMax ? "sets.own.firmware_range" : "sets.own.soc_help",
+                      ),
+                    )
+                  : nothing
+              }
+              ${field("max_charge", "W", this.tr("sets.own.as_set"))}
+              ${field("max_deliver", "W", this.tr("sets.own.as_set"))}
+              ${
+                "capacity_override_kwh" in s
+                  ? field(
+                      "capacity_kwh",
+                      "kWh",
+                      s.capacity_auto_kwh
+                        ? this.tr("sets.own.auto", {
+                            v: String(s.capacity_auto_kwh).replace(
+                              ".",
+                              this.locale.startsWith("nl") ? "," : ".",
+                            ),
+                          })
+                        : "",
+                    )
+                  : nothing
+              }
+            </div>`
+          : nothing
+      }
+    </div>`;
+  }
+
   private cyclesValue(): number | null {
     const raw = this.draftCycles.trim().replace(",", ".");
     if (!raw) return null;
@@ -128,6 +326,8 @@ export class ZephyrSetEdit extends LitElement {
     if (!this.set || !this.save) return;
     const cycles = this.cyclesValue();
     if (Number.isNaN(cycles)) return;
+    const own = ownValues(this.own);
+    if (Object.keys(ownErrors(own, this.general)).length) return;
     this.busy = true;
     this.editError = null;
     try {
@@ -138,6 +338,7 @@ export class ZephyrSetEdit extends LitElement {
           phase: this.draftPhase,
           group: this.draftGroup,
           ...("cycles_before" in this.set ? { cycles_before: cycles } : {}),
+          ...ownPayload(this.set, own, this.draftUse),
           // Only with a backend that knows the meter, and only when it changed.
           ...("meter" in this.set && this.meterChanged()
             ? { meter: meterPayload(this.draftMeter) }
@@ -639,7 +840,7 @@ export class ZephyrSetEdit extends LitElement {
               : nothing
           }
         </div>
-        ${this.renderMeter(s)}
+        ${this.renderOwn(s)} ${this.renderMeter(s)}
         <div class="ident">
           <h3>${this.tr("sets.recognise")}</h3>
           ${
@@ -946,6 +1147,9 @@ export class ZephyrSetEdit extends LitElement {
     .namebox.cycles {
       width: 120px;
     }
+    .namebox.ownin {
+      width: 190px;
+    }
     .cyhelp {
       margin: 6px 0 0;
       font-size: 13px;
@@ -955,6 +1159,30 @@ export class ZephyrSetEdit extends LitElement {
     }
     .count {
       color: var(--z-muted);
+      font-size: 12px;
+    }
+    .own {
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid var(--divider-color, #333a37);
+    }
+    .own h3 {
+      margin: 0 0 8px;
+      font-size: 14px;
+    }
+    .own label.use {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+    .own label.use span {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .own label.use small {
       font-size: 12px;
     }
     .seg {

@@ -127,6 +127,15 @@ export interface SetInfo {
   } | null;
   meter_history?: MeterHistory | null;
   planner_efficiency?: PlannerEfficiency | null;
+  /** OPDRACHT-verdeler-opties §1 / OPDRACHT-soc-grenzen-per-set: own settings (keys only with a backend
+   * that knows them). `use` false: ZEPHYR does not drive or count the set. */
+  use?: boolean;
+  min_soc?: number | null;
+  max_soc?: number | null;
+  max_charge?: number | null;
+  max_deliver?: number | null;
+  capacity_override_kwh?: number | null;
+  capacity_auto_kwh?: number | null;
   /** Cycles before ZEPHYR (OPDRACHT-sensoren-pack-cycli §2); the key is only there with a backend that knows it. */
   cycles_before?: number | null;
   /** Running cycle count, as the sensor (sets card). */
@@ -263,6 +272,13 @@ export interface SetsView {
   activity_24h: Activity[];
   /** The distributor's current order per direction, set numbers (OPDRACHT-verdeler-voorkeursset). */
   distributor_rank?: { deliver: number[]; charge: number[] } | null;
+}
+
+/** The status key of a set: *Off* when the user switched it off (`use` false), before offline. */
+export function setStatus(s: SetInfo): string {
+  if (s.use === false) return "unused";
+  if (!s.online) return "offline";
+  return s.calibration ? "calibrating" : (s.status ?? "standby");
 }
 
 /** The name of a set: its own name, else "Set n" (OPDRACHT-ui-sets-naam-fase §4). */
@@ -549,6 +565,9 @@ export class ZephyrSets extends LitElement {
   @property() locale = "en";
   @property() timeZone = "UTC";
   @property({ type: Boolean }) admin = false;
+  /** The general SOC limits (from *now*), for the own limits per set. */
+  @property({ attribute: false }) general: { min: number; max: number } | null =
+    null;
   /** ``zephyr/sets/update`` (name and phase, no restart). */
   @property({ attribute: false }) save?: (
     sets: { id: string; name: string | null; phase: Phase | null }[],
@@ -644,6 +663,7 @@ export class ZephyrSets extends LitElement {
               .reload=${this.reload}
               .states=${this.states}
               .meterHistory=${this.meterHistory}
+              .general=${this.general}
               @close=${() => (this.editing = null)}
             ></zephyr-set-edit>`
           : nothing
@@ -969,15 +989,11 @@ export class ZephyrSets extends LitElement {
 
   /** Compact card for 2 or more sets; a tap shows its batteries below the cards. */
   private renderCompact(s: SetInfo): TemplateResult {
-    const status = s.online
-      ? s.calibration
-        ? "calibrating"
-        : (s.status ?? "standby")
-      : "offline";
+    const status = setStatus(s);
     const open = this.openSet === s.id;
     const toggle = () => (this.openSet = open ? null : s.id);
     return html`<article
-      class=${`card compact${open ? " open" : ""}${s.online ? "" : " off"}`}
+      class=${`card compact${open ? " open" : ""}${s.online && s.use !== false ? "" : " off"}`}
       role="button"
       tabindex="0"
       aria-expanded=${open ? "true" : "false"}
@@ -1070,11 +1086,7 @@ export class ZephyrSets extends LitElement {
 
   private renderSet(s: SetInfo, count: number): TemplateResult {
     const soc = s.soc ?? 0;
-    const status = s.online
-      ? s.calibration
-        ? "calibrating"
-        : (s.status ?? "standby")
-      : "offline";
+    const status = setStatus(s);
     const dl = (
       label: string,
       value: string,
