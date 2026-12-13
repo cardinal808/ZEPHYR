@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.557 — A set that is switched off no longer blocks live control
+- A set with *Use set* off (for example unplugged for maintenance) no longer keeps the other sets from going live: it does not count for "set n is offline", an error or another serial number, nor for being in another integration or driven by another system. A set that is used and offline still blocks, as before.
+- It also no longer stops the own-use measurement when it is offline.
+
 ### 0.8.556 — Repository: downloaded Python packages removed
 - 101 Python package files (`.whl`, `.tar.gz`, ±124 MB) had been committed to the root of the repository by accident. They are removed and ignored from now on. The integration itself did not use them; nothing changes for an installation.
 
