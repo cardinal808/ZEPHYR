@@ -1031,7 +1031,8 @@ export class ZephyrSettings extends LitElement {
                 .view=${this.consumers}
                 .uiLang=${this.uiLang}
                 .call=${this.houseCall}
-                .entities=${Object.keys(this.states ?? {})}
+                .states=${this.states ?? {}}
+                .reloading=${this.consumersReloading}
                 .changed=${this.consumersChanged}
               ></zephyr-consumers>`
             : current.key === "corrections" && view.aircos
@@ -1167,6 +1168,8 @@ export class ZephyrSettings extends LitElement {
   /** OPDRACHT-ui-verbruikers-een-lijst: with it, one list *Consumers* replaces the two old ones. */
   @property({ attribute: false }) consumers: ConsumersView | null = null;
   @property({ attribute: false }) consumersChanged?: () => void;
+  /** ZEPHYR reloads after a save in *Consumers*. */
+  @property({ type: Boolean }) consumersReloading = false;
   @property({ attribute: false }) removeAppliance?: (
     id: string,
   ) => Promise<void>;
