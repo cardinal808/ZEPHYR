@@ -42,6 +42,7 @@ async def async_register_panel(hass: HomeAssistant, entry_id: str) -> bool:
 
         await hass.http.async_register_static_paths([StaticPathConfig(STATIC_URL, str(FRONTEND_DIR), cache_headers=False)])
         hass.http.register_view(HousePictureView())
+        hass.http.register_view(DiagnosticsZipView())
         from homeassistant.components.frontend import add_extra_js_url
 
         version = (await async_get_integration(hass, DOMAIN)).version
@@ -117,3 +118,53 @@ class HousePictureView(HomeAssistantView):
             return web.Response(status=404)
         data, mime = found
         return web.Response(body=data, content_type=mime, headers={"Cache-Control": "private, max-age=86400"})
+
+
+class DiagnosticsZipView(HomeAssistantView):
+    """The diagnostics as a zip (the panel's *Diagnose* screen): the same content as Home
+    Assistant's *Download diagnostics*, with the same redaction, but packed. Admins only; the
+    panel asks HA for a signed URL, like the house picture."""
+
+    url = "/api/zephyr/diagnostics.zip"
+    name = "api:zephyr:diagnostics_zip"
+    requires_auth = True
+
+    async def get(self, request: web.Request) -> web.Response:
+        import io
+        import json
+        import zipfile
+
+        from homeassistant.const import __version__ as ha_version
+        from homeassistant.util import dt as dt_util
+
+        from .diagnostics import async_get_config_entry_diagnostics
+        from .websocket_api import _entry
+
+        user = request.get("hass_user")
+        if user is None or not user.is_admin:
+            return web.Response(status=403)
+        hass = request.app[KEY_HASS]
+        entry = _entry(hass)
+        if entry is None:
+            return web.Response(status=404)
+        version = (await async_get_integration(hass, DOMAIN)).version
+        content = {
+            "home_assistant": {"version": ha_version},
+            "integration": {"domain": DOMAIN, "version": str(version)},
+            "data": await async_get_config_entry_diagnostics(hass, entry),
+        }
+        stamp = dt_util.now().strftime("%Y%m%d-%H%M%S")
+        name = f"zephyr-diagnostics-{stamp}"
+
+        def pack() -> bytes:
+            buffer = io.BytesIO()
+            with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+                archive.writestr(f"{name}.json", json.dumps(content, indent=2, default=str, ensure_ascii=False))
+            return buffer.getvalue()
+
+        body = await hass.async_add_executor_job(pack)
+        return web.Response(
+            body=body,
+            content_type="application/zip",
+            headers={"Content-Disposition": f'attachment; filename="{name}.zip"', "Cache-Control": "no-store"},
+        )
