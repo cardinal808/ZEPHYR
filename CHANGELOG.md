@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.553 — Consumers: meter picker by name, and the screen stays after saving
+- The meter fields in *Consumers* (*Verbruikers*) use a search list with the friendly names: search by name or entity id. Only fitting sensors are listed (energy: counting energy sensors; power; climate; switch), also a sensor without a device class but with the right unit. *Show all sensors* lists every sensor; *No meter* clears the field.
+- After *Save* ZEPHYR reloads. The screen now stays with *ZEPHYR is reloading…* and loads the list again when ZEPHYR is back, instead of falling back to the old lists. Only a backend without the consumers list shows the old screen.
+
 ### 0.8.552 — Consumers: an appliance's energy sensor is shown and kept
 - The list *Consumers* shows the energy sensor of an appliance (the one set up in Home Assistant), and saving an appliance in the panel keeps or clears it, like the power sensor. Switching between per run and the other plans takes it along.
 - An appliance and a large consumer that share only the energy counter are recognised as the same device too (for counting once and *Merge*).
