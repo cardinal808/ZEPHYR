@@ -608,7 +608,7 @@
     },
     "price_forecast_offset": {
       "title": "Prijsverwachting van {source} wijkt vast af",
-      "description": "De verwachting van {source} lag op de eerste dag in bijna elk kwartier € {amount} per kWh naast de echte prijs. Dat lijkt op {part} (bijv. energiebelasting die dubbel meetelt). ZEPHYR corrigeert dit niet zelf; kijk de instellingen van de bron na of meld het. De melding verdwijnt als een volgende run klopt."
+      "description": "In de laatste {runs} runs lag de verwachting van {source} op de eerste dag in bijna elk kwartier ±€ {amount} per kWh naast de echte prijs. Dat lijkt op {part}. Kijk in de instellingen van ha-jeroen-nl of de prijs zonder opslag en btw is. De melding verdwijnt als een run klopt."
     },
     "pack_added_capacity_fixed": {
       "title": "Set {number}: pack erbij, maar de capaciteit is met de hand ingevuld",
@@ -621,6 +621,10 @@
     "tariff_bonus_battery_household": {
       "title": "Geen zonnebonus met een thuisbatterij",
       "description": "{supplier} geeft geen zonnebonus aan huishoudens met een thuisbatterij. ZEPHYR rekent daarom zonder bonus."
+    },
+    "price_forecast_offset_own": {
+      "title": "Prijsverwachting van {source} wijkt vast af",
+      "description": "In de laatste {runs} runs lag de verwachting van {source} op de eerste dag in bijna elk kwartier ±€ {amount} per kWh naast de echte prijs. Dat lijkt op {part}. Je hoeft niets aan te passen: ZEPHYR haalt deze bron zelf op en houdt dit in de gaten. Blijft het, meld het dan met een diagnose. Tot die tijd kun je *Gebruik in het plan* op *Indicatief* zetten. De melding verdwijnt als een run klopt."
     }
   },
   "options": {
