@@ -23,6 +23,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_APPLIANCE_AFTER_WASH,
+    CONF_APPLIANCE_ENERGY,
     CONF_APPLIANCE_FROM,
     CONF_APPLIANCE_KIND,
     CONF_APPLIANCE_NAME,
@@ -94,6 +95,8 @@ class Appliance:
         self.name: str = data.get(CONF_APPLIANCE_NAME) or subentry.title
         self.kind: str = data.get(CONF_APPLIANCE_KIND, OTHER)
         self.power_entity: str | None = data.get(CONF_APPLIANCE_POWER) or None
+        self.energy_entity: str | None = data.get(CONF_APPLIANCE_ENERGY) or None
+        """Its energy counter, optional (shown and kept; also used to recognise a large consumer on it)."""
         self.window_from: str = data.get(CONF_APPLIANCE_FROM) or ""
         self.window_until: str = data.get(CONF_APPLIANCE_UNTIL) or "20:00"
         self.parts: list[str] = [p for p in data.get(CONF_APPLIANCE_PARTS) or [] if p in DAYPARTS]
@@ -418,10 +421,12 @@ class ApplianceManager:
         control = self.entry.runtime_data.control
         consumers = list(control.consumers) if control is not None else []
         plugs = {a.id: a.power_entity for a in self.appliances.values() if a.power_entity}
+        counters = {a.id: a.energy_entity for a in self.appliances.values() if a.energy_entity}
         registry = er.async_get(self.hass)
-        entities = {*plugs.values(), *(e for c in consumers for e in (c.power_entity, *c.energy_entities) if e)}
+        entities = {*plugs.values(), *counters.values(), *(e for c in consumers for e in (c.power_entity, *c.energy_entities) if e)}
         device_of = {e: entry.device_id for e in entities if (entry := registry.async_get(e)) is not None and entry.device_id}
-        found = appliance_doubles(plugs, consumers, device_of)
+        # By the plug first; an appliance with only an energy counter in common counts too.
+        found = {**appliance_doubles(counters, consumers, device_of), **appliance_doubles(plugs, consumers, device_of)}
         self._doubles = (now, found)
         return found
 

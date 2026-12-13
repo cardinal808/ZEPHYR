@@ -482,3 +482,35 @@ async def test_the_order_of_the_list_is_kept_without_a_reload(
     assert (await client.receive_json())["success"] is False  # not a list
     await client.send_json_auto_id({"type": "zephyr/consumers/order", "groups": [], "items": ["ev"]})
     assert (await client.receive_json())["success"] is False  # not a dict
+
+
+async def test_an_appliance_keeps_its_energy_sensor(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: Any
+) -> None:
+    """OPDRACHT-verbruikers-apparaat-energiesensor-en-opslaan §1: the energy sensor of an appliance
+    is shown in the list and kept (and cleared) when it is saved."""
+    from custom_components.zephyr.const import DOMAIN
+
+    client, entry = await _start(hass, fake_sets, freezer, hass_ws_client)
+    hass.states.async_set("sensor.washer_kwh", "12.0", ENERGY)
+    rows = {c["name"]: c for c in (await _ws(client, type="zephyr/consumers"))["consumers"]}
+    washer = rows["Vaatwasser"]["id"]
+    assert rows["Vaatwasser"]["entities"]["energy"] is None
+    sub = entry.subentries[washer]
+    hass.config_entries.async_update_subentry(entry, sub, data={**sub.data, "energy_entity": "sensor.washer_kwh"})
+    await hass.async_block_till_done()
+    rows = {c["id"]: c for c in (await _ws(client, type="zephyr/consumers"))["consumers"]}
+    assert rows[washer]["entities"]["energy"] == "sensor.washer_kwh"  # as made in HA
+    reply = await _ws(client, type="zephyr/consumers/update", consumer={"id": washer, "kind": "dishwasher", "entities": {"energy": None}})
+    assert reply["ok"], reply
+    await hass.async_block_till_done()
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    assert "energy_entity" not in entry.subentries[washer].data
+    reply = await _ws(
+        client, type="zephyr/consumers/update", consumer={"id": washer, "kind": "dishwasher", "entities": {"energy": "sensor.washer_kwh"}}
+    )
+    assert reply["ok"], reply
+    await hass.async_block_till_done()
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    assert entry.subentries[washer].data["energy_entity"] == "sensor.washer_kwh"
+    assert entry.runtime_data.appliances.appliances[washer].energy_entity == "sensor.washer_kwh"
