@@ -99,6 +99,40 @@ def suspect_offset(errors: Sequence[tuple[float, float]], energy_tax: float, vat
     return None
 
 
+OFFSET_RUNS: Final = 3
+"""OPDRACHT-melding-prijsverwachting-vaste-afwijking §3: the same offset in this many runs in a
+row (each run's first day) before ZEPHYR calls it fixed; one day may just be a bad forecast."""
+
+
+def offset_stats(errors: Sequence[tuple[float, float]], energy_tax: float, vat: float) -> dict[str, Any] | None:
+    """For the diagnostics: the median error, the median ratio, the share on one side and the
+    part it looks like (None: none). None with fewer than ``MIN_PUBLISHED`` pairs."""
+    if len(errors) < MIN_PUBLISHED:
+        return None
+    diffs = [f - r for f, r in errors]
+    positive = sum(1 for d in diffs if d > 0) / len(diffs)
+    ratios = [f / r for f, r in errors if abs(r) > 0.02]
+    found = suspect_offset(errors, energy_tax, vat)
+    return {
+        "median": round(median(diffs), 4),
+        "ratio": round(median(ratios), 3) if ratios else None,
+        "same_sign": round(max(positive, 1 - positive), 3),
+        "part": None if found is None else found["part"],
+    }
+
+
+def persistent_offset(recent: Sequence[Mapping[str, Any]]) -> dict[str, Any] | None:
+    """The newest ``OFFSET_RUNS`` runs (newest first) with the same part: that part, with the
+    newest run's figures; else None."""
+    if len(recent) < OFFSET_RUNS:
+        return None
+    newest = recent[:OFFSET_RUNS]
+    part = newest[0].get("part")
+    if part is None or any(r.get("part") != part for r in newest):
+        return None
+    return {"amount": newest[0]["median"], "ratio": newest[0].get("ratio"), "part": part, "runs": [r.get("run") for r in newest]}
+
+
 # --- order within a day -------------------------------------------------------------------------
 
 

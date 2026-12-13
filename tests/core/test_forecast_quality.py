@@ -104,3 +104,22 @@ def test_order_before_level_before_mean_error() -> None:
         20,
     )
     assert by_level["better"] == "b" and by_level["reasons"] == ["level_bias"]
+
+
+def test_a_fixed_offset_counts_only_after_three_runs() -> None:
+    """OPDRACHT-melding-prijsverwachting-vaste-afwijking §3: one run with a ratio of 1.21 is no
+    fixed offset yet; three runs in a row with the same part are."""
+    from zephyr_core.forecast_quality import OFFSET_RUNS, offset_stats, persistent_offset
+
+    real = [0.08 + 0.01 * (i % 7) for i in range(40)]
+    high = [r * (1 + VAT) for r in real]
+    one = offset_stats(list(zip(high, real, strict=True)), ET, VAT)
+    assert one is not None and one["part"] == "vat_on_market" and one["ratio"] == round(1 + VAT, 3)
+    run = lambda day: {"run": day, **one}  # noqa: E731
+    assert persistent_offset([run("2026-12-12")]) is None
+    found = persistent_offset([run("2026-12-12"), run("2026-12-11"), run("2026-12-10")])
+    assert OFFSET_RUNS == 3 and found is not None and found["part"] == "vat_on_market"
+    assert found["runs"] == ["2026-12-12", "2026-12-11", "2026-12-10"]
+    right = offset_stats(list(zip(real, real, strict=True)), ET, VAT)
+    assert right is not None and right["part"] is None
+    assert persistent_offset([run("2026-12-12"), {"run": "2026-12-11", **right}, run("2026-12-10")]) is None

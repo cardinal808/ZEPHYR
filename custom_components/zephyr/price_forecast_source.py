@@ -50,14 +50,16 @@ from .const import (
 )
 from .core.forecast_quality import (
     BAND_MIN_DAYS,
+    OFFSET_RUNS,
     BandRow,
     band_scale,
     choose_source,
     day_metrics,
     mean_metrics,
+    offset_stats,
+    persistent_offset,
     price_kind,
     scaled_inside,
-    suspect_offset,
     to_market,
 )
 from .core.price_forecast import (
@@ -158,6 +160,33 @@ LOW_BAND_MAX: Final = 1.5
 """BEVINDING-prijsverwachting-laag-band-x4: the most the learned band widens with *Low*."""
 
 
+_PART_TEXT: Final = {
+    "nl": {
+        "energy_tax": "de energiebelasting (€ {tax}) te veel",
+        "minus_energy_tax": "de energiebelasting (€ {tax}) te weinig",
+        "energy_tax_incl_vat": "de energiebelasting met btw (€ {tax_vat}) te veel",
+        "minus_energy_tax_incl_vat": "de energiebelasting met btw (€ {tax_vat}) te weinig",
+        "vat_on_market": "btw over de marktprijs (±{vat} % te hoog)",
+    },
+    "en": {
+        "energy_tax": "the energy tax (€ {tax}) too much",
+        "minus_energy_tax": "the energy tax (€ {tax}) too little",
+        "energy_tax_incl_vat": "the energy tax with VAT (€ {tax_vat}) too much",
+        "minus_energy_tax_incl_vat": "the energy tax with VAT (€ {tax_vat}) too little",
+        "vat_on_market": "VAT on the market price (±{vat} % too high)",
+    },
+}
+
+
+def offset_part_text(part: str, energy_tax: float, vat: float, language: str) -> str:
+    """The part an offset looks like, as text for the repair (never the raw key)."""
+    texts = _PART_TEXT["nl" if language.startswith("nl") else "en"]
+    template = texts.get(part)
+    if template is None:
+        return "een vaste afwijking" if language.startswith("nl") else "a fixed offset"
+    return template.format(tax=f"{energy_tax:.3f}", tax_vat=f"{energy_tax * (1 + vat):.3f}", vat=round(vat * 100))
+
+
 class PriceForecastSource:
     def __init__(self, hass: HomeAssistant, entry_id: str, options: Mapping[str, Any]) -> None:
         self.hass = hass
@@ -195,6 +224,9 @@ class PriceForecastSource:
         self._known: dict[datetime, float] = {}
         """The known (Nord Pool) market prices of the horizon, by quarter start."""
         self.offsets: dict[str, dict[str, Any] | None] = {}
+        """Per source the fixed offset over its last runs (OPDRACHT-melding-prijsverwachting-vaste-afwijking)."""
+        self.offset_runs: dict[str, list[dict[str, Any]]] = {}
+        """Per source the newest runs' first day: median, ratio, one side, part (diagnostics)."""
         self.anchor: Anchor | None = None
         """§2.5: the level difference at the last known prices (measured always, applied when on)."""
         self._scales: dict[int, float] = {}
@@ -563,26 +595,40 @@ class PriceForecastSource:
                 out[ahead] = band_scale([BandRow(r[1], r[2], r[3], r[4]) for items in per_run.values() for r in items])
         return out
 
-    def _offset(self, runs: Sequence[dict[str, Any]]) -> dict[str, Any] | None:
-        """§2.1.3: the fixed offset of the newest run whose first day has real prices."""
+    def _recent_offsets(self, runs: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+        """The first day of the newest runs with real prices (newest first), up to ``OFFSET_RUNS``."""
         energy_tax, vat = self.tax_parts()
         rows = self._rows(runs, self.actual, BAND_DAYS).get(1, {})
-        for day in sorted(rows, reverse=True):
-            found = suspect_offset([(r[1], r[4]) for r in rows[day]], energy_tax, vat)
-            return None if found is None else {**found, "run": day}
-        return None
+        out: list[dict[str, Any]] = []
+        for day in sorted(rows, reverse=True)[:OFFSET_RUNS]:
+            stats = offset_stats([(r[1], r[4]) for r in rows[day]], energy_tax, vat)
+            if stats is not None:
+                out.append({"run": day, **stats})
+        return out
 
     def check_offsets(self) -> None:
-        """§2.1.3: a repair per source with a fixed offset; never corrected automatically."""
+        """§2.1.3: a repair per source with the same fixed offset in its last ``OFFSET_RUNS`` runs;
+        never corrected automatically (OPDRACHT-melding-prijsverwachting-vaste-afwijking).
+
+        A source ZEPHYR fetches itself (DynTarNL, EpexPredictor) has no settings: its advice is that
+        nothing needs doing. One that is ±21 % high there is a model that was high, not VAT: only
+        in the diagnostics, no repair."""
+        energy_tax, vat = self.tax_parts()
+        language = str(self.hass.config.language or "en")
         for name, runs, label in (
             (DYNTARNL, self.dyntarnl_runs, DYNTARNL_SOURCE["name"]),
             ("jeroen", self.runs, SOURCE["name"]),
             (EPEX, self.epex_runs, EPEX_SOURCE["name"]),
         ):
-            found = self._offset(runs)
+            recent = self._recent_offsets(runs)
+            self.offset_runs[name] = recent
+            found = persistent_offset(recent)
+            own = name != "jeroen"
+            if found is not None and own and found["part"] == "vat_on_market":
+                found = {**found, "repair": False, "high_pct": round(((found.get("ratio") or 1.0) - 1) * 100)}
             self.offsets[name] = found
             issue = f"{ISSUE_OFFSET}_{name}"
-            if found is None:
+            if found is None or found.get("repair") is False:
                 ir.async_delete_issue(self.hass, DOMAIN, issue)
                 continue
             ir.async_create_issue(
@@ -591,8 +637,13 @@ class PriceForecastSource:
                 issue,
                 is_fixable=False,
                 severity=ir.IssueSeverity.WARNING,
-                translation_key=ISSUE_OFFSET,
-                translation_placeholders={"source": label, "amount": f"{found['amount']:.3f}", "part": str(found["part"])},
+                translation_key=f"{ISSUE_OFFSET}_own" if own else ISSUE_OFFSET,
+                translation_placeholders={
+                    "source": label,
+                    "amount": f"{found['amount']:.3f}",
+                    "part": offset_part_text(found["part"], energy_tax, vat, language),
+                    "runs": str(OFFSET_RUNS),
+                },
             )
 
     def compare_sources(self, actual: Callable[[datetime], float | None], days: int = COMPARE_DAYS) -> dict[str, Any] | None:
@@ -921,8 +972,10 @@ class PriceForecastSource:
                 "price_kind": self.dyntarnl_kind,
                 "price_kind_how": self.dyntarnl_kind_how,
                 "suspect_offset": self.offsets.get(DYNTARNL),
+                "offset_runs": self.offset_runs.get(DYNTARNL, []),
             },
             "suspect_offset": self.offsets.get("jeroen"),
+            "offset_runs": self.offset_runs.get("jeroen", []),
             "compare_sources": self.compare_sources(actual),
             "epex": {
                 "on": self.epex_on,
@@ -938,6 +991,7 @@ class PriceForecastSource:
                 "price_kind": self.epex_kind,
                 "price_kind_how": self.epex_kind_how,
                 "suspect_offset": self.offsets.get(EPEX),
+                "offset_runs": self.offset_runs.get(EPEX, []),
             },
             "compare_all": self.compare_all(actual),
         }
