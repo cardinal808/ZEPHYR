@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.556 — Repository: downloaded Python packages removed
+- 101 Python package files (`.whl`, `.tar.gz`, ±124 MB) had been committed to the root of the repository by accident. They are removed and ignored from now on. The integration itself did not use them; nothing changes for an installation.
+
 ### 0.8.555 — Panel: the battery states *Empty* and *Full* in the pictures
 - *Full* (*Vol*) gets its own colour on *Now* and in the plan: the charge colour, toned down. *Empty* already had one.
 - The house pictures and the scheme show *Empty* or *Full* for a battery at rest when ZEPHYR reports it, instead of *Rest*.
