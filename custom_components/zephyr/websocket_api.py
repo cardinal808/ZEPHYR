@@ -37,6 +37,7 @@ from .ws_settings import (
     ws_price_sources,
     ws_settings_get,
     ws_settings_set,
+    ws_tariff_options,
 )
 from .ws_tools import (
     ws_appliances,
@@ -100,6 +101,7 @@ def async_setup(hass: HomeAssistant) -> None:
     async_register_command(hass, ws_peak)
     async_register_command(hass, ws_settings_get)
     async_register_command(hass, ws_settings_set)
+    async_register_command(hass, ws_tariff_options)
     async_register_command(hass, ws_events)
     async_register_command(hass, ws_savings)
     async_register_command(hass, ws_plan_check)

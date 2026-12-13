@@ -880,7 +880,10 @@ async def _async_options_updated(hass: HomeAssistant, entry: ZephyrConfigEntry) 
         # Name or phase of a set from the panel (zephyr/sets/update): applied already.
         runtime.quiet_updates -= 1
         return
-    if not changed or any(k not in BY_KEY or BY_KEY[k].reload for k in changed):
+    from .const import CONF_TARIFF_OPTIONS
+
+    live_extra = {CONF_TARIFF_OPTIONS}  # core 0.16: the supplier's options, applied live
+    if not changed or any(k not in live_extra and (k not in BY_KEY or BY_KEY[k].reload) for k in changed):
         # No option changed (a set was added or renamed) or a source changed: start again.
         # The running control is handed over (handover.py); the log keeps why.
         if runtime.control is not None:

@@ -627,6 +627,10 @@
     "price_forecast_offset_own": {
       "title": "Prijsverwachting van {source} wijkt vast af",
       "description": "In de laatste {runs} runs lag de verwachting van {source} op de eerste dag in bijna elk kwartier ±€ {amount} per kWh naast de echte prijs. Dat lijkt op {part}. Je hoeft niets aan te passen: ZEPHYR haalt deze bron zelf op en houdt dit in de gaten. Blijft het, meld het dan met een diagnose. Tot die tijd kun je *Gebruik in het plan* op *Indicatief* zetten. De melding verdwijnt als een run klopt."
+    },
+    "tariff_option_unavailable": {
+      "title": "{supplier} biedt {options} niet meer aan",
+      "description": "Je hebt {options} aangezet voor {supplier}, maar de tarieventabel heeft die optie niet meer voor deze periode. ZEPHYR rekent de prijzen zonder. Zet hem uit onder Instellingen → Tarieven, of kijk of de leverancier er een nieuwe naam voor heeft."
     }
   },
   "options": {

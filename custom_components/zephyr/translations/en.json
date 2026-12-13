@@ -627,6 +627,10 @@
     "price_forecast_offset_own": {
       "title": "Price forecast of {source} is off by a fixed amount",
       "description": "In its last {runs} runs the forecast of {source} was off by about € {amount} per kWh in almost every quarter of the first day. That looks like {part}. You do not need to change anything: ZEPHYR fetches this source itself and keeps an eye on it. If it stays, report it with a diagnostics. Until then you can set *Use in the plan* to *Indicative*. The notice goes away once a run is right."
+    },
+    "tariff_option_unavailable": {
+      "title": "{supplier} no longer offers {options}",
+      "description": "You turned on {options} for {supplier}, but the tariff table no longer has it for this period. ZEPHYR computes the prices without it. Turn it off under Settings → Tariffs, or check whether the supplier has a new name for it."
     }
   },
   "options": {

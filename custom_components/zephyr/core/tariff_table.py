@@ -9,14 +9,14 @@ values (B28 as a block is dropped).
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Any, Final
 
 from .costs import FixedAmounts, Tariffs
 from .vendor.energieprijzen_core.contract import to_excl_vat
-from .vendor.energieprijzen_core.pricing import country_rates, resolve_rates
+from .vendor.energieprijzen_core.pricing import available_options, country_rates, resolve_rates
 from .vendor.energieprijzen_core.tariff_table import TableInvalid, ValueMissing, WrongCountry, active_period, validation_errors
 
 CUSTOM: Final = "custom"
@@ -140,10 +140,12 @@ class TariffTable:
         fixed_month: float = 0.0,
         grid_area: str | None = None,
         country: str | None = None,
+        options: Sequence[str] = (),
     ) -> Tariffs | None:
         """Rates of ``supplier`` on ``day`` with the user's overrides; None when the import
         margin is unknown and not entered (only possible for ``custom`` without a value).
-        A Belgian supplier needs ``grid_area`` (core 0.12): None without it."""
+        A Belgian supplier needs ``grid_area`` (core 0.12): None without it. ``options``: the
+        supplier options the user turned on (core 0.16, e.g. ``slim_terugleveren``)."""
         values = {k: float(v) for k, v in (user or {}).items() if k in USER_FIELDS and v is not None}
         s = self.data["suppliers"].get(supplier)
         if (s is not None and s.get("country") == "BE") or (s is None and country == "BE"):
@@ -154,7 +156,7 @@ class TariffTable:
             # Before the supplier's first period in the table (e.g. older quarters): its earliest values.
             on = min(date.fromisoformat(p["from"]) for p in s["contracts"]["dynamic"]["periods"])
         try:
-            rates = resolve_rates(self.data, supplier, on, values)
+            rates = resolve_rates(self.data, supplier, on, values, options=tuple(options))
         except (ValueMissing, WrongCountry):
             # WrongCountry (core 0.11): a Belgian supplier is never computed with the NL rules.
             return None
@@ -182,7 +184,19 @@ class TariffTable:
             bonus_battery=rates.bonus_battery,
             bonus_eur_year=rates.bonus_eur_year,
             bonus_battery_household=rates.bonus_battery_household,
+            bonus_vat=rates.bonus_vat,
+            options=tuple(rates.options),
         )
+
+    def options(self, supplier: str, day: date) -> list[dict[str, Any]]:
+        """The options the supplier offers on ``day`` (core 0.16): id, label, description, source.
+        Before the supplier's first period: those of its earliest one (as ``tariffs``)."""
+        s = self.data["suppliers"].get(supplier)
+        if s is not None and active_period(s["contracts"]["dynamic"]["periods"], day) is None:
+            day = min(date.fromisoformat(p["from"]) for p in s["contracts"]["dynamic"]["periods"])
+        return [
+            {k: o.get(k) for k in ("id", "label", "description", "source", "checked")} for o in available_options(self.data, supplier, day)
+        ]
 
     def _be_tariffs(self, supplier: str, day: date, values: dict[str, float], fixed_month: float, grid_area: str | None) -> Tariffs | None:
         """Core 0.12 (P5b-1): Belgian rules in a Flemish grid area. No net metering; the fixed
