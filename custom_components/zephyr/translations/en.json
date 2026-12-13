@@ -219,7 +219,9 @@
           "deliver": "Deliver",
           "hold": "Hold",
           "blocked": "Blocked",
-          "calibration": "Calibration"
+          "calibration": "Calibration",
+          "empty": "Empty",
+          "full": "Full"
         }
       },
       "reason": {

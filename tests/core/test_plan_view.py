@@ -266,3 +266,20 @@ def test_quarters_carry_the_bonus_and_the_breaker_cap() -> None:
     assert first["bonus_pct"] == 10.0 and first["breaker_charge_cap_w"] == 800
     later = [q for q in quarters if not q["past"]][1]
     assert "bonus_pct" not in later and "breaker_charge_cap_w" not in later
+
+
+def test_a_hold_at_the_minimum_is_marked_empty() -> None:
+    """OPDRACHT-status-leeg-in-plaats-van-vasthouden: an H quarter at min_SOC is *empty* (nothing to
+    hold); an H quarter with charge left, or on the buffer, stays *hold*."""
+    from types import SimpleNamespace
+
+    from zephyr_core.plan_view import _empty
+    from zephyr_core.planner import Action
+
+    slot = SimpleNamespace(load_kwh=0.1, solar_kwh=0.0)
+    at_floor = SimpleNamespace(energy_after=0.02, delivered=0.0)
+    above = SimpleNamespace(energy_after=1.5, delivered=0.0)
+    assert _empty(Action.HOLD, at_floor, slot, 10.0)  # 0.2 % of 10 kWh
+    assert not _empty(Action.HOLD, above, slot, 10.0)  # 15 %: a real hold (also the buffer)
+    assert not _empty(Action.HOLD, at_floor, slot, 0.0)  # capacity unknown: as before
+    assert not _empty(Action.CHARGE, at_floor, slot, 10.0)

@@ -81,6 +81,10 @@ class Action(StrEnum):
     HOLD = "hold"
     BLOCKED = "blocked"
     CALIBRATION = "calibration"
+    EMPTY = "empty"
+    """OPDRACHT-status-leeg-in-plaats-van-vasthouden: 0 W with every set at its minimum (not *hold*)."""
+    FULL = "full"
+    """0 W with every set at its maximum."""
 
 
 TWIN_ADOPT_W: Final = 50.0
@@ -989,6 +993,13 @@ class ZephyrEngine:
                 if cmd.key in self._twins:
                     self._twins[cmd.key].apply(now, cmd.props)
         action = Action.HOLD if waiting_for_p1 else self._action(total, reason)
+        if action is Action.HOLD and primary is not None:
+            # OPDRACHT-status-leeg-in-plaats-van-vasthouden: nothing to hold when the sets are empty
+            # (also under a plan H, whose reason is plan_hold), nothing to charge when full.
+            if self._all_empty(primary):
+                action = Action.EMPTY
+            elif self._all_full(primary):
+                action = Action.FULL
         self.last_reason = reason.code
         return StepResult(
             mode=self.mode,

@@ -30,7 +30,9 @@
     "hold_export": "Vasthouden, zon naar het net",
     "export": "Terugleveren",
     "blocked": "Geblokkeerd",
-    "calibration": "Kalibratie"
+    "calibration": "Kalibratie",
+    "empty": "Leeg",
+    "full": "Vol"
   },
   "now": {
     "title": "Nu",

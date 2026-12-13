@@ -219,7 +219,9 @@
           "deliver": "Leveren",
           "hold": "Vasthouden",
           "blocked": "Geblokkeerd",
-          "calibration": "Kalibratie"
+          "calibration": "Kalibratie",
+          "empty": "Leeg",
+          "full": "Vol"
         }
       },
       "reason": {
