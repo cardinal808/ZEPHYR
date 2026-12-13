@@ -44,6 +44,7 @@ from .const import (
     CONF_TARIFF_MARKUP_EXPORT_IN_SALDO,
     CONF_TARIFF_MARKUP_IMPORT,
     CONF_TARIFF_OFFPEAK_FROM,
+    CONF_TARIFF_OPTIONS,
     CONF_TARIFF_SUPPLIER,
     DOMAIN,
     LOGGER,
@@ -107,6 +108,8 @@ ISSUE_CONTRACT_START: Final = "tariff_contract_start_missing"
 """Core 0.14: the solar bonus has a cap per delivery year, and the contract start is not filled in."""
 BONUS_USED_TTL_S: Final = 900.0
 ISSUE_BONUS_HOUSEHOLD: Final = "tariff_bonus_battery_household"
+ISSUE_OPTION_GONE: Final = "tariff_option_unavailable"
+"""Core 0.16: an option the user turned on that the supplier no longer offers: prices without it."""
 """Core 0.15: the supplier gives no solar bonus to a household with a home battery."""
 
 
@@ -226,6 +229,18 @@ class TariffProvider:
             return TARIFF_OWN
         self.from_sensor = True
         return own
+
+    def supplier_options(self) -> tuple[str, ...]:
+        """Core 0.16: the options the user turned on (an option the supplier does not offer is
+        skipped by the core)."""
+        raw = self.options.get(CONF_TARIFF_OPTIONS) if isinstance(self.options, Mapping) else None
+        return tuple(str(o) for o in raw) if isinstance(raw, list) else ()
+
+    def options_view(self) -> dict[str, Any]:
+        """For the panel: what the chosen supplier offers today and what is turned on."""
+        today = dt_util.now().date()
+        available = self.table.options(self.core_supplier, today) if self.table is not None else []
+        return {"available": available, "on": [o for o in self.supplier_options() if any(a["id"] == o for a in available)]}
 
     @property
     def core_supplier(self) -> str:
@@ -353,7 +368,9 @@ class TariffProvider:
                 user.setdefault("markup_export", 0.0)
                 if belgium:
                     user.setdefault("factor", 1.0)
-            tariffs = self.table.tariffs(self.core_supplier, day, user, self.fixed_month, self.grid_area, "BE" if belgium else None)
+            tariffs = self.table.tariffs(
+                self.core_supplier, day, user, self.fixed_month, self.grid_area, "BE" if belgium else None, self.supplier_options()
+            )
             if tariffs is None and (belgium or self.table.supplier_country(self.core_supplier) == "BE"):
                 # Core 0.12: Belgian rules need the grid area, the factor and the import margin.
                 field = self.table.be_missing(self.core_supplier, day, user, self.grid_area) or "grid_area"
@@ -364,7 +381,9 @@ class TariffProvider:
                 # The supplier publishes no import margin and the user has not filled it in (core 0.10:
                 # 14 suppliers). OPDRACHT-ui-opslag-niet-gepubliceerd §4: keep the supplier's rules (a
                 # solar bonus, billing per hour) with the margin at 0 until it is filled in, and ask for it.
-                retry = self.table.tariffs(self.core_supplier, day, {**user, "markup_import": 0.0}, self.fixed_month, self.grid_area, None)
+                retry = self.table.tariffs(
+                    self.core_supplier, day, {**user, "markup_import": 0.0}, self.fixed_month, self.grid_area, None, self.supplier_options()
+                )
                 if retry is not None:
                     tariffs = replace(retry, missing=tuple(dict.fromkeys((*retry.missing, "markup_import"))))
                 else:
@@ -491,8 +510,28 @@ class TariffProvider:
         return self.table.field_info(self.supplier, day)
 
     @callback
+    def _update_option_issue(self) -> None:
+        """VERZOEK-zephyr-kern-0.16-opties §3: a chosen option the supplier no longer offers."""
+        chosen = self.supplier_options()
+        offered = {o["id"] for o in self.options_view()["available"]} if self.table is not None else set(chosen)
+        gone = [o for o in chosen if o not in offered]
+        if not gone or self.supplier in (TARIFF_OWN, TARIFF_FIXED):
+            ir.async_delete_issue(self.hass, DOMAIN, ISSUE_OPTION_GONE)
+            return
+        name = (self.table.data["suppliers"].get(self.core_supplier) or {}).get("name") if self.table is not None else None
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            ISSUE_OPTION_GONE,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=ISSUE_OPTION_GONE,
+            translation_placeholders={"supplier": str(name or self.supplier), "options": ", ".join(gone)},
+        )
+
     def _update_issue(self) -> None:
         """P4 §7: a repair while the supplier does not publish a margin and the user has not filled it in."""
+        self._update_option_issue()
         missing = self.tariffs_for(dt_util.now().date()).missing if self.table is not None else ()
         blocking: dict[tuple[str, ...], str] = {
             ("country",): ISSUE_COUNTRY,
@@ -619,6 +658,7 @@ class TariffProvider:
             "core_version": CORE_VERSION,
             "needs_core": self.needs_core,
             "fixed": None if self.supplier != TARIFF_FIXED else {k: v is not None for k, v in self.fixed.items()},
+            "options": list(in_use.options),
             "meta": self.meta,
             "rejected": list(self.rejected),
             "checked_at": None if self.checked_at is None else self.checked_at.isoformat(),

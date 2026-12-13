@@ -487,3 +487,54 @@ async def test_bonus_pct_per_quarter_and_export_best(hass: HomeAssistant, fake_s
     note = outcome.why_notes[0]
     assert note["code"] == "export_best" and note["at"] == "12:00" and note["bonus_pct"] == pytest.approx(30.0)
     assert note["sell"] == pytest.approx(0.13) and note["compare_sell"] == pytest.approx(0.11) and note["compare_at"] == "19:00"
+
+
+async def test_a_supplier_option_is_turned_on_live(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: Any
+) -> None:
+    """Core 0.16: Frank Energie offers *Slim Terugleveren*; turned on, the export price gets the
+    bonus (15 % of the market price by day, with VAT on top), without a reload."""
+    from custom_components.zephyr.ws_settings import ws_tariff_options
+
+    entry = await _setup(hass, fake_sets, freezer, tariff_supplier="frank_energie", tariff_markup_export=-0.02)
+    provider = entry.runtime_data.tariffs
+    assert provider is not None
+    view = provider.options_view()
+    assert [o["id"] for o in view["available"]] == ["slim_terugleveren"] and view["on"] == []
+    day = date(2026, 12, 2)
+    start = datetime(2026, 12, 2, 12, 0, tzinfo=dt_util.get_default_time_zone())
+    without = provider.tariffs_for(day)
+    assert without.options == () and without.solar_bonus == 0.0
+
+    class Conn:
+        def __init__(self) -> None:
+            self.results: list[Any] = []
+
+        def send_result(self, _id: int, result: Any) -> None:
+            self.results.append(result)
+
+        def send_error(self, _id: int, code: str, message: str) -> None:
+            self.results.append({"error": code})
+
+    conn = Conn()
+    ws_tariff_options.__wrapped__(hass, conn, {"id": 1, "type": "zephyr/tariffs/options", "options": ["nonsense"]})  # type: ignore[attr-defined]
+    assert conn.results[-1]["errors"] == {"options": "unknown_option"}
+    ws_tariff_options.__wrapped__(hass, conn, {"id": 2, "type": "zephyr/tariffs/options", "options": ["slim_terugleveren"]})  # type: ignore[attr-defined]
+    await hass.async_block_till_done()
+    assert conn.results[-1]["ok"] and conn.results[-1]["tariff_options"]["on"] == ["slim_terugleveren"]
+    assert entry.state.value == "loaded" and entry.runtime_data.tariffs is provider  # no reload
+    with_option = provider.tariffs_for(day)
+    assert with_option.options == ("slim_terugleveren",) and with_option.solar_bonus == 15.0 and with_option.bonus_vat
+    sell_without, _ = without.sell(0.10, start, True)
+    sell_with, _ = with_option.sell(0.10, start, True)
+    assert sell_with == pytest.approx(sell_without + 0.10 * 0.15 * 1.21, abs=1e-6)
+
+    # §3: the supplier no longer offers it (another supplier chosen with the option still on): a notice.
+    from custom_components.zephyr.tariff_provider import ISSUE_OPTION_GONE
+
+    provider.apply_options({**entry.options, "tariff_supplier": "tibber"})
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_OPTION_GONE)
+    assert issue is not None and issue.translation_placeholders["options"] == "slim_terugleveren"
+    assert provider.tariffs_for(day).options == ()
+    provider.apply_options({**entry.options, "tariff_supplier": "frank_energie"})
+    assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_OPTION_GONE) is None

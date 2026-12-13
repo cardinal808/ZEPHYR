@@ -28,7 +28,7 @@ def test_vendored_core_passes_the_vectors() -> None:
 def test_zephyr_tariffs_match_the_vectors(vector: dict) -> None:
     table = parse_table(TABLE)
     day = dt.date.fromisoformat(vector["date"])
-    tariffs = table.tariffs(vector["supplier"], day, vector["user_values"])
+    tariffs = table.tariffs(vector["supplier"], day, vector["user_values"], options=vector.get("options") or ())
     assert tariffs is not None
     if vector.get("bonus_used_kwh") is not None:  # core 0.14: the export counted towards the yearly cap
         tariffs = dataclasses.replace(tariffs, bonus_used_kwh=vector["bonus_used_kwh"])

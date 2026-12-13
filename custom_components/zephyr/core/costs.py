@@ -133,6 +133,11 @@ class Tariffs:
     """False: a household with a home battery gets no bonus at all."""
     bonus_used_eur: float | None = None
     """Bonus received in the counting year so far (ZEPHYR counts it); None: not known."""
+    # Core 0.16: VAT on top of the bonus (Frank *Slim Terugleveren*), and the supplier's options applied.
+    bonus_vat: bool = False
+    """True: the supplier pays VAT on top of the bonus."""
+    options: tuple[str, ...] = ()
+    """The supplier options in these rates (core ``available_options``), e.g. ``slim_terugleveren``."""
     has_battery: bool = True
     """ZEPHYR's household has a home battery (the sets): always, outside tests."""
     contract_start: date | None = None
@@ -189,6 +194,7 @@ class Tariffs:
             bonus_battery=self.bonus_battery,
             bonus_eur_year=self.bonus_eur_year,
             bonus_battery_household=self.bonus_battery_household,
+            bonus_vat=self.bonus_vat,
         )
 
     def _point(self, market: float, daylight: bool, saldering: bool, start: datetime | None = None) -> tuple[Any, Any]:

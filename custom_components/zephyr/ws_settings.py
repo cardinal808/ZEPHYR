@@ -301,6 +301,8 @@ def settings_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, An
         ),
         "own_not_counted": [] if provider is None else list(provider.ignored_own),
         "tariffs_source": in_use.get("source"),
+        # Core 0.16: the chosen supplier's options (Frank *Slim Terugleveren*) and which are on.
+        "tariff_options": provider.options_view() if provider is not None else {"available": [], "on": []},
         "tariff_country": country,
         "grid_areas": grid_areas,
         "capacity_tariff": capacity,
@@ -381,6 +383,33 @@ def ws_settings_get(hass: HomeAssistant, connection: ActiveConnection, msg: dict
     view = settings_view(hass, entry)
     view["can_edit"] = bool(connection.user is not None and connection.user.is_admin)
     connection.send_result(msg["id"], view)
+
+
+@websocket_command({vol.Required("type"): "zephyr/tariffs/options", vol.Required("options"): vol.All([str], vol.Length(max=20))})
+@require_admin
+@callback
+def ws_tariff_options(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """Core 0.16: turn the chosen supplier's options on (the ids in ``options``; the rest off).
+    Applied live, no reload. ``{ok, tariff_options}``; an id the supplier does not offer: error
+    ``unknown_option``."""
+    from .const import CONF_TARIFF_OPTIONS
+
+    entry = _entry(hass)
+    provider = entry.runtime_data.tariffs if entry is not None else None
+    if entry is None or provider is None:
+        connection.send_error(msg["id"], "not_loaded", "ZEPHYR is not loaded")
+        return
+    offered = {o["id"] for o in provider.options_view()["available"]}
+    unknown = [o for o in msg["options"] if o not in offered]
+    if unknown:
+        connection.send_result(msg["id"], {"ok": False, "errors": {"options": "unknown_option"}, "unknown": unknown})
+        return
+    options = {**entry.options, CONF_TARIFF_OPTIONS: list(dict.fromkeys(msg["options"]))}
+    if not msg["options"]:
+        options.pop(CONF_TARIFF_OPTIONS, None)
+    hass.config_entries.async_update_entry(entry, options=options)
+    provider.apply_options(options)
+    connection.send_result(msg["id"], {"ok": True, "tariff_options": provider.options_view()})
 
 
 @websocket_command(
