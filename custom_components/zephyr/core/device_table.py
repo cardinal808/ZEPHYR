@@ -143,6 +143,20 @@ def model_info(product: str) -> ModelInfo | None:
     return MODELS.get(_key(product))
 
 
+FALLBACK_MAX_W: Final = 2400
+"""A set's maximum when neither its model nor its report says one."""
+
+
+def set_max_power(product: str, reported: float | None, kind: str) -> float:
+    """OPDRACHT-mix-4000-vermogen-en-meldingen §1: the most a set charges (``kind`` "charge") or
+    delivers: the lower of what it reports (``chargeMaxLimit`` / ``inverseMaxPower``) and its
+    model's maximum; one of them when the other is not known; 2400 W without either."""
+    info = model_info(product)
+    model = None if info is None else float(info.max_charge_power if kind == "charge" else info.max_deliver_power)
+    known = [x for x in (reported, model) if x is not None]
+    return float(min(known)) if known else float(FALLBACK_MAX_W)
+
+
 DEFAULT_MIN_POWER: Final = 100
 MIN_POWER_FLOOR: Final = 20
 

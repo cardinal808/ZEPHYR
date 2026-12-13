@@ -636,3 +636,24 @@ def test_offgrid_socket_on_with_a_load_keeps_the_set_out_of_standby() -> None:
     assert "standby" not in kinds(0, 30.0)
     assert "standby" in kinds(2, 30.0)  # the socket is off: standby as usual
     assert "standby" in kinds(0, 3.0)  # on, but nothing worth mentioning on it
+
+
+def test_a_4000_mix_charges_up_to_its_own_maximum() -> None:
+    """OPDRACHT-mix-4000-vermogen-en-meldingen §1: the set's report and its model, not a fixed
+    2400 W; an unknown model without a report: 2400 W."""
+    from zephyr_core.device_table import set_max_power
+
+    data = load_fixture("charge_2400")
+    data["properties"]["electricLevel"] = 50
+    for pack in data["packData"]:
+        pack["socLevel"] = 50
+    data["product"] = "solarFlow4000MixPro"
+    data["properties"]["chargeMaxLimit"] = 4000
+    data["properties"]["inverseMaxPower"] = 4000
+    mix = SetView("1", 1, parse_report(data), True, capacity_kwh=8.0)
+    assert ZephyrEngine(Settings(), Mode.FAST_CHARGE).step(0, [mix]).setpoint == 4000
+    assert set_max_power("solarFlow4000MixPro", 4000, "deliver") == 4000
+    assert set_max_power("solarFlow4000MixPro", 3000, "charge") == 3000  # the set reports less
+    assert set_max_power("solarFlow2400Pro", 4000, "charge") == 2400  # the model caps it
+    assert set_max_power("unknownModel", None, "charge") == 2400
+    assert set_max_power("unknownModel", 1200, "charge") == 1200

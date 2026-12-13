@@ -21,6 +21,7 @@ from .const import (
     CONF_NUMBER,
     CONF_PRODUCT,
     CONF_SERIAL,
+    CONF_SET_AC_PV_INVERTER,
     CONF_SET_GROUP,
     CONF_SET_MAX_CHARGE,
     CONF_SET_MAX_DELIVER,
@@ -81,6 +82,8 @@ class SetOwn:
     min_soc: float | None = None
     group: str | None = None
     """The circuit the user put the set on (A–D); None: by its phase."""
+    ac_pv_inverter: str = "auto"
+    """An inverter on the PV-IN AC port of a Mix: ``auto``, ``yes`` or ``no``."""
 
     @classmethod
     def from_data(cls, data: Mapping[str, Any]) -> SetOwn:
@@ -102,6 +105,7 @@ class SetOwn:
             watts(CONF_SET_MAX_DELIVER),
             min_soc,
             str(group) if isinstance(group, str) and group else None,
+            str(data.get(CONF_SET_AC_PV_INVERTER)) if data.get(CONF_SET_AC_PV_INVERTER) in ("yes", "no") else "auto",
         )
 
     def view(self) -> dict[str, Any]:
@@ -111,6 +115,7 @@ class SetOwn:
             "max_deliver": self.max_deliver,
             "min_soc": self.min_soc,
             "group": self.group,
+            "ac_pv_inverter": self.ac_pv_inverter,
         }
 
 

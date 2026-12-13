@@ -1056,6 +1056,7 @@ async def test_a_mix_with_an_open_ac_port_is_not_stopped_while_sun_is_expected(
     assert entry.runtime_data.coordinators[key].data.report.ac_pv_switch == 1
     stop = {"inputLimit": 0, "outputLimit": 0, "smartMode": 1}
     assert control._ac_pv_adjust(key, stop, time.monotonic()) == stop  # option off
+    control._keep_ac_pv_seen(key, 400.0)  # mix-4000 §2: an inverter on the port (AC solar seen)
     hass.config_entries.async_update_entry(entry, options={**entry.options, "ac_pv_outlet": True})
     await hass.async_block_till_done()
     control = hass.config_entries.async_entries(DOMAIN)[0].runtime_data.control

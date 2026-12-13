@@ -329,8 +329,16 @@ async def test_a_closed_pv_in_ac_port_gives_a_repair_while_sun_is_expected(hass:
     control._solar_expected_kw = lambda: 1.5  # type: ignore[method-assign]
     await _tick(hass)
     issues = ir.async_get(hass)
-    assert issues.async_get_issue(DOMAIN, "ac_pv_port_closed") is not None
     key = next(iter(entry.runtime_data.coordinators))
+    # OPDRACHT-mix-4000-vermogen-en-meldingen §2: closed by default; never AC solar → no repair.
+    assert issues.async_get_issue(DOMAIN, "ac_pv_port_closed") is None and control.ac_pv_inverter(key) is False
+    control._keep_ac_pv_seen(key, 400.0)  # it had 400 W of AC solar: kept over a restart
+    coordinator = entry.runtime_data.coordinators[key]
+    assert entry.subentries[coordinator.subentry_id].data["ac_pv_seen_w"] == 400
+    control._ac_pv_checked = -1e9
+    await _tick(hass)
+    assert control.ac_pv_inverter(key) is True
+    assert issues.async_get_issue(DOMAIN, "ac_pv_port_closed") is not None
     view = control.ac_pv_view(key)
     assert view is not None and view["port"] == "closed" and view["coupling_state"] == 32768
     data["properties"]["pvacSwitch"] = 1
@@ -338,6 +346,11 @@ async def test_a_closed_pv_in_ac_port_gives_a_repair_while_sun_is_expected(hass:
         control._ac_pv_checked = -1e9
         await _tick(hass)
     assert issues.async_get_issue(DOMAIN, "ac_pv_port_closed") is None
+    # The user says there is no inverter on that port: never a repair, not counted.
+    from custom_components.zephyr.coordinator import SetOwn
+
+    coordinator.own = SetOwn.from_data({"ac_pv_inverter": "no"})
+    assert control.ac_pv_inverter(key) is False
 
 
 async def test_energy_available_and_to_full(hass: HomeAssistant, fake_sets: FakeSets) -> None:

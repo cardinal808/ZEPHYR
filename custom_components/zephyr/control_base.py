@@ -54,6 +54,9 @@ class ControlBase:
     def _solar_expected_kw(self) -> float:
         raise NotImplementedError
 
+    def ac_pv_inverter(self, key: str) -> bool | None:
+        raise NotImplementedError
+
     _ac_pv_intent: dict[str, dict[str, int]]
     _ac_pv_outlets: dict[str, Any]
     _ac_pv_ticked: float

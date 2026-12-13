@@ -18,8 +18,8 @@ TICK_S = 10.0
 class AcPvMixin(ControlBase):
     def _ac_pv_eligible(self, key: str) -> Any:
         """The report of a set with an open AC port, or None (also with the option off)."""
-        if not self.entry.options.get(CONF_AC_PV_OUTLET):
-            return None
+        if not self.entry.options.get(CONF_AC_PV_OUTLET) or not self.ac_pv_inverter(key):
+            return None  # §2 (mix-4000): only a set with an inverter on that port
         c = self.runtime.coordinators.get(key)
         report = c.data.report if c is not None and c.data is not None and c.data.online else None
         return report if report is not None and report.ac_pv_switch == 1 else None
