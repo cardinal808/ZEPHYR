@@ -1271,7 +1271,11 @@ var qe = {
 			shared_with: "samen met {name}",
 			measured_shadow: "Schaduwmodus: gemeten, wat er nu echt gebeurt. Plan → Nu toont wat ZEPHYR zou doen.",
 			battery_sets: "Accu · {n} sets",
-			sets_n: "{n} sets"
+			sets_n: "{n} sets",
+			empty: "Leeg",
+			empty_l: "(leeg)",
+			full: "Vol",
+			full_l: "(vol)"
 		},
 		picture: {
 			title: "Plaatje op Stroom",
@@ -2601,7 +2605,11 @@ var qe = {
 			shared_with: "together with {name}",
 			measured_shadow: "Shadow mode: measured, what really happens now. Plan → Now shows what ZEPHYR would do.",
 			battery_sets: "Battery · {n} sets",
-			sets_n: "{n} sets"
+			sets_n: "{n} sets",
+			empty: "Empty",
+			empty_l: "(empty)",
+			full: "Full",
+			full_l: "(full)"
 		},
 		picture: {
 			title: "Picture on Power",
@@ -3649,6 +3657,7 @@ function K(e) {
 		case "hold": return "var(--z-hold)";
 		case "hold_export": return "linear-gradient(var(--z-export) 0 30%, var(--z-hold) 30% 100%)";
 		case "empty": return "var(--z-empty)";
+		case "full": return "color-mix(in srgb, var(--z-charge) 45%, var(--z-hold))";
 		default: return "var(--z-muted)";
 	}
 }
