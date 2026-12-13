@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### 0.8.549 — Use and limits per set in the panel
+- *Edit set* has a new block *Use and limits* (*Gebruik en grenzen*): *Use this set* (*Set gebruiken*), own minimum and maximum charge, charge max., deliver max. and capacity. Empty means the general value, shown in the field.
+- The checks are the backend's: an own minimum only above the general, an own maximum only below it and at least 10 above the minimum. With an own maximum below 70 % or minimum above 50 % the panel says that the set itself does not know that range and ZEPHYR keeps the limit itself.
+- A set that is switched off shows *Off* (*Uit*) instead of *Offline*.
+- Each field shows only with a backend that knows it.
+
+### 0.8.548 — Diagnostics as a zip from the panel
+- New download `/api/zephyr/diagnostics.zip` (admins only): the same diagnostics as Home Assistant's *Download diagnostics*, with the same hidden serial numbers, addresses and entity names, packed as a zip, so a large file is small enough to attach. The button on the panel's *Diagnostics* screen follows.
+- The diagnostics start with `sizes_kb`: the size of each part, largest first.
+
 ### 0.8.547 — API: `zephyr.get_consumers` lists the large consumers
 - New service `zephyr.get_consumers` (feature `list_consumers`): every large consumer with its id, name, kind, meters, climate entity, the Home Assistant device of its counter, and whether `register_load` made it. Another integration can look here before it registers a load, and clean up loads it no longer knows. In `docs/API.md`.
 
