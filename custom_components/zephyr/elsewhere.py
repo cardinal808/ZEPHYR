@@ -195,7 +195,9 @@ class Elsewhere:
 
     @property
     def blockers(self) -> list[dict[str, Any]]:
-        return blocking(self.found)
+        """Sets also in an integration that steers; not a set the user switched off (not used)."""
+        off = {c.number for c in self.runtime.coordinators.values() if not c.own.use}
+        return [b for b in blocking(self.found) if b.get("set") not in off]
 
     def readers(self, number: int | None = None) -> list[dict[str, Any]]:
         """The Zendure integration that only reads (for one set number, or any)."""
