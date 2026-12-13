@@ -480,6 +480,12 @@ export class ZephyrHouse extends LitElement {
     return t(this.uiLang, key, params);
   }
 
+  /** The battery at rest: *Empty* or *Full* when ZEPHYR says so (action), else *Rest*. */
+  private idleKey(suffix = ""): string {
+    const a = this.now?.action;
+    return `house.${a === "empty" || a === "full" ? a : "idle"}${suffix}`;
+  }
+
   /** OPDRACHT-ui-accu-label-korter: the battery types, short with more than one set. */
   private batt(): { text: string | null; title: string; sets: number } {
     return batteryText(
@@ -603,7 +609,7 @@ export class ZephyrHouse extends LitElement {
           >${this.batt().text ?? this.battHead()}</b
         >`,
         lines: [
-          html`${this.tr(f.battery > 10 ? "house.charging" : f.battery < -10 ? "house.delivering" : "house.idle")}
+          html`${this.tr(f.battery > 10 ? "house.charging" : f.battery < -10 ? "house.delivering" : this.idleKey())}
             <b
               >${Math.abs(f.battery) > 10 ? this.w(Math.abs(f.battery)) : ""}</b
             >
@@ -867,7 +873,7 @@ export class ZephyrHouse extends LitElement {
         ? "house.charging"
         : bat < -10
           ? "house.delivering"
-          : "house.idle",
+          : this.idleKey(),
     );
     return html`<div class="stage new">
       <img
@@ -1312,7 +1318,7 @@ export class ZephyrHouse extends LitElement {
             ? "house.charging_l"
             : f.battery < -10
               ? "house.delivering_l"
-              : "house.idle_l",
+              : this.idleKey("_l"),
         ),
         Math.abs(f.battery) >= 10,
       ],

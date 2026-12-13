@@ -1983,7 +1983,11 @@
     "shared_with": "together with {name}",
     "measured_shadow": "Shadow mode: measured, what really happens now. Plan → Now shows what ZEPHYR would do.",
     "battery_sets": "Battery · {n} sets",
-    "sets_n": "{n} sets"
+    "sets_n": "{n} sets",
+    "empty": "Empty",
+    "empty_l": "(empty)",
+    "full": "Full",
+    "full_l": "(full)"
   },
   "picture": {
     "title": "Picture on Power",

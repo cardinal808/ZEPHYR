@@ -148,7 +148,7 @@ export class ZephyrScheme extends LitElement {
           ${this.head("batt", this.tr("house.battery"))}
           <b class="v">${this.w(Math.abs(v.battery))}</b>
           <span class="s"
-            >${this.tr(v.battery > STILL_W ? "house.charging" : v.battery < -STILL_W ? "house.delivering" : "house.idle")}${
+            >${this.tr(v.battery > STILL_W ? "house.charging" : v.battery < -STILL_W ? "house.delivering" : this.now?.action === "empty" || this.now?.action === "full" ? `house.${this.now.action}` : "house.idle")}${
               now.soc !== null ? ` · ${percent(now.soc, this.locale)}` : ""
             }</span
           >

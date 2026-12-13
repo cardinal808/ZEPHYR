@@ -1328,7 +1328,11 @@ var it = {
 			shared_with: "samen met {name}",
 			measured_shadow: "Schaduwmodus: gemeten, wat er nu echt gebeurt. Plan → Nu toont wat ZEPHYR zou doen.",
 			battery_sets: "Accu · {n} sets",
-			sets_n: "{n} sets"
+			sets_n: "{n} sets",
+			empty: "Leeg",
+			empty_l: "(leeg)",
+			full: "Vol",
+			full_l: "(vol)"
 		},
 		picture: {
 			title: "Plaatje op Stroom",
@@ -2658,7 +2662,11 @@ var it = {
 			shared_with: "together with {name}",
 			measured_shadow: "Shadow mode: measured, what really happens now. Plan → Now shows what ZEPHYR would do.",
 			battery_sets: "Battery · {n} sets",
-			sets_n: "{n} sets"
+			sets_n: "{n} sets",
+			empty: "Empty",
+			empty_l: "(empty)",
+			full: "Full",
+			full_l: "(full)"
 		},
 		picture: {
 			title: "Picture on Power",
@@ -3358,7 +3366,7 @@ function st(e) {
 	return t ? t[2] === "label" ? t[1].replace(/_/g, " ") : "" : e;
 }
 // src/build.ts
-var ct = "zephyr-build:b229026724f2", lt = ct.slice(13);
+var ct = "zephyr-build:832ee3fe4635", lt = ct.slice(13);
 function ut(e) {
 	return !!e && lt !== "dev" && e !== lt;
 }
@@ -10274,6 +10282,10 @@ var G = class extends w {
 	tr(e, t = {}) {
 		return P(this.uiLang, e, t);
 	}
+	idleKey(e = "") {
+		let t = this.now?.action;
+		return `house.${t === "empty" || t === "full" ? t : "idle"}${e}`;
+	}
 	batt() {
 		return $i(this.view?.battery_label, this.view?.battery_types ?? "auto");
 	}
@@ -10335,7 +10347,7 @@ var G = class extends w {
 				title: x`<b class="fit" title=${this.batt().title}
           >${this.batt().text ?? this.battHead()}</b
         >`,
-				lines: [x`${this.tr(n.battery > 10 ? "house.charging" : n.battery < -10 ? "house.delivering" : "house.idle")}
+				lines: [x`${this.tr(n.battery > 10 ? "house.charging" : n.battery < -10 ? "house.delivering" : this.idleKey())}
             <b
               >${Math.abs(n.battery) > 10 ? this.w(Math.abs(n.battery)) : ""}</b
             >
@@ -10529,7 +10541,7 @@ var G = class extends w {
                   >${de(e)} <b>${this.devW(e)}</b></span
                 >`) : [x`<span class="dim">–</span>`]
 			});
-		}, b = this.batt().text, pe = this.tr(o > 10 ? "house.charging" : o < -10 ? "house.delivering" : "house.idle");
+		}, b = this.batt().text, pe = this.tr(o > 10 ? "house.charging" : o < -10 ? "house.delivering" : this.idleKey());
 		return x`<div class="stage new">
       <img
         src=${`${this.base}/house-${t}.webp`}
@@ -10820,7 +10832,7 @@ var G = class extends w {
 				W.batt,
 				this.tr("house.battery"),
 				this.w(Math.abs(e.battery)),
-				this.tr(e.battery > 10 ? "house.charging_l" : e.battery < -10 ? "house.delivering_l" : "house.idle_l"),
+				this.tr(e.battery > 10 ? "house.charging_l" : e.battery < -10 ? "house.delivering_l" : this.idleKey("_l")),
 				Math.abs(e.battery) >= 10
 			],
 			[
@@ -11400,7 +11412,7 @@ var Bi = class extends w {
           ${this.head("batt", this.tr("house.battery"))}
           <b class="v">${this.w(Math.abs(t.battery))}</b>
           <span class="s"
-            >${this.tr(t.battery > Li ? "house.charging" : t.battery < -10 ? "house.delivering" : "house.idle")}${e.soc === null ? "" : ` · ${j(e.soc, this.locale)}`}</span
+            >${this.tr(t.battery > Li ? "house.charging" : t.battery < -10 ? "house.delivering" : this.now?.action === "empty" || this.now?.action === "full" ? `house.${this.now.action}` : "house.idle")}${e.soc === null ? "" : ` · ${j(e.soc, this.locale)}`}</span
           >
           ${e.soc === null ? C : x`<div class="soc">
                   <div
