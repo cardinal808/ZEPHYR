@@ -708,7 +708,9 @@ var it = {
 			hold_export: "Vasthouden, zon naar het net",
 			export: "Terugleveren",
 			blocked: "Geblokkeerd",
-			calibration: "Kalibratie"
+			calibration: "Kalibratie",
+			empty: "Leeg",
+			full: "Vol"
 		},
 		now: {
 			title: "Nu",
@@ -2036,7 +2038,9 @@ var it = {
 			hold_export: "Holding, solar to the grid",
 			export: "Exporting",
 			blocked: "Blocked",
-			calibration: "Calibration"
+			calibration: "Calibration",
+			empty: "Empty",
+			full: "Full"
 		},
 		now: {
 			title: "Now",
@@ -3354,7 +3358,7 @@ function st(e) {
 	return t ? t[2] === "label" ? t[1].replace(/_/g, " ") : "" : e;
 }
 // src/build.ts
-var ct = "zephyr-build:beb8343c1f4a", lt = ct.slice(13);
+var ct = "zephyr-build:cc6198783900", lt = ct.slice(13);
 function ut(e) {
 	return !!e && lt !== "dev" && e !== lt;
 }

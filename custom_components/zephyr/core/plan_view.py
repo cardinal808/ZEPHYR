@@ -64,8 +64,16 @@ EMPTY_KWH = 0.005
 """Less than this delivered in a quarter that asks for power: the battery is at its floor."""
 
 
-def _empty(action: Action, step: Any, slot: Any) -> bool:
-    """The plan says deliver, but the battery has nothing left above min_SOC (+ buffer): *Accu leeg*."""
+EMPTY_SOC_PCT = 0.5
+"""A quarter H that ends this close to min_SOC (% of the capacity) is *empty*, not *hold*."""
+
+
+def _empty(action: Action, step: Any, slot: Any, capacity_kwh: float = 0.0) -> bool:
+    """*Accu leeg*: the plan says deliver, but the battery has nothing left above min_SOC (+ buffer);
+    or it says hold while the battery is at min_SOC (OPDRACHT-status-leeg-in-plaats-van-vasthouden:
+    nothing to hold). A hold on the buffer is a real hold."""
+    if action is Action.HOLD:
+        return capacity_kwh > 0 and step.energy_after <= max(capacity_kwh * EMPTY_SOC_PCT / 100, EMPTY_KWH)
     need = float(slot.load_kwh) - float(slot.solar_kwh)
     return action is Action.DELIVER and step.delivered < EMPTY_KWH and need > EMPTY_KWH
 
@@ -110,7 +118,7 @@ def plan_quarters(
                 # OPDRACHT-ui-gedeelde-automaat: the sets charge at most this (a consumer on their breaker).
                 **({"breaker_charge_cap_w": round(slot.breaker_charge_cap_kw * 1000)} if slot.breaker_charge_cap_kw is not None else {}),
                 **_surplus(slot.sell, step.spill, curtail),
-                **({"empty": True} if _empty(action, step, slot) else {}),
+                **({"empty": True} if _empty(action, step, slot, bat.capacity_kwh if bat is not None else 0.0) else {}),
             }
 
     out: list[dict[str, Any]] = []

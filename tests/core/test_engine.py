@@ -657,3 +657,20 @@ def test_a_4000_mix_charges_up_to_its_own_maximum() -> None:
     assert set_max_power("solarFlow2400Pro", 4000, "charge") == 2400  # the model caps it
     assert set_max_power("unknownModel", None, "charge") == 2400
     assert set_max_power("unknownModel", 1200, "charge") == 1200
+
+
+@pytest.mark.parametrize(
+    ("plan", "soc", "action"),
+    [("H", 10, "empty"), ("N", 10, "empty"), ("H", 60, "hold"), ("L", 95, "full"), ("H", 95, "full"), ("H", 9, "charge")],
+)
+def test_the_status_says_empty_or_full_instead_of_hold(plan: str, soc: int, action: str) -> None:
+    """OPDRACHT-status-leeg-in-plaats-van-vasthouden: 0 W with every set at its minimum is *empty*,
+    also under plan H (reason plan_hold); at its maximum *full*; charging up to the minimum stays *charge*."""
+    from zephyr_core.planner import Action as PlanAction
+
+    e = ZephyrEngine(Settings(min_soc=10, max_soc=95), Mode.FORECAST)
+    result = None
+    for t in range(0, 40, 2):
+        e.p1_reported(float(t), 300 if plan != "L" else -300)
+        result = e.step(float(t), [_at_soc(soc)], plan_action=PlanAction(plan))
+    assert result is not None and result.action.value == action

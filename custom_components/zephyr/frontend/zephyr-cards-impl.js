@@ -651,7 +651,9 @@ var qe = {
 			hold_export: "Vasthouden, zon naar het net",
 			export: "Terugleveren",
 			blocked: "Geblokkeerd",
-			calibration: "Kalibratie"
+			calibration: "Kalibratie",
+			empty: "Leeg",
+			full: "Vol"
 		},
 		now: {
 			title: "Nu",
@@ -1979,7 +1981,9 @@ var qe = {
 			hold_export: "Holding, solar to the grid",
 			export: "Exporting",
 			blocked: "Blocked",
-			calibration: "Calibration"
+			calibration: "Calibration",
+			empty: "Empty",
+			full: "Full"
 		},
 		now: {
 			title: "Now",

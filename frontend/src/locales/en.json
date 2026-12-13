@@ -30,7 +30,9 @@
     "hold_export": "Holding, solar to the grid",
     "export": "Exporting",
     "blocked": "Blocked",
-    "calibration": "Calibration"
+    "calibration": "Calibration",
+    "empty": "Empty",
+    "full": "Full"
   },
   "now": {
     "title": "Now",
