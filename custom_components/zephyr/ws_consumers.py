@@ -136,7 +136,8 @@ def consumers_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, A
             floor = house.floor_of(a.id, a.kind) if house is not None else None
             entities: dict[str, Any] = {
                 "power": a.power_entity,
-                "energy": None,
+                # OPDRACHT-verbruikers-apparaat-energiesensor-en-opslaan §1: shown and kept.
+                "energy": a.energy_entity,
                 "extra_energy": [],
                 "voltage": None,
                 "climate": None,
@@ -380,6 +381,7 @@ def _appliance_data(item: dict[str, Any], before: dict[str, Any]) -> dict[str, A
     """A consumer from the panel as the data of an appliance subentry (absent: as before)."""
     from .const import (
         CONF_APPLIANCE_AFTER_WASH,
+        CONF_APPLIANCE_ENERGY,
         CONF_APPLIANCE_FROM,
         CONF_APPLIANCE_KIND,
         CONF_APPLIANCE_NAME,
@@ -401,6 +403,11 @@ def _appliance_data(item: dict[str, Any], before: dict[str, Any]) -> dict[str, A
             data[CONF_APPLIANCE_POWER] = entities["power"]
         else:
             data.pop(CONF_APPLIANCE_POWER, None)
+    if "energy" in entities:
+        if entities["energy"]:
+            data[CONF_APPLIANCE_ENERGY] = entities["energy"]
+        else:
+            data.pop(CONF_APPLIANCE_ENERGY, None)
     if item["kind"] == "other":
         data[CONF_APPLIANCE_PLANNABLE] = item.get("plan_mode", "run" if data.get(CONF_APPLIANCE_PLANNABLE) else "none") == "run"
     if item.get("time_mode"):
@@ -433,7 +440,7 @@ def _appliance_data(item: dict[str, Any], before: dict[str, Any]) -> dict[str, A
 def ws_consumers_update(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
     """Store one consumer (new without ``id``). A field not sent keeps its value. ``{ok, errors}``
     with ``errors[<field>] = <code>``, or ``{ok, id, moved, reload}``; one reload."""
-    from .const import CONF_APPLIANCE_NAME, CONF_APPLIANCE_POWER, SUBENTRY_APPLIANCE
+    from .const import CONF_APPLIANCE_ENERGY, CONF_APPLIANCE_NAME, CONF_APPLIANCE_POWER, SUBENTRY_APPLIANCE
     from .consumer_store import ROLE_APPLIANCE, appliance_subentries, consumer_items
     from .core.appliances import name_error
     from .ws_settings import apply_aircos
@@ -497,6 +504,7 @@ def ws_consumers_update(hass: HomeAssistant, connection: ActiveConnection, msg: 
             before = {
                 CONF_APPLIANCE_NAME: old.get("name") or "",
                 **({CONF_APPLIANCE_POWER: old["power_entity"]} if old.get("power_entity") else {}),
+                **({CONF_APPLIANCE_ENERGY: old["energy_entity"]} if old.get("energy_entity") else {}),
             }
         data = _appliance_data(item, before)
         if not data.get(CONF_APPLIANCE_POWER) and item["plan_mode"] == "run":
@@ -537,7 +545,11 @@ def ws_consumers_update(hass: HomeAssistant, connection: ActiveConnection, msg: 
     else:
         before = aircos[in_aircos] if in_aircos is not None else {}
         if sub is not None:
-            before = {"name": sub.data.get(CONF_APPLIANCE_NAME) or sub.title, "power_entity": sub.data.get(CONF_APPLIANCE_POWER)}
+            before = {
+                "name": sub.data.get(CONF_APPLIANCE_NAME) or sub.title,
+                "power_entity": sub.data.get(CONF_APPLIANCE_POWER),
+                **({"energy_entity": sub.data[CONF_APPLIANCE_ENERGY]} if sub.data.get(CONF_APPLIANCE_ENERGY) else {}),
+            }
         new = _to_airco(item, before)
         if not new.get("energy_entity"):
             connection.send_result(msg["id"], {"ok": False, "errors": {"entities.energy": "needs_meter"}})
