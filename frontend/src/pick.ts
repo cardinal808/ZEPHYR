@@ -10,6 +10,8 @@ export interface PickOption {
   meta?: string;
   /** Shown in the top group (the best-known suppliers). */
   popular?: boolean;
+  /** Extra text the search also looks in (e.g. the entity id). */
+  search?: string;
 }
 
 /** Filter by a query: every word must occur in the label (case and accents ignored). */
@@ -24,7 +26,10 @@ export function filterOptions(
       .toLowerCase();
   const words = fold(query).split(/\s+/).filter(Boolean);
   if (!words.length) return options;
-  return options.filter((o) => words.every((w) => fold(o.label).includes(w)));
+  return options.filter((o) => {
+    const text = fold(`${o.label} ${o.search ?? ""}`);
+    return words.every((w) => text.includes(w));
+  });
 }
 
 /**

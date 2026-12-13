@@ -2506,7 +2506,6 @@
     },
     "name": "Naam",
     "kind": "Soort",
-    "meter": "Meter",
     "climate": "Klimaat",
     "how": "Hoe",
     "when": "Wanneer",
@@ -2643,6 +2642,20 @@
     "order_done": "Klaar",
     "order_hint": "Sleep een verbruiker binnen zijn groep, of gebruik de pijltjes. Met de pijltjes bij een kopje verplaats je de hele groep.",
     "up": "omhoog",
-    "down": "omlaag"
+    "down": "omlaag",
+    "no_meter": "Geen meter",
+    "pick_meter": "Zoek op naam of id…",
+    "no_hits": "Niets gevonden. Probeer Alle sensoren tonen.",
+    "all_sensors": "Alle sensoren tonen",
+    "fitting_sensors": "Alleen passende sensoren",
+    "reloading": "ZEPHYR wordt opnieuw geladen…",
+    "meter_kind": {
+      "power": "Vermogensmeter",
+      "energy": "Energieteller",
+      "voltage": "Spanning",
+      "climate": "Klimaatentiteit",
+      "switch": "Schakelaar"
+    },
+    "meter": "Meter"
   }
 }

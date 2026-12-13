@@ -172,6 +172,7 @@ export class ZephyrPanel extends LitElement {
   @state() private appliancesView?: AppliancesView;
   /** OPDRACHT-ui-verbruikers-een-lijst: null while the backend has no `zephyr/consumers` yet. */
   @state() private consumersView: ConsumersView | null = null;
+  @state() private consumersReloading = false;
   /** Group to open in Instellingen (a link from elsewhere, e.g. the negative-price notice). */
   @state() private openGroup: string | null = null;
   private appliancesFor: number | null = null;
@@ -363,15 +364,25 @@ export class ZephyrPanel extends LitElement {
   }
 
   /** Appliances and their planned runs, fetched again when the revision changes. */
-  private async loadConsumers(): Promise<void> {
+  /** *Consumers*: only an older backend (`unknown_command`) falls back to the two old lists. While
+   * ZEPHYR reloads (`not_loaded`, or any other error) the screen stays and we try again, up to 30 s. */
+  private async loadConsumers(attempt = 0): Promise<void> {
     if (!this.hass) return;
     try {
       this.consumersView = await this.hass.callWS<ConsumersView>({
         type: "zephyr/consumers",
       });
-    } catch {
-      // An older backend: the two old lists stay.
-      this.consumersView = null;
+      this.consumersReloading = false;
+    } catch (err) {
+      if ((err as { code?: string })?.code === "unknown_command") {
+        this.consumersView = null;
+        this.consumersReloading = false;
+        return;
+      }
+      if (attempt < 12) {
+        this.consumersReloading = true;
+        window.setTimeout(() => void this.loadConsumers(attempt + 1), 2500);
+      } else this.consumersReloading = false;
     }
   }
 
@@ -1457,9 +1468,14 @@ export class ZephyrPanel extends LitElement {
         .openGroup=${this.openGroup}
         .appliances=${this.appliancesView}
         .consumers=${this.consumersView}
+        .consumersReloading=${this.consumersReloading}
         .consumersChanged=${() => {
-          void this.loadConsumers();
-          void this.loadSettings();
+          // A save reloads ZEPHYR: right away the old instance may still answer, so ask again after the
+          // reload has begun and once more when it should be done (not_loaded is retried).
+          this.consumersReloading = true;
+          window.setTimeout(() => void this.loadConsumers(), 1500);
+          window.setTimeout(() => void this.loadConsumers(), 6000);
+          window.setTimeout(() => void this.loadSettings(), 3000);
         }}
         .saveAppliances=${this.saveAppliances}
         .removeAppliance=${this.removeAppliance}

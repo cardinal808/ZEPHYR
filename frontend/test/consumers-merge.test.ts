@@ -1,8 +1,10 @@
+import { filterOptions } from "../src/pick";
 import { describe, expect, it } from "vitest";
 import {
   chips,
   groupList,
   moved,
+  meterOptions,
   kindsFor,
   mergeOffer,
   pairUp,
@@ -121,5 +123,55 @@ describe("own order", () => {
   it("moves within bounds only", () => {
     expect(moved([1, 2, 3], 2, 0)).toEqual([3, 1, 2]);
     expect(moved([1, 2, 3], 0, -1)).toEqual([1, 2, 3]);
+  });
+});
+
+describe("meter pickers", () => {
+  const states = {
+    "sensor.washer_energy": {
+      attributes: {
+        friendly_name: "Washer energy",
+        device_class: "energy",
+        state_class: "total_increasing",
+      },
+    },
+    "sensor.washer_cycle": {
+      attributes: {
+        friendly_name: "Washer cycle",
+        device_class: "energy",
+        state_class: "measurement",
+      },
+    },
+    "sensor.plug_kwh": {
+      attributes: { friendly_name: "Plug", unit_of_measurement: "kWh" },
+    },
+    "sensor.room_temp": {
+      attributes: {
+        friendly_name: "Room temperature",
+        device_class: "temperature",
+      },
+    },
+    "sensor.washer_power": {
+      attributes: { friendly_name: "Washer power", device_class: "power" },
+    },
+  };
+  it("shows only counting energy sensors, also by unit, by name", () => {
+    expect(meterOptions(states, "energy", null).map((o) => o.value)).toEqual([
+      "sensor.plug_kwh",
+      "sensor.washer_energy",
+    ]);
+  });
+  it("keeps the current value and shows all sensors on request", () => {
+    expect(
+      meterOptions(states, "energy", "sensor.room_temp").map((o) => o.value),
+    ).toContain("sensor.room_temp");
+    expect(meterOptions(states, "energy", null, true)).toHaveLength(5);
+  });
+  it("finds a sensor by its friendly name and by its id", () => {
+    const o = meterOptions(states, "power", null);
+    expect(filterOptions(o, "washer pow").map((x) => x.value)).toEqual([
+      "sensor.washer_power",
+    ]);
+    expect(filterOptions(o, "sensor.washer_p").length).toBe(1);
   });
 });

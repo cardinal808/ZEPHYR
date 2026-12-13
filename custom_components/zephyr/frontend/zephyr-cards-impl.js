@@ -1794,7 +1794,6 @@ var qe = {
 			},
 			name: "Naam",
 			kind: "Soort",
-			meter: "Meter",
 			climate: "Klimaat",
 			how: "Hoe",
 			when: "Wanneer",
@@ -1931,7 +1930,21 @@ var qe = {
 			order_done: "Klaar",
 			order_hint: "Sleep een verbruiker binnen zijn groep, of gebruik de pijltjes. Met de pijltjes bij een kopje verplaats je de hele groep.",
 			up: "omhoog",
-			down: "omlaag"
+			down: "omlaag",
+			no_meter: "Geen meter",
+			pick_meter: "Zoek op naam of id…",
+			no_hits: "Niets gevonden. Probeer Alle sensoren tonen.",
+			all_sensors: "Alle sensoren tonen",
+			fitting_sensors: "Alleen passende sensoren",
+			reloading: "ZEPHYR wordt opnieuw geladen…",
+			meter_kind: {
+				power: "Vermogensmeter",
+				energy: "Energieteller",
+				voltage: "Spanning",
+				climate: "Klimaatentiteit",
+				switch: "Schakelaar"
+			},
+			meter: "Meter"
 		}
 	},
 	en: {
@@ -3109,7 +3122,6 @@ var qe = {
 			},
 			name: "Name",
 			kind: "Kind",
-			meter: "Meter",
 			climate: "Climate",
 			how: "How",
 			when: "When",
@@ -3246,7 +3258,21 @@ var qe = {
 			order_done: "Done",
 			order_hint: "Drag a consumer within its group, or use the arrows. The arrows at a heading move the whole group.",
 			up: "up",
-			down: "down"
+			down: "down",
+			no_meter: "No meter",
+			pick_meter: "Search by name or id…",
+			no_hits: "Nothing found. Try Show all sensors.",
+			all_sensors: "Show all sensors",
+			fitting_sensors: "Only fitting sensors",
+			reloading: "ZEPHYR is reloading…",
+			meter_kind: {
+				power: "Power meter",
+				energy: "Energy counter",
+				voltage: "Voltage",
+				climate: "Climate entity",
+				switch: "Switch"
+			},
+			meter: "Meter"
 		}
 	}
 };

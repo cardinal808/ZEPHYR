@@ -2506,7 +2506,6 @@
     },
     "name": "Name",
     "kind": "Kind",
-    "meter": "Meter",
     "climate": "Climate",
     "how": "How",
     "when": "When",
@@ -2643,6 +2642,20 @@
     "order_done": "Done",
     "order_hint": "Drag a consumer within its group, or use the arrows. The arrows at a heading move the whole group.",
     "up": "up",
-    "down": "down"
+    "down": "down",
+    "no_meter": "No meter",
+    "pick_meter": "Search by name or id…",
+    "no_hits": "Nothing found. Try Show all sensors.",
+    "all_sensors": "Show all sensors",
+    "fitting_sensors": "Only fitting sensors",
+    "reloading": "ZEPHYR is reloading…",
+    "meter_kind": {
+      "power": "Power meter",
+      "energy": "Energy counter",
+      "voltage": "Voltage",
+      "climate": "Climate entity",
+      "switch": "Switch"
+    },
+    "meter": "Meter"
   }
 }

@@ -6,6 +6,8 @@ import { property, state } from "lit/decorators.js";
 import { element } from "./define";
 import { HVAC_MODES, type SetsBreaker } from "./aircos-edit";
 import { t, type Lang } from "./i18n";
+import "./pick";
+import type { PickOption } from "./pick";
 
 export type Kind =
   | "dishwasher"
@@ -206,6 +208,79 @@ export function missing(c: Consumer, choice: string): string[] {
   return c.needs?.[choice] ?? [];
 }
 
+export type MeterKind = "power" | "energy" | "voltage" | "climate" | "switch";
+
+export interface EntityState {
+  state?: string;
+  attributes?: Record<string, unknown>;
+}
+
+const UNITS: Partial<Record<MeterKind, string[]>> = {
+  energy: ["wh", "kwh", "mwh"],
+  power: ["w", "kw"],
+  voltage: ["v"],
+};
+
+/** Does this entity fit the meter? Energy: an energy sensor that counts up (total or
+ * total_increasing); power, voltage: by device class. A sensor without a device class but with the
+ * right unit fits too. */
+export function fitsMeter(
+  id: string,
+  st: EntityState,
+  kind: MeterKind,
+): boolean {
+  const a = st.attributes ?? {};
+  if (kind === "climate") return id.startsWith("climate.");
+  if (kind === "switch")
+    return id.startsWith("switch.") || id.startsWith("input_boolean.");
+  if (!id.startsWith("sensor.")) return false;
+  const dc = typeof a.device_class === "string" ? a.device_class : null;
+  const unit = String(a.unit_of_measurement ?? "").toLowerCase();
+  if (dc === kind)
+    return (
+      kind !== "energy" ||
+      a.state_class === "total" ||
+      a.state_class === "total_increasing"
+    );
+  return !dc && (UNITS[kind] ?? []).includes(unit);
+}
+
+/** The options for a meter picker: by friendly name, the id as grey text and searchable. With `all`
+ * every sensor. The current value always stays in the list. */
+export function meterOptions(
+  states: Record<string, EntityState>,
+  kind: MeterKind,
+  current: string | null | undefined,
+  all = false,
+): PickOption[] {
+  const any = all && kind !== "climate" && kind !== "switch";
+  // A saved meter that HA does not know (now) stays visible by its id.
+  const missing: PickOption[] =
+    current && !states[current] ? [{ value: current, label: current }] : [];
+  return [
+    ...missing,
+    ...Object.entries(states)
+      .filter(
+        ([id, st]) =>
+          id === current ||
+          (any ? id.startsWith("sensor.") : fitsMeter(id, st, kind)),
+      )
+      .map(([id, st]) => {
+        const name = String(st.attributes?.friendly_name ?? id);
+        return {
+          value: id,
+          label: name,
+          meta: name === id ? undefined : id,
+          search: id,
+        };
+      })
+      .sort(
+        (a, b) =>
+          a.label.localeCompare(b.label) || a.value.localeCompare(b.value),
+      ),
+  ];
+}
+
 /** The pair to offer *Merge* for, on the appliance's row: it has the runs, the other one is the
  * large consumer. Not when either belongs to ZEPHYR Control or the list cannot be edited. */
 export function mergeOffer(
@@ -386,7 +461,12 @@ export class ZephyrConsumers extends LitElement {
   @property({ attribute: false }) uiLang: Lang = "nl";
   @property({ attribute: false }) call?: Call;
   /** Entity ids per domain for the pickers. */
-  @property({ attribute: false }) entities: string[] = [];
+  /** The HA states, for the meter pickers (friendly name, device class, unit). */
+  @property({ attribute: false }) states: Record<string, EntityState> = {};
+  /** ZEPHYR is reloading after a save: the list stays, with a note. */
+  @property({ type: Boolean }) reloading = false;
+  /** Pickers that show all sensors instead of the fitting ones. */
+  @state() private allSensors = new Set<string>();
   /** Called after a save or remove, to reload the list. */
   @property({ attribute: false }) changed?: () => void;
   @state() private open: string | null = null;
@@ -455,6 +535,7 @@ export class ZephyrConsumers extends LitElement {
           }
         </span>
       </div>
+      ${this.reloading ? html`<p class="reloading" role="status">${this.tr("consumers.reloading")}</p>` : nothing}
       ${this.picking ? this.renderKinds() : nothing}
       ${this.draft && !this.open ? this.renderForm(this.draft, undefined) : nothing}
       ${
@@ -750,24 +831,42 @@ export class ZephyrConsumers extends LitElement {
     </span>`;
   }
 
+  /** A meter picker: the fitting entities by friendly name (search on name and id), with *Show all
+   * sensors* for a sensor that has no device class or unit. */
   private entityInput(
     value: string | null | undefined,
-    domain: string,
+    kind: MeterKind,
     pick: (v: string | null) => void,
   ): TemplateResult {
-    const id = `ent-${domain}-${Math.random().toString(36).slice(2, 7)}`;
-    return html`<input
-        class="in"
-        list=${id}
-        .value=${value ?? ""}
-        placeholder=${`${domain}.…`}
-        @change=${(e: Event) => pick((e.target as HTMLInputElement).value.trim() || null)}
-      />
-      <datalist id=${id}>
-        ${this.entities
-          .filter((e) => e.startsWith(`${domain}.`))
-          .map((e) => html`<option value=${e}></option>`)}
-      </datalist>`;
+    const all = this.allSensors.has(kind);
+    const options = meterOptions(this.states, kind, value, all);
+    return html`<span class="mpick">
+      <zephyr-pick
+        .options=${value ? [{ value: "", label: this.tr("consumers.no_meter") }, ...options] : options}
+        .pinned=${value ? [""] : []}
+        .value=${value ?? null}
+        .label=${this.tr(`consumers.meter_kind.${kind}`)}
+        .placeholder=${this.tr("consumers.pick_meter")}
+        .titles=${{ none: this.tr("consumers.no_hits") }}
+        @pick=${(e: CustomEvent<string>) => pick(e.detail || null)}
+      ></zephyr-pick>
+      ${
+        kind === "climate" || kind === "switch"
+          ? nothing
+          : html`<button
+              type="button"
+              class="link"
+              @click=${() => {
+                const next = new Set(this.allSensors);
+                if (all) next.delete(kind);
+                else next.add(kind);
+                this.allSensors = next;
+              }}
+            >
+              ${this.tr(all ? "consumers.fitting_sensors" : "consumers.all_sensors")}
+            </button>`
+      }
+    </span>`;
   }
 
   private renderForm(d: Consumer, saved: Consumer | undefined): TemplateResult {
@@ -790,9 +889,9 @@ export class ZephyrConsumers extends LitElement {
           ${kindsFor(d).map((k) => html`<option value=${k} ?selected=${k === d.kind}>${this.kindName(k)}</option>`)}
         </select>
         <label>${this.tr("consumers.power_meter")}</label>
-        ${this.entityInput(d.entities.power, "sensor", (v) => this.set({ entities: { ...d.entities, power: v } }))}
+        ${this.entityInput(d.entities.power, "power", (v) => this.set({ entities: { ...d.entities, power: v } }))}
         <label>${this.tr("consumers.energy_meter")}</label>
-        ${this.entityInput(d.entities.energy, "sensor", (v) => this.set({ entities: { ...d.entities, energy: v } }))}
+        ${this.entityInput(d.entities.energy, "energy", (v) => this.set({ entities: { ...d.entities, energy: v } }))}
         ${
           d.merged_with
             ? html`<span></span
@@ -1515,6 +1614,30 @@ export class ZephyrConsumers extends LitElement {
       gap: 8px 14px;
       align-items: center;
       margin: 8px 0;
+    }
+    .mpick {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .mpick zephyr-pick {
+      min-width: 0;
+    }
+    .link {
+      align-self: flex-start;
+      font: inherit;
+      font-size: 12px;
+      background: none;
+      border: 0;
+      padding: 2px 0;
+      color: var(--z-accent, #5b7fb3);
+      cursor: pointer;
+    }
+    .reloading {
+      margin: 8px 0;
+      font-size: 13px;
+      color: var(--z-muted);
     }
     .in {
       font: inherit;
