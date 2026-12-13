@@ -96,6 +96,9 @@ export function actionFill(action: string | null | undefined): string {
       return "linear-gradient(var(--z-export) 0 30%, var(--z-hold) 30% 100%)";
     case "empty":
       return "var(--z-empty)";
+    case "full":
+      // Full: the charge colour, toned down (nothing is flowing).
+      return "color-mix(in srgb, var(--z-charge) 45%, var(--z-hold))";
     default:
       return "var(--z-muted)";
   }

@@ -3358,7 +3358,7 @@ function st(e) {
 	return t ? t[2] === "label" ? t[1].replace(/_/g, " ") : "" : e;
 }
 // src/build.ts
-var ct = "zephyr-build:cc6198783900", lt = ct.slice(13);
+var ct = "zephyr-build:b229026724f2", lt = ct.slice(13);
 function ut(e) {
 	return !!e && lt !== "dev" && e !== lt;
 }
@@ -3805,6 +3805,7 @@ function I(e) {
 		case "hold": return "var(--z-hold)";
 		case "hold_export": return "linear-gradient(var(--z-export) 0 30%, var(--z-hold) 30% 100%)";
 		case "empty": return "var(--z-empty)";
+		case "full": return "color-mix(in srgb, var(--z-charge) 45%, var(--z-hold))";
 		default: return "var(--z-muted)";
 	}
 }

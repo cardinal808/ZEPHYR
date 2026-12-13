@@ -3649,6 +3649,7 @@ function K(e) {
 		case "hold": return "var(--z-hold)";
 		case "hold_export": return "linear-gradient(var(--z-export) 0 30%, var(--z-hold) 30% 100%)";
 		case "empty": return "var(--z-empty)";
+		case "full": return "color-mix(in srgb, var(--z-charge) 45%, var(--z-hold))";
 		default: return "var(--z-muted)";
 	}
 }
