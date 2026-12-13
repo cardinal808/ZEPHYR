@@ -128,7 +128,15 @@ async def _set_meters(runtime: Any) -> dict[str, Any] | None:
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any]:
     """The diagnostics, with serials, addresses and entity ids hidden (B18)."""
     data: dict[str, Any] = _EntityNames(hass).redact(await _diagnostics(hass, entry))
-    return data
+    return {"sizes_kb": sizes_kb(data), **data}
+
+
+def sizes_kb(data: dict[str, Any]) -> dict[str, float]:
+    """kB of each part as JSON, largest first: shows what makes the file big."""
+    import json
+
+    sizes = {key: len(json.dumps(value, default=str, separators=(",", ":"))) / 1024 for key, value in data.items()}
+    return {key: round(size, 1) for key, size in sorted(sizes.items(), key=lambda kv: -kv[1])}
 
 
 async def _diagnostics(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any]:
