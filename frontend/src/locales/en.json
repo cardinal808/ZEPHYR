@@ -1403,7 +1403,8 @@
     "bonus_calendar_year": "this calendar year",
     "bonus_contract_year": "this contract year",
     "bonus_household": "{supplier} gives no solar bonus to households with a home battery. ZEPHYR therefore calculates without the bonus.",
-    "solar_from_sets": "The solar of the sets counts now. If you also have an inverter with panels, choose its counter here; the sets' solar still counts too."
+    "solar_from_sets": "The solar of the sets counts now. If you also have an inverter with panels, choose its counter here; the sets' solar still counts too.",
+    "min_below_floor": "Lower than the set can do; ZEPHYR uses {w}."
   },
   "airco": {
     "blocked": "{name} {kw} · not from the battery",

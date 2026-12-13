@@ -237,6 +237,8 @@ export interface SettingField {
   /** Empty = automatic: the value ZEPHYR then uses, and how it is built (max power, OPDRACHT-ui-setgrenzen). */
   /** What ZEPHYR uses when the field is empty (a number; for country and region a choice). */
   auto_value?: number | string | null;
+  /** min_power_*: below this the model does not run stably (the backend refuses it). */
+  model_floor?: number | null;
   /** The automatic value per number of phases (main fuse), so the panel follows an unsaved choice. */
   auto_value_by_phases?: Record<string, number>;
   auto_parts?: number[] | null;
@@ -654,6 +656,28 @@ export function fromTable(f: SettingField, shown: unknown): boolean {
     f.in_use !== undefined &&
     f.in_use !== null
   );
+}
+
+/** The smallest powers are a floor, not a ceiling: a higher own value is allowed and used. */
+const FLOOR_FIELDS = new Set(["min_power_deliver", "min_power_charge"]);
+
+/** The warning under an own value in W: a set limit above what the sets report, or a smallest
+ * power below what the model runs stably (OPDRACHT-ui-kleinste-vermogen-onterechte-waarschuwing). */
+export function wattWarning(
+  f: Pick<SettingField, "key" | "auto_value" | "model_floor">,
+  value: number,
+): { key: string; w: number } | null {
+  if (!Number.isFinite(value)) return null;
+  if (FLOOR_FIELDS.has(f.key)) {
+    const floor = f.model_floor;
+    return typeof floor === "number" && value < floor
+      ? { key: "settings.min_below_floor", w: floor }
+      : null;
+  }
+  const auto = f.auto_value;
+  return typeof auto === "number" && value > auto
+    ? { key: "settings.auto_above", w: auto }
+    : null;
 }
 
 @element("zephyr-settings")
@@ -3718,9 +3742,10 @@ export class ZephyrSettings extends LitElement {
     const w = (v: number) => `${formatNumber(v, 1, this.locale)} W`;
     const v = this.shown(f);
     const own = v !== null && v !== undefined && v !== "";
-    if (own && Number(v) > auto)
+    const warn = own ? wattWarning(f, Number(v)) : null;
+    if (warn)
       return html`<span class="warnline" role="note"
-        >${this.tr("settings.auto_above", { w: w(auto) })}</span
+        >${this.tr(warn.key, { w: w(warn.w) })}</span
       >`;
     const parts = f.auto_parts ?? [];
     const same = parts.length > 1 && parts.every((p) => p === parts[0]);
