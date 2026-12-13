@@ -185,6 +185,8 @@ class MeasureMixin(ControlBase):
             return "mode"
         for key, coordinator in self.runtime.coordinators.items():
             data = coordinator.data
+            if not coordinator.own.use:
+                continue  # switched off by the user: it does not stop the measurement
             if data is None or not data.online or data.report is None:
                 offline_since.setdefault(key, now)
                 if now - offline_since[key] > OFFLINE_STOP_S:

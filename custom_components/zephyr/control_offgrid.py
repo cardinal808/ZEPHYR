@@ -127,6 +127,8 @@ class OffgridMixin(ControlBase):
         if not self.runtime.coordinators:
             reasons.append("no sets")
         for c in self.runtime.coordinators.values():
+            if not c.own.use:
+                continue  # OPDRACHT-live-geblokkeerd-door-uitgezette-set: switched off by the user
             data = c.data
             if data is None or not data.online or data.report is None:
                 reasons.append(f"set {c.number} is offline")
@@ -144,7 +146,7 @@ class OffgridMixin(ControlBase):
         now = time.monotonic()
         for key, at in self.foreign_in_shadow.items():
             coordinator = self.runtime.coordinators.get(key)
-            if coordinator is not None and now - at <= self.FOREIGN_BEFORE_LIVE:
+            if coordinator is not None and coordinator.own.use and now - at <= self.FOREIGN_BEFORE_LIVE:
                 # No seconds in the text: the blockers are a state attribute of the live switch,
                 # and a text that changes every step wrote that state at every P1 reading.
                 reasons.append(f"set {coordinator.number} is controlled by another system")

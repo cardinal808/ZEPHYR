@@ -620,6 +620,28 @@ async def test_live_with_two_sets(hass: HomeAssistant, fake_sets: FakeSets, free
     assert not [p for _, p in fake_sets.writes if p.get("outputLimit") == 0 and p.get("inputLimit") == 0]
 
 
+async def test_a_set_switched_off_does_not_block_live(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
+    """OPDRACHT-live-geblokkeerd-door-uitgezette-set: a set the user switched off (*use* off) and
+    unplugged does not keep the others from going live; one that is used and offline still does."""
+    from custom_components.zephyr.coordinator import SetOwn
+
+    await _install_with_p1(hass, fake_sets)
+    await _add_second_set(hass, fake_sets)
+    for _ in range(3):
+        await _p1(hass, freezer, 300)
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    control = entry.runtime_data.control
+    second = next(c for c in entry.runtime_data.coordinators.values() if c.number == 2)
+    fake_sets.fail("10.0.0.11")
+    for _ in range(12):
+        await _p1(hass, freezer, 300, seconds=30)
+    assert "set 2 is offline" in control.live_blockers()  # used and offline: still blocks
+    second.own = SetOwn.from_data({"use": False})
+    assert control.live_blockers() == []
+    await _switch(hass, True)
+    assert hass.states.get("switch.zephyr_control").state == "on"
+
+
 async def test_second_set_while_live_stays_live(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
     await _install_with_p1(hass, fake_sets)
     for _ in range(3):
