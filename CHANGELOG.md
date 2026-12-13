@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.555 — Panel: the battery states *Empty* and *Full* in the pictures
+- *Full* (*Vol*) gets its own colour on *Now* and in the plan: the charge colour, toned down. *Empty* already had one.
+- The house pictures and the scheme show *Empty* or *Full* for a battery at rest when ZEPHYR reports it, instead of *Rest*.
+
 ### 0.8.554 — Status *Empty* and *Full* instead of *Hold*
 - `sensor.zephyr_action` has two new states: `empty` (*Empty*) when the battery delivers nothing because every set is at its minimum, also while the plan says hold, and `full` (*Full*) when it charges nothing because every set is full. Before, both showed `hold`. Automations that test for `hold` may need these too.
 - In the plan, a quarter that holds with the battery at its minimum is shown as *Battery empty*, like a deliver quarter without energy.
