@@ -571,7 +571,18 @@ export function sourceLabel(c: PriceSource): {
   }
 }
 
+/** Core 0.16: an option of the chosen supplier (Frank *Slim Terugleveren*), texts from the table. */
+export interface TariffOption {
+  id: string;
+  label: string;
+  description?: string | null;
+  source?: string | null;
+  checked?: string | null;
+}
+
 export interface SettingsView {
+  /** Core 0.16: what the saved supplier offers and which options are on. */
+  tariff_options?: { available: TariffOption[]; on: string[] };
   /** OPDRACHT-zon-van-sets: no solar counter chosen and the sets report solar: they count it. */
   solar_from_sets?: boolean;
   /** IDEE-huis-op-buitentemperatuur-zonder-meter: the house's own line (null: off). */
@@ -3311,7 +3322,7 @@ export class ZephyrSettings extends LitElement {
                 >`
               : nothing
           }
-          ${this.bonusNoExport(f)}
+          ${this.bonusNoExport(f)} ${this.tariffOptions(f)}
           ${this.errors[f.key] ? html`<span class="error" role="alert">${this.errorText(f, this.errors[f.key])}</span>` : nothing}
         </div>
         <div class="control">
@@ -3792,6 +3803,83 @@ export class ZephyrSettings extends LitElement {
           >`
         : nothing
     }`;
+  }
+
+  /** Core 0.16: a box per option of the saved supplier (off by default), applied live. Only
+   * for the saved supplier: a newly picked one shows its options after saving. */
+  private tariffOptions(f: SettingField): TemplateResult | typeof nothing {
+    if (f.key !== "tariff_supplier") return nothing;
+    const o = this.view?.tariff_options;
+    if (!o?.available.length || this.supplier() !== this.view?.supplier)
+      return nothing;
+    return html`<div class="topts">
+      ${o.available.map((opt) => {
+        const on = o.on.includes(opt.id);
+        return html`<label class="topt">
+          <input
+            type="checkbox"
+            .checked=${on}
+            ?disabled=${this.optionBusy}
+            @change=${(e: Event) =>
+              void this.setTariffOption(
+                opt.id,
+                (e.target as HTMLInputElement).checked,
+              )}
+          />
+          <span>
+            <b>${opt.label}</b>
+            ${opt.description ? html`<small>${opt.description}</small>` : nothing}
+            ${
+              opt.source
+                ? html`<small class="muted"
+                    ><a href=${opt.source} target="_blank" rel="noreferrer"
+                      >${this.tr("settings.tariff_option_source")}</a
+                    >${
+                      opt.checked
+                        ? ` · ${this.tr("settings.tariff_option_checked", {
+                            date: new Date(opt.checked).toLocaleDateString(
+                              this.locale,
+                            ),
+                          })}`
+                        : ""
+                    }</small
+                  >`
+                : nothing
+            }
+          </span>
+        </label>`;
+      })}
+      ${this.optionError ? html`<span class="warnline" role="alert">${this.tr("settings.tariff_option_failed")}</span>` : nothing}
+    </div>`;
+  }
+
+  @state() private optionBusy = false;
+  @state() private optionError = false;
+
+  private async setTariffOption(id: string, on: boolean): Promise<void> {
+    const cur = this.view?.tariff_options;
+    if (!cur || !this.houseCall || !this.view) return;
+    const next = on
+      ? [...new Set([...cur.on, id])]
+      : cur.on.filter((x) => x !== id);
+    this.optionBusy = true;
+    this.optionError = false;
+    try {
+      const r = (await this.houseCall({
+        type: "zephyr/tariffs/options",
+        options: next,
+      })) as {
+        ok?: boolean;
+        tariff_options?: { available: TariffOption[]; on: string[] };
+      };
+      if (r?.ok && r.tariff_options)
+        this.view = { ...this.view, tariff_options: r.tariff_options };
+      else this.optionError = true;
+    } catch {
+      this.optionError = true;
+    } finally {
+      this.optionBusy = false;
+    }
   }
 
   /** Core 0.15: how far the yearly bonus cap is, or that a home battery rules the bonus out. */
@@ -4696,6 +4784,45 @@ export class ZephyrSettings extends LitElement {
   }
 
   static override styles = css`
+    .topts {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .topt {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      cursor: pointer;
+    }
+    .topt input {
+      width: 18px;
+      height: 18px;
+      min-width: 18px;
+      margin: 2px 0 0;
+      padding: 0;
+      flex: none;
+    }
+    .topt b {
+      font-weight: 600;
+    }
+    .topt small {
+      font-weight: 400;
+      color: var(--z-muted);
+    }
+    .topt span {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .topt small {
+      font-size: 12px;
+      line-height: 1.35;
+    }
+    .topt a {
+      color: inherit;
+    }
     .checkline {
       display: flex;
       gap: 8px;
