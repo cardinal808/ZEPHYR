@@ -93,7 +93,8 @@ class LiveChecksMixin(ControlBase):
 
     def _pv_start_limit(self, key: str, report: Any, sent: Mapping[str, int], mismatch: bool, writer: Any, now: float) -> bool:
         """The set changed only its input limit while its MPPTs start (PV from 0 to some, within
-        ``PV_START_WINDOW``, or still 0 on a set with PV inputs): once per set per day."""
+        ``PV_START_WINDOW``, or still 0 on a set with PV inputs): once per set per day, for the
+        reports within ``PV_START_WINDOW`` of the first."""
         solar = float(report.solar_power or 0.0)
         before = self._pv_last.get(key)
         if before is not None and before <= self.PV_OFF_W < solar:
@@ -110,10 +111,15 @@ class LiveChecksMixin(ControlBase):
         waking = solar <= self.PV_OFF_W and bool(report.solar_power_inputs)
         near_start = waking or (started is not None and now - started <= self.PV_START_WINDOW)
         today = dt_util.now().date()
-        if not (only_input and same_mode and near_start) or self._pv_start_day.get(key) == today:
+        if not (only_input and same_mode and near_start):
             return False
-        self._pv_start_day[key] = today
-        return True
+        taken = self._pv_start_day.get(key)
+        if taken is None or taken[0] != today:
+            self._pv_start_day[key] = (today, now)
+            return True
+        # The same start: the set may show its own limit for a few reports (seen: two) before it
+        # takes ZEPHYR's rewrite. After the window it counts again, for the rest of the day.
+        return bool(now - taken[1] <= self.PV_START_WINDOW)
 
     def _reader_of(self, key: str) -> bool:
         """The Zendure integration only reads this set (issue #457)."""
