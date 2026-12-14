@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.577 — *On the sets' breaker* is kept for an appliance, and may be two phases
+- For an appliance (not a large consumer) the choice *on the sets' breaker* was not saved and came back empty. It is now kept (it needs a power sensor) and counted off what the sets may charge on that phase, like a large consumer.
+- The choice may now also be two phases of a 3-phase group (a list such as `["L1", "L3"]`); the power is then split over them. One phase or all three are stored as before.
+
 ### 0.8.576 — A set that keeps passing power through is no longer left alone forever
 - A set reporting bypass (`pass`) got no commands at all. With a device on the off-grid socket a SolarFlow 2400 AC can stay in that state and then never starts charging or delivering. Now, after 5 minutes of bypass without solar while ZEPHYR wants the set to work, ZEPHYR writes its command once, then waits 15 minutes before it tries again. Bypass with solar straight to the house stays the set's own business.
 - The reason says what happens ("passing power through to the off-grid socket" or "passing solar to the house") instead of "no set", `zephyr/sets` gives `bypass_kind`, and the diagnostics count bypass per kind over 24 hours.
