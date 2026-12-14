@@ -1658,7 +1658,9 @@
       "plan_hold_export": "holding",
       "plan_buffer_hold": "keeping the buffer",
       "reserve_charge": "reserve",
-      "bonus_no_export": "solar bonus: house only"
+      "bonus_no_export": "solar bonus: house only",
+      "passing_offgrid": "passing to the off-grid socket",
+      "passing_solar": "solar straight to the house"
     },
     "exec_changed": "Plan adjusted: {n} quarters different from the day plan",
     "changed_by": "by {why}",
