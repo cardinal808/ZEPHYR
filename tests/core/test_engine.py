@@ -386,7 +386,8 @@ def test_calibrating_or_bypass_set_gets_no_commands() -> None:
         for mode in (Mode.ZERO_METER, Mode.STANDBY):
             eng = ZephyrEngine(Settings(), mode)
             eng.set_live(True, 0.0, [])
-            rep = replace(SimSet(soc=60).report(0), **{flag: True})
+            # Bypass with solar straight to the house: left alone (a bypass without solar: below).
+            rep = replace(SimSet(soc=60).report(0), **{flag: True}, **({"solar_power": 400.0} if flag == "bypass" else {}))
             for t in range(400):
                 eng.p1_reported(float(t), 300.0)
                 r = eng.step(float(t), [SetView("0", 1, rep, True)])
@@ -674,3 +675,49 @@ def test_the_status_says_empty_or_full_instead_of_hold(plan: str, soc: int, acti
         e.p1_reported(float(t), 300 if plan != "L" else -300)
         result = e.step(float(t), [_at_soc(soc)], plan_action=PlanAction(plan))
     assert result is not None and result.action.value == action
+
+
+def _passing(offgrid_w: float) -> SetView:
+    """OPDRACHT-offgrid-stopcontact-set-doet-niet-mee: a set reporting ``pass`` without solar."""
+    from dataclasses import replace
+
+    from sim.device import SimSet
+
+    rep = replace(SimSet(soc=60).report(0), bypass=True, solar_power=0.0, offgrid_power=offgrid_w, grid_off_mode=0)
+    return SetView("0", 1, rep, True)
+
+
+def test_a_long_bypass_without_solar_gets_one_command_then_rests() -> None:
+    """§3.3: after 5 min of bypass while ZEPHYR wants power, the command once; then 15 min not."""
+    eng = ZephyrEngine(Settings(), Mode.ZERO_METER)
+    eng.set_live(True, 0.0, [])
+    written: list[int] = []
+    reasons = set()
+    for t in range(0, 1500):
+        eng.p1_reported(float(t), 300.0)
+        r = eng.step(float(t), [_passing(150.0)])
+        reasons.add(r.reason.code)
+        if r.commands:
+            written.append(t)
+    assert len(written) >= 1 and 300 <= written[0] <= 310
+    # The nudge writes in one step; the next comes only after the pause.
+    assert [t for t in written if t > written[0] + 5 and t < written[0] + 900] == []
+    assert any(t >= written[0] + 900 for t in written)
+    assert ReasonCode.PASSING_OFFGRID in reasons
+    view = eng.bypass_view("0")
+    assert view is not None and view["now"] and view["s_24h"]["offgrid"] > 1000
+    assert eng.bypass_nudges and eng.bypass_nudges[0]["kind"] == "offgrid"
+
+
+def test_a_bypass_with_solar_is_left_alone_and_says_so() -> None:
+    from dataclasses import replace
+
+    eng = ZephyrEngine(Settings(), Mode.ZERO_METER)
+    eng.set_live(True, 0.0, [])
+    view = _passing(0.0)
+    view = SetView("0", 1, replace(view.report, solar_power=400.0), True)  # type: ignore[arg-type]
+    for t in range(1000):
+        eng.p1_reported(float(t), 300.0)
+        r = eng.step(float(t), [view])
+        assert r.commands == ()
+    assert r.reason.code is ReasonCode.PASSING_SOLAR

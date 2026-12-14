@@ -123,6 +123,8 @@ class ReasonCode(StrEnum):
     RECHARGE_MIN = "recharge_min"
     TEMPERATURE = "temperature"
     CALIBRATING = "calibrating"
+    PASSING_OFFGRID = "passing_offgrid"
+    PASSING_SOLAR = "passing_solar"
     NOT_EXPENSIVE = "not_expensive"
     """No longer given (0.8.152); kept for old logs."""
     NO_PRICES = "no_prices"
@@ -190,6 +192,14 @@ REASON_TEXT: dict[ReasonCode, tuple[str, str]] = {
     ReasonCode.RECHARGE_MIN: ("Below the minimum SOC: recharging with {power} W.", "Onder het minimum: bijladen met {power} W."),
     ReasonCode.TEMPERATURE: ("Temperature outside the safe range ({temp} °C).", "Temperatuur buiten het veilige bereik ({temp} °C)."),
     ReasonCode.CALIBRATING: ("The set is calibrating itself.", "De set kalibreert zichzelf."),
+    ReasonCode.PASSING_OFFGRID: (
+        "The set passes power through to its off-grid socket; ZEPHYR leaves it alone for now.",
+        "Doorgeven naar het off-grid stopcontact; ZEPHYR laat de set nu met rust.",
+    ),
+    ReasonCode.PASSING_SOLAR: (
+        "The set passes solar straight to the house; ZEPHYR leaves it alone for now.",
+        "De set geeft de zon direct door naar het huis; ZEPHYR laat hem nu met rust.",
+    ),
     ReasonCode.NOT_EXPENSIVE: (
         "Delivering only in the most expensive hours (next from {next}).",
         "Levert alleen in de duurste uren (volgende vanaf {next}).",
@@ -347,6 +357,29 @@ class _SetState:
     adopt: bool = False
     """Going live: take the set's reported state over at its first report (OPDRACHT-herstart-standby §1)."""
     counters: SetCounters = field(default_factory=SetCounters)
+    bypass_since: float | None = None
+    """OPDRACHT-offgrid-stopcontact-set-doet-niet-mee §3.3: since when the set reports ``pass``."""
+    bypass_nudged_at: float = -1e9
+    """When ZEPHYR last wrote its command into a long bypass (then BYPASS_NUDGE_PAUSE)."""
+    bypass_seen_at: float | None = None
+    bypass_24h: list[tuple[float, float, str]] = field(default_factory=list)
+    """(time, seconds, kind) of bypass in the last 24 h; kind: ``solar``, ``offgrid``, ``other``."""
+
+
+BYPASS_NUDGE_AFTER: Final = 300.0
+"""s of bypass while ZEPHYR wants the set to work before it writes its command once anyway (§3.3)."""
+BYPASS_NUDGE_PAUSE: Final = 900.0
+"""s after such a write before the next one, when the set stays (or goes back) in bypass."""
+OFFGRID_IN_USE_W: Final = 5.0
+
+
+def bypass_kind(r: SetReport) -> str:
+    """What a set in bypass does: solar straight to the house, passing to its off-grid socket, or else."""
+    if r.solar_power > 0 or (r.ac_pv_power or 0.0) > 0:
+        return "solar"
+    if r.grid_off_mode != 2 and r.offgrid_power > OFFGRID_IN_USE_W:
+        return "offgrid"
+    return "other"
 
 
 PROBE_FOLLOW_W = 50
@@ -500,6 +533,8 @@ class ZephyrEngine:
         self._set_caps: dict[str, float] = {}
         """Per set: W it may charge from the grid now, from the cap of its phase (§7.3)."""
         self._sets: dict[str, _SetState] = {}
+        self.bypass_nudges: list[dict[str, Any]] = []
+        """§3.3: the last writes into a long bypass (diagnostics)."""
         self._p1_value: float | None = None
         self._p1_at: float | None = None
         self._p1_interval: float | None = None
@@ -1330,17 +1365,64 @@ class ZephyrEngine:
 
     def _usable(self, v: SetView) -> bool:
         r = v.report
-        return v.online and v.enabled and r is not None and not r.fault and not r.calibrating and not r.bypass
+        if not (v.online and v.enabled and r is not None and not r.fault and not r.calibrating):
+            return False
+        return not r.bypass or self._bypass_nudge(v)
+
+    def _bypass_nudge(self, v: SetView) -> bool:
+        """§3.3: a set in bypass for BYPASS_NUDGE_AFTER takes part again (its command written once),
+        then not for BYPASS_NUDGE_PAUSE: never silent forever, no switching to and fro."""
+        state = self._sets.get(v.key)
+        now = self._now
+        if state is None or state.bypass_since is None or v.report is None or bypass_kind(v.report) == "solar":
+            return False  # solar straight to the house stays the set's own business (SPEC-basis §8)
+        return now - state.bypass_since >= BYPASS_NUDGE_AFTER and now - state.bypass_nudged_at >= BYPASS_NUDGE_PAUSE
 
     def _no_set_reason(self, sets: Sequence[SetView]) -> Reason:
         if any(v.online and v.report is not None and v.report.calibrating for v in sets):
             return Reason(ReasonCode.CALIBRATING)
+        passing = [bypass_kind(v.report) for v in sets if v.online and v.report is not None and v.report.bypass]
+        if passing:
+            return Reason(
+                ReasonCode.PASSING_SOLAR
+                if "solar" in passing
+                else ReasonCode.PASSING_OFFGRID
+                if "offgrid" in passing
+                else ReasonCode.NO_SET
+            )
         return Reason(ReasonCode.NO_SET)
+
+    def bypass_view(self, key: str) -> dict[str, Any] | None:
+        """Diagnostics: how long the set was in bypass in the last 24 h, per kind, and the last write."""
+        state = self._sets.get(key)
+        if state is None:
+            return None
+        now = self._now
+        per: dict[str, float] = {"solar": 0.0, "offgrid": 0.0, "other": 0.0}
+        for at, seconds, kind in state.bypass_24h:
+            if now - at <= 86400:
+                per[kind] = per.get(kind, 0.0) + seconds
+        return {
+            "now": state.bypass_since is not None,
+            "since_s": None if state.bypass_since is None else round(now - state.bypass_since),
+            "s_24h": {k: round(v) for k, v in per.items()},
+            "nudged_s_ago": None if state.bypass_nudged_at < 0 else round(now - state.bypass_nudged_at),
+        }
 
     def _update_flags(self, state: _SetState, view: SetView) -> None:
         r = view.report
         if r is None or not view.online:
             return
+        now = self._now
+        if r.bypass:
+            if state.bypass_since is None:
+                state.bypass_since = now
+            if state.bypass_seen_at is not None:
+                state.bypass_24h.append((now, min(now - state.bypass_seen_at, 600.0), bypass_kind(r)))
+                state.bypass_24h[:] = [e for e in state.bypass_24h if now - e[0] <= 86400]
+            state.bypass_seen_at = now
+        else:
+            state.bypass_since = state.bypass_seen_at = None
         s = self.settings
         if r.soc >= s.max_soc - 0.5 or r.soc_limit_charge_stopped:
             state.full = True
@@ -1940,7 +2022,16 @@ class ZephyrEngine:
         commands: list[Command],
     ) -> None:
         s = self.settings
-        if r.calibrating or r.bypass:
+        if r.bypass and not r.calibrating and self._bypass_nudge(view):
+            # §3.3: in bypass for long while ZEPHYR wants it to work (the off-grid socket passing
+            # power through, seen: it never started charging): write the command once.
+            if targets.get(view.key, 0) == 0:
+                state.zero_since = None
+                return
+            state.bypass_nudged_at = now
+            self.bypass_nudges.append({"set": view.number, "at": now, "kind": bypass_kind(r), "power": targets.get(view.key, 0)})
+            del self.bypass_nudges[:-20]
+        elif r.calibrating or r.bypass:
             # The set calibrates itself or passes solar straight to the house: write nothing,
             # no 0 W and no standby (SPEC-basis §8). The idle timer starts again afterwards.
             state.zero_since = None

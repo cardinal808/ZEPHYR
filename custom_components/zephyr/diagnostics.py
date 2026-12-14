@@ -154,6 +154,8 @@ async def _diagnostics(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[st
                 "phase_jumps": runtime.control.phase_suggest.view().get(key) if runtime.control is not None else None,
                 # OPDRACHT-mix-pv-in-ac-poort (c): the PV-IN AC port and the highest AC solar seen.
                 "ac_pv": runtime.control.ac_pv_view(key) if runtime.control is not None else None,
+                # OPDRACHT-offgrid-stopcontact-set-doet-niet-mee §3.5: bypass in the last 24 h per kind.
+                "bypass": runtime.control.engine.bypass_view(key) if runtime.control is not None else None,
                 "online": data.online if data else False,
                 "status": data.status.value if data else None,
                 "health": {
@@ -211,6 +213,10 @@ async def _diagnostics(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[st
                 "crossed": settings_now.target_grid_charge > settings_now.target_grid_deliver,
             },
             "idle_small_24h": control.idle_small.view(time.monotonic()),
+            "bypass_nudges": [
+                {k: v for k, v in n.items() if k != "at"} | {"s_ago": round(control.engine._now - n["at"])}
+                for n in control.engine.bypass_nudges
+            ],
             "live_start": control.adopted_view(),
             "live": {
                 "since_s": None if control.live_since is None else round(time.monotonic() - control.live_since),

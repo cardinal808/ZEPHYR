@@ -33,6 +33,7 @@ from .const import (
     SET_NAME_MAX,
 )
 from .core.device_table import pack_info
+from .core.engine import bypass_kind
 from .core.packs import PackHistory, cell_delta_mv, cell_status, judged
 from .core.plan_view import past_action
 
@@ -160,6 +161,8 @@ def sets_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any]:
                 "model": coordinator.model_name,
                 "online": bool(data is not None and data.online),
                 "status": None if data is None else str(data.status),
+                # §3.4: what a set in bypass does (``solar``, ``offgrid``, ``other``), else None.
+                "bypass_kind": bypass_kind(report) if report is not None and report.bypass else None,
                 "soc": None if report is None else report.soc,
                 "capacity_kwh": capacity,
                 "energy_kwh": None if report is None or capacity is None else round(capacity * report.soc / 100, 2),
