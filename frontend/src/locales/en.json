@@ -1852,7 +1852,20 @@
     "rp_other": "Another date…",
     "rp_confirm": "It is right, don't report again",
     "solar_from_sets": "Solar measured by the sets. If you also have an inverter with panels, choose its counter under",
-    "solar_from_sets_link": "Sources → Solar"
+    "solar_from_sets_link": "Sources → Solar",
+    "use_title": "Use per appliance",
+    "use_consumer": "Appliance",
+    "use_cost": "Cost",
+    "use_rest": "Rest of the house",
+    "use_total": "Total",
+    "use_battery": "of which {kwh} from the battery",
+    "use_partial": "The meter missed part of this period.",
+    "use_note": "Cost per quarter: the use at that quarter's buy price, also when the power came from the battery or the sun. What the battery and the sun save is under savings. Rest of the house is what has no meter of its own.",
+    "tools": "Tools",
+    "tools_sub": "work out earlier days · repair a day",
+    "notes_sub": "how the savings are worked out",
+    "leg_unsure": "Estimated or incomplete",
+    "days_hint": "Point at or tap a day"
   },
   "flow": {
     "title": "Now",

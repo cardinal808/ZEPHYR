@@ -1163,7 +1163,20 @@ var rt = {
 			rp_other: "Andere datum…",
 			rp_confirm: "Klopt, niet meer melden",
 			solar_from_sets: "Zon gemeten door de sets. Heb je ook een omvormer met panelen, kies dan zijn teller onder",
-			solar_from_sets_link: "Bronnen → Zon"
+			solar_from_sets_link: "Bronnen → Zon",
+			use_title: "Verbruik per apparaat",
+			use_consumer: "Apparaat",
+			use_cost: "Kosten",
+			use_rest: "Overig huis",
+			use_total: "Totaal",
+			use_battery: "waarvan {kwh} uit de accu",
+			use_partial: "De meter miste een deel van deze periode.",
+			use_note: "Kosten per kwartier: het verbruik tegen de inkoopprijs van dat kwartier, ook als de stroom uit de accu of van de zon kwam. Wat de accu en de zon schelen, staat bij de besparing. Overig huis is de rest die geen eigen meter heeft.",
+			tools: "Hulpmiddelen",
+			tools_sub: "eerdere dagen terugrekenen · een dag herstellen",
+			notes_sub: "hoe de besparing berekend wordt",
+			leg_unsure: "Geschat of onvolledig",
+			days_hint: "Wijs of tik een dag aan"
 		},
 		flow: {
 			title: "Nu",
@@ -2523,7 +2536,20 @@ var rt = {
 			rp_other: "Another date…",
 			rp_confirm: "It is right, don't report again",
 			solar_from_sets: "Solar measured by the sets. If you also have an inverter with panels, choose its counter under",
-			solar_from_sets_link: "Sources → Solar"
+			solar_from_sets_link: "Sources → Solar",
+			use_title: "Use per appliance",
+			use_consumer: "Appliance",
+			use_cost: "Cost",
+			use_rest: "Rest of the house",
+			use_total: "Total",
+			use_battery: "of which {kwh} from the battery",
+			use_partial: "The meter missed part of this period.",
+			use_note: "Cost per quarter: the use at that quarter's buy price, also when the power came from the battery or the sun. What the battery and the sun save is under savings. Rest of the house is what has no meter of its own.",
+			tools: "Tools",
+			tools_sub: "work out earlier days · repair a day",
+			notes_sub: "how the savings are worked out",
+			leg_unsure: "Estimated or incomplete",
+			days_hint: "Point at or tap a day"
 		},
 		flow: {
 			title: "Now",
@@ -3418,7 +3444,7 @@ function ot(e) {
 	return t ? t[2] === "label" ? t[1].replace(/_/g, " ") : "" : e;
 }
 // src/build.ts
-var st = "zephyr-build:7f6521a42264", ct = st.slice(13);
+var st = "zephyr-build:05c273d76db0", ct = st.slice(13);
 function lt(e) {
 	return !!e && ct !== "dev" && e !== ct;
 }
@@ -20673,12 +20699,26 @@ function js(e) {
 	return Math.round(e);
 }
 // src/savings.ts
-var Ms, Ns = (e) => e <= 0 ? 0 : Math.ceil(e * 2) / 2;
-function Ps(e, t = !1) {
+var Ms;
+function Ns(e) {
+	let t = e.rows.reduce((e, t) => e + t.kwh, 0) + (e.rest?.kwh ?? 0), n = e.rows.reduce((e, t) => e + t.cost, 0) + (e.rest?.cost ?? 0), r = Math.max(1e-4, ...e.rows.map((e) => e.cost));
+	return {
+		rows: [...e.rows].sort((e, t) => t.cost - e.cost || t.kwh - e.kwh).map((e) => ({
+			...e,
+			share: e.cost / r
+		})),
+		total: {
+			kwh: t,
+			cost: n
+		}
+	};
+}
+var Ps = (e) => e <= 0 ? 0 : Math.ceil(e * 2) / 2;
+function Fs(e, t = !1) {
 	let n = e.map((e) => t ? Math.max(e.savings_solar ?? 0, 0) + Math.max(e.savings_battery ?? 0, 0) : e.savings_battery ?? 0), r = e.map((e) => t ? Math.min(e.savings_battery ?? 0, 0) : e.savings_battery ?? 0), i = [...n, ...r], a = i.map(Math.abs).filter((e) => e > 0).sort((e, t) => e - t), o = a.length ? a[Math.floor(a.length * .75)] : .5, s = Math.max(.5, o * 2), c = Math.min(s, Math.max(0, ...i)), l = Math.max(-s, Math.min(0, ...i));
 	return {
-		top: Math.max(.5, Ns(c)),
-		bottom: -Ns(-l)
+		top: Math.max(.5, Ps(c)),
+		bottom: -Ps(-l)
 	};
 }
 var Q = class extends T {
@@ -20686,11 +20726,11 @@ var Q = class extends T {
 		Ms = this;
 	}
 	constructor(...e) {
-		super(...e), this.solarFromSets = !1, this.uiLang = "en", this.locale = "en", this.timeZone = "UTC", this.admin = !1, this.period = "today", this.repairForm = {
+		super(...e), this.solarFromSets = !1, this.uiLang = "en", this.locale = "en", this.timeZone = "UTC", this.admin = !1, this.period = "today", this.usePeriod = "today", this.repairForm = {
 			date: "",
 			counters: "solar",
 			mode: "statistics"
-		}, this.repairOther = !1, this.repairAsk = !1, this.repairBusy = !1, this.repairResult = null, this.form = Ms.storedForm(), this.busy = !1, this.result = null, this.batteryOnly = !1, this.billYear = !1;
+		}, this.repairOther = !1, this.repairAsk = !1, this.repairBusy = !1, this.repairResult = null, this.form = Ms.storedForm(), this.busy = !1, this.result = null, this.batteryOnly = !1, this.dayPick = null, this.billYear = !1;
 	}
 	tr(e, t = {}) {
 		return F(this.uiLang, e, t);
@@ -20743,22 +20783,103 @@ var Q = class extends T {
         <h2 id="sv-days">${this.tr("savings.days_title")}</h2>
         ${this.renderDays(e.days)}
       </section>
-      <section class="card notes" aria-labelledby="sv-notes">
-        <h2 id="sv-notes">${this.tr("savings.notes_title")}</h2>
-        <ul>
-          <li>${this.tr("savings.note_compare")}</li>
-          <li>${this.tr("savings.note_fixed")}</li>
-          ${t.includes_solar ? x`<li>${this.tr("savings.note_solar")}</li>` : w}
-          ${e.saldering_until ? x`<li>${this.tr("savings.note_saldering", { date: this.date(e.saldering_until) })}</li>` : w}
-          ${e.backfilled_days && e.measured_since ? x`<li>
-                  ${this.tr("savings.note_hourly", { date: this.date(e.measured_since) })}
-                </li>` : w}
-          ${e.since ? x`<li>${this.tr("savings.note_since", { date: this.date(e.since) })}</li>` : w}
-        </ul>
-      </section>
-      ${this.admin && e.can_backfill ? this.renderBackfill(e) : w}
-      ${this.admin && this.repair && !n ? this.renderRepair(e) : w}
+      ${e.consumers ? this.renderUse(e.consumers) : w}
+      <div class="foot">
+        <details class="card fold notes">
+          <summary>
+            <span class="t" id="sv-notes"
+              >${this.tr("savings.notes_title")}</span
+            >
+            <span class="muted">${this.tr("savings.notes_sub")}</span>
+          </summary>
+          <ul>
+            <li>${this.tr("savings.note_compare")}</li>
+            <li>${this.tr("savings.note_fixed")}</li>
+            ${t.includes_solar ? x`<li>${this.tr("savings.note_solar")}</li>` : w}
+            ${e.saldering_until ? x`<li>${this.tr("savings.note_saldering", { date: this.date(e.saldering_until) })}</li>` : w}
+            ${e.backfilled_days && e.measured_since ? x`<li>
+                    ${this.tr("savings.note_hourly", { date: this.date(e.measured_since) })}
+                  </li>` : w}
+            ${e.since ? x`<li>${this.tr("savings.note_since", { date: this.date(e.since) })}</li>` : w}
+          </ul>
+        </details>
+        ${this.admin && (e.can_backfill || this.repair && !n) ? x`<details class="card fold tools">
+                <summary>
+                  <span class="t">${this.tr("savings.tools")}</span>
+                  <span class="muted">${this.tr("savings.tools_sub")}</span>
+                </summary>
+                ${e.can_backfill ? this.renderBackfill(e) : w}
+                ${this.repair && !n ? this.renderRepair(e) : w}
+              </details>` : w}
+      </div>
     </div>`;
+	}
+	renderUse(e) {
+		let t = [
+			"yesterday",
+			"today",
+			"week",
+			"month",
+			"year"
+		].filter((t) => e.periods[t]), n = e.periods[this.usePeriod] ?? e.periods.today;
+		if (!n) return x``;
+		let r = Ns(n), i = (e) => j(e, this.locale);
+		return x`<section class="card use" aria-labelledby="sv-use">
+      <div class="head">
+        <h2 id="sv-use">${this.tr("savings.use_title")}</h2>
+        <div class="tabs" role="group" aria-label=${this.tr("savings.period")}>
+          ${t.map((e) => x`<button
+                type="button"
+                class=${e === this.usePeriod ? "on" : ""}
+                aria-pressed=${e === this.usePeriod ? "true" : "false"}
+                @click=${() => this.usePeriod = e}
+              >
+                <span class="long">${this.tr(`savings.p_${e}`)}</span
+                ><span class="short">${this.tr(`savings.ps_${e}`)}</span>
+              </button>`)}
+        </div>
+      </div>
+      <table class="usetable">
+        <thead>
+          <tr>
+            <th>${this.tr("savings.use_consumer")}</th>
+            <th class="num">kWh</th>
+            <th class="num">${this.tr("savings.use_cost")}</th>
+            <th class="ubar"></th>
+          </tr>
+        </thead>
+        <tbody>
+          ${r.rows.map((e) => x`<tr>
+                <td>
+                  ${e.name}${e.partial ? x` <span class="muted" title=${this.tr("savings.use_partial")}>*</span>` : w}
+                  ${e.battery_kwh ? x`<small class="muted"
+                          >${this.tr("savings.use_battery", { kwh: i(e.battery_kwh) })}</small
+                        >` : w}
+                </td>
+                <td class="num">${i(e.kwh)}</td>
+                <td class="num">${k(e.cost, this.locale)}</td>
+                <td class="ubar">
+                  <span style="width:${Math.round(e.share * 100)}%"></span>
+                </td>
+              </tr>`)}
+          ${n.rest ? x`<tr class="urest">
+                  <td>${this.tr("savings.use_rest")}</td>
+                  <td class="num">${i(n.rest.kwh)}</td>
+                  <td class="num">${k(n.rest.cost, this.locale)}</td>
+                  <td class="ubar"></td>
+                </tr>` : w}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td>${this.tr("savings.use_total")}</td>
+            <td class="num">${i(r.total.kwh)}</td>
+            <td class="num">${k(r.total.cost, this.locale)}</td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+      <p class="muted small">${this.tr("savings.use_note")}</p>
+    </section>`;
 	}
 	approx(e) {
 		return `≈ ${k(js(e), this.locale).replace(/[,.]00(?=\D*$)/, "")}`;
@@ -21355,7 +21476,7 @@ var Q = class extends T {
       <div class="compare">
         ${t ? x`<div class="row">
                 <span class="name">${this.tr("savings.without_both")}</span>
-                <span class="bar"
+                <span class="ubar"
                   ><i
                     class="ns"
                     style="width:${Math.max(0, e.cost_no_solar) / i * 100}%"
@@ -21367,7 +21488,7 @@ var Q = class extends T {
               </div>` : w}
         <div class="row">
           <span class="name">${this.tr("savings.without")}</span>
-          <span class="bar"
+          <span class="ubar"
             ><i
               class="nb"
               style="width:${Math.max(0, e.cost_no_battery) / i * 100}%"
@@ -21377,7 +21498,7 @@ var Q = class extends T {
         </div>
         <div class="row">
           <span class="name">${this.tr(`savings.cost_${this.period}`)}</span>
-          <span class="bar"
+          <span class="ubar"
             ><i
               class="paid"
               style="width:${Math.max(0, e.cost) / i * 100}%"
@@ -21403,55 +21524,75 @@ var Q = class extends T {
 	}
 	renderDays(e) {
 		if (!e.length) return x`<p class="muted">${this.tr("savings.no_data")}</p>`;
-		let t = !this.batteryOnly && e.some((e) => e.savings_solar != null), { top: n, bottom: r } = Ps(e, t), i = n - r, a = n / i * 100, o = (e) => new Intl.DateTimeFormat(this.locale, {
+		let t = !this.batteryOnly && e.some((e) => e.savings_solar != null), { top: n, bottom: r } = Fs(e, t), i = n - r, a = n / i * 100, o = (e) => new Intl.DateTimeFormat(this.locale, {
 			weekday: "short",
 			day: "numeric",
 			month: "short",
 			timeZone: "UTC"
-		}).format(/* @__PURE__ */ new Date(`${e}T12:00:00Z`)), s = e.reduce((e, n) => e + (n.savings_battery ?? 0) + (t ? n.savings_solar ?? 0 : 0), 0);
-		return x`${e.some((e) => e.savings_solar != null) ? x`<label class="only">
+		}).format(/* @__PURE__ */ new Date(`${e}T12:00:00Z`)), s = e.reduce((e, n) => e + (n.savings_battery ?? 0) + (t ? n.savings_solar ?? 0 : 0), 0), c = e.some((e) => e.savings_solar != null) ? x`<label class="only">
           <input
             type="checkbox"
             .checked=${this.batteryOnly}
             @change=${(e) => this.batteryOnly = e.target.checked}
           />
           ${this.tr("savings.battery_only")}
-        </label>` : w}
-      <p class="muted">
-        ${this.tr("savings.days_total", {
+        </label>` : w, l = this.dayPick == null ? void 0 : e[this.dayPick], u = (e) => !!(e.estimated || e.incomplete), d = e.flatMap((e, t) => e.hourly ? [t] : []), f = (t) => t / e.length * 100;
+		return x`<div class="dhead">
+        <p class="readout" aria-live="polite">${l ? (() => {
+			let e = l.savings_battery, n = t ? l.savings_solar ?? 0 : 0, r = [
+				l.estimated ? this.tr("savings.day_estimated") : "",
+				l.incomplete ? this.tr("savings.day_incomplete") : "",
+				l.hourly ? this.tr("savings.day_hourly") : ""
+			].filter(Boolean);
+			return x`<strong>${o(l.day)}</strong>
+            ${e === null ? this.tr("savings.unknown") : x`<strong>${k(e + n, this.locale)}</strong>`}
+            ${t && l.savings_solar != null && e !== null ? x`<span class="muted"
+                    >·
+                    ${this.tr("savings.day_split", {
+				sun: k(l.savings_solar, this.locale),
+				bat: k(e, this.locale)
+			})}</span
+                  >` : w}
+            ${r.length ? x`<span class="muted">· ${r.join(", ")}</span>` : w}`;
+		})() : x`<span class="muted"
+          >${this.tr("savings.days_total", {
 			n: e.length,
 			amount: k(s, this.locale)
-		})}
-      </p>
-      <div class="dchart">
+		})}</span
+        >`}</p>
+        ${c}
+      </div>
+      <div class="dchart" @mouseleave=${() => this.dayPick = null}>
         <div class="daxis" aria-hidden="true">
           <span style="top:0">${k(n, this.locale)}</span>
           <span style="top:${a}%">€ 0</span>
           ${r < 0 ? x`<span style="top:100%">−${k(-r, this.locale)}</span>` : w}
         </div>
+        <div class="grid" style="top:0"></div>
+        <div class="grid" style="top:${a / 2}%"></div>
         <div class="dbars">
           <div class="zero" style="top:${a}%"></div>
-          ${e.map((e) => {
-			let s = e.savings_battery ?? 0, c = t ? Math.max(e.savings_solar ?? 0, 0) : 0, l = s + c, u = Math.max(r, Math.min(n, l)), d = u !== l, f = Math.abs(u) / i * 100, p = l >= 0 ? `top:${a - f}%;height:${f}%` : `top:${a}%;height:${f}%`, m = [
-				t && e.savings_solar != null ? this.tr("savings.day_split", {
-					sun: k(e.savings_solar, this.locale),
-					bat: k(s, this.locale)
-				}) : "",
-				e.estimated ? this.tr("savings.day_estimated") : "",
-				e.incomplete ? this.tr("savings.day_incomplete") : "",
-				e.hourly ? this.tr("savings.day_hourly") : ""
-			].filter(Boolean), h = `${o(e.day)}: ${e.savings_battery === null ? this.tr("savings.unknown") : k(l, this.locale)}${m.length ? ` (${m.join(", ")})` : ""}`, g = t && c > 0 ? Math.min(c, n) / i * 100 : 0, _ = s >= 0 ? Math.min(s, Math.max(n - c, 0)) : Math.max(s, r), ee = Math.abs(_) / i * 100, v = s >= 0 ? `top:${a - g - ee}%;height:${ee}%` : `top:${a}%;height:${ee}%`, te = `${e.incomplete ? " part" : ""}${e.hourly || e.estimated ? " hourly" : ""}`;
-			return x`<div class="dcol" title=${h} aria-label=${h}>
-              ${t ? x`${g > 0 ? x`<i class=${`sun${te}`} style="top:${a - g}%;height:${g}%"></i>` : w}
+          ${e.map((e, s) => {
+			let c = e.savings_battery ?? 0, l = t ? Math.max(e.savings_solar ?? 0, 0) : 0, d = c + l, f = Math.max(r, Math.min(n, d)), p = f !== d, m = Math.abs(f) / i * 100, h = d >= 0 ? `top:${a - m}%;height:${m}%` : `top:${a}%;height:${m}%`, g = `${o(e.day)}: ${e.savings_battery === null ? this.tr("savings.unknown") : k(d, this.locale)}`, _ = t && l > 0 ? Math.min(l, n) / i * 100 : 0, ee = c >= 0 ? Math.min(c, Math.max(n - l, 0)) : Math.max(c, r), v = Math.abs(ee) / i * 100, te = c >= 0 ? `top:${a - _ - v}%;height:${v}%` : `top:${a}%;height:${v}%`, ne = this.dayPick === s;
+			return x`<button
+              type="button"
+              class=${`dcol${ne ? " on" : ""}${this.dayPick != null && !ne ? " dim" : ""}`}
+              aria-label=${g}
+              @mouseenter=${() => this.dayPick = s}
+              @focus=${() => this.dayPick = s}
+              @click=${() => this.dayPick = s}
+            >
+              ${t ? x`${_ > 0 ? x`<i class="sun" style="top:${a - _}%;height:${_}%"></i>` : w}
                       <i
-                        class=${`${s >= 0 ? "win" : "loss"}${te}${d ? " cut" : ""}`}
-                        style=${v}
+                        class=${c >= 0 ? "win" : "loss"}
+                        style=${te}
                       ></i>` : x`<i
-                      class=${`${l >= 0 ? "win" : "loss"}${te}${d ? " cut" : ""}`}
-                      style=${p}
+                      class=${d >= 0 ? "win" : "loss"}
+                      style=${h}
                     ></i>`}
-              ${d ? x`<span class=${l >= 0 ? "cutlabel up" : "cutlabel down"}>${l >= 0 ? "▲" : "▼"} ${k(l, this.locale)}</span>` : w}
-            </div>`;
+              ${p ? x`<span class=${d >= 0 ? "cap up" : "cap down"} aria-hidden="true">${d >= 0 ? "▲" : "▼"}</span>` : w}
+              ${u(e) ? x`<span class="dot" aria-hidden="true"></span>` : w}
+            </button>`;
 		})}
         </div>
         <div class="dticks" aria-hidden="true">
@@ -21463,14 +21604,19 @@ var Q = class extends T {
 		}).format(/* @__PURE__ */ new Date(`${t.day}T12:00:00Z`))}</span
                 >` : w)}
         </div>
+        ${d.length ? x`<div
+                class="hrange"
+                style="left:${f(d[0])}%;width:${f(d[d.length - 1] + 1) - f(d[0])}%"
+              >
+                <span>${this.tr("savings.leg_hourly")}</span>
+              </div>` : w}
       </div>
       <div class="legend">
         ${t ? x`<span><i class="sw sun"></i>${this.tr("savings.leg_sun")}</span>` : w}
         <span><i class="sw win"></i>${this.tr("savings.leg_win")}</span>
-        <span><i class="sw loss"></i>${this.tr("savings.leg_loss")}</span>
-        <span><i class="sw part"></i>${this.tr("savings.leg_part")}</span>
-        ${e.some((e) => e.hourly) ? x`<span><i class="sw hourly"></i>${this.tr("savings.leg_hourly")}</span>` : w}
-        ${e.some((e) => e.estimated) ? x`<span><i class="sw hourly"></i>${this.tr("savings.leg_estimated")}</span>` : w}
+        ${e.some((e) => (e.savings_battery ?? 0) < 0) ? x`<span><i class="sw loss"></i>${this.tr("savings.leg_loss")}</span>` : w}
+        ${e.some(u) ? x`<span><i class="dot"></i>${this.tr("savings.leg_unsure")}</span>` : w}
+        <span class="hint">${this.tr("savings.days_hint")}</span>
       </div>`;
 	}
 	renderSplit(e) {
@@ -21544,6 +21690,98 @@ var Q = class extends T {
 	}
 	static {
 		this.styles = u`
+    .use {
+      grid-column: 1 / -1;
+    }
+    .foot {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: inherit;
+      align-items: start;
+    }
+    .foot:has(details.tools[open]) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .use .head {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .usetable {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 14px;
+    }
+    .usetable th {
+      text-align: left;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--z-muted);
+      padding: 4px 8px;
+    }
+    .usetable td {
+      padding: 7px 8px;
+      border-top: 1px solid var(--z-border);
+      vertical-align: middle;
+    }
+    .usetable td small {
+      display: block;
+      font-size: 12px;
+    }
+    .usetable .num {
+      text-align: right;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .usetable .ubar {
+      width: 28%;
+    }
+    .usetable .ubar span {
+      display: block;
+      height: 8px;
+      border-radius: 4px;
+      background: var(--z-accent, #2bd4a4);
+      opacity: 0.75;
+    }
+    .usetable tr.urest td {
+      color: var(--z-muted);
+    }
+    .usetable tfoot td {
+      font-weight: 600;
+      border-top: 2px solid var(--z-border);
+    }
+    details.fold > summary {
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    details.fold > summary::before {
+      content: "▸";
+      position: absolute;
+      margin-left: -18px;
+      color: var(--z-muted);
+    }
+    details.fold[open] > summary::before {
+      content: "▾";
+    }
+    details.fold > summary {
+      padding-left: 18px;
+    }
+    details.fold > summary .t {
+      font-size: 18px;
+      font-weight: 600;
+    }
+    details.fold > .card {
+      border: 0;
+      padding-left: 0;
+      padding-right: 0;
+      background: none;
+    }
     .sunnote {
       margin: 8px 0 0;
       font-size: 12.5px;
@@ -21689,7 +21927,6 @@ var Q = class extends T {
       gap: 6px;
       font-size: 13px;
       color: var(--z-muted);
-      align-self: flex-end;
     }
     .subhead {
       margin: 4px 0 0;
@@ -21868,13 +22105,13 @@ var Q = class extends T {
       font-weight: 700;
     }
     .days,
-    .notes {
+    .foot {
       grid-column: 1 / -1;
     }
     .dchart {
       position: relative;
       height: 200px;
-      margin: 6px 0 26px 56px;
+      margin: 14px 0 66px 56px;
     }
     .daxis span {
       position: absolute;
@@ -21900,6 +22137,77 @@ var Q = class extends T {
     .dcol {
       position: relative;
       flex: 1 1 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      cursor: pointer;
+      font: inherit;
+    }
+    .dcol:focus-visible {
+      outline: 2px solid var(--z-focus, var(--z-text));
+      outline-offset: 2px;
+    }
+    .dcol.on::before {
+      content: "";
+      position: absolute;
+      inset: -4px -1px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .dcol.dim i {
+      opacity: 0.55;
+    }
+    .grid {
+      position: absolute;
+      left: 0;
+      right: 0;
+      border-top: 1px dashed rgba(255, 255, 255, 0.06);
+    }
+    .dhead {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 16px;
+      min-height: 24px;
+      margin-bottom: 6px;
+    }
+    .readout {
+      margin: 0;
+      font-size: 13px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 6px;
+    }
+    .hrange {
+      position: absolute;
+      top: calc(100% + 42px);
+      border-top: 1px solid var(--z-muted);
+      font-size: 11px;
+      color: var(--z-muted);
+      text-align: center;
+    }
+    .hrange::before,
+    .hrange::after {
+      content: "";
+      position: absolute;
+      top: -4px;
+      height: 4px;
+      border-left: 1px solid var(--z-muted);
+    }
+    .hrange::before {
+      left: 0;
+    }
+    .hrange::after {
+      right: 0;
+    }
+    .hrange span {
+      position: relative;
+      top: 1px;
+      padding: 0 6px;
+    }
+    .legend .hint {
+      margin-left: auto;
     }
     .dcol i {
       position: absolute;
@@ -21915,55 +22223,35 @@ var Q = class extends T {
     .sw.loss {
       background: var(--z-deliver);
     }
-    i.part {
-      opacity: 0.45;
-    }
-    i.loss.cut {
-      border-bottom: 3px dashed var(--z-card);
-    }
-    i.win.cut {
-      border-top: 3px dashed var(--z-card);
-    }
-    .cutlabel {
+    .cap {
       position: absolute;
       left: 50%;
       transform: translateX(-50%);
-      white-space: nowrap;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--z-text);
-      background: var(--z-card);
-      padding: 0 4px;
-      border-radius: 4px;
+      font-size: 9px;
+      line-height: 1;
+      color: var(--z-muted);
     }
-    .cutlabel.down {
-      top: calc(100% + 2px);
+    .cap.up {
+      top: -11px;
     }
-    .cutlabel.up {
-      bottom: calc(100% + 2px);
+    .cap.down {
+      bottom: -11px;
     }
-    .dcol:last-child .cutlabel {
-      left: auto;
-      right: 0;
-      transform: none;
+    .dcol .dot {
+      position: absolute;
+      left: 50%;
+      bottom: -9px;
+      transform: translateX(-50%);
+    }
+    .dot {
+      display: inline-block;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--z-muted);
     }
     .short {
       display: none;
-    }
-    i.hourly {
-      background-image: repeating-linear-gradient(
-        135deg,
-        rgba(255, 255, 255, 0.45) 0 2px,
-        transparent 2px 5px
-      );
-    }
-    .sw.hourly {
-      background: var(--z-export)
-        repeating-linear-gradient(
-          135deg,
-          rgba(255, 255, 255, 0.55) 0 2px,
-          transparent 2px 4px
-        );
     }
     .backfill,
     .repair {
@@ -22085,15 +22373,6 @@ var Q = class extends T {
     .result.bad {
       background: var(--z-bad-bg);
       color: var(--z-bad-text);
-    }
-    .sw.part {
-      background: repeating-linear-gradient(
-        45deg,
-        var(--z-export) 0 2px,
-        transparent 2px 4px
-      );
-      border: 1px solid var(--z-export);
-      box-sizing: border-box;
     }
     .dticks {
       position: absolute;
@@ -22219,9 +22498,9 @@ var Q = class extends T {
   `;
 	}
 };
-R([E({ attribute: !1 })], Q.prototype, "view", void 0), R([E({ attribute: !1 })], Q.prototype, "solarFromSets", void 0), R([E({ attribute: !1 })], Q.prototype, "uiLang", void 0), R([E()], Q.prototype, "locale", void 0), R([E()], Q.prototype, "timeZone", void 0), R([E({ type: Boolean })], Q.prototype, "admin", void 0), R([E({ attribute: !1 })], Q.prototype, "states", void 0), R([E({ attribute: !1 })], Q.prototype, "backfill", void 0), R([E({ attribute: !1 })], Q.prototype, "confirmDay", void 0), R([E({ attribute: !1 })], Q.prototype, "repair", void 0), R([D()], Q.prototype, "period", void 0), R([D()], Q.prototype, "repairForm", void 0), R([D()], Q.prototype, "repairOther", void 0), R([D()], Q.prototype, "repairAsk", void 0), R([D()], Q.prototype, "repairBusy", void 0), R([D()], Q.prototype, "repairResult", void 0), R([D()], Q.prototype, "form", void 0), R([D()], Q.prototype, "busy", void 0), R([D()], Q.prototype, "result", void 0), R([D()], Q.prototype, "batteryOnly", void 0), R([D()], Q.prototype, "billYear", void 0), Q = Ms = R([r("zephyr-savings")], Q);
+R([E({ attribute: !1 })], Q.prototype, "view", void 0), R([E({ attribute: !1 })], Q.prototype, "solarFromSets", void 0), R([E({ attribute: !1 })], Q.prototype, "uiLang", void 0), R([E()], Q.prototype, "locale", void 0), R([E()], Q.prototype, "timeZone", void 0), R([E({ type: Boolean })], Q.prototype, "admin", void 0), R([E({ attribute: !1 })], Q.prototype, "states", void 0), R([E({ attribute: !1 })], Q.prototype, "backfill", void 0), R([E({ attribute: !1 })], Q.prototype, "confirmDay", void 0), R([E({ attribute: !1 })], Q.prototype, "repair", void 0), R([D()], Q.prototype, "period", void 0), R([D()], Q.prototype, "usePeriod", void 0), R([D()], Q.prototype, "repairForm", void 0), R([D()], Q.prototype, "repairOther", void 0), R([D()], Q.prototype, "repairAsk", void 0), R([D()], Q.prototype, "repairBusy", void 0), R([D()], Q.prototype, "repairResult", void 0), R([D()], Q.prototype, "form", void 0), R([D()], Q.prototype, "busy", void 0), R([D()], Q.prototype, "result", void 0), R([D()], Q.prototype, "batteryOnly", void 0), R([D()], Q.prototype, "dayPick", void 0), R([D()], Q.prototype, "billYear", void 0), Q = Ms = R([r("zephyr-savings")], Q);
 // src/zephyr-panel.ts
-var Fs = "/zephyr_static", Is = [
+var Is = "/zephyr_static", Ls = [
 	[
 		"Inter",
 		400,
@@ -22243,14 +22522,14 @@ var Fs = "/zephyr_static", Is = [
 		"space-grotesk-latin-700-normal.woff2"
 	]
 ];
-function Ls(e) {
+function Rs(e) {
 	let t = "zephyr-fonts";
 	if (document.getElementById(t)) return;
 	let n = document.createElement("style");
-	n.id = t, n.textContent = Is.map(([t, n, r]) => `@font-face{font-family:"${t}";font-style:normal;font-weight:${n};font-display:swap;src:url("${e}/fonts/${r}") format("woff2");}`).join("\n"), document.head.appendChild(n);
+	n.id = t, n.textContent = Ls.map(([t, n, r]) => `@font-face{font-family:"${t}";font-style:normal;font-weight:${n};font-display:swap;src:url("${e}/fonts/${r}") format("woff2");}`).join("\n"), document.head.appendChild(n);
 }
-var Rs = ["testing"];
-function zs(e) {
+var zs = ["testing"];
+function Bs(e) {
 	return e?.groups.flatMap((e) => e.fields).find((e) => e.key === "min_power_deliver")?.auto_source === "model";
 }
 var $ = class extends T {
@@ -22476,7 +22755,7 @@ var $ = class extends T {
 		};
 	}
 	get base() {
-		return this.panel?.config?.static ?? Fs;
+		return this.panel?.config?.static ?? Is;
 	}
 	get uiLang() {
 		let e = this.now?.ui_language;
@@ -22492,7 +22771,7 @@ var $ = class extends T {
 		return F(this.uiLang, e, t);
 	}
 	connectedCallback() {
-		super.connectedCallback(), Ls(this.base), this.clockTimer = window.setInterval(() => this.clockMs = Date.now(), 3e4), this.planTimer = window.setInterval(() => void this.loadPlan(!0), 3e5), this.hass && this.subscribe();
+		super.connectedCallback(), Rs(this.base), this.clockTimer = window.setInterval(() => this.clockMs = Date.now(), 3e4), this.planTimer = window.setInterval(() => void this.loadPlan(!0), 3e5), this.hass && this.subscribe();
 	}
 	disconnectedCallback() {
 		super.disconnectedCallback(), window.clearInterval(this.clockTimer), window.clearInterval(this.planTimer), window.clearInterval(this.setsTimer), window.clearTimeout(this.retryTimer), this.watch(void 0), this.stop();
@@ -22627,7 +22906,7 @@ var $ = class extends T {
 			let e = await this.hass.callWS({ type: "zephyr/settings/get" });
 			this.settingsView = {
 				...e,
-				groups: e.groups.filter((e) => !Rs.includes(e.key))
+				groups: e.groups.filter((e) => !zs.includes(e.key))
 			};
 		} catch {}
 	}
@@ -23087,7 +23366,7 @@ var $ = class extends T {
         .readOnlySets=${(this.setsView?.sets ?? []).filter((e) => e.read_only_elsewhere).map((e) => Dn(e, this.uiLang))}
         .selfUseAct=${this.selfUseAct}
         .smallPower=${this.smallPower}
-        .smallPowerMeasured=${zs(this.settingsView)}
+        .smallPowerMeasured=${Bs(this.settingsView)}
         .houseTemp=${this.settingsView?.house_temperature ?? null}
         .forecast=${this.forecastQuality}
         .smallPowerAct=${this.smallPowerAct}
@@ -24541,4 +24820,4 @@ var $ = class extends T {
 	}
 };
 R([E({ attribute: !1 })], $.prototype, "hass", void 0), R([E({ type: Boolean })], $.prototype, "narrow", void 0), R([E({ attribute: !1 })], $.prototype, "panel", void 0), R([D()], $.prototype, "now", void 0), R([D()], $.prototype, "status", void 0), R([D()], $.prototype, "view", void 0), R([D()], $.prototype, "clockMs", void 0), R([D()], $.prototype, "planView", void 0), R([D()], $.prototype, "setsView", void 0), R([D()], $.prototype, "selfUse", void 0), R([D()], $.prototype, "smallPower", void 0), R([D()], $.prototype, "forecastQuality", void 0), R([D()], $.prototype, "batteryDays", void 0), R([D()], $.prototype, "settingsView", void 0), R([D()], $.prototype, "period", void 0), R([D()], $.prototype, "eventsView", void 0), R([D()], $.prototype, "savingsView", void 0), R([D()], $.prototype, "stroomView", void 0), R([D()], $.prototype, "appliancesView", void 0), R([D()], $.prototype, "consumersView", void 0), R([D()], $.prototype, "consumersReloading", void 0), R([D()], $.prototype, "openGroup", void 0), R([D()], $.prototype, "planCheck", void 0), R([D()], $.prototype, "confirmLive", void 0), R([D()], $.prototype, "confirmUpdate", void 0), R([D()], $.prototype, "controlBusy", void 0), R([D()], $.prototype, "controlError", void 0), R([D()], $.prototype, "pendingMode", void 0), R([D()], $.prototype, "flexLoads", void 0), R([D()], $.prototype, "reserveFor", void 0), $ = R([r("zephyr-panel")], $);
-export { $ as ZephyrPanel, zs as smallPowerMeasured };
+export { $ as ZephyrPanel, Bs as smallPowerMeasured };
