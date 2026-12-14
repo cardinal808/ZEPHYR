@@ -256,6 +256,8 @@ def savings_view(entry: ZephyrConfigEntry) -> dict[str, Any]:
         },
         "days": days,
         "since": since,
+        # OPDRACHT-verbruik-per-apparaat-kosten: use and costs per consumer (absent: no rows yet).
+        **({"consumers": consumers} if (consumers := costs.consumer_costs.view(today)) is not None else {}),
         "measured_since": costs.measured_since,
         # OPDRACHT-voorlopige-prijzen: EnergyZero did not answer, interpolated prices stay.
         "prices_final": costs.prices_final,

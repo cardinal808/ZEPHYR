@@ -319,6 +319,8 @@ async def _diagnostics(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[st
         }
     solar = runtime.solar.diagnostics() if runtime.solar is not None and runtime.solar.enabled else None
     costs = runtime.costs.diagnostics() if runtime.costs is not None else None
+    if costs is not None and runtime.costs is not None:
+        costs["consumer_costs"] = runtime.costs.consumer_costs.diagnostics()
     if costs is not None and runtime.costs is not None and runtime.costs.price_entity:
         try:
             costs["price_check"] = await runtime.costs.async_price_check()

@@ -932,3 +932,40 @@ async def test_without_a_solar_counter_the_sets_solar_counts(
     from custom_components.zephyr.ws_settings import settings_view
 
     assert settings_view(hass, entry)["solar_from_sets"] is True
+
+
+async def test_use_and_costs_per_consumer(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: WebSocketGenerator
+) -> None:
+    """OPDRACHT-verbruik-per-apparaat-kosten: the delta of a consumer's energy counter per quarter,
+    at the quarter's buy price, with the battery's part and the rest of the house."""
+    from .test_appliances import _add
+
+    client = await hass_ws_client(hass)
+    entry = await _setup(hass, fake_sets, freezer)
+    hass.states.async_set("sensor.washer_kwh", "10.0", ENERGY)
+    hass.states.async_set("sensor.washer_w", "0", {"device_class": "power", "unit_of_measurement": "W"})
+    await _add(hass, entry, "Wasmachine", "washer", power_entity="sensor.washer_w", energy_entity="sensor.washer_kwh")
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    await _run(hass, freezer, 10)  # 12:00 closes a quarter: the counter's first reading
+    hass.states.async_set("sensor.washer_kwh", "10.08", ENERGY)
+    await _run(hass, freezer, 900)  # 12:15: 0.08 kWh in this quarter
+    costs = entry.runtime_data.costs
+    record = costs.current[-1]
+    await client.send_json_auto_id({"type": "zephyr/savings"})
+    view = (await client.receive_json())["result"]
+    today = view["consumers"]["periods"]["today"]
+    washer = today["rows"][0]
+    assert washer["name"] == "Wasmachine" and washer["kind"] == "washer"
+    assert washer["kwh"] == pytest.approx(0.08, abs=0.001)
+    assert washer["cost"] == pytest.approx(0.08 * record["buy"], abs=0.006)
+    # Without a solar counter the house use is unknown: no rest and no battery share (the core
+    # tests cover those).
+    assert record["house_kwh"] is None
+    assert today["rest"] is None and "battery_kwh" not in washer
+    # Unavailable: the day is partial, the basis kept.
+    hass.states.async_set("sensor.washer_kwh", "unavailable", ENERGY)
+    await _run(hass, freezer, 900)
+    assert costs.consumer_costs.view(dt_util.now().date())["periods"]["today"]["rows"][0]["partial"] is True
+    diag = await async_get_config_entry_diagnostics(hass, entry)
+    assert "Wasmachine" not in str(diag["costs"]["consumer_costs"])
