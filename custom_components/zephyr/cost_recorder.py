@@ -180,6 +180,10 @@ class CostRecorder(FillMixin, PricesMixin, CorrectionsMixin, ReportsMixin, CostR
         quarters without data (OPDRACHT-besparing-volledig eis 1)."""
         self._ez_cache: dict[str, dict[datetime, float]] = {}
         self._main: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}.costs")
+        from .consumer_costs import ConsumerCosts
+
+        self.consumer_costs = ConsumerCosts(hass, entry_id)
+        """OPDRACHT-verbruik-per-apparaat-kosten: use and costs per consumer, per day."""
         self._listeners: list[Callable[[], None]] = []
         self._summaries: dict[str, Summary] = {}
         self._stores: dict[str, Store[dict[str, Any]]] = {}
@@ -196,8 +200,10 @@ class CostRecorder(FillMixin, PricesMixin, CorrectionsMixin, ReportsMixin, CostR
         if self.current_month is not None:
             await self._month_store(self.current_month).async_save({"quarters": self.current})
         await self._main.async_save(self._main_data())
+        await self.consumer_costs.async_save()
 
     async def async_start(self) -> Callable[[], None]:
+        await self.consumer_costs.async_load()
         data = await self._main.async_load() or {}
         self.days = {k: dict(v) for k, v in (data.get("days") or {}).items()}
         self.pools = Pools.from_dict(data.get("pools"))
@@ -393,6 +399,9 @@ class CostRecorder(FillMixin, PricesMixin, CorrectionsMixin, ReportsMixin, CostR
             record.update(self.runtime.planner.quarter_closed(c.start, record, bool(self.solar_entities)))
         if self.runtime.control is not None:
             record.update(self.runtime.control.plan_execution.take(c.start))
+        entry = self.hass.config_entries.async_get_entry(self.entry_id)
+        if entry is not None:
+            self.consumer_costs.quarter_closed(entry, c.start, record)
         await self._close_store(c, record)
         return record
 
