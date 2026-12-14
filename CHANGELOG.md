@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.592 — Fewer dots in the day chart, worked-out days per appliance
+- *Per day, last 30 days*: a dot only for a day with an hour or more estimated or missing; a smaller gap shows in the line for the day you point at (for example *15 min estimated*).
+- *Use per appliance*: a row says how many days of the period were worked out per hour.
+
 ### 0.8.591 — Use per consumer calculated back per hour, and fewer marks under the days
 - The use and costs per consumer now also cover the days before the update: once per consumer (again after a new energy counter), ZEPHYR fills the days it misses this year from the counter's hourly statistics, priced with the cost log's quarters of each hour. A day already counted per quarter is never changed. It runs in the background, a month at a time, and logs the number of days per consumer. Such days are marked as calculated back per hour.
 - The days of *Per day, last 30 days* now also give how many quarters were estimated or missing, so a day is only marked when an hour or more is affected.
