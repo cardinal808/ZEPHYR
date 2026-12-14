@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.576 — A set that keeps passing power through is no longer left alone forever
+- A set reporting bypass (`pass`) got no commands at all. With a device on the off-grid socket a SolarFlow 2400 AC can stay in that state and then never starts charging or delivering. Now, after 5 minutes of bypass without solar while ZEPHYR wants the set to work, ZEPHYR writes its command once, then waits 15 minutes before it tries again. Bypass with solar straight to the house stays the set's own business.
+- The reason says what happens ("passing power through to the off-grid socket" or "passing solar to the house") instead of "no set", `zephyr/sets` gives `bypass_kind`, and the diagnostics count bypass per kind over 24 hours.
+
 ### 0.8.575 — *Stroom* no longer counts a set's own solar twice
 - The battery on *Stroom* (house picture, flow, *Nu* card) was the AC exchange of the sets, which also carries the solar of a set's own DC panels; with that solar shown separately, the house got it twice (e.g. 610 W instead of 469 W). The battery is now the packs' power on the AC side. The exchange stays available as `exchange_w`; each set also gets `pack_w`.
 - Control, the cost log and `sensor.zephyr_power` are unchanged.
