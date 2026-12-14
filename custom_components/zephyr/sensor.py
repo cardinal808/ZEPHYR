@@ -660,6 +660,8 @@ class ZephyrSetRoomSensor(ZephyrSetEntity, SensorEntity):
         super().__init__(coordinator, entry, key, "sensor")
         self._control = control
         self._field = "available" if key == "energy_available" else "to_full"
+        self._written: tuple[Any, Any] | None = None
+        """The value and attributes last written: a control update writes only on a change."""
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
@@ -671,8 +673,15 @@ class ZephyrSetRoomSensor(ZephyrSetEntity, SensorEntity):
 
     @callback
     def _on_control(self) -> None:
-        if self.native_value != self._attr_native_value:
+        # The comparison was with ``_attr_native_value``, which ``native_value`` had just set:
+        # never a change, so the value only followed the next set report (flaky #572 test).
+        if (self.native_value, self.extra_state_attributes) != self._written:
             self.async_write_ha_state()
+
+    @callback
+    def async_write_ha_state(self) -> None:
+        self._written = (self.native_value, self.extra_state_attributes)
+        super().async_write_ha_state()
 
     @property
     def native_value(self) -> float | None:
