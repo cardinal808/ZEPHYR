@@ -699,6 +699,11 @@
         "help": "Tot 2027, zonder btw. Leeg = de tabel.",
         "more": "Wat je per teruggeleverde kWh binnen de saldering bovenop de marktprijs krijgt, zonder btw. Meestal gelijk aan de inkoopvergoeding (de leverancier geeft die terug). Leeg: de waarde uit de tabel, anders de inkoopvergoeding."
       },
+      "tariff_solar_bonus": {
+        "label": "Zonnebonus (%)",
+        "help": "Je eigen percentage van de zonnebonus van je leverancier, zoals op de afrekening. Leeg = de tabel.",
+        "more": "Alleen bij een leverancier met een zonnebonus (bijv. Frank Energie met Slim Terugleveren: ongeveer 15 %, geen vast percentage). Zie je op de afrekening een ander percentage, vul dat hier in. Leeg: de waarde uit de tabel."
+      },
       "tariff_contract_start": {
         "label": "Startdatum contract",
         "help": "Start van je dynamische contract op dit adres.",

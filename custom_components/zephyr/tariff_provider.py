@@ -45,6 +45,7 @@ from .const import (
     CONF_TARIFF_MARKUP_IMPORT,
     CONF_TARIFF_OFFPEAK_FROM,
     CONF_TARIFF_OPTIONS,
+    CONF_TARIFF_SOLAR_BONUS,
     CONF_TARIFF_SUPPLIER,
     DOMAIN,
     LOGGER,
@@ -392,6 +393,11 @@ class TariffProvider:
             tariffs = Tariffs(fixed_month=self.fixed_month, source="fallback")
         if len(self._cache) > 40:
             self._cache.clear()
+        own_bonus = self.options.get(CONF_TARIFF_SOLAR_BONUS) if isinstance(self.options, Mapping) else None
+        if own_bonus not in (None, "") and tariffs.solar_bonus > 0 and self.supplier not in (TARIFF_OWN, TARIFF_FIXED):
+            # The bill's percentage instead of the table's (Frank: "about 15 %"); only where the
+            # supplier has a bonus: it does not invent one.
+            tariffs = replace(tariffs, solar_bonus=float(own_bonus))
         self._cache[day] = tariffs
         return self._with_bonus_used(tariffs, day)
 

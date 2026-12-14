@@ -123,6 +123,7 @@ from .const import (
     CONF_TARIFF_MARKUP_IMPORT,
     CONF_TARIFF_OFFPEAK_FROM,
     CONF_TARIFF_REGION,
+    CONF_TARIFF_SOLAR_BONUS,
     CONF_TARIFF_SUPPLIER,
     CONF_UI_LANGUAGE,
     CONF_VACATION_AWAY,
@@ -805,6 +806,7 @@ class ZephyrOptionsFlow(OptionsFlow):
                     CONF_TARIFF_MARKUP_IMPORT,
                     CONF_TARIFF_MARKUP_EXPORT,
                     CONF_TARIFF_MARKUP_EXPORT_IN_SALDO,
+                    CONF_TARIFF_SOLAR_BONUS,
                 ):
                     if user_input.get(key) is None:
                         data.pop(key, None)
@@ -973,6 +975,9 @@ class ZephyrOptionsFlow(OptionsFlow):
                     vol.Optional(key, description={"suggested_value": options.get(key)}): _box(-1, 1, "any", "€/kWh")
                     for key in (CONF_TARIFF_MARKUP_IMPORT, CONF_TARIFF_MARKUP_EXPORT, CONF_TARIFF_MARKUP_EXPORT_IN_SALDO)
                 },
+                vol.Optional(CONF_TARIFF_SOLAR_BONUS, description={"suggested_value": options.get(CONF_TARIFF_SOLAR_BONUS)}): _box(
+                    0, 100, 0.1, "%"
+                ),
                 vol.Optional(
                     CONF_TARIFF_CONTRACT_START, description={"suggested_value": options.get(CONF_TARIFF_CONTRACT_START)}
                 ): selector.DateSelector(),
