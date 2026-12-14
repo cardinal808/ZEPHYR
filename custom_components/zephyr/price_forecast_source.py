@@ -88,6 +88,8 @@ from .core.price_forecast import (
 ISSUE_FORMAT: Final = "price_forecast_format"
 ISSUE_OFFSET: Final = "price_forecast_offset"
 """OPDRACHT-prijsverwachting §2.1.3: a source is off by a known part (e.g. the energy tax)."""
+TAIL_HOURS: Final = 72
+"""How far the chart's ``tail`` of forecast quarters after the plan reaches, from now."""
 BAND_DAYS: Final = 14
 """Days of runs the band scale is learned from (§2.3)."""
 ENERGY_TAX_2026: Final = 0.09161
@@ -195,6 +197,9 @@ class PriceForecastSource:
         self._loaded = False
         self.last: Extension | None = None
         self.forecast: Forecast | None = None
+        self._extended: Forecast | None = None
+        """The forecast as the horizon was extended with (aligned, band scaled): its quarters after
+        the used ones are the chart's ``tail``."""
         self._margin_quality: tuple[tuple[datetime, str | None], dict[str, Any]] | None = None
         self.compare: dict[str, Any] | None = None
         self.dyntarnl: Forecast | None = None
@@ -452,6 +457,7 @@ class PriceForecastSource:
                 return f if f is None or cap is None else min(f, cap)
 
             forecast = scaled(forecast, scale_for)
+        self._extended = forecast
         self.last = extend_markets(markets, forecast, now, tz, self.days, self.value)
         if uses == "jeroen":
             self._keep_run(forecast, now, self.runs)  # DynTarNL and EpexPredictor keep theirs when asked
@@ -1036,7 +1042,23 @@ class PriceForecastSource:
             # BEVINDING-prijsverwachting-laag-band-x4: how much wider the band is per day than the source
             # gives it (as the planner uses it, with *Low* at most LOW_BAND_MAX); only days above 1×.
             "band_scales": self._chart_scales(ext.used),
+            "tail": self._chart_tail(ext.used[-1].start),
         }
+
+    def _chart_tail(self, last_used: datetime) -> list[dict[str, Any]]:
+        """OPDRACHT-plan-view-derde-dag (vervolg): the forecast quarters after the used ones, up to
+        ``TAIL_HOURS`` from now and without a gap; only for the chart, the plan does not use them."""
+        forecast = self._extended
+        if forecast is None:
+            return []
+        until = dt_util.utcnow() + timedelta(hours=TAIL_HOURS)
+        by_start = {s.start: s for s in forecast.slots}
+        out: list[dict[str, Any]] = []
+        t = last_used + QUARTER
+        while t < until and (slot := by_start.get(t)) is not None:
+            out.append({"start": slot.start.isoformat(), "market": slot.market, "low": slot.low, "high": slot.high})
+            t += QUARTER
+        return out
 
     def _chart_scales(self, used: list[Any]) -> dict[str, float]:
         today = dt_util.as_local(dt_util.now()).date()
