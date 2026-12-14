@@ -451,3 +451,30 @@ async def test_ac_solar_counts_only_when_it_holds_in_daylight(hass: HomeAssistan
     sub = entry.subentries[coordinator.subentry_id]
     hass.config_entries.async_update_subentry(entry, sub, data={**sub.data, CONF_SET_AC_PV_SEEN_OLD: 400})
     assert control.ac_pv_inverter(key) is True
+
+
+async def test_ac_solar_must_stand_out_against_what_the_packs_do(hass: HomeAssistant, fake_sets: FakeSets) -> None:
+    """mix-4000 §2 (14-12): at 4000 W from the packs, 250 W of balance is an error, not AC solar
+    (threshold 8 % of the packs' power); the same 250 W with the packs idle is."""
+    fake_sets.add("10.0.0.10", "deliver_760", pvacSwitch=1, acCouplingState=32768)
+    entry = await _install(hass)
+    control = entry.runtime_data.control
+    key = next(iter(entry.runtime_data.coordinators))
+    coordinator = entry.runtime_data.coordinators[key]
+    await _tick(hass)
+    control._solar_expected_kw = lambda: 1.0  # type: ignore[method-assign]
+
+    async def check(watts: float, pack_out: float) -> None:
+        data = coordinator.data
+        report = dataclasses.replace(data.report, ac_pv_power=watts, deliver_power_ac=pack_out, charge_power_ac=0.0)
+        coordinator.data = dataclasses.replace(data, report=report)
+        control._ac_pv_checked = -1e9
+        control._watch_ac_pv(time.monotonic())
+        coordinator.data = data
+
+    for _ in range(4):
+        await check(250, 4000)
+    assert control.ac_pv_seen[key]["max_w"] == 0
+    for _ in range(3):
+        await check(250, 0)
+    assert control.ac_pv_seen[key]["max_w"] == 250

@@ -39,6 +39,8 @@ CONF_SET_AC_PV_SEEN_OLD: Final = "ac_pv_seen_w"
 """Before mix-4000 §2 (14-12): the highest single reading; a short peak at waking counted too.
 Only trusted from ``AC_PV_SEEN_OLD_TRUST_W``."""
 AC_PV_SEEN_OLD_TRUST_W: Final = 200
+AC_PV_SEEN_SHARE: Final = 0.08
+"""AC solar counts only above this share of what the packs take in and give (mix-4000 §2)."""
 AC_PV_SEEN_CHECKS: Final = 3
 """Checks (one a minute, so 2 min) in a row the AC solar must hold before it counts."""
 """The highest AC solar seen on that port (W), kept over a restart (written once it is 100 W or more)."""
