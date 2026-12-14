@@ -33,6 +33,7 @@ from .const import (
     SET_NAME_MAX,
 )
 from .core.device_table import pack_info
+from .core.energy_counters import outside_bands
 from .core.engine import bypass_kind
 from .core.packs import PackHistory, cell_delta_mv, cell_status, judged
 from .core.plan_view import past_action
@@ -238,7 +239,25 @@ def _planner_efficiency(runtime: Any, key: str) -> dict[str, Any] | None:
     if battery is None:
         return None
     source = runtime.set_meters.source_of(key) if runtime.set_meters is not None else "set"
-    return {"eta_in": battery.eta_in, "eta_out": battery.eta_out, "source": source}
+    view: dict[str, Any] = {
+        "eta_in": battery.eta_in,
+        "eta_out": battery.eta_out,
+        "source": source,
+        "drain_w": round(battery.drain_kw * 1000, 1),
+    }
+    # OPDRACHT-planner-rendement-celverlies §2.4: the factors from what the SOC does, and the days.
+    soc = runtime.costs.soc_efficiency if runtime.costs is not None else {}
+    view |= {
+        "soc_correction_in": soc.get("in", 1.0),
+        "soc_correction_out": soc.get("out", 1.0),
+        "days": min(int(soc.get("days_in") or 0), int(soc.get("days_out") or 0)),
+        "soc_days_in": int(soc.get("days_in") or 0),
+        "soc_days_out": int(soc.get("days_out") or 0),
+    }
+    counter = runtime.energy.counters.sets.get(key) if runtime.energy is not None else None
+    if counter is not None:
+        view["outside_bands_kwh"] = outside_bands(counter)
+    return view
 
 
 def _set_numbers(runtime: Any, options: Mapping[str, Any]) -> list[str]:

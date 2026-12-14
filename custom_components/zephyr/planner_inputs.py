@@ -54,6 +54,16 @@ class InputsMixin(PlanRunnerBase):
         eta_in, eta_out = effective_eta(counters, "in"), effective_eta(counters, "out")
         self_use_w = self.runtime.costs.self_use_w()[0] if self.runtime.costs is not None else 0.0
         bands_in, bands_out = band_etas(counters, "in"), band_etas(counters, "out")
+        # OPDRACHT-planner-rendement-celverlies: the learned η is AC ↔ DC as the set reports it;
+        # the SOC shows what falls outside it (losses in the cells). A factor per direction, 1.0
+        # until there are enough days. A set's meter history (below) measures at the socket and
+        # replaces it for that set.
+        correction = self.runtime.costs.soc_efficiency if self.runtime.costs is not None else {}
+        f_in, f_out = float(correction.get("in", 1.0)), float(correction.get("out", 1.0))
+        if f_in != 1.0 or f_out != 1.0:
+            eta_in, eta_out = eta_in * f_in, eta_out * f_out
+            bands_in = tuple((lo, hi, round(e * f_in, 4)) for lo, hi, e in bands_in)
+            bands_out = tuple((lo, hi, round(e * f_out, 4)) for lo, hi, e in bands_out)
         # OPDRACHT-ac-meter-per-set §B: the efficiency from a set meter's history, once the user chose it.
         meters = self.runtime.set_meters
         if meters is not None:

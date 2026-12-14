@@ -40,6 +40,10 @@ ETA_OUT: Final = 0.88
 GAPS_KEPT: Final = 50
 
 BANDS: Final = ((0.0, 500.0, "low"), (500.0, 1500.0, "mid"), (1500.0, 1e9, "high"))
+BAND_NAMES: Final = frozenset(name for _, _, name in BANDS)
+OUTSIDE: Final = ("rest", "solar", "mixed")
+"""§2.5 (planner-rendement): energy the bands do not see, kept per day next to them: ``rest`` (DC
+moves with AC 0: the set's own use as the BMS sees it), ``solar``, ``mixed`` (both ways at once)."""
 """T4 (SPEC-tellers §8): efficiency per AC power band (W)."""
 BAND_KEEP_DAYS: Final = 14
 BAND_MIN_KWH: Final = 0.5
@@ -167,7 +171,7 @@ class SetCounter:
         ac = dc = 0.0
         for per_band in self.bands.values():
             for name, v in per_band.items():
-                if band is None or name == band:
+                if name in BAND_NAMES and (band is None or name == band):
                     ac += v[0] if direction == "in" else v[2]
                     dc += v[1] if direction == "in" else v[3]
         if ac < BAND_MIN_KWH or dc <= 0:
@@ -261,17 +265,25 @@ class EnergyCounters:
     def _learn(self, counter: SetCounter, hours: float, day: str) -> None:
         """T4: measured (held) energy without solar, per AC power band."""
         p = counter.powers
-        if p.get("solar", 0.0) > 0 or hours <= 0:
+        if hours <= 0:
             return
         ac_in, dc_in = p.get("charged", 0.0), p.get("dc_charged", 0.0)
         ac_out, dc_out = p.get("discharged", 0.0), p.get("dc_discharged", 0.0)
-        if ac_in > 0 and dc_in > 0 and ac_out == 0:
-            ac, values = ac_in, [ac_in, dc_in, 0.0, 0.0]
-        elif ac_out > 0 and dc_out > 0 and ac_in == 0:
-            ac, values = ac_out, [0.0, 0.0, ac_out, dc_out]
-        else:
+        everything = [ac_in, dc_in, ac_out, dc_out]
+        if not any(everything):
             return
-        band = next(name for low, high, name in BANDS if low <= ac < high)
+        if p.get("solar", 0.0) > 0:
+            band, values = "solar", everything
+        elif ac_in > 0 and dc_in > 0 and ac_out == 0:
+            values = [ac_in, dc_in, 0.0, 0.0]
+            band = next(name for low, high, name in BANDS if low <= ac_in < high)
+        elif ac_out > 0 and dc_out > 0 and ac_in == 0:
+            values = [0.0, 0.0, ac_out, dc_out]
+            band = next(name for low, high, name in BANDS if low <= ac_out < high)
+        elif ac_in == 0 and ac_out == 0:
+            band, values = "rest", everything
+        else:
+            band, values = "mixed", everything
         bucket = counter.bands.setdefault(day, {}).setdefault(band, [0.0, 0.0, 0.0, 0.0])
         for i, w in enumerate(values):
             bucket[i] += w / 1000 * hours
@@ -469,10 +481,26 @@ class EnergyCounters:
                         "kwh": _band_kwh(c),
                     },
                     "day_balance": c.balances[-BALANCE_DAYS:],
+                    "outside_bands_kwh": outside_bands(c),
                 }
                 for c in chosen.values()
             ],
         }
+
+
+def outside_bands(counter: SetCounter) -> dict[str, list[float]]:
+    """§2.5: the energy the bands (and so η) do not see over the kept days, per kind
+    (``rest``, ``solar``, ``mixed``): [ac_in, dc_in, ac_out, dc_out] kWh. ``rest`` is the set's own
+    use at rest as the BMS sees it, which the planner has apart (``drain_kw``)."""
+    out: dict[str, list[float]] = {}
+    for per_band in counter.bands.values():
+        for name in OUTSIDE:
+            v = per_band.get(name)
+            if v is not None:
+                total = out.setdefault(name, [0.0, 0.0, 0.0, 0.0])
+                for i in range(4):
+                    total[i] += v[i]
+    return {k: [round(x, 3) for x in v] for k, v in out.items()}
 
 
 def effective_eta(counters: Iterable[SetCounter], direction: str) -> float:
@@ -482,7 +510,9 @@ def effective_eta(counters: Iterable[SetCounter], direction: str) -> float:
     ac = dc = 0.0
     for counter in counters:
         for per_band in counter.bands.values():
-            for v in per_band.values():
+            for name, v in per_band.items():
+                if name not in BAND_NAMES:
+                    continue
                 ac += v[0] if direction == "in" else v[2]
                 dc += v[1] if direction == "in" else v[3]
     default = ETA_IN if direction == "in" else ETA_OUT
@@ -500,7 +530,7 @@ def band_etas(counters: Iterable[SetCounter], direction: str) -> tuple[tuple[flo
         ac = dc = 0.0
         for counter in counters:
             for per_band in counter.bands.values():
-                v = per_band.get(name)
+                v = per_band.get(name)  # a band's own name: OUTSIDE never matches
                 if v is not None:
                     ac += v[0] if direction == "in" else v[2]
                     dc += v[1] if direction == "in" else v[3]
