@@ -29,6 +29,8 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    AC_PV_SEEN_CHECKS,
+    AC_PV_SEEN_OLD_TRUST_W,
     AC_PV_SEEN_W,
     CONF_ALL_SETS_ACTIVE,
     CONF_EQUAL_POWER,
@@ -65,6 +67,7 @@ from .const import (
     CONF_PREFERRED_SET,
     CONF_PRICE_ENTITY,
     CONF_SET_AC_PV_SEEN,
+    CONF_SET_AC_PV_SEEN_OLD,
     CONF_SOLAR_MIN_ON,
     CONF_SOLAR_POWER,
     CONF_SOLAR_SHED,
@@ -309,6 +312,11 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
         self.live_since: float | None = None
         self._loaded_at = time.monotonic()
         self._reader_power_off: set[str] = set()
+        self._pv_last: dict[str, float] = {}
+        """Per set the PV input of the last report (OPDRACHT-mix-4000 §3: the MPPTs starting)."""
+        self._pv_started: dict[str, float] = {}
+        self._pv_start_day: dict[str, Any] = {}
+        """Per set the day its PV start was taken for the set's own limit once."""
         """When this control started (HA start or a reload): issue #457, the reader's one power-off."""
         self.price_entity: str | None = options.get(CONF_PRICE_ENTITY)
         self._foreign: deque[float] = deque(maxlen=20)
@@ -1217,13 +1225,25 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
             return
         self._ac_pv_checked = now
         closed: list[int] = []
+        daylight = self._solar_expected_kw() > 0
         for key, c in self.runtime.coordinators.items():
             report = c.data.report if c.data and c.data.online else None
             if report is None or report.ac_pv_switch is None:
                 continue
-            seen = self.ac_pv_seen.setdefault(key, {"max_w": 0.0, "at": None})
-            if report.ac_pv_power is not None and report.ac_pv_power > seen["max_w"]:
-                seen["max_w"], seen["at"] = round(report.ac_pv_power), dt_util.utcnow().isoformat(timespec="seconds")
+            seen = self.ac_pv_seen.setdefault(key, {"max_w": 0.0, "at": None, "peak_w": 0.0, "run": []})
+            watts = float(report.ac_pv_power or 0.0)
+            seen["peak_w"] = max(float(seen.get("peak_w") or 0.0), round(watts))
+            # mix-4000 §2: a short peak (a set waking at night: out − in without pack) is no AC
+            # solar. It counts when it holds for AC_PV_SEEN_CHECKS checks, while the plan expects sun.
+            run: list[float] = seen.setdefault("run", [])
+            if watts >= AC_PV_SEEN_W and daylight:
+                run.append(watts)
+                del run[:-AC_PV_SEEN_CHECKS]
+            else:
+                run.clear()
+            held = min(run) if len(run) >= AC_PV_SEEN_CHECKS else 0.0
+            if held > seen["max_w"]:
+                seen["max_w"], seen["at"] = round(held), dt_util.utcnow().isoformat(timespec="seconds")
                 self._keep_ac_pv_seen(key, seen["max_w"])
             # OPDRACHT-mix-4000-vermogen-en-meldingen §2: the port is closed by default; only a set
             # with an inverter on it (seen, or said by the user) is worth a repair.
@@ -1253,7 +1273,7 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
         if c is None:
             return None
         report = c.data.report if c.data is not None else None
-        stored = self.entry.subentries[c.subentry_id].data.get(CONF_SET_AC_PV_SEEN) if c.subentry_id in self.entry.subentries else None
+        stored = self._ac_pv_stored(c)
         if (report is None or report.ac_pv_switch is None) and stored is None:
             return None
         choice = c.own.ac_pv_inverter
@@ -1262,6 +1282,19 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
         seen = max(float(stored or 0), float(self.ac_pv_seen.get(key, {}).get("max_w") or 0))
         return seen >= AC_PV_SEEN_W
 
+    def _ac_pv_stored(self, c: Any) -> float | None:
+        """The AC solar kept in the set: the held value, else an old single reading of at least
+        ``AC_PV_SEEN_OLD_TRUST_W`` (a lower one may have been a peak at waking)."""
+        if c.subentry_id not in self.entry.subentries:
+            return None
+        data = self.entry.subentries[c.subentry_id].data
+        if data.get(CONF_SET_AC_PV_SEEN) is not None:
+            return float(data[CONF_SET_AC_PV_SEEN])
+        old = data.get(CONF_SET_AC_PV_SEEN_OLD)
+        if old is None:
+            return None
+        return float(old) if float(old) >= AC_PV_SEEN_OLD_TRUST_W else 0.0
+
     def _keep_ac_pv_seen(self, key: str, watts: float) -> None:
         """Keep the AC solar seen over a restart: written once when it first reaches 100 W, and
         then only for a clearly higher one (a subentry write is not free)."""
@@ -1269,7 +1302,7 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
         if c is None or c.subentry_id not in self.entry.subentries or watts < AC_PV_SEEN_W:
             return
         sub = self.entry.subentries[c.subentry_id]
-        stored = float(sub.data.get(CONF_SET_AC_PV_SEEN) or 0)
+        stored = float(self._ac_pv_stored(c) or 0)
         if stored >= AC_PV_SEEN_W and watts < stored * 1.5:
             return
         self.runtime.quiet_updates += 1

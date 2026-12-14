@@ -174,3 +174,66 @@ async def test_a_real_second_controller_is_still_seen(hass: HomeAssistant, fake_
         await _report(hass, freezer, answer, ts, (n * 7) % 256, inputLimit=0, outputLimit=foreign)
     assert not [e for e in control.log if e.get("event") == "restart_rewrite"]
     assert [e for e in control.log if e.get("event") == "foreign_report"]
+
+
+async def _pv_start(hass: HomeAssistant, freezer: FrozenDateTimeFactory, answer: dict, control: object, key: str, ts: int) -> None:
+    """OPDRACHT-mix-4000 §3: the MPPTs start; for one report the set shows its own input limit
+    (2400) with ZEPHYR's output limit, then the PV comes in and the set takes ZEPHYR's rewrite."""
+    writer = control.writers[key]  # type: ignore[attr-defined]
+    own = writer.last_limits or {}
+    for n in range(2):  # as in the diagnostics: two reports with the set's own limit
+        await _report(
+            hass,
+            freezer,
+            answer,
+            ts + n,
+            10 + n,
+            inputLimit=2400,
+            outputLimit=int(own.get("outputLimit", 0)),
+            solarInputPower=0,
+            solarPower1=0,
+        )
+    for n in range(2, 5):
+        own = writer.last_limits or {}
+        await _report(
+            hass,
+            freezer,
+            answer,
+            ts + 10 * n,
+            10 + n,
+            inputLimit=int(own.get("inputLimit", 0)),
+            outputLimit=int(own.get("outputLimit", 0)),
+            solarInputPower=53 * n,
+            solarPower1=53 * n,
+        )
+
+
+async def test_the_set_s_own_input_limit_when_the_pv_starts_is_no_second_controller(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    answer = await _running(hass, fake_sets, freezer)
+    answer["properties"].update({"solarInputPower": 0, "solarPower1": 0})
+    control = hass.config_entries.async_entries(DOMAIN)[0].runtime_data.control
+    key = next(iter(hass.config_entries.async_entries(DOMAIN)[0].runtime_data.coordinators))
+    await _report(hass, freezer, answer, 1795900000, 5, solarInputPower=0, solarPower1=0)
+    await _pv_start(hass, freezer, answer, control, key, 1795900100)
+    assert hass.states.get("switch.zephyr_control").state == "on"
+    rewrites = [e for e in control.log if e.get("event") == "restart_rewrite"]
+    assert len(rewrites) == 2 and all(r["why"] == "pv_start" and r["reported"][0] == 2400 for r in rewrites)
+    assert not [e for e in control.log if e.get("event") == "foreign_report"]
+
+
+async def test_a_second_input_limit_after_the_pv_start_still_counts(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """Once per set per day: another system that keeps setting the input limit is still seen."""
+    answer = await _running(hass, fake_sets, freezer)
+    answer["properties"].update({"solarInputPower": 0, "solarPower1": 0})
+    control = hass.config_entries.async_entries(DOMAIN)[0].runtime_data.control
+    key = next(iter(hass.config_entries.async_entries(DOMAIN)[0].runtime_data.coordinators))
+    await _report(hass, freezer, answer, 1796000000, 5, solarInputPower=0, solarPower1=0)
+    await _pv_start(hass, freezer, answer, control, key, 1796000100)
+    for i in range(6):  # 2400 again, twice and more, the same day
+        own = control.writers[key].last_limits or {}
+        await _report(hass, freezer, answer, 1796000200 + 10 * i, 30 + i, inputLimit=2400, outputLimit=int(own.get("outputLimit", 0)))
+    assert hass.states.get("switch.zephyr_control").state == "off"
