@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.571 — `zephyr.get_appliances` gives each appliance's entities and HA device
+- Each appliance now has `switch_entity`, `power_entity`, `energy_entity` and `device_id` (each `null` when unknown), so ZEPHYR Control can take over planned appliances by itself. For a merged appliance the large consumer's entities fill the gaps. Fields only added; no new API version.
+
 ### 0.8.570 — The old list of large consumers is removed from the options
 - Since the move of the large consumers into one list with the appliances, the options kept a copy of the old list (to go back one release). That copy is no longer read and is now removed at the next start. The consumers themselves, their ids and learned data stay.
 - Airco 1's counter and climate entity in the options window stay as before.
