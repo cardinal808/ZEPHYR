@@ -165,6 +165,8 @@ def sets_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any]:
                 "energy_kwh": None if report is None or capacity is None else round(capacity * report.soc / 100, 2),
                 "power_w": None if report is None else round(report.battery_power_ac),
                 "solar_w": None if report is None else round(report.solar_power),
+                # mix-4000 §5: the packs alone (``power_w`` is the AC exchange, own solar included).
+                "pack_w": None if report is None else round(report.pack_power_ac),
                 # OPDRACHT-mix-pv-in-ac-poort (a, c): a Mix with an inverter on its PV-IN AC port.
                 # ``power_w`` holds that solar passing through; ``pack_w`` is the packs alone.
                 "ac_pv": None if report is None or report.ac_pv_switch is None else _ac_pv_view(report),

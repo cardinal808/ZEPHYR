@@ -177,6 +177,12 @@ def _solar_now(control: ZephyrControl, sets_solar: float) -> dict[str, Any]:
     }
 
 
+def _pack_w(runtime: Any) -> float | None:
+    """W into (+) or out of (−) the packs of the online sets, on the AC side (None without reports)."""
+    reports = [c.data.report for c in runtime.coordinators.values() if c.data is not None and c.data.online and c.data.report]
+    return sum(r.pack_power_ac for r in reports) if reports else None
+
+
 def now_snapshot(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any]:
     """Everything the cards *Nu*, *Accu* and *Volgende stap* need."""
     runtime = entry.runtime_data
@@ -207,7 +213,12 @@ def now_snapshot(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any
         "grid_w": None if result is None else _round(result.grid_power, 0),
         # Shadow mode: grid_w is the twin's (what the meter would show); this is the real meter.
         "grid_measured_w": None if result is None or not control.engine.twin_enabled else _round(result.measured_grid_power, 0),
-        "battery_w": _round(totals.power, 0),
+        # OPDRACHT-mix-4000-vermogen-en-meldingen §5: the battery is the packs. The AC exchange of a
+        # set also carries its own DC solar (and a Mix's AC solar), which ``solar_w`` already has:
+        # house = grid + solar − battery would count that solar twice.
+        "battery_w": _round(_pack_w(runtime), 0),
+        # What the sets exchange with the house (``sensor.zephyr_power``), as before.
+        "exchange_w": _round(totals.power, 0),
         **_solar_now(control, totals.solar_power),
         "soc": _round(totals.soc),
         "energy_kwh": _round(totals.energy_kwh, 2),

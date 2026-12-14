@@ -378,3 +378,32 @@ async def test_energy_available_and_to_full(hass: HomeAssistant, fake_sets: Fake
     await _tick(hass)
     per_set = hass.states.get("sensor.zephyr_set_1_energy_available")
     assert per_set.attributes["floor_soc"] == 25.0 and float(per_set.state) == pytest.approx((54 - 25) / 100 * 11.04, abs=0.01)
+
+
+async def test_the_battery_on_stroom_is_the_packs_not_the_own_solar(hass: HomeAssistant, fake_sets: FakeSets) -> None:
+    """OPDRACHT-mix-4000-vermogen-en-meldingen §5: a set with its own DC solar sends that solar to
+    the house over the same output. The battery is the packs, so house = grid + solar − battery."""
+    from custom_components.zephyr.ws_now import now_snapshot
+
+    data = fake_sets.add("10.0.0.10", "deliver_760")
+    data["properties"].update(
+        {
+            "solarInputPower": 141,
+            "solarPower1": 141,
+            "packInputPower": 328,
+            "outputPackPower": 0,
+            "outputHomePower": 469,
+            "gridInputPower": 0,
+            "gridOffPower": 0,
+        }
+    )
+    entry = await _install(hass)
+    await _tick(hass)
+    snap = now_snapshot(hass, entry)
+    assert snap["battery_w"] == -328 and snap["exchange_w"] == -469 and snap["solar_sets_w"] == 141
+    house = 0 + snap["solar_sets_w"] - snap["battery_w"]
+    assert house == 469  # what came out of the set: not 610
+    data["properties"].update({"solarInputPower": 300, "solarPower1": 300, "packInputPower": 0, "outputHomePower": 300})
+    await entry.runtime_data.coordinators[next(iter(entry.runtime_data.coordinators))].async_refresh()
+    snap = now_snapshot(hass, entry)
+    assert snap["battery_w"] == 0 and snap["exchange_w"] == -300
