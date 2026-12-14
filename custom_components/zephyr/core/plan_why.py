@@ -188,7 +188,14 @@ def _hold_why(
     if energy_start <= reserve + EPS_KWH:
         cheaper = next((b for b in later if b.action is Action.CHARGE and b.price < block.price), None)
         if cheaper is not None:
-            return {"code": "hold_wait_cheaper", "wait_for": {"start": cheaper.start.isoformat(), "price": _money(cheaper.price)}}
+            wait: dict[str, Any] = {
+                "code": "hold_wait_cheaper",
+                "wait_for": {"start": cheaper.start.isoformat(), "price": _money(cheaper.price)},
+            }
+            if energy_start <= EPS_KWH:
+                # At min_SOC (not on the buffer): the block is *empty* (OPDRACHT-status-leeg, 14-12).
+                wait["empty"] = True
+            return wait
         return {"code": "hold_empty"}
     delivering = [b for b in later if b.action is Action.DELIVER and not b.indicative]
     if not delivering:

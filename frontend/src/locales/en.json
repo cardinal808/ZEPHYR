@@ -1419,7 +1419,10 @@
     "bonus_contract_year": "this contract year",
     "bonus_household": "{supplier} gives no solar bonus to households with a home battery. ZEPHYR therefore calculates without the bonus.",
     "solar_from_sets": "The solar of the sets counts now. If you also have an inverter with panels, choose its counter here; the sets' solar still counts too.",
-    "min_below_floor": "Lower than the set can do; ZEPHYR uses {w}."
+    "min_below_floor": "Lower than the set can do; ZEPHYR uses {w}.",
+    "tariff_option_source": "Source",
+    "tariff_option_checked": "checked {date}",
+    "tariff_option_failed": "Saving failed; try again."
   },
   "airco": {
     "blocked": "{name} {kw} · not from the battery",
@@ -2682,6 +2685,12 @@
       "climate": "Climate entity",
       "switch": "Switch"
     },
-    "meter": "Meter"
+    "meter": "Meter",
+    "not_counted": "Not counted: {name} measures the same.",
+    "not_counted_long": "{name} measures the same device. ZEPHYR counts that one and not this one, so the use is not counted twice. If this is a duplicate, remove one.",
+    "control_note": "Belongs to ZEPHYR Control: change or remove it there.",
+    "control_gone_note": "Belongs to ZEPHYR Control, but ZEPHYR Control is not loaded. If you no longer use it, you can remove it here anyway.",
+    "remove_anyway": "Remove anyway",
+    "remove_anyway_confirm": "{name} belongs to ZEPHYR Control. Remove anyway? If you turn Control on again later, it can register it again."
   }
 }

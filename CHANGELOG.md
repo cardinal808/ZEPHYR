@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### 0.8.568 — Why this plan: an empty block waiting for cheaper charging is called empty
+- A block in which the battery holds at its minimum, waiting for cheaper charging later, is now titled *Empty from …* instead of *Hold*, like an empty block that does not wait. A hold on the buffer stays *Hold*.
+
+### 0.8.567 — Consumers: two meters on one device, and consumers of ZEPHYR Control
+- When two large consumers measure the same device, the one that does not count says so in the list (*Not counted: … measures the same*) and explains it in its form.
+- A consumer of ZEPHYR Control says in its form that you change or remove it in ZEPHYR Control; its meters can no longer be changed here by accident. When ZEPHYR Control is not loaded, *Remove anyway* (*Toch verwijderen*) removes it.
+
+### 0.8.566 — Supplier options under *Tariffs* (Frank *Slim Terugleveren*)
+- Under *Energy supplier* each option of your supplier gets a checkbox, off by default, with its explanation, a link to the source and when it was checked. For Frank Energie that is *Slim Terugleveren*. It applies right away, without a restart.
+
 ### 0.8.565 — Inverter on the AC port and the place of the sets' panels
 - *Edit set* has the choice *Inverter on the PV-IN AC port* (*Omvormer op de PV-IN AC-poort*): *Automatic* (with "found" or "not seen"), *Yes* or *No*. It shows only for a set with that port. Only with an inverter there does ZEPHYR warn about a closed port.
 - Under *Picture on Power* the choice *Panels of the sets* (*Panelen van de sets*): *On the shed* (as before) or *On the roof*. It applies to the house pictures and the scheme, and is kept once ZEPHYR stores it.
