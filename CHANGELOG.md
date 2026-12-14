@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.562 — *Sets*: a set that is switched off is not "offline"
+- The line under *Batteries* on *Sets* no longer says "not all online" when the only offline set is one you switched off (*Use this set*); it says "1 set off" instead.
+
 ### 0.8.561 — Energy available per set follows the battery again
 - The per-set sensors *Energy available* and *Energy to full* now update when ZEPHYR recomputes them, not only at the set's next report. Because of a wrong comparison they could show *unknown* or an old value for a while, especially just after a start.
 
