@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.583 — Experimental section
+- Adds an *Experimental* section and a button.
+
 ### 0.8.582 — Usable energy, reservation limit per set, and the planner's efficiency
 - The *Battery* card on *Plan* shows what is usable: the charge above the minimum, after the delivering losses (once ZEPHYR sends it).
 - In a reservation, *Limit to … W* can apply to all sets together or to each set.
