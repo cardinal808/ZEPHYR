@@ -368,6 +368,14 @@ class _SetState:
     """When ZEPHYR last wrote its command into a long bypass (then BYPASS_NUDGE_PAUSE)."""
     bypass_seen_at: float | None = None
     bypass_24h: list[tuple[float, float, str]] = field(default_factory=list)
+    stale_seen_at: float | None = None
+    stale_24h: list[tuple[float, float]] = field(default_factory=list)
+    """§6: (time, seconds) of a frozen report (``stale_power``) in the last 24 h."""
+    pass_changes: list[tuple[float, int]] = field(default_factory=list)
+    """§6: the last changes of ``pass`` (time, value)."""
+    resume_until: float | None = None
+    """§4: right after resuming (a restart of HA), until this time the first command with power is
+    written even in bypass (once)."""
     """(time, seconds, kind) of bypass in the last 24 h; kind: ``solar``, ``offgrid``, ``other``."""
 
 
@@ -379,9 +387,15 @@ BYPASS_NUDGE_PAUSE: Final = 900.0
 """s after such a write before the next one, when the set stays (or goes back) in bypass."""
 
 
+RESUME_WINDOW: Final = 120.0
+"""s after resuming in which the first command with power is written even in bypass (§4)."""
+BYPASS_SOLAR_W: Final = 50.0
+"""OPDRACHT-na-herstart-ha-bevroren-rapport §3: solar below this is no solar for the bypass rules."""
+
+
 def bypass_kind(r: SetReport) -> str:
     """What a set in bypass does: solar straight to the house, passing to its off-grid socket, or else."""
-    if r.solar_power > 0 or (r.ac_pv_power or 0.0) > 0:
+    if not r.stale_power and (r.solar_power >= BYPASS_SOLAR_W or (r.ac_pv_power or 0.0) >= BYPASS_SOLAR_W):
         return "solar"
     if r.grid_off_mode is not None and r.grid_off_mode != 2:
         # §3.2 (14-12): the socket on is enough; a small device at rest used only ±11 W.
@@ -673,6 +687,12 @@ class ZephyrEngine:
         self._twins = {}
         self._twin_numbers: dict[str, int] = {}
         self.controller.trust_commands = True
+
+    def after_resume(self, now: float) -> None:
+        """OPDRACHT-na-herstart-ha-bevroren-rapport §4: live again after a restart of HA: the first
+        command to each set is written even when it reports ``pass`` (once, logged as ``resume``)."""
+        for state in self._sets.values():
+            state.resume_until = now + RESUME_WINDOW
 
     def set_live(self, live: bool, now: float, sets: Sequence[SetView]) -> None:
         """Switch between shadow mode (twin) and live control (PLAN-M4b §2.2).
@@ -1382,7 +1402,9 @@ class ZephyrEngine:
         r = v.report
         if not (v.online and v.enabled and r is not None and not r.fault and not r.calibrating):
             return False
-        return not r.bypass or passes_offgrid(r) or self._bypass_nudge(v)
+        state = self._sets.get(v.key)
+        resuming = state is not None and state.resume_until is not None and self._now <= state.resume_until
+        return not r.bypass or passes_offgrid(r) or self._bypass_nudge(v) or resuming
 
     def _bypass_nudge(self, v: SetView) -> bool:
         """§3.3: a set in bypass for BYPASS_NUDGE_AFTER takes part again (its command written once),
@@ -1418,6 +1440,8 @@ class ZephyrEngine:
             if now - at <= 86400:
                 per[kind] = per.get(kind, 0.0) + seconds
         return {
+            "stale_power_s_24h": round(sum(sec for at, sec in state.stale_24h if now - at <= 86400)),
+            "pass": [{"s_ago": round(now - at), "value": value} for at, value in state.pass_changes],
             "now": state.bypass_since is not None,
             "since_s": None if state.bypass_since is None else round(now - state.bypass_since),
             "s_24h": {k: round(v) for k, v in per.items()},
@@ -1429,6 +1453,16 @@ class ZephyrEngine:
         if r is None or not view.online:
             return
         now = self._now
+        if not state.pass_changes or state.pass_changes[-1][1] != r.pass_value:
+            state.pass_changes.append((now, r.pass_value))
+            del state.pass_changes[:-10]
+        if r.stale_power:
+            if state.stale_seen_at is not None:
+                state.stale_24h.append((now, min(now - state.stale_seen_at, 600.0)))
+                state.stale_24h[:] = [e for e in state.stale_24h if now - e[0] <= 86400]
+            state.stale_seen_at = now
+        else:
+            state.stale_seen_at = None
         if r.bypass:
             if state.bypass_since is None:
                 state.bypass_since = now
@@ -2049,7 +2083,18 @@ class ZephyrEngine:
         commands: list[Command],
     ) -> None:
         s = self.settings
-        if r.bypass and not r.calibrating and passes_offgrid(r):
+        if r.bypass and not r.calibrating and state.resume_until is not None and now <= state.resume_until:
+            # OPDRACHT-na-herstart-ha-bevroren-rapport §4: the first command with power after
+            # resuming, once (0 W is what the stop wrote: nothing to put back).
+            if targets.get(view.key, 0) == 0:
+                state.zero_since = None
+                return
+            state.resume_until = None
+            self.bypass_nudges.append(
+                {"set": view.number, "at": now, "kind": bypass_kind(r), "power": targets.get(view.key, 0), "why": "resume"}
+            )
+            del self.bypass_nudges[:-20]
+        elif r.bypass and not r.calibrating and passes_offgrid(r):
             pass  # §3.2: steered as usual
         elif r.bypass and not r.calibrating and self._bypass_nudge(view):
             # §3.3: in bypass for long while ZEPHYR wants it to work (the off-grid socket passing
@@ -2058,7 +2103,9 @@ class ZephyrEngine:
                 state.zero_since = None
                 return
             state.bypass_nudged_at = now
-            self.bypass_nudges.append({"set": view.number, "at": now, "kind": bypass_kind(r), "power": targets.get(view.key, 0)})
+            self.bypass_nudges.append(
+                {"set": view.number, "at": now, "kind": bypass_kind(r), "power": targets.get(view.key, 0), "why": "long"}
+            )
             del self.bypass_nudges[:-20]
         elif r.calibrating or r.bypass:
             # The set calibrates itself or passes solar straight to the house: write nothing,

@@ -61,6 +61,8 @@ class ZenSdkError(ValueError):
 # --- Small helpers ------------------------------------------------------------
 
 
+STALE_MARGIN_W: Final = 100.0
+"""W ``outputHomePower`` may exceed packs + solar + grid before the report counts as frozen."""
 AC_PV_ETA: Final = 1.0
 """One-way efficiency between the packs and the AC side, for the AC-coupled solar estimate. 1:
 the Mix reports ``packInputPower``/``outputPackPower`` on the AC side already (mix-4000 §2,
@@ -203,7 +205,22 @@ def parse_report(data: Mapping[str, Any]) -> SetReport:
         )
         ac_pv = round(balance, 1) if balance > AC_PV_DEADBAND_W else 0.0
 
+    # OPDRACHT-na-herstart-ha-bevroren-rapport §1: more out to the house than packs, solar and the
+    # grid give is impossible: a frozen value (seen 2069 W with packs 0, solar 32 W for 15 min).
+    # Not on a Mix with its AC port open: its AC solar is not in these fields.
+    pack_in, pack_out = _power(props, "packInputPower"), _power(props, "outputPackPower")
+    solar_in = _power(props, "solarInputPower")
+    stale = ac_pv_switch in (None, 0) and home_out > pack_in + solar_in + grid_in + STALE_MARGIN_W
+    pass_value = _int(props, "pass") or 0
+    ac_exchange = grid_in - home_out
+    battery_ac = grid_in - home_out - max(_power(props, "gridOffPower"), 0.0)
+    if stale:
+        # The packs are current: what they take or give is the set's power.
+        ac_exchange = battery_ac = pack_out - pack_in
+
     return SetReport(
+        pass_value=pass_value,
+        stale_power=stale,
         ac_pv_switch=ac_pv_switch,
         ac_coupling_state=_int(props, "acCouplingState"),
         ac_pv_power=ac_pv,
@@ -219,9 +236,9 @@ def parse_report(data: Mapping[str, Any]) -> SetReport:
         solar_power=_power(props, "solarInputPower"),
         solar_power_inputs=solar_inputs,
         offgrid_power=_power(props, "gridOffPower"),
-        ac_exchange=grid_in - home_out,
+        ac_exchange=ac_exchange,
         # OPDRACHT-offgrid-niet-als-laden: what the off-grid socket uses is not charging.
-        battery_power_ac=grid_in - home_out - max(_power(props, "gridOffPower"), 0.0),
+        battery_power_ac=battery_ac,
         battery_power_dc=battery_dc,
         ac_mode=_enum(AcMode, _int(props, "acMode")),
         input_limit=_int(props, "inputLimit") or 0,
@@ -235,7 +252,8 @@ def parse_report(data: Mapping[str, Any]) -> SetReport:
         inverse_max_power=_int(props, "inverseMaxPower"),
         grid_reverse=_enum(GridReverse, _int(props, "gridReverse")),
         reverse_state=_int(props, "reverseState"),
-        bypass=(_int(props, "pass") or 0) > 0,
+        # §2: a ``pass`` with an impossible balance is no bypass (seen: ``pass`` 2 for 15 min).
+        bypass=pass_value > 0 and not stale,
         calibrating=(_int(props, "socStatus") or 0) == 1,
         soc_limit_charge_stopped=bool(soc_limit & 0x1),
         soc_limit_discharge_stopped=bool(soc_limit & 0x2),
