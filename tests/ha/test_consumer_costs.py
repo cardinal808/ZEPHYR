@@ -226,3 +226,77 @@ async def test_after_the_update_yesterday_is_filled_up_to_its_statistics(hass: H
         assert costs.days["2026-12-14"][REST][0] == pytest.approx(5.0 - 1.4)
         await costs.async_fill_days(None, log, dt_util.utcnow())  # type: ignore[arg-type]
         assert costs.days["2026-12-14"]["wash"][0] == pytest.approx(2.4)
+
+
+def _late_counted_day() -> dict[str, list[Any]]:
+    """14 December counted live only 22:00–24:00: 0.2 kWh washer, the rest 8 × 0.5 − 0.2."""
+    return {"wash": [0.2, 0.06, 0.1, False, False], REST: [3.8, 1.14, 1.9, False, False]}
+
+
+async def _close(hass: HomeAssistant, costs: ConsumerCosts, now: datetime) -> None:
+    with (
+        patch.object(ConsumerCosts, "_consumers", lambda self, entry: [WASHER]),
+        patch.object(
+            ConsumerCosts,
+            "_hourly_changes",
+            lambda self, entities, start, end: _async({"sensor.washer_kwh": _changes(["2026-12-14"], 0.1)}),
+        ),
+    ):
+        await costs.async_fill_days(None, _Costs(_quarters("2026-12-14")), now)  # type: ignore[arg-type]
+
+
+async def test_a_day_counted_before_the_fill_existed_is_repaired_once(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """Vervolg 2: ``fill`` stored already (no transition), yesterday never ``started``: repaired once."""
+    await hass.config.async_set_time_zone("Europe/Amsterdam")
+    tz = dt_util.get_default_time_zone()
+    freezer.move_to(datetime(2026, 12, 15, 0, 50, tzinfo=tz))
+    costs = ConsumerCosts(hass, "test")
+    stored = {
+        "days": {"2026-12-14": _late_counted_day()},
+        "names": {"wash": {"name": "Wasmachine", "kind": "washer"}},
+        "readings": {"sensor.washer_kwh": 12.0},
+        "backfilled": {"wash": {"counters": WASHER[3], "until": "2026-12-13", "days": 0, "stats": "ok"}},
+        "fill": {"2026-12-14": {"started": [], "snap": {}, "filled": [], "rest_from": None}},
+    }
+    with patch.object(costs._store, "async_load", lambda: _async(stored)):
+        await costs.async_load()
+    await _close(hass, costs, dt_util.utcnow())
+    wash = costs.days["2026-12-14"]["wash"]
+    assert wash[0] == pytest.approx(2.4) and wash[1] == pytest.approx(2.4 * 0.30) and wash[4] is True
+    # The live rest began at 22:00 (estimated from the house use): the 22 hours before get house − washer.
+    assert costs.days["2026-12-14"][REST][0] == pytest.approx(3.8 + 22 * (2.0 - 0.1))
+    before = [list(r) for r in costs.days["2026-12-14"].values()]
+    await _close(hass, costs, dt_util.utcnow() + timedelta(hours=1))
+    assert [list(r) for r in costs.days["2026-12-14"].values()] == before
+
+
+async def test_the_day_close_adds_the_hours_not_counted_live(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """Vervolg 2: a tracked day with only 22:00–24:00 live is completed to its statistics once."""
+    await hass.config.async_set_time_zone("Europe/Amsterdam")
+    tz = dt_util.get_default_time_zone()
+    freezer.move_to(datetime(2026, 12, 15, 1, 0, tzinfo=tz))
+    costs = ConsumerCosts(hass, "test")
+    costs.days["2026-12-14"] = _late_counted_day()
+    hours = [datetime(2026, 12, 14, h, 0, tzinfo=tz).astimezone(UTC).isoformat() for h in (22, 23)]
+    state = costs._day_state(datetime(2026, 12, 14).date())
+    state["h"] = {"wash": {h: [0.1, 4] for h in hours}}
+    state["rq"] = dict.fromkeys(hours, 4.0)
+    await _close(hass, costs, dt_util.utcnow())
+    assert costs.days["2026-12-14"]["wash"][0] == pytest.approx(2.4)
+    assert costs.days["2026-12-14"][REST][0] == pytest.approx(3.8 + 22 * (2.0 - 0.1))
+    assert state["done"] is True and state["closed"] == ["wash"]
+    await _close(hass, costs, dt_util.utcnow() + timedelta(hours=1))
+    assert costs.days["2026-12-14"]["wash"][0] == pytest.approx(2.4)
+
+
+async def test_a_day_counted_in_full_is_left_alone_at_the_close(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    await hass.config.async_set_time_zone("Europe/Amsterdam")
+    tz = dt_util.get_default_time_zone()
+    freezer.move_to(datetime(2026, 12, 15, 1, 0, tzinfo=tz))
+    costs = ConsumerCosts(hass, "test")
+    costs.days["2026-12-14"] = {"wash": [2.3, 0.69, 1.15, False, False]}
+    state = costs._day_state(datetime(2026, 12, 14).date())
+    start = datetime(2026, 12, 14, 0, 0, tzinfo=tz).astimezone(UTC)
+    state["h"] = {"wash": {(start + timedelta(hours=h)).isoformat(): [0.0958, 4] for h in range(24)}}
+    await _close(hass, costs, dt_util.utcnow())
+    assert costs.days["2026-12-14"]["wash"][0] == 2.3  # every quarter live: the statistics' 2.4 is not added
