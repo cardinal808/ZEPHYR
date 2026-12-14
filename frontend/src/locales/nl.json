@@ -1864,8 +1864,13 @@
     "tools": "Hulpmiddelen",
     "tools_sub": "eerdere dagen terugrekenen · een dag herstellen",
     "notes_sub": "hoe de besparing berekend wordt",
-    "leg_unsure": "Geschat of onvolledig",
-    "days_hint": "Wijs of tik een dag aan"
+    "leg_unsure": "Een uur of meer geschat of ontbrekend",
+    "days_hint": "Wijs of tik een dag aan",
+    "day_est_q": "{t} geschat",
+    "day_miss_q": "{t} ontbreekt",
+    "hours": "{h} uur",
+    "use_hourly_one": "1 dag teruggerekend per uur",
+    "use_hourly": "{n} dagen teruggerekend per uur"
   },
   "flow": {
     "title": "Nu",

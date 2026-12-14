@@ -1118,8 +1118,13 @@ var qe = {
 			tools: "Hulpmiddelen",
 			tools_sub: "eerdere dagen terugrekenen · een dag herstellen",
 			notes_sub: "hoe de besparing berekend wordt",
-			leg_unsure: "Geschat of onvolledig",
-			days_hint: "Wijs of tik een dag aan"
+			leg_unsure: "Een uur of meer geschat of ontbrekend",
+			days_hint: "Wijs of tik een dag aan",
+			day_est_q: "{t} geschat",
+			day_miss_q: "{t} ontbreekt",
+			hours: "{h} uur",
+			use_hourly_one: "1 dag teruggerekend per uur",
+			use_hourly: "{n} dagen teruggerekend per uur"
 		},
 		flow: {
 			title: "Nu",
@@ -2491,8 +2496,13 @@ var qe = {
 			tools: "Tools",
 			tools_sub: "work out earlier days · repair a day",
 			notes_sub: "how the savings are worked out",
-			leg_unsure: "Estimated or incomplete",
-			days_hint: "Point at or tap a day"
+			leg_unsure: "An hour or more estimated or missing",
+			days_hint: "Point at or tap a day",
+			day_est_q: "{t} estimated",
+			day_miss_q: "{t} missing",
+			hours: "{h} h",
+			use_hourly_one: "1 day worked out per hour",
+			use_hourly: "{n} days worked out per hour"
 		},
 		flow: {
 			title: "Now",
