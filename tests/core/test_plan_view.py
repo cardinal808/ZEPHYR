@@ -51,7 +51,11 @@ def test_today_from_midnight_with_past_prices_and_plan_from_now() -> None:
     outcome = _outcome(prices, now)
     quarters = plan_quarters(outcome, prices, now, TZ, **_fns())
 
-    assert len(quarters) == 192
+    # Tomorrow's prices are known, so the plan also estimates the day after (OPDRACHT-plan-view-
+    # derde-dag): its quarters are in the view too, with action and SOC, marked indicative.
+    assert len(quarters) == 288
+    third = quarters[192:]
+    assert all(q["indicative"] and q["action"] is not None and q["soc"] is not None for q in third)
     assert quarters[0]["start"] == today.astimezone(UTC).isoformat()
     first_planned = 80  # 20:00
     assert all(q["past"] for q in quarters[:first_planned])
@@ -65,7 +69,8 @@ def test_today_from_midnight_with_past_prices_and_plan_from_now() -> None:
     assert now_q["action"] in ("charge", "hold", "deliver", "export")
     assert now_q["soc"] is not None and 20.0 <= now_q["soc"] <= 95.0  # never below min + buffer
     assert now_q["buy"] == pytest.approx(0.52)
-    assert quarters[-1]["start"] == (datetime(2026, 11, 28, tzinfo=TZ) - QUARTER).astimezone(UTC).isoformat()
+    assert quarters[191]["start"] == (datetime(2026, 11, 28, tzinfo=TZ) - QUARTER).astimezone(UTC).isoformat()
+    assert quarters[-1]["start"] == (datetime(2026, 11, 29, tzinfo=TZ) - QUARTER).astimezone(UTC).isoformat()
 
 
 def test_without_tomorrow_the_indicative_pattern_is_marked() -> None:
@@ -73,7 +78,7 @@ def test_without_tomorrow_the_indicative_pattern_is_marked() -> None:
     prices = market_slots({"raw_today": _raw(today, [0.10 + h / 100 for h in range(24)]), "raw_tomorrow": []})
     now = today + timedelta(hours=9)
     quarters = plan_quarters(_outcome(prices, now), prices, now, TZ, **_fns())
-    assert len(quarters) == 192
+    assert len(quarters) == 192  # the plan ends with tomorrow: today and tomorrow, as before
     assert not any(q["indicative"] for q in quarters[:96])
     assert all(q["indicative"] for q in quarters[96:])
 

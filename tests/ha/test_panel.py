@@ -208,7 +208,8 @@ async def test_plan_command(
     assert set(view["reason"]) == {"nl", "en"}
     assert view["tomorrow_known_at"] is not None
     quarters = view["quarters"]
-    assert len(quarters) == 192
+    # Today and tomorrow, plus the day after as far as the plan estimates it (marked indicative).
+    assert len(quarters) == 288 and all(q["indicative"] for q in quarters[192:])
     assert quarters[0]["start"] == "2026-11-25T23:00:00+00:00"
     assert quarters[0]["past"] is True and quarters[0]["action"] is None and quarters[0]["buy"] > quarters[0]["market"]
     assert quarters[80]["past"] is False and quarters[80]["action"] in ("charge", "hold", "deliver")

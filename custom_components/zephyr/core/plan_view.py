@@ -90,7 +90,8 @@ def plan_quarters(
     history: Mapping[datetime, Mapping[str, Any]] | None = None,
     curtail: bool = False,
 ) -> list[dict[str, Any]]:
-    """Quarters from midnight today to the end of tomorrow (local), in UTC steps (DST: 92 or 100 per day)."""
+    """Quarters from midnight today to the end of tomorrow (local), in UTC steps (DST: 92 or 100 per
+    day); further while the plan has quarters beyond that."""
     start = local_midnight(now, tz)
     end_utc = local_midnight(now, tz, 2)
     current = quarter_floor(now.astimezone(UTC))
@@ -121,6 +122,9 @@ def plan_quarters(
                 **({"empty": True} if _empty(action, step, slot, bat.capacity_kwh if bat is not None else 0.0) else {}),
             }
 
+    if planned:
+        # OPDRACHT-plan-view-derde-dag: when the plan looks further ahead, its quarters too.
+        end_utc = max(end_utc, max(planned) + QUARTER)
     out: list[dict[str, Any]] = []
     t = start
     while t < end_utc:
