@@ -392,6 +392,8 @@ def stroom_view(entry: ZephyrConfigEntry) -> dict[str, Any]:
         "house_style": runtime.house.picture["style"] if runtime.house is not None else "default",
         # OPDRACHT-accutypes-opslaan: the kind of each set in its label (auto / on / off).
         "battery_types": runtime.house.picture["battery_types"] if runtime.house is not None else "auto",
+        # OPDRACHT-sets-panelen-dak-opslaan: the sets' panels on the shed or on the roof.
+        "sets_solar": runtime.house.picture["sets_solar"] if runtime.house is not None else "shed",
         "zero": control.zero.view() if control is not None else None,
         "regulation": control.regulation.view(time.monotonic()) if control is not None else None,
         "live": control is not None and not control.shadow,
@@ -461,6 +463,7 @@ _POINT = vol.All([vol.Coerce(float)], vol.Length(min=2, max=2))
         vol.Optional("items", default=dict): {str: {vol.Optional("box"): _POINT, vol.Optional("point"): _POINT}},
         vol.Optional("hidden", default=list): [str],
         vol.Optional("battery_types"): vol.In(["auto", "on", "off"]),
+        vol.Optional("sets_solar"): vol.In(["shed", "roof"]),
     }
 )
 @require_admin
@@ -471,7 +474,9 @@ async def ws_house_picture(hass: HomeAssistant, connection: ActiveConnection, ms
     if entry is None or entry.runtime_data.house is None:
         connection.send_error(msg["id"], "not_loaded", "ZEPHYR is not loaded")
         return
-    await entry.runtime_data.house.async_set_picture(msg["custom"], msg["items"], msg["hidden"], msg.get("style"), msg.get("battery_types"))
+    await entry.runtime_data.house.async_set_picture(
+        msg["custom"], msg["items"], msg["hidden"], msg.get("style"), msg.get("battery_types"), msg.get("sets_solar")
+    )
     connection.send_result(msg["id"], entry.runtime_data.house.picture_view())
 
 
