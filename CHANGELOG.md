@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### 0.8.582 — Usable energy, reservation limit per set, and the planner's efficiency
+- The *Battery* card on *Plan* shows what is usable: the charge above the minimum, after the delivering losses (once ZEPHYR sends it).
+- In a reservation, *Limit to … W* can apply to all sets together or to each set.
+- *Battery* shows next to the 7-day efficiency what the planner counts with: charging and delivering apart, and the round trip.
+- The charge point's form in *Consumers* has the *Reservation…* link again.
+
 ### 0.8.581 — An empty set with its own panels lets the solar go straight to the house
 - At its minimum a set delivered nothing at all, so the solar of its own panels could only go into the battery; a little above the minimum it delivered again, and so it went to and fro by 1–2 %, with the solar taking the lossy way through the battery. Now an empty set may deliver up to 95 % of its own solar (from the smallest delivery power on), nothing from the battery; the reason says "Battery empty: only the solar goes to the house". Not on a Mix with AC solar, which keeps its own rule.
 
