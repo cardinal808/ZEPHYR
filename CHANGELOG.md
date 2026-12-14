@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.567 — Consumers: two meters on one device, and consumers of ZEPHYR Control
+- When two large consumers measure the same device, the one that does not count says so in the list (*Not counted: … measures the same*) and explains it in its form.
+- A consumer of ZEPHYR Control says in its form that you change or remove it in ZEPHYR Control; its meters can no longer be changed here by accident. When ZEPHYR Control is not loaded, *Remove anyway* (*Toch verwijderen*) removes it.
+
 ### 0.8.566 — Supplier options under *Tariffs* (Frank *Slim Terugleveren*)
 - Under *Energy supplier* each option of your supplier gets a checkbox, off by default, with its explanation, a link to the source and when it was checked. For Frank Energie that is *Slim Terugleveren*. It applies right away, without a restart.
 
