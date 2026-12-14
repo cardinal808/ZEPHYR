@@ -58,6 +58,25 @@ export interface PlannerEfficiency {
   eta_in: number;
   eta_out: number;
   source: "set" | "meter" | "history";
+  /** S4 (builder): the days measured and the self-use at rest the planner counts apart. */
+  days?: number;
+  drain_w?: number | null;
+}
+
+/** S4: "laden 95 %, leveren 94 % (heen en terug 89 %)" from what the planner uses. */
+export function plannerEtaParts(
+  pe: Pick<PlannerEfficiency, "eta_in" | "eta_out">,
+): {
+  in: number;
+  out: number;
+  rte: number;
+} {
+  const pct = (x: number) => Math.round(x * 100);
+  return {
+    in: pct(pe.eta_in),
+    out: pct(pe.eta_out),
+    rte: pct(pe.eta_in * pe.eta_out),
+  };
 }
 
 export const NO_METER: SetMeterConfig = {

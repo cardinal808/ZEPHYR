@@ -84,6 +84,13 @@ export interface Now {
   soc: number | null;
   energy_kwh: number | null;
   capacity_kwh: number | null;
+  /** S1 (builder): what the sets can still deliver above the minimum (and the buffer), and at the
+   * socket after the delivering losses (`sensor.zephyr_energy_available`, #572). */
+  energy_available?: {
+    kwh: number;
+    ac_kwh: number;
+    above_buffer_kwh?: number | null;
+  } | null;
   min_soc: number;
   max_soc: number;
   buffer_pct: number;

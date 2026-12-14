@@ -2584,6 +2584,19 @@ export class ZephyrPanel extends LitElement {
             : nothing
         }
       </div>
+      ${
+        now.energy_available
+          ? html`<div
+              class="muted small"
+              title=${this.tr("battery.usable_title")}
+            >
+              ${this.tr("battery.usable", {
+                kwh: kwh(now.energy_available.ac_kwh, this.locale),
+                min: Math.round(now.min_soc),
+              })}
+            </div>`
+          : nothing
+      }
       <div
         class="bar"
         role="meter"

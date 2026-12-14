@@ -4,6 +4,7 @@ import type {
   PlannerEfficiency,
   SetMeterView,
 } from "./set-meter";
+import { plannerEtaParts } from "./set-meter";
 import { element } from "./define";
 import "./set-edit";
 import { LitElement, css, html, nothing, type TemplateResult } from "lit";
@@ -1577,6 +1578,25 @@ export class ZephyrSets extends LitElement {
     </section>`;
   }
 
+  /** S4: what the planner counts with, next to the 7-day figure (from the first set that has it). */
+  private plannerEtaLine(): TemplateResult | typeof nothing {
+    const pe = this.view?.sets.find(
+      (s) => s.planner_efficiency,
+    )?.planner_efficiency;
+    if (!pe) return nothing;
+    const p = plannerEtaParts(pe);
+    const drain =
+      pe.drain_w != null
+        ? this.tr("sets.planner_eta_drain", { w: Math.round(pe.drain_w) })
+        : "";
+    return html`<p
+      class="text small"
+      title=${this.tr("sets.planner_eta_title")}
+    >
+      ${this.tr("sets.planner_eta", { in: p.in, out: p.out, rte: p.rte, days: pe.days ?? 14 })}${drain}
+    </p>`;
+  }
+
   private renderDays(v: BatteryDaysView): TemplateResult {
     const HALF = 80;
     const bars = dayBars(v.days, HALF);
@@ -1706,6 +1726,7 @@ export class ZephyrSets extends LitElement {
       <p class="text small">
         ${this.tr("sets.days_explain", { usable: v.usable_kwh === null ? "–" : k(v.usable_kwh) })}
       </p>
+      ${this.plannerEtaLine()}
     </section>`;
   }
 
