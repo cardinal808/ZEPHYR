@@ -30,6 +30,7 @@ from .const import (
     CONF_APPLIANCE_PARTS,
     CONF_APPLIANCE_PLANNABLE,
     CONF_APPLIANCE_POWER,
+    CONF_APPLIANCE_SETS_BREAKER,
     CONF_APPLIANCE_TIME,
     CONF_APPLIANCE_TIME_MODE,
     CONF_APPLIANCE_UNTIL,
@@ -40,7 +41,7 @@ from .const import (
     TIME_MODES,
 )
 from .consumer_store import appliance_subentries
-from .core.aircos import AircoConfig, appliance_doubles
+from .core.aircos import AircoConfig, appliance_doubles, normal_breaker
 from .core.appliances import (
     CONFIRM_S,
     DAYPARTS,
@@ -96,6 +97,9 @@ class Appliance:
         self.kind: str = data.get(CONF_APPLIANCE_KIND, OTHER)
         self.power_entity: str | None = data.get(CONF_APPLIANCE_POWER) or None
         self.energy_entity: str | None = data.get(CONF_APPLIANCE_ENERGY) or None
+        self.sets_breaker: str | tuple[str, ...] | None = normal_breaker(data.get(CONF_APPLIANCE_SETS_BREAKER))
+        """Z8d: on the sets' breaker (only with a power sensor): counted off the sets' charging room."""
+        self.voltage_entity: str | None = None
         """Its energy counter, optional (shown and kept; also used to recognise a large consumer on it)."""
         self.window_from: str = data.get(CONF_APPLIANCE_FROM) or ""
         self.window_until: str = data.get(CONF_APPLIANCE_UNTIL) or "20:00"

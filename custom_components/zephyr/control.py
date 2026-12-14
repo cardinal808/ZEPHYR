@@ -102,6 +102,7 @@ from .core.aircos import (
     MeterGroup,
     PowerShare,
     aircos_from_options,
+    breaker_value,
     configured_power_pairs,
     meter_groups,
     meter_kind,
@@ -1781,12 +1782,21 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
             return []
         return [c for c in self.consumers if c.sets_breaker and c.power_entity]
 
+    def breaker_appliances(self) -> list[Any]:
+        """OPDRACHT-verbruiker-automaat-sets-opslaan §2: the appliances on the sets' breaker (with a
+        power sensor; not one merged into a large consumer that is already counted)."""
+        manager = self.runtime.appliances
+        if self.engine.settings.group_fuse is None or manager is None:
+            return []
+        counted = {c.power_entity for c in self.breaker_consumers()}
+        return [a for a in manager.appliances.values() if a.sets_breaker and a.power_entity and a.power_entity not in counted]
+
     def _read_shared_breaker(self) -> dict[str, float]:
         """Z8d: per phase the measured W of the consumers on the sets' breaker. A meter without a
         value counts 0 W (and shows as stale)."""
         total: dict[str, float] = {}
         rows: list[dict[str, Any]] = []
-        for c in self.breaker_consumers():
+        for c in [*self.breaker_consumers(), *self.breaker_appliances()]:
             state = self.hass.states.get(c.power_entity or "")
             unit = None if state is None else state.attributes.get("unit_of_measurement")
             kind = None if state is None else meter_kind(unit, state.attributes.get("device_class"))
@@ -1797,7 +1807,9 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
             per = shared_breaker_w(c, value or 0.0, kind, volts)
             for phase, w in per.items():
                 total[phase] = total.get(phase, 0.0) + w
-            rows.append({"id": c.id, "name": c.name, "w": round(sum(per.values())), "phases": c.sets_breaker, "stale": value is None})
+            rows.append(
+                {"id": c.id, "name": c.name, "w": round(sum(per.values())), "phases": breaker_value(c.sets_breaker), "stale": value is None}
+            )
         self.shared_breaker_rows = rows
         sensed = self._breaker_sensors_w()
         self.breaker_sensor_w = sensed
@@ -1834,7 +1846,7 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
         per phase. None without such consumers or without a group fuse."""
         s = self.engine.settings
         rows = self.shared_breaker_rows
-        if s.group_fuse is None or not (self.breaker_consumers() or self.breaker_sensor_w):
+        if s.group_fuse is None or not (self.breaker_consumers() or self.breaker_appliances() or self.breaker_sensor_w):
             return None
         cap = s.group_fuse * NOMINAL_V * s.fuse_margin / 100
         shared = self.engine.shared_breaker_w

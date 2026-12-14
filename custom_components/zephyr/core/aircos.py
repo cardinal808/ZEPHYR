@@ -80,9 +80,10 @@ class AircoConfig:
     """OPDRACHT-onregelmatige-verbruiker-niet-voorspellen: its use is not learned in the excluded
     profile (it still counts live as not from the battery); the planner knows it only by a
     reservation or plan. None: the default of the kind (on for a charge point)."""
-    sets_breaker: str | None = None
-    """Z8d: on the sets' breaker: ``L1``/``L2``/``L3`` (one phase) or ``all`` (three phases, W ÷ 3
-    per phase); the sets charge only with what it leaves. Needs a power or current meter."""
+    sets_breaker: str | tuple[str, ...] | None = None
+    """Z8d: on the sets' breaker: ``L1``/``L2``/``L3`` (one phase), ``all`` (three phases, W ÷ 3
+    per phase) or two phases (#646, W ÷ 2 on each); the sets charge only with what it leaves.
+    Needs a power or current meter. See ``normal_breaker``."""
     by: str | None = None
     """``zephyr_control``: registered by ZEPHYR Control (SPEC-zephyr-control Z5); None: by the user."""
     plan_mode: str = PLAN_NONE
@@ -122,7 +123,7 @@ class AircoConfig:
             "excluded_modes": list(self.excluded_modes),
             "energy_entities": self.energy_entities,
             "irregular": self.irregular,
-            "sets_breaker": self.sets_breaker,
+            "sets_breaker": breaker_value(self.sets_breaker),
             "by": self.by,
             "plan_mode": self.plan_mode,
             "power_w": self.power_w,
@@ -140,15 +141,45 @@ def is_irregular(consumer: AircoConfig) -> bool:
 
 
 BREAKER_PHASES: Final = ("L1", "L2", "L3", "all")
-"""Z8d: the values of ``sets_breaker``."""
+"""Z8d: the values of ``sets_breaker`` (one phase or all three; two phases: a list of them)."""
+PHASES: Final = ("L1", "L2", "L3")
 
 
-def shared_breaker_w(consumer: AircoConfig, reading: float, kind: str | None, volts: float | None = None) -> dict[str, float]:
+def breaker_phases(value: Any) -> tuple[str, ...]:
+    """The phases of a ``sets_breaker`` value: a phase, ``all``, or a list of phases (#646)."""
+    if value == "all":
+        return PHASES
+    if isinstance(value, str):
+        return (value,) if value in PHASES else ()
+    if isinstance(value, (list, tuple)):
+        if "all" in value:
+            return PHASES
+        return tuple(p for p in PHASES if p in value)
+    return ()
+
+
+def normal_breaker(value: Any) -> str | tuple[str, ...] | None:
+    """A ``sets_breaker`` value as kept: None, one phase (``L2``), ``all`` (three), or two phases."""
+    phases = breaker_phases(value)
+    if not phases:
+        return None
+    if len(phases) == 3:
+        return "all"
+    return phases[0] if len(phases) == 1 else phases
+
+
+def breaker_value(value: Any) -> str | list[str] | None:
+    """For JSON: a single phase or ``all`` as before; two phases as a list."""
+    kept = normal_breaker(value)
+    return list(kept) if isinstance(kept, tuple) else kept
+
+
+def shared_breaker_w(consumer: Any, reading: float, kind: str | None, volts: float | None = None) -> dict[str, float]:
     """Z8d: per phase the W a consumer on the sets' breaker takes. ``reading`` is W (power) or A
-    (current); A counts × the voltage (230 V) on each of its phases, W on three phases ÷ 3."""
-    if consumer.sets_breaker not in BREAKER_PHASES or kind is None:
+    (current); A counts × the voltage (230 V) on each of its phases, W ÷ the number of phases."""
+    phases = breaker_phases(consumer.sets_breaker)
+    if not phases or kind is None:
         return {}
-    phases = ("L1", "L2", "L3") if consumer.sets_breaker == "all" else (consumer.sets_breaker,)
     volts = volts if volts and volts > 0 else 230.0
     per = max(0.0, reading) * volts if kind == CURRENT else max(0.0, reading) / len(phases)
     return {p: per for p in phases}
@@ -246,7 +277,7 @@ def aircos_from_options(
                 heating_limit_c=_limit(item.get("heating_limit_c")),
                 cooling_limit_c=_cool_limit(item.get("cooling_limit_c")),
                 outdoor_entity=_text(item.get("outdoor_entity")),
-                sets_breaker=item["sets_breaker"] if current and item.get("sets_breaker") in BREAKER_PHASES else None,
+                sets_breaker=normal_breaker(item.get("sets_breaker")) if current else None,
                 irregular=item["irregular"] if isinstance(item.get("irregular"), bool) else None,
                 by=_text(item.get("by")),
                 plan_mode=PLAN_ENERGY if item.get("plan_mode") == PLAN_ENERGY and kind not in (AIRCO, EV) else PLAN_NONE,
