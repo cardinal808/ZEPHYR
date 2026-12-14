@@ -3366,7 +3366,7 @@ function st(e) {
 	return t ? t[2] === "label" ? t[1].replace(/_/g, " ") : "" : e;
 }
 // src/build.ts
-var ct = "zephyr-build:72414f4d06b6", lt = ct.slice(13);
+var ct = "zephyr-build:2af9019d15b2", lt = ct.slice(13);
 function ut(e) {
 	return !!e && lt !== "dev" && e !== lt;
 }
@@ -22885,7 +22885,7 @@ var $ = class extends w {
 		let t = this.shownBlocks(e).filter((e) => e.why);
 		if (!t.length) return null;
 		let n = e.why_notes ?? [], r = wt(e.quarters, this.period, this.timeZone), i = (e) => new Intl.DateTimeFormat("en-CA", { timeZone: this.timeZone }).format(new Date(e)), a = new Set(r.map((e) => i(e.start))), o = i(new Date(this.clockMs).toISOString()), s = t.map((e) => {
-			let t = e.why.code === "hold_empty", r = t ? this.tr("why.b.empty_from", { time: this.when(e.start) }) : `${this.tr(`blocks.what_${e.action === "hold_export" ? "hold" : e.action}`)} ${this.range(e)}`, i = t || e.action === "hold_export" ? "" : ` · ${e.action === "deliver" ? this.tr("why.b.avg", { price: O(e.price, this.locale) }) : O(e.price, this.locale)}`;
+			let t = e.why.code === "hold_empty" || e.why.empty === !0, r = t ? this.tr("why.b.empty_from", { time: this.when(e.start) }) : `${this.tr(`blocks.what_${e.action === "hold_export" ? "hold" : e.action}`)} ${this.range(e)}`, i = t || e.action === "hold_export" ? "" : ` · ${e.action === "deliver" ? this.tr("why.b.avg", { price: O(e.price, this.locale) }) : O(e.price, this.locale)}`;
 			return b`<li class="wb">
         <span
           class="wbar"
