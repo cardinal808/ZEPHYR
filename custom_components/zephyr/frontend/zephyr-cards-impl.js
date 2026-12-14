@@ -1954,7 +1954,13 @@ var qe = {
 				climate: "Klimaatentiteit",
 				switch: "Schakelaar"
 			},
-			meter: "Meter"
+			meter: "Meter",
+			not_counted: "Telt niet mee: {name} meet hetzelfde.",
+			not_counted_long: "{name} meet hetzelfde apparaat. ZEPHYR telt die mee en deze niet, zodat het verbruik niet dubbel telt. Is dit dubbel, verwijder er dan één.",
+			control_note: "Hoort bij ZEPHYR Control: aanpassen of verwijderen doe je daar.",
+			control_gone_note: "Hoort bij ZEPHYR Control, maar ZEPHYR Control is niet geladen. Gebruik je het niet meer, dan kun je hem hier toch verwijderen.",
+			remove_anyway: "Toch verwijderen",
+			remove_anyway_confirm: "{name} hoort bij ZEPHYR Control. Toch verwijderen? Zet je Control later weer aan, dan kan het hem opnieuw aanmelden."
 		}
 	},
 	en: {
@@ -3292,7 +3298,13 @@ var qe = {
 				climate: "Climate entity",
 				switch: "Switch"
 			},
-			meter: "Meter"
+			meter: "Meter",
+			not_counted: "Not counted: {name} measures the same.",
+			not_counted_long: "{name} measures the same device. ZEPHYR counts that one and not this one, so the use is not counted twice. If this is a duplicate, remove one.",
+			control_note: "Belongs to ZEPHYR Control: change or remove it there.",
+			control_gone_note: "Belongs to ZEPHYR Control, but ZEPHYR Control is not loaded. If you no longer use it, you can remove it here anyway.",
+			remove_anyway: "Remove anyway",
+			remove_anyway_confirm: "{name} belongs to ZEPHYR Control. Remove anyway? If you turn Control on again later, it can register it again."
 		}
 	}
 };

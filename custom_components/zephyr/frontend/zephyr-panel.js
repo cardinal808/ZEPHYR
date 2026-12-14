@@ -2011,7 +2011,13 @@ var rt = {
 				climate: "Klimaatentiteit",
 				switch: "Schakelaar"
 			},
-			meter: "Meter"
+			meter: "Meter",
+			not_counted: "Telt niet mee: {name} meet hetzelfde.",
+			not_counted_long: "{name} meet hetzelfde apparaat. ZEPHYR telt die mee en deze niet, zodat het verbruik niet dubbel telt. Is dit dubbel, verwijder er dan één.",
+			control_note: "Hoort bij ZEPHYR Control: aanpassen of verwijderen doe je daar.",
+			control_gone_note: "Hoort bij ZEPHYR Control, maar ZEPHYR Control is niet geladen. Gebruik je het niet meer, dan kun je hem hier toch verwijderen.",
+			remove_anyway: "Toch verwijderen",
+			remove_anyway_confirm: "{name} hoort bij ZEPHYR Control. Toch verwijderen? Zet je Control later weer aan, dan kan het hem opnieuw aanmelden."
 		}
 	},
 	en: {
@@ -3349,7 +3355,13 @@ var rt = {
 				climate: "Climate entity",
 				switch: "Switch"
 			},
-			meter: "Meter"
+			meter: "Meter",
+			not_counted: "Not counted: {name} measures the same.",
+			not_counted_long: "{name} measures the same device. ZEPHYR counts that one and not this one, so the use is not counted twice. If this is a duplicate, remove one.",
+			control_note: "Belongs to ZEPHYR Control: change or remove it there.",
+			control_gone_note: "Belongs to ZEPHYR Control, but ZEPHYR Control is not loaded. If you no longer use it, you can remove it here anyway.",
+			remove_anyway: "Remove anyway",
+			remove_anyway_confirm: "{name} belongs to ZEPHYR Control. Remove anyway? If you turn Control on again later, it can register it again."
 		}
 	}
 };
@@ -3374,7 +3386,7 @@ function ot(e) {
 	return t ? t[2] === "label" ? t[1].replace(/_/g, " ") : "" : e;
 }
 // src/build.ts
-var st = "zephyr-build:babb5a01da55", ct = st.slice(13);
+var st = "zephyr-build:78566d6134c7", ct = st.slice(13);
 function lt(e) {
 	return !!e && ct !== "dev" && e !== ct;
 }
@@ -8404,6 +8416,9 @@ var Er = {
           <small
             >${this.kindName(e.kind)}${t ? ` · ${t}` : ""}${e.by ? ` · ${this.tr("consumers.by_control")}` : ""}</small
           >
+          ${e.counted === !1 && e.duplicate ? x`<small class="notcounted"
+                  >${this.tr("consumers.not_counted", { name: e.duplicate.name })}</small
+                >` : w}
           <span class="chips">
             ${Tr(e).map((e) => x`<span class="chip ${e.tone}"
                   >${this.tr(e.key, e.params ?? {})}</span
@@ -8614,7 +8629,7 @@ var Er = {
     </span>`;
 	}
 	entityInput(e, t, n) {
-		let r = this.allSensors.has(t), i = _r(this.states, t, e, r);
+		let r = this.allSensors.has(t), i = _r(this.states, t, e, r), a = !!this.draft?.by || this.view?.can_edit === !1;
 		return x`<span class="mpick">
       <zephyr-pick
         .options=${e ? [{
@@ -8626,9 +8641,10 @@ var Er = {
         .label=${this.tr(`consumers.meter_kind.${t}`)}
         .placeholder=${this.tr("consumers.pick_meter")}
         .titles=${{ none: this.tr("consumers.no_hits") }}
+        ?disabled=${a}
         @pick=${(e) => n(e.detail || null)}
       ></zephyr-pick>
-      ${t === "climate" || t === "switch" ? w : x`<button
+      ${a || t === "climate" || t === "switch" ? w : x`<button
               type="button"
               class="link"
               @click=${() => {
@@ -8643,6 +8659,12 @@ var Er = {
 	renderForm(e, t) {
 		let n = !!e.by || this.view?.can_edit === !1;
 		return x`<form class="form" @submit=${(e) => e.preventDefault()}>
+      ${e.by ? x`<p class="bynote" role="note">
+              ${this.tr(e.control_gone ? "consumers.control_gone_note" : "consumers.control_note")}
+            </p>` : w}
+      ${e.counted === !1 && e.duplicate ? x`<p class="bynote" role="note">
+              ${this.tr("consumers.not_counted_long", { name: e.duplicate.name })}
+            </p>` : w}
       <div class="f">
         <label>${this.tr("consumers.name")}</label>
         <input
@@ -8706,7 +8728,9 @@ var Er = {
       ${this.ask === "defaults" ? this.renderAskDefaults(e) : w}
       ${this.ask === "lost" ? this.renderAskLost(e, t) : w}
       <div class="acts">
-        ${t && !e.by ? x`<button type="button" @click=${() => void this.removeOne(e)}>${this.tr("consumers.remove")}</button>` : w}
+        ${t && (!e.by || e.control_gone) ? x`<button type="button" @click=${() => void this.removeOne(e)}>
+                ${this.tr(e.by ? "consumers.remove_anyway" : "consumers.remove")}
+              </button>` : w}
         <button type="button" @click=${() => this.close()}>
           ${this.tr("consumers.cancel")}
         </button>
@@ -8997,11 +9021,12 @@ var Er = {
 		}
 	}
 	async removeOne(e) {
-		if (this.call && confirm(this.tr(e.merged_with ? "consumers.remove_merged" : "consumers.remove_confirm", { name: e.name }))) {
+		if (this.call && confirm(this.tr(e.merged_with ? "consumers.remove_merged" : e.by ? "consumers.remove_anyway_confirm" : "consumers.remove_confirm", { name: e.name }))) {
 			try {
 				await this.call({
 					type: "zephyr/consumers/remove",
-					consumer_id: e.id
+					consumer_id: e.id,
+					...e.by && e.control_gone ? { force: !0 } : {}
 				});
 			} catch (e) {
 				let t = e.code;
@@ -9239,6 +9264,17 @@ var Er = {
       padding: 2px 0;
       color: var(--z-accent, #5b7fb3);
       cursor: pointer;
+    }
+    .notcounted {
+      display: block;
+      color: var(--z-warn, #e0a040);
+    }
+    .bynote {
+      margin: 0 0 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--z-surface-2, rgba(127, 127, 127, 0.08));
+      font-size: 13px;
     }
     .reloading {
       margin: 8px 0;

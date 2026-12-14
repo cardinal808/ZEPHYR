@@ -87,6 +87,10 @@ export interface Consumer {
   duplicate?: { id: string; name: string } | null;
   /** On a merged appliance: the id of the large consumer inside it (no longer a row of its own). */
   merged_with?: string | null;
+  /** Two large consumers on one device (#612): false on the one that does not count. */
+  counted?: boolean;
+  /** Owned by ZEPHYR Control while Control is not loaded: it may be removed with `force`. */
+  control_gone?: boolean;
 }
 
 export type KindDefaults = Pick<
@@ -570,6 +574,13 @@ export class ZephyrConsumers extends LitElement {
           <small
             >${this.kindName(c.kind)}${meter ? ` · ${meter}` : ""}${c.by ? ` · ${this.tr("consumers.by_control")}` : ""}</small
           >
+          ${
+            c.counted === false && c.duplicate
+              ? html`<small class="notcounted"
+                  >${this.tr("consumers.not_counted", { name: c.duplicate.name })}</small
+                >`
+              : nothing
+          }
           <span class="chips">
             ${chips(c).map(
               (ch) =>
@@ -840,6 +851,8 @@ export class ZephyrConsumers extends LitElement {
   ): TemplateResult {
     const all = this.allSensors.has(kind);
     const options = meterOptions(this.states, kind, value, all);
+    // Read only (ZEPHYR Control, or a user without rights): shown, not changed.
+    const ro = !!this.draft?.by || this.view?.can_edit === false;
     return html`<span class="mpick">
       <zephyr-pick
         .options=${value ? [{ value: "", label: this.tr("consumers.no_meter") }, ...options] : options}
@@ -848,10 +861,11 @@ export class ZephyrConsumers extends LitElement {
         .label=${this.tr(`consumers.meter_kind.${kind}`)}
         .placeholder=${this.tr("consumers.pick_meter")}
         .titles=${{ none: this.tr("consumers.no_hits") }}
+        ?disabled=${ro}
         @pick=${(e: CustomEvent<string>) => pick(e.detail || null)}
       ></zephyr-pick>
       ${
-        kind === "climate" || kind === "switch"
+        ro || kind === "climate" || kind === "switch"
           ? nothing
           : html`<button
               type="button"
@@ -872,6 +886,20 @@ export class ZephyrConsumers extends LitElement {
   private renderForm(d: Consumer, saved: Consumer | undefined): TemplateResult {
     const ro = !!d.by || this.view?.can_edit === false;
     return html`<form class="form" @submit=${(e: Event) => e.preventDefault()}>
+      ${
+        d.by
+          ? html`<p class="bynote" role="note">
+              ${this.tr(d.control_gone ? "consumers.control_gone_note" : "consumers.control_note")}
+            </p>`
+          : nothing
+      }
+      ${
+        d.counted === false && d.duplicate
+          ? html`<p class="bynote" role="note">
+              ${this.tr("consumers.not_counted_long", { name: d.duplicate.name })}
+            </p>`
+          : nothing
+      }
       <div class="f">
         <label>${this.tr("consumers.name")}</label>
         <input
@@ -938,7 +966,13 @@ export class ZephyrConsumers extends LitElement {
       ${this.ask === "defaults" ? this.renderAskDefaults(d) : nothing}
       ${this.ask === "lost" ? this.renderAskLost(d, saved) : nothing}
       <div class="acts">
-        ${saved && !d.by ? html`<button type="button" @click=${() => void this.removeOne(d)}>${this.tr("consumers.remove")}</button>` : nothing}
+        ${
+          saved && (!d.by || d.control_gone)
+            ? html`<button type="button" @click=${() => void this.removeOne(d)}>
+                ${this.tr(d.by ? "consumers.remove_anyway" : "consumers.remove")}
+              </button>`
+            : nothing
+        }
         <button type="button" @click=${() => this.close()}>
           ${this.tr("consumers.cancel")}
         </button>
@@ -1385,14 +1419,20 @@ export class ZephyrConsumers extends LitElement {
         this.tr(
           d.merged_with
             ? "consumers.remove_merged"
-            : "consumers.remove_confirm",
+            : d.by
+              ? "consumers.remove_anyway_confirm"
+              : "consumers.remove_confirm",
           { name: d.name },
         ),
       )
     )
       return;
     try {
-      await this.call({ type: "zephyr/consumers/remove", consumer_id: d.id });
+      await this.call({
+        type: "zephyr/consumers/remove",
+        consumer_id: d.id,
+        ...(d.by && d.control_gone ? { force: true } : {}),
+      });
     } catch (err) {
       const code = (err as { code?: string }).code;
       this.errors = { id: code === "owned_by_control" ? code : "invalid" };
@@ -1633,6 +1673,17 @@ export class ZephyrConsumers extends LitElement {
       padding: 2px 0;
       color: var(--z-accent, #5b7fb3);
       cursor: pointer;
+    }
+    .notcounted {
+      display: block;
+      color: var(--z-warn, #e0a040);
+    }
+    .bynote {
+      margin: 0 0 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--z-surface-2, rgba(127, 127, 127, 0.08));
+      font-size: 13px;
     }
     .reloading {
       margin: 8px 0;
