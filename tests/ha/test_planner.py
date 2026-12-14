@@ -1819,3 +1819,24 @@ async def test_expensive_moments_to_avoid(hass: HomeAssistant, fake_sets: FakeSe
     assert "airco" not in manager.avoid and events[-1]["blocks"] == []
     plan = await hass.services.async_call(DOMAIN, "get_plan", {}, blocking=True, return_response=True)
     assert "airco" not in (plan["flexible"] or {}).get("loads", {})
+
+
+async def test_the_planner_uses_the_efficiency_corrected_by_the_soc(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """OPDRACHT-planner-rendement-celverlies: the learned η × the factors from what the SOC does;
+    the sets view shows the factors and the days."""
+    from custom_components.zephyr.ws_sets import sets_view
+
+    _set_prices(hass)
+    entry = await _setup(hass, fake_sets, freezer, (12, 0), price_entity=PRICE)
+    planner = entry.runtime_data.planner
+    before = planner._battery()
+    assert before is not None
+    entry.runtime_data.costs.soc_efficiency = {"in": 0.97, "out": 0.96, "days_in": 3, "days_out": 4, "days": []}
+    after = planner._battery()
+    assert after is not None
+    assert after.eta_in == pytest.approx(before.eta_in * 0.97) and after.eta_out == pytest.approx(before.eta_out * 0.96)
+    await _tick(hass, freezer, 10)
+    efficiency = sets_view(hass, entry)["sets"][0]["planner_efficiency"]
+    assert efficiency["soc_correction_in"] == 0.97 and efficiency["soc_correction_out"] == 0.96 and efficiency["days"] == 3

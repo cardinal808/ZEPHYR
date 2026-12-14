@@ -318,6 +318,31 @@ class ReportsMixin(CostRecorderBase):
                 self._main.async_delay_save(self._main_data, 30)
         except Exception:
             LOGGER.debug("Own use from the energy balance failed", exc_info=True)
+            return
+        try:
+            self._estimate_soc_efficiency(recent, capacity, min_soc, max_soc, first_day)
+        except Exception:
+            LOGGER.debug("Efficiency from the SOC failed", exc_info=True)
+
+    def _estimate_soc_efficiency(
+        self, records: list[dict[str, Any]], capacity: float | None, min_soc: float, max_soc: float, first_day: str | None
+    ) -> None:
+        """OPDRACHT-planner-rendement-celverlies: what the SOC really does against the learned
+        efficiency, with the own use taken off (the planner has that apart)."""
+        from .core.cost_checks import energy_balance
+        from .core.energy_counters import effective_eta
+        from .core.soc_efficiency import soc_correction
+
+        energy = self.runtime.energy
+        counters = list(energy.counters.sets.values()) if energy is not None else []
+        # The learned efficiency, not the corrected one the planner uses: the factor is relative to it.
+        eta_in, eta_out = effective_eta(counters, "in"), effective_eta(counters, "out")
+        tz = dt_util.get_default_time_zone()
+        balance = energy_balance(records, capacity, eta_in, eta_out, tz, self.self_use_w()[0], min_soc, max_soc)
+        self.soc_efficiency = soc_correction(balance, eta_in, eta_out, capacity, first_day) | {
+            "learned_in": round(eta_in, 4),
+            "learned_out": round(eta_out, 4),
+        }
 
     def self_use_w(self) -> tuple[float, str]:
         """The set's constant own use (W) for the planner and the balance, and where it comes from:
@@ -384,6 +409,7 @@ class ReportsMixin(CostRecorderBase):
             "fill_by_day": self._fill_by_day(7),
             "energy_balance": self.energy_balance(7),
             "self_use": {**self.self_use, "used_w": self.self_use_w()[0], "source": self.self_use_w()[1]},
+            "soc_efficiency": self.soc_efficiency,
             "missed_quarters": self._gap_log[-10:],
             "counter_glitches": list(self.counter_glitches),
             "counter_resets": list(self.counter_resets),

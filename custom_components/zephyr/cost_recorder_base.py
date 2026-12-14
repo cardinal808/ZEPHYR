@@ -103,6 +103,7 @@ class CostRecorderBase:
     _gap_here_long: bool
     _self_use_day: date | None
     _self_use_previous: dict[str, Any]
+    soc_efficiency: dict[str, Any]
     _short_gap_quarters: set[str]
     _twin_wh: tuple[float, float] | None
     self_use: dict[str, Any]

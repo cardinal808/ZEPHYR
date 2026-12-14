@@ -168,6 +168,8 @@ class CostRecorder(FillMixin, PricesMixin, CorrectionsMixin, ReportsMixin, CostR
         self.price_check: dict[str, Any] = {}
         self.self_use: dict[str, Any] = {"estimated_w": None, "days_used": 0, "days": []}
         self._self_use_previous: dict[str, Any] = {}
+        self.soc_efficiency: dict[str, Any] = {"in": 1.0, "out": 1.0, "days_in": 0, "days_out": 0, "days": []}
+        """OPDRACHT-planner-rendement-celverlies: the factors on the learned η from the SOC (daily)."""
         """§3.5.3: the last estimate and its day, kept over a restart (a step at most a day)."""
         """OPDRACHT-herstart-standby §3.2.2: the set's own use estimated from the energy balance."""
         self._self_use_day: date | None = None

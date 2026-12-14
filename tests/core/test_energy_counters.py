@@ -7,7 +7,7 @@ import dataclasses
 import pytest
 
 from conftest import load_fixture
-from zephyr_core.energy_counters import HOLD, EnergyCounters, pack_energy
+from zephyr_core.energy_counters import ETA_IN, HOLD, EnergyCounters, effective_eta, outside_bands, pack_energy
 from zephyr_core.models import SetReport
 from zephyr_core.zensdk import parse_report
 
@@ -248,7 +248,22 @@ def test_solar_time_is_not_learned() -> None:
     c = EnergyCounters()
     report = dataclasses.replace(_ac_dc(1000.0, 940.0), solar_power=300.0)
     _run(c, "A", report, 0.0, 7200.0)
-    assert c.sets["A"].bands == {}
+    # Not learned for η: kept apart as solar (§2.5 of planner-rendement), outside the bands.
+    assert all(set(per) == {"solar"} for per in c.sets["A"].bands.values())
+    assert c.sets["A"].eta("in") is None and effective_eta(c.sets.values(), "in") == ETA_IN
+
+
+def test_dc_at_rest_is_kept_apart_and_not_in_eta() -> None:
+    """planner-rendement §2.5: a Pro 2 reported 0.384 kWh pack discharge with no AC out: the set's
+    own use at rest. Counted as ``rest``, not in η (the planner has it apart as ``drain_kw``)."""
+    c = EnergyCounters()
+    _run(c, "A", _ac_dc(800.0, 830.0, charging=False), 0.0, 7200.0)  # delivering: learned
+    eta_out = c.sets["A"].eta("out")
+    rest = _ac_dc(0.0, 4.0, charging=False)  # 4 W out of the packs, nothing at the AC side
+    _run(c, "A", rest, 7200.0, 7200.0 + 100 * 3600)
+    assert c.sets["A"].eta("out") == eta_out
+    outside = outside_bands(c.sets["A"])
+    assert outside["rest"][3] > 0.3 and outside["rest"][2] == 0
 
 
 def test_day_balance_against_the_packs() -> None:
