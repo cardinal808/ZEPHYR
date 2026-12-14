@@ -129,6 +129,10 @@ export interface SetInfo {
   planner_efficiency?: PlannerEfficiency | null;
   /** OPDRACHT-verdeler-opties §1 / OPDRACHT-soc-grenzen-per-set: own settings (keys only with a backend
    * that knows them). `use` false: ZEPHYR does not drive or count the set. */
+  /** OPDRACHT-mix-4000 §2: an inverter on the PV-IN AC port (Mix): the user's choice, and what
+   * ZEPHYR assumes now (null: the set has no such port). */
+  ac_pv_inverter?: "auto" | "yes" | "no";
+  ac_pv_inverter_found?: boolean | null;
   use?: boolean;
   min_soc?: number | null;
   max_soc?: number | null;
@@ -433,6 +437,8 @@ export function dayBars(
 export interface Summary {
   packs: number;
   online: boolean;
+  /** Sets with *Use this set* off. */
+  off: number;
   socMin: number | null;
   socMax: number | null;
   /** Warmest inverter (enclosure) over the sets. */
@@ -475,6 +481,21 @@ export function socFill(soc: number): string {
 
 const STATUS_FOR = (mv: number): CellStatus =>
   mv <= 30 ? "good" : mv <= 100 ? "balancing" : "imbalance";
+
+/** The line under *Batteries*: "6 · all online", "6 · 1 set off", or "6 · not all online"
+ * (a set that is switched off is not offline, OPDRACHT-live-geblokkeerd-door-uitgezette-set §2). */
+export function summaryLine(
+  sum: Pick<Summary, "online" | "off" | "packs">,
+  tr: (key: string, params: Record<string, string | number>) => string,
+): string {
+  if (!sum.online) return tr("sets.some_offline", { n: sum.packs });
+  if (sum.off)
+    return tr(sum.off === 1 ? "sets.one_off" : "sets.some_off", {
+      n: sum.packs,
+      off: sum.off,
+    });
+  return tr("sets.all_online", { n: sum.packs });
+}
 
 export function summarize(sets: SetInfo[]): Summary {
   const packs = sets.flatMap((s) => s.packs);
@@ -541,7 +562,9 @@ export function summarize(sets: SetInfo[]): Summary {
   );
   return {
     packs: packs.length,
-    online: sets.every((s) => s.online),
+    // A set the user switched off (*Use this set* off) does not count as offline.
+    online: sets.every((s) => s.online || s.use === false),
+    off: sets.filter((s) => s.use === false).length,
     socMin: socs.length ? Math.min(...socs) : null,
     socMax: socs.length ? Math.max(...socs) : null,
     inverter: temps.length ? Math.max(...temps) : null,
@@ -694,7 +717,10 @@ export class ZephyrSets extends LitElement {
       class="card summary"
       aria-label=${this.tr("sets.summary")}
     >
-      ${this.stat(this.tr("sets.batteries"), this.tr(sum.online ? "sets.all_online" : "sets.some_offline", { n: sum.packs }))}
+      ${this.stat(
+        this.tr("sets.batteries"),
+        summaryLine(sum, (k, p) => this.tr(k, p)),
+      )}
       ${this.stat(
         this.tr("sets.soc_spread"),
         sum.socMin === null

@@ -531,6 +531,16 @@
       "err_gap": "At least 10 % above the minimum.",
       "err_range_w": "Between 0 and 10,000 W, or empty.",
       "err_range_kwh": "Between 0.1 and 100 kWh, or empty."
+    },
+    "one_off": "{n} · 1 set off",
+    "some_off": "{n} · {off} sets off",
+    "acpv": {
+      "title": "Inverter on the PV-IN AC port",
+      "auto_found": "Automatic (found)",
+      "auto_none": "Automatic (not seen)",
+      "yes": "Yes",
+      "no": "No",
+      "help": "Only with an inverter on that port does ZEPHYR warn when the port is closed. Panels on the MPPT inputs do not count here."
     }
   },
   "settings": {
@@ -2021,7 +2031,11 @@
     "battery_types_auto": "Automatic",
     "battery_types_on": "Always",
     "battery_types_off": "Never",
-    "battery_types_hint": "Automatic: with one set its type (SolarFlow 2400 AC+ + 1 × AB3000L), with more sets only Battery with the number of sets. The full type is in the tooltip."
+    "battery_types_hint": "Automatic: with one set its type (SolarFlow 2400 AC+ + 1 × AB3000L), with more sets only Battery with the number of sets. The full type is in the tooltip.",
+    "sets_solar": "Panels of the sets",
+    "sets_solar_shed": "On the shed",
+    "sets_solar_roof": "On the roof",
+    "sets_solar_hint": "Where the sets' solar shows in the picture. Inverters are chosen at Sources → Solar."
   },
   "version": {
     "update": "Update {latest}",

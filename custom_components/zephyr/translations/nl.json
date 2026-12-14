@@ -631,6 +631,10 @@
     "tariff_option_unavailable": {
       "title": "{supplier} biedt {options} niet meer aan",
       "description": "Je hebt {options} aangezet voor {supplier}, maar de tarieventabel heeft die optie niet meer voor deze periode. ZEPHYR rekent de prijzen zonder. Zet hem uit onder Instellingen → Tarieven, of kijk of de leverancier er een nieuwe naam voor heeft."
+    },
+    "live_without_offline_set": {
+      "title": "Live zonder set {sets}",
+      "description": "ZEPHYR is live gegaan terwijl set {sets} offline is. Hij stuurt de andere sets; de offline set doet weer mee zodra hij terug is. Deze melding verdwijnt dan. Heb je de set bewust uitgezet, zet dan *Set gebruiken* uit onder Instellingen → Sets."
     }
   },
   "options": {
