@@ -1294,6 +1294,62 @@
     "get_consumers": {
       "name": "Verbruikers opvragen",
       "description": "De grote verbruikers die ZEPHYR kent, met hun meters en of een andere integratie ze aanmeldde (voor andere integraties)."
+    },
+    "plan_avoid": {
+      "name": "Dure momenten vermijden",
+      "description": "Kiest met het accuplan de blokken waarin minder verbruik van een verbruiker echt geld oplevert (uit of lager); de energie komt na het blok terug.",
+      "fields": {
+        "load": {
+          "name": "Verbruiker",
+          "description": "Id van de verbruiker (één wens per verbruiker; een nieuwe vervangt hem)."
+        },
+        "power_w": {
+          "name": "Vermogen",
+          "description": "Wat het apparaat ongeveer trekt als het aan staat (W)."
+        },
+        "max_block_min": {
+          "name": "Langste blok",
+          "description": "Hoogstens zo lang aaneen (minuten)."
+        },
+        "max_day_min": {
+          "name": "Per dag",
+          "description": "Hoogstens zo lang per dag (minuten)."
+        },
+        "min_gap_min": {
+          "name": "Tussenruimte",
+          "description": "Minstens zo lang normaal tussen twee blokken (minuten)."
+        },
+        "min_saving_eur": {
+          "name": "Minimale besparing",
+          "description": "Alleen een blok dat minstens dit oplevert (€)."
+        },
+        "action": {
+          "name": "Actie",
+          "description": "off: het apparaat gaat uit; lower: het blijft aan met een lager setpoint."
+        },
+        "lower_c": {
+          "name": "Graden lager",
+          "description": "Alleen bij lower: hoeveel °C omlaag (bij koelen omhoog)."
+        },
+        "earliest": {
+          "name": "Vanaf",
+          "description": "Optioneel: geen blok vóór dit moment."
+        },
+        "deadline": {
+          "name": "Tot",
+          "description": "Optioneel: geen blok na dit moment; daarna vervalt de wens."
+        }
+      }
+    },
+    "clear_avoid": {
+      "name": "Dure momenten wissen",
+      "description": "Haalt de blokken om te vermijden van een verbruiker weg.",
+      "fields": {
+        "load": {
+          "name": "Verbruiker",
+          "description": "Het id van Dure momenten vermijden."
+        }
+      }
     }
   },
   "device": {

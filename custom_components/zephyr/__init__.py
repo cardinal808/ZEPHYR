@@ -159,6 +159,22 @@ REPAIR_DAY_SCHEMA = vol.Schema(
 )
 
 SERVICE_RECALCULATE = "recalculate"
+PLAN_AVOID_SCHEMA = vol.Schema(
+    {
+        vol.Required("load"): vol.All(cv.string, vol.Length(min=1, max=64)),
+        vol.Required("power_w"): vol.All(vol.Coerce(float), vol.Range(min=1, max=50000)),
+        vol.Optional("max_block_min", default=60): vol.All(vol.Coerce(int), vol.Range(min=15, max=24 * 60)),
+        vol.Optional("max_day_min", default=120): vol.All(vol.Coerce(int), vol.Range(min=15, max=24 * 60)),
+        vol.Optional("min_gap_min", default=30): vol.All(vol.Coerce(int), vol.Range(min=0, max=24 * 60)),
+        vol.Optional("min_saving_eur", default=0.05): vol.All(vol.Coerce(float), vol.Range(min=0, max=100)),
+        vol.Optional("action", default="off"): vol.In(["off", "lower"]),
+        vol.Optional("lower_c", default=2.0): vol.All(vol.Coerce(float), vol.Range(min=0, max=10)),
+        vol.Optional("earliest"): cv.datetime,
+        vol.Optional("deadline"): cv.datetime,
+    }
+)
+"""OPDRACHT-zephyr-api-avoid: the expensive moments a load may be off or lower."""
+
 PLAN_FLEXIBLE_SCHEMA = vol.Schema(
     {
         vol.Required("load"): vol.All(cv.string, vol.Length(min=1, max=64)),
@@ -240,6 +256,7 @@ API_FEATURES = (
     "fixed_block_battery",
     "fixed_block_release",
     "list_consumers",
+    "plan_avoid",
 )
 """What this ZEPHYR offers under ``API_VERSION``; new parts of the contract add a feature."""
 
@@ -529,6 +546,40 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         DOMAIN, "plan_flexible", plan_flexible, schema=PLAN_FLEXIBLE_SCHEMA, supports_response=SupportsResponse.OPTIONAL
     )
     hass.services.async_register(DOMAIN, "clear_flexible", clear_flexible, schema=vol.Schema({vol.Required("load"): cv.string}))
+
+    async def plan_avoid(call: ServiceCall) -> ServiceResponse:
+        """OPDRACHT-zephyr-api-avoid: the blocks where less use of the load pays, with the battery plan."""
+        from .core.avoid import AvoidRequest
+
+        manager, planner = _flexible()
+        data = call.data
+        earliest = dt_util.as_utc(data["earliest"]) if data.get("earliest") else None
+        deadline = dt_util.as_utc(data["deadline"]) if data.get("deadline") else None
+        if deadline is not None and deadline <= dt_util.utcnow():
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="deadline_past")
+        wish = AvoidRequest(
+            load=data["load"],
+            power_w=float(data["power_w"]),
+            max_block_min=int(data["max_block_min"]),
+            max_day_min=int(data["max_day_min"]),
+            min_gap_min=int(data["min_gap_min"]),
+            min_saving_eur=float(data["min_saving_eur"]),
+            action=data["action"],
+            lower_c=float(data["lower_c"]),
+            earliest=earliest,
+            deadline=deadline,
+        )
+        manager.request_avoid(wish)
+        await planner.async_wait()
+        view: dict[str, Any] = manager.avoid_view(wish.load)
+        return view
+
+    async def clear_avoid(call: ServiceCall) -> None:
+        manager, _planner = _flexible()
+        manager.clear_avoid(call.data["load"])
+
+    hass.services.async_register(DOMAIN, "plan_avoid", plan_avoid, schema=PLAN_AVOID_SCHEMA, supports_response=SupportsResponse.OPTIONAL)
+    hass.services.async_register(DOMAIN, "clear_avoid", clear_avoid, schema=vol.Schema({vol.Required("load"): cv.string}))
 
     def _entry() -> Any:
         for entry in hass.config_entries.async_loaded_entries(DOMAIN):

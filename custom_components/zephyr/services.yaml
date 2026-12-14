@@ -240,3 +240,72 @@ unregister_load:
         text:
 get_consumers:
 get_appliances:
+plan_avoid:
+  fields:
+    load:
+      required: true
+      selector:
+        text:
+    power_w:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 50000
+          unit_of_measurement: W
+          mode: box
+    max_block_min:
+      selector:
+        number:
+          min: 15
+          max: 1440
+          unit_of_measurement: min
+          mode: box
+    max_day_min:
+      selector:
+        number:
+          min: 15
+          max: 1440
+          unit_of_measurement: min
+          mode: box
+    min_gap_min:
+      selector:
+        number:
+          min: 0
+          max: 1440
+          unit_of_measurement: min
+          mode: box
+    min_saving_eur:
+      selector:
+        number:
+          min: 0
+          max: 100
+          step: 0.01
+          unit_of_measurement: €
+          mode: box
+    action:
+      selector:
+        select:
+          options:
+            - "off"
+            - "lower"
+    lower_c:
+      selector:
+        number:
+          min: 0
+          max: 10
+          step: 0.5
+          unit_of_measurement: °C
+          mode: box
+    earliest:
+      selector:
+        datetime:
+    deadline:
+      selector:
+        datetime:
+clear_avoid:
+  fields:
+    load:
+      required: true
+      selector:
+        text:

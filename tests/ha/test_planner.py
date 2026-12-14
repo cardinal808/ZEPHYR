@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import itertools
 from datetime import datetime, timedelta
 from typing import Any
 from unittest.mock import MagicMock, patch
@@ -1784,3 +1785,37 @@ async def test_a_reservation_is_released_when_the_charger_is_done(
         DOMAIN, "plan_flexible", {"load": "ev", "fixed_blocks": other, "battery": "hold"}, blocking=True, return_response=True
     )
     assert flexible.requests["ev"].released_at is None
+
+
+async def test_expensive_moments_to_avoid(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
+    """OPDRACHT-zephyr-api-avoid: plan_avoid answers with blocks in the limits, they are in get_plan
+    and kept over a restart, an event says when they move, and clear_avoid removes them."""
+    _set_prices(hass)
+    entry = await _setup(hass, fake_sets, freezer, (12, 0), price_entity=PRICE)
+    await _tick(hass, freezer, 10)
+    api = await hass.services.async_call(DOMAIN, "get_api", {}, blocking=True, return_response=True)
+    assert "plan_avoid" in api["features"]
+    events: list[Any] = []
+    hass.bus.async_listen("zephyr_avoid_changed", lambda e: events.append(e.data))
+    wish = {"load": "airco", "power_w": 1500, "max_block_min": 60, "max_day_min": 120, "min_gap_min": 30, "min_saving_eur": 0}
+    result = await hass.services.async_call(DOMAIN, "plan_avoid", wish, blocking=True, return_response=True)
+    assert result["load"] == "airco" and result["blocks"] and result["saving_eur"] is not None
+    spans = [(datetime.fromisoformat(b["start"]), datetime.fromisoformat(b["end"])) for b in result["blocks"]]
+    assert all(timedelta(0) < end - start <= timedelta(minutes=60) for start, end in spans)
+    assert all(b[0] - a[1] >= timedelta(minutes=30) for a, b in itertools.pairwise(spans))
+    assert events and events[-1]["blocks"] == result["blocks"]
+    plan = await hass.services.async_call(DOMAIN, "get_plan", {}, blocking=True, return_response=True)
+    assert plan["flexible"]["loads"]["airco"]["avoid_blocks"] == result["blocks"]
+    # Kept over a restart.
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    await _tick(hass, freezer, 10)
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    manager = entry.runtime_data.flexible
+    assert "airco" in manager.avoid and manager.avoid_plans["airco"].blocks
+    # Cleared: gone, with an event.
+    await hass.services.async_call(DOMAIN, "clear_avoid", {"load": "airco"}, blocking=True)
+    await _tick(hass, freezer, 10)
+    assert "airco" not in manager.avoid and events[-1]["blocks"] == []
+    plan = await hass.services.async_call(DOMAIN, "get_plan", {}, blocking=True, return_response=True)
+    assert "airco" not in (plan["flexible"] or {}).get("loads", {})

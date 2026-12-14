@@ -816,6 +816,121 @@ def plan_appliances(
     return extra
 
 
+def plan_avoid(
+    slots: Sequence[HorizonSlot],
+    bat: BatteryInput,
+    now: datetime,
+    settings: PlannerSettings,
+    requests: Sequence[Any],
+    tz: tzinfo,
+    previous: Action = Action.DELIVER,
+    locked: Mapping[str, Sequence[Any]] | None = None,
+    excluded: Mapping[str, bool] | None = None,
+) -> tuple[list[HorizonSlot], dict[str, Any]]:
+    """OPDRACHT-zephyr-api-avoid: the blocks of each ``AvoidRequest`` judged with the whole plan,
+    one load after another; returns the horizon with their shifts and the plan per load. Only on
+    the known prices (not on a forecast)."""
+    from .avoid import place_avoid, shift_of, with_avoid
+
+    plans: dict[str, Any] = {}
+    if not requests or not slots:
+        return list(slots), plans
+    battery = bat.battery()
+    trial = replace(settings, steps=min(settings.steps, TRIAL_STEPS))
+    end_value = sum(s.buy for s in slots) / len(slots) * bat.eta_out
+    known = [s for s in slots if not s.indicative]
+    buy = {s.start: s.buy for s in slots}
+    current = list(slots)
+    for req in requests:
+        apart = bool((excluded or {}).get(req.load, False))
+        base = current
+
+        def cost(delta: Mapping[datetime, float], base: list[HorizonSlot] = base, apart: bool = apart) -> float:
+            horizon = [s.planner_slot() for s in with_avoid(base, delta, apart)]
+            result = plan(horizon, battery, bat.energy_now, trial, previous)
+            left = result.steps[-1].energy_after if result.steps else bat.energy_now
+            beyond = sum(kwh for start, kwh in delta.items() if start > base[-1].start)
+            return result.cost - left * end_value + beyond * base[-1].buy
+
+        # What the horizon has of this use per quarter: no more can be taken away.
+        available = {s.start: s.excluded_kwh if apart else s.load_kwh for s in base}
+        found = place_avoid(
+            [s.start for s in known],
+            buy,
+            req,
+            now,
+            cost,
+            tz,
+            (locked or {}).get(req.load, ()),
+            beyond_buy=slots[-1].buy,
+            available=available,
+        )
+        plans[req.load] = found
+        current = with_avoid(current, shift_of(found.key(), req.kwh_per_quarter, available), apart)
+    return current, plans
+
+
+@dataclass(slots=True)
+class AvoidCache:
+    """The last ``plan_avoid`` blocks. Judging them takes many full plans (seconds), so they are
+    judged again only for a new hour, other known prices or another wish; in between the same
+    blocks are laid on the current horizon (``reapply``), whatever the battery does meanwhile."""
+
+    key: Any = None
+    plans: dict[str, Any] = field(default_factory=dict)
+    judged: int = 0
+    reused: int = 0
+
+    def plan(
+        self,
+        slots: Sequence[HorizonSlot],
+        bat: BatteryInput,
+        now: datetime,
+        settings: PlannerSettings,
+        requests: Sequence[Any],
+        tz: tzinfo,
+        previous: Action = Action.DELIVER,
+        locked: Mapping[str, Sequence[Any]] | None = None,
+        excluded: Mapping[str, bool] | None = None,
+    ) -> tuple[list[HorizonSlot], dict[str, Any]]:
+        key = (
+            now.replace(minute=0, second=0, microsecond=0),
+            tuple((s.start, round(s.buy, 4), round(s.sell, 4)) for s in slots if not s.indicative),
+            tuple(repr(r) for r in requests),
+            tuple(sorted((excluded or {}).items())),
+        )
+        if key == self.key and set(self.plans) == {r.load for r in requests}:
+            self.reused += 1
+            return reapply(slots, requests, self.plans, now, excluded), dict(self.plans)
+        self.judged += 1
+        shifted, plans = plan_avoid(slots, bat, now, settings, requests, tz, previous, locked, excluded)
+        self.key, self.plans = key, plans
+        return shifted, dict(plans)
+
+
+def reapply(
+    slots: Sequence[HorizonSlot],
+    requests: Sequence[Any],
+    plans: Mapping[str, Any],
+    now: datetime,
+    excluded: Mapping[str, bool] | None = None,
+) -> list[HorizonSlot]:
+    """The horizon with the shifts of blocks judged before (the past ones dropped)."""
+    from .avoid import shift_of, with_avoid
+
+    current = list(slots)
+    for req in requests:
+        found = plans.get(req.load)
+        if found is None:
+            continue
+        # A block whose energy is still to come back counts (the rebound lasts as long as the block).
+        spans = [(b.start, b.end) for b in found.blocks if b.end + (b.end - b.start) > now]
+        apart = bool((excluded or {}).get(req.load, False))
+        available = {s.start: s.excluded_kwh if apart else s.load_kwh for s in current}
+        current = with_avoid(current, shift_of(spans, req.kwh_per_quarter, available), apart)
+    return current
+
+
 SOC_ROUND: Final = 1.0
 """%: within one quarter a replan with the SOC within this of the last reuses the appliance starts."""
 

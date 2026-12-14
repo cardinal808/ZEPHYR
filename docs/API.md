@@ -260,6 +260,50 @@ when it is cleared or its deadline passed. Not fired for a new plan that leaves 
 
 Cleared or expired: `{"load": "ev", "blocks": [], "reachable": false, "cleared": true, …}`.
 
+### `zephyr.plan_avoid` (feature `plan_avoid`)
+The expensive moments a load may be off or lower. With a home battery the highest market price is
+not where that pays (the battery usually delivers then): ZEPHYR judges each block with the whole
+battery plan, so a block lies where *less use really saves money* (an empty battery, a charge from
+the grid that is not needed, more export).
+
+| Field | |
+|---|---|
+| `load` | the load's id (as with `register_load`; one wish per load, a new one replaces it) |
+| `power_w` | what the device roughly draws when on (W) |
+| `max_block_min` | at most this long at a stretch (default 60) |
+| `max_day_min` | at most this long per local day (default 120) |
+| `min_gap_min` | at least this long normal between two blocks (default 30) |
+| `min_saving_eur` | only a block that saves at least this (default 0.05) |
+| `action` | `off` (the device goes off, default) or `lower` (it stays on, lower setpoint) |
+| `lower_c` | with `lower`: °C down (cooling: up), default 2 |
+| `earliest`, `deadline` | optional: only within this window; after `deadline` the wish ends |
+
+Response (also with `supports_response` optional):
+
+```json
+{"load": "control_climate_ab12cd",
+ "blocks": [{"start": "2026-12-11T17:30:00+00:00", "end": "2026-12-11T18:30:00+00:00", "saving_eur": 0.12}],
+ "saving_eur": 0.18}
+```
+
+- `saving_eur`: € all blocks save together with the plan; may be `null`. Per block: what it added
+  when it was chosen.
+- **How it counts:** in a block the use is `power_w` less (`off`), or 15 % of `power_w` per °C, at
+  most 60 % (`lower`); never more than the use the plan expects there. The same energy comes back
+  in as many quarters right after the block: shifting, not saving. The plan counts with both.
+- Only on known prices (not on a price forecast). The blocks are judged again for a new hour, new
+  prices or a new wish; a block that runs now does not move.
+- No boost before a block (`plan_flexible`) is planned for it.
+- Kept over a restart. In `zephyr.get_plan` → `flexible.loads.<load>`: `avoid_blocks`,
+  `avoid_saving_eur` and `avoid_request`.
+
+### `zephyr.clear_avoid` (feature `plan_avoid`)
+`load`: removes its wish and blocks (event below with `blocks: []`).
+
+### Event `zephyr_avoid_changed` (feature `plan_avoid`)
+When the blocks of a load move, appear or go (cleared): the response of `plan_avoid`. Not fired for
+a calculation that leaves them as they were.
+
 ### Entities per flexible load (feature `plan_changed_event`)
 Created with the first request of a load; `<load>` as a slug in the entity id:
 
