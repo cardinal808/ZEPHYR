@@ -72,19 +72,42 @@ def add_quarter(day: dict[str, list[Any]], split: Mapping[str, tuple[float, floa
         day.setdefault(key, [0.0, 0.0, 0.0, False, False])[3] = True
 
 
+def hour_totals(quarters: Iterable[Mapping[str, Any]]) -> tuple[float | None, float, float | None]:
+    """One hour of the cost log: the house use (None unless every quarter knows it), the battery to
+    the house (0 without the house use) and the mean all-in ``buy`` (None without any price)."""
+    records = list(quarters)
+    buys = [float(r["buy"]) for r in records if r.get("buy") is not None]
+    buy = sum(buys) / len(buys) if buys else None
+    known = bool(records) and all(r.get("house_kwh") is not None for r in records)
+    if not known:
+        return None, 0.0, buy
+    house = sum(float(r["house_kwh"]) for r in records)
+    battery = sum(max(0.0, float(r.get("discharge_kwh") or 0.0) - float(r.get("export_while_discharging_kwh") or 0.0)) for r in records)
+    return house, battery, buy
+
+
+def spread_back(gap: float, hourly: Mapping[Any, float]) -> dict[Any, float]:
+    """OPDRACHT-verbruik-per-apparaat-vandaag-aanvullen: the kWh a consumer missed before its live
+    counting began, laid over the day's first hours of its statistics (the gap is at the start)."""
+    out: dict[Any, float] = {}
+    for hour in sorted(hourly):
+        if gap <= 0:
+            break
+        part = min(gap, max(0.0, hourly[hour]))
+        if part > 0:
+            out[hour] = part
+            gap -= part
+    return out
+
+
 def hour_split(kwh: Mapping[str, float], quarters: Iterable[Mapping[str, Any]]) -> tuple[dict[str, tuple[float, float, float]], bool]:
     """One hour calculated back (OPDRACHT-verbruik-per-apparaat-terugrekenen): the consumers' kWh
     priced at the mean all-in ``buy`` of the hour's quarters of the cost log; the battery share and
     the rest only when every quarter knows the house use. Returns the split and whether the hour
     lacked a price (then no amount: the day is partial)."""
-    records = list(quarters)
-    buys = [float(r["buy"]) for r in records if r.get("buy") is not None]
-    buy = sum(buys) / len(buys) if buys else None
-    known = bool(records) and all(r.get("house_kwh") is not None for r in records)
-    house = sum(float(r["house_kwh"]) for r in records) if known else None
-    battery = sum(max(0.0, float(r.get("discharge_kwh") or 0.0) - float(r.get("export_while_discharging_kwh") or 0.0)) for r in records)
-    split = quarter_split(kwh, house, battery if known else 0.0, buy)
-    if not known:
+    house, battery, buy = hour_totals(quarters)
+    split = quarter_split(kwh, house, battery, buy)
+    if house is None:
         # Without the house use there is no share from the battery either.
         split = {k: (v[0], v[1], 0.0) for k, v in split.items()}
     return split, buy is None

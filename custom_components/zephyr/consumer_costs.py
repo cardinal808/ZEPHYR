@@ -19,13 +19,27 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, LOGGER
-from .core.consumer_costs import KEEP_DAYS, REST, add_quarter, counter_step, hour_split, period, prune, quarter_split
+from .core.consumer_costs import (
+    KEEP_DAYS,
+    REST,
+    add_quarter,
+    counter_step,
+    hour_split,
+    hour_totals,
+    period,
+    prune,
+    quarter_split,
+    spread_back,
+)
 from .cost_const import _counter_kwh
 
 if TYPE_CHECKING:
     from . import ZephyrConfigEntry
 
 STORE_VERSION: Final = 1
+STATS_WAIT: Final = timedelta(hours=2)
+"""How long the fill of a day waits for the last hour's statistics before using what is there."""
+GAP_MIN_KWH: Final = 0.001
 
 
 class ConsumerCosts:
@@ -41,6 +55,12 @@ class ConsumerCosts:
         """OPDRACHT-verbruik-per-apparaat-terugrekenen: per consumer the counters it was calculated
         back with, up to which day and how many days; again only for new counters."""
         self._backfilling = False
+        self.fill: dict[str, dict[str, Any]] = {}
+        """OPDRACHT-verbruik-per-apparaat-vandaag-aanvullen, per local day (today and yesterday):
+        ``started`` the consumers whose live counting began that day, ``snap`` per consumer the last
+        hour boundary and its live kWh of the day then, ``filled`` the consumers done, ``rest_from``
+        the first quarter with a live rest."""
+        self._filling = False
         self._store: Store[dict[str, Any]] = Store(hass, STORE_VERSION, f"{DOMAIN}.{entry_id}.consumer_costs")
 
     async def async_load(self) -> None:
@@ -49,9 +69,15 @@ class ConsumerCosts:
         self.names = dict(data.get("names") or {})
         self.readings = {str(k): float(v) for k, v in (data.get("readings") or {}).items()}
         self.backfilled = dict(data.get("backfilled") or {})
+        if "fill" in data:
+            self.fill = dict(data.get("fill") or {})
+        elif self.readings:
+            # Updated to this version mid-day: today's live counting may have begun today.
+            today = dt_util.now().date().isoformat()
+            self.fill = {today: {"started": sorted(self.names), "snap": {}, "filled": [], "rest_from": None}}
 
     def _data(self) -> dict[str, Any]:
-        return {"days": self.days, "names": self.names, "readings": self.readings, "backfilled": self.backfilled}
+        return {"days": self.days, "names": self.names, "readings": self.readings, "backfilled": self.backfilled, "fill": self.fill}
 
     async def async_save(self) -> None:
         await self._store.async_save(self._data())
@@ -81,13 +107,18 @@ class ConsumerCosts:
         except Exception:
             LOGGER.debug("Consumer costs: the consumers could not be read", exc_info=True)
             return
+        local_day = dt_util.as_local(start).date()
+        state = self._day_state(local_day)
         kwh: dict[str, float] = {}
         partial: list[str] = []
         for consumer, name, kind, counters in consumers:
             self.names[consumer] = {"name": name, "kind": kind}
             total: float | None = 0.0
             for entity in counters:
-                step = counter_step(self.readings.get(entity), _counter_kwh(self.hass.states.get(entity)))
+                previous = self.readings.get(entity)
+                step = counter_step(previous, _counter_kwh(self.hass.states.get(entity)))
+                if previous is None and step.basis is not None and consumer not in state["started"]:
+                    state["started"].append(consumer)  # live counting begins: fill before it later
                 if step.basis is None:
                     self.readings.pop(entity, None)
                 else:
@@ -102,8 +133,16 @@ class ConsumerCosts:
         split = quarter_split(kwh, None if house is None else float(house), battery_to_house, record.get("buy"))
         if not kwh and not partial:
             split.pop(REST, None)  # nothing measured yet: no rest without consumers
-        local_day = dt_util.as_local(start).date()
-        add_quarter(self.days.setdefault(local_day.isoformat(), {}), split, partial)
+        day = self.days.setdefault(local_day.isoformat(), {})
+        add_quarter(day, split, partial)
+        if REST in split and state["rest_from"] is None:
+            state["rest_from"] = start.isoformat()
+        end = start + timedelta(minutes=15)
+        if dt_util.as_local(end).minute == 0:
+            # An hour boundary: the live kWh of the day so far, for those still to fill.
+            for consumer in state["started"]:
+                if consumer not in state["filled"]:
+                    state["snap"][consumer] = [end.isoformat(), (day.get(consumer) or [0.0])[0]]
         prune(self.days, local_day)
         self._store.async_delay_save(self._data, 60)
         if not self._backfilling and any(self.backfilled.get(c[0], {}).get("counters") != c[3] for c in consumers):
@@ -111,6 +150,106 @@ class ConsumerCosts:
             if costs is not None:
                 self._backfilling = True
                 entry.async_create_background_task(self.hass, self.async_backfill(entry, costs), "zephyr: consumer use back per hour")
+        if not self._filling and not self._backfilling and self._fill_due(start):
+            costs = entry.runtime_data.costs
+            if costs is not None:
+                self._filling = True
+                entry.async_create_background_task(
+                    self.hass, self.async_fill_days(entry, costs, start), "zephyr: consumer use before counting"
+                )
+
+    def _day_state(self, day: date) -> dict[str, Any]:
+        """The fill state of a local day; only today's and yesterday's are kept."""
+        key = day.isoformat()
+        for old in [k for k in self.fill if k < (day - timedelta(days=1)).isoformat()]:
+            del self.fill[old]
+        return self.fill.setdefault(key, {"started": [], "snap": {}, "filled": [], "rest_from": None})
+
+    def _fill_due(self, now: datetime) -> bool:
+        """A consumer with a snapshot from an earlier hour boundary, not filled yet."""
+        return any(
+            consumer not in state["filled"] and datetime.fromisoformat(snap[0]) <= now
+            for state in self.fill.values()
+            for consumer, snap in state["snap"].items()
+        )
+
+    async def async_fill_days(self, entry: ZephyrConfigEntry, costs: Any, now: datetime) -> None:
+        """OPDRACHT-verbruik-per-apparaat-vandaag-aanvullen: per consumer whose live counting began
+        on a day, its statistics from 00:00 to an hour boundary minus what it counted live by then:
+        the kWh before the start, over the day's first hours, priced like the back-calculation and
+        added to the day (never overwritten). The rest gets what it did not count yet and loses
+        what it had counted in the consumer's stead. Once per consumer per day."""
+        try:
+            for key, state in list(self.fill.items()):
+                await self._fill_day(entry, costs, date.fromisoformat(key), state, now)
+            await self._store.async_save(self._data())
+        except Exception:
+            LOGGER.debug("Consumer use: filling the day before counting failed", exc_info=True)
+        finally:
+            self._filling = False
+
+    async def _fill_day(self, entry: ZephyrConfigEntry, costs: Any, day: date, state: dict[str, Any], now: datetime) -> None:
+        todo = {c: snap for c, snap in state["snap"].items() if c not in state["filled"] and datetime.fromisoformat(snap[0]) <= now}
+        if not todo:
+            return
+        counters = {c[0]: c[3] for c in self._consumers(entry)}
+        tz = dt_util.get_default_time_zone()
+        begin = datetime.combine(day, datetime.min.time(), tz).astimezone(UTC)
+        end = max(datetime.fromisoformat(s[0]) for s in todo.values())
+        changes = await self._hourly_changes(sorted({e for c in todo for e in counters.get(c, [])}), begin, end)
+        parts: dict[datetime, dict[str, float]] = defaultdict(dict)
+        done: list[str] = []
+        for consumer, (until_iso, live) in todo.items():
+            until = datetime.fromisoformat(until_iso)
+            hourly: dict[datetime, float] = defaultdict(float)
+            for entity in counters.get(consumer, []):
+                for hour, value in changes.get(entity, {}).items():
+                    if begin <= hour < until:
+                        hourly[hour] += max(0.0, value)
+            last_hour = until - timedelta(hours=1)
+            if consumer in counters and hourly and last_hour not in hourly and now < until + STATS_WAIT:
+                continue  # the last hour's statistics are not compiled yet: next quarter
+            done.append(consumer)
+            gap = sum(hourly.values()) - float(live)
+            if gap < GAP_MIN_KWH:
+                continue
+            for hour, part in spread_back(gap, hourly).items():
+                parts[hour][consumer] = part
+            LOGGER.info("Consumer use: %.3f kWh of %s before its counting began on %s", gap, consumer, day)
+        if parts:
+            await self._add_hours(costs, day, parts, state.get("rest_from"))
+        state["filled"].extend(done)
+
+    async def _add_hours(self, costs: Any, day: date, parts: dict[datetime, dict[str, float]], rest_from: str | None) -> None:
+        quarters: dict[datetime, list[dict[str, Any]]] = defaultdict(list)
+        for record in await self._records(costs, day, day):
+            moment = dt_util.as_utc(datetime.fromisoformat(record["start"]))
+            quarters[moment.replace(minute=0, second=0, microsecond=0)].append(record)
+        target = self.days.setdefault(day.isoformat(), {})
+        live_rest = None if rest_from is None else datetime.fromisoformat(rest_from)
+        for hour, kwh in sorted(parts.items()):
+            records = quarters.get(hour, [])
+            split, no_price = hour_split(kwh, records)
+            split.pop(REST, None)
+            temp: dict[str, list[Any]] = {}
+            add_quarter(temp, split, list(kwh) if no_price else ())
+            for consumer, row in temp.items():
+                kept = target.setdefault(consumer, [0.0, 0.0, 0.0, False, False])
+                for i in range(3):
+                    kept[i] = round(kept[i] + row[i], 5)
+                kept[3] = bool(kept[3] or row[3])
+                kept[4] = True  # partly calculated back per hour
+            # The rest: the share of the hour it did not count live yet, minus these consumers.
+            house, battery, buy = hour_totals(records)
+            before = 1.0 if live_rest is None else min(1.0, max(0.0, (live_rest - hour).total_seconds() / 3600))
+            delta = (house * before if house is not None else 0.0) - sum(kwh.values())
+            if (house is None and before >= 1.0) or (delta <= 0 and REST not in target):
+                continue  # no rest was counted then: nothing to add or take out
+            share = min(1.0, battery / house) if house else 0.0
+            rest = target.setdefault(REST, [0.0, 0.0, 0.0, False, False])
+            rest[0] = round(max(0.0, rest[0] + delta), 5)
+            rest[1] = round(max(0.0, rest[1] + delta * (buy or 0.0)), 5)
+            rest[2] = round(max(0.0, rest[2] + delta * share), 5)
 
     async def async_backfill(self, entry: ZephyrConfigEntry, costs: Any) -> None:
         """Once per consumer (again after a new counter): the days it misses, from its counters'
@@ -126,14 +265,21 @@ class ConsumerCosts:
                 first = max(first, date.fromisoformat(min(costs.days)))
             last = today - timedelta(days=1)
             filled: dict[str, int] = defaultdict(int)
+            found: dict[str, float] = {}
             month = first.replace(day=1)
             while first <= last and month <= last:
                 following = (month + timedelta(days=32)).replace(day=1)
-                await self._backfill_month(costs, todo, max(first, month), min(last, following - timedelta(days=1)), filled)
+                await self._backfill_month(costs, todo, max(first, month), min(last, following - timedelta(days=1)), filled, found)
                 month = following
                 await asyncio.sleep(0)  # let HA breathe between the months
             for consumer, _name, _kind, counters in todo:
-                self.backfilled[consumer] = {"counters": counters, "until": last.isoformat(), "days": filled.get(consumer, 0)}
+                stats = "none" if consumer not in found else "ok" if found[consumer] > 0 else "zero"
+                self.backfilled[consumer] = {
+                    "counters": counters,
+                    "until": last.isoformat(),
+                    "days": filled.get(consumer, 0),
+                    "stats": stats,
+                }
                 LOGGER.info("Consumer use: %s day(s) calculated back per hour for %s", filled.get(consumer, 0), consumer)
             await self._store.async_save(self._data())
         except Exception:
@@ -142,12 +288,23 @@ class ConsumerCosts:
             self._backfilling = False
 
     async def _backfill_month(
-        self, costs: Any, todo: list[tuple[str, str, str | None, list[str]]], first: date, last: date, filled: dict[str, int]
+        self,
+        costs: Any,
+        todo: list[tuple[str, str, str | None, list[str]]],
+        first: date,
+        last: date,
+        filled: dict[str, int],
+        found: dict[str, float],
     ) -> None:
         tz = dt_util.get_default_time_zone()
         start = datetime.combine(first, datetime.min.time(), tz).astimezone(UTC)
         end = datetime.combine(last + timedelta(days=1), datetime.min.time(), tz).astimezone(UTC)
         changes = await self._hourly_changes(sorted({e for c in todo for e in c[3]}), start, end)
+        for consumer, _name, _kind, counters in todo:
+            values = [v for e in counters for v in changes.get(e, {}).values()]
+            if values:
+                # Statistics found (OPDRACHT-…-vandaag-aanvullen): ``stats`` in the diagnostics.
+                found[consumer] = found.get(consumer, 0.0) + sum(max(0.0, v) for v in values)
         if not changes:
             return
         quarters: dict[datetime, list[dict[str, Any]]] = defaultdict(list)
