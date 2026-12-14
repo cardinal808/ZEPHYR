@@ -35,6 +35,8 @@ AIRCO = "airco"
 # "schema" is no picture: sun, grid, battery and charger as cards around the house.
 HOUSE_STYLES = ("default", "alt", "old", "schema")
 BATTERY_TYPES = ("auto", "on", "off")
+SETS_SOLAR = ("shed", "roof")
+"""*Panels of the sets* in the picture: on the shed (default) or on the roof."""
 
 
 def clean_order(raw: Any) -> dict[str, Any]:
@@ -184,6 +186,7 @@ class StroomDevices:
             "items": {},
             "hidden": [],
             "battery_types": "auto",
+            "sets_solar": "shed",
         }
 
     def _clean_picture(self, raw: Any) -> dict[str, Any]:
@@ -198,6 +201,7 @@ class StroomDevices:
         out["items"] = self._clean_items(raw.get("items"))
         out["hidden"] = [x for x in raw.get("hidden") or [] if x in PICTURE_ITEMS]
         out["battery_types"] = raw.get("battery_types") if raw.get("battery_types") in BATTERY_TYPES else "auto"
+        out["sets_solar"] = raw.get("sets_solar") if raw.get("sets_solar") in SETS_SOLAR else "shed"
         return out
 
     @staticmethod
@@ -225,6 +229,7 @@ class StroomDevices:
             "items": p["items"],
             "hidden": p["hidden"],
             "battery_types": p["battery_types"],
+            "sets_solar": p["sets_solar"],
         }
 
     async def async_set_picture_image(self, data: bytes, width: int, height: int) -> None:
@@ -246,12 +251,20 @@ class StroomDevices:
         os.replace(tmp, self.picture_path)
 
     async def async_set_picture(
-        self, custom: bool, items: dict[str, Any], hidden: list[str], style: str | None = None, battery_types: str | None = None
+        self,
+        custom: bool,
+        items: dict[str, Any],
+        hidden: list[str],
+        style: str | None = None,
+        battery_types: str | None = None,
+        sets_solar: str | None = None,
     ) -> None:
         """Own picture on or off, which built-in house, and where each item's box and spot are (fractions of the picture).
         ``battery_types``: the kind of each set in its label (OPDRACHT-accutypes-opslaan); None keeps it."""
         if battery_types in BATTERY_TYPES:
             self.picture["battery_types"] = battery_types
+        if sets_solar in SETS_SOLAR:
+            self.picture["sets_solar"] = sets_solar  # OPDRACHT-sets-panelen-dak-opslaan
         self.picture["custom"] = custom and self.picture["mime"] is not None
         if style in HOUSE_STYLES:
             self.picture["style"] = style
@@ -266,6 +279,7 @@ class StroomDevices:
             **self._empty_picture(),
             "style": self.picture["style"],
             "battery_types": self.picture["battery_types"],
+            "sets_solar": self.picture["sets_solar"],
             "version": self.picture["version"] + 1,
         }
         await self._save()
