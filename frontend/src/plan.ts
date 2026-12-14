@@ -252,6 +252,8 @@ export interface PriceForecast {
   mode: "indicative" | "use";
   value: "low" | "mid";
   slots: ForecastSlot[];
+  /** Forecast quarters after the ones the plan uses (not planned), up to 72 hours from now. */
+  tail?: ForecastSlot[];
   /** BEVINDING-prijsverwachting-laag-band-x4: per day how much wider the band is, as the planner uses it. */
   band_scales?: Record<string, number>;
   /** OPDRACHT-prijsverwachting §2.6: when the run was made, its age at the first used quarter, and

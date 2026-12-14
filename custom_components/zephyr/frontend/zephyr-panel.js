@@ -3454,7 +3454,7 @@ function ot(e) {
 	return t ? t[2] === "label" ? t[1].replace(/_/g, " ") : "" : e;
 }
 // src/build.ts
-var st = "zephyr-build:bed8846233d2", ct = st.slice(13);
+var st = "zephyr-build:86c4f8741f4a", ct = st.slice(13);
 function lt(e) {
 	return !!e && ct !== "dev" && e !== ct;
 }
@@ -4016,9 +4016,13 @@ var z = class extends T {
 		let e = this.shownPeriod();
 		return wt(e === "all" ? this.allQuarters() : this.view.quarters, e, this.timeZone);
 	}
+	forecastSlots() {
+		let e = this.view?.price_forecast;
+		return e ? an() ? [...e.slots, ...e.tail ?? []] : e.slots : [];
+	}
 	allQuarters() {
 		if (!this.view) return [];
-		if (an()) return vt(this.view.quarters, this.view.price_forecast?.slots);
+		if (an()) return vt(this.view.quarters, this.forecastSlots());
 		let e = Ct(this.view.quarters, this.timeZone).slice(0, 2);
 		return this.view.quarters.filter((t) => e.includes(I(t.start, this.timeZone)));
 	}
@@ -4350,7 +4354,7 @@ var z = class extends T {
 	}
 	chart(e) {
 		let t = e.length, n = Wt(this.view?.quarters ?? e, this.timeZone), r = kt(e), i = e.length ? new Date(e[0].start).getTime() : 0, a = e.length ? new Date(e[t - 1].start).getTime() : 0;
-		for (let e of this.view?.price_forecast?.slots ?? []) {
+		for (let e of this.forecastSlots()) {
 			let t = new Date(e.start).getTime();
 			t >= i && t <= a && (r.hi = Math.max(r.hi, Math.ceil(e.buy_high * 20) / 20));
 		}
@@ -4420,7 +4424,7 @@ var z = class extends T {
             preserveAspectRatio="none"
             aria-hidden="true"
           >
-            ${bt(e, this.view?.price_forecast?.slots, r).map((e) => S`<polygon class="fband" points=${e.band}></polygon><polyline class="fline" points=${e.line}></polyline>`)}
+            ${bt(e, this.forecastSlots(), r).map((e) => S`<polygon class="fband" points=${e.band}></polygon><polyline class="fline" points=${e.line}></polyline>`)}
             ${p.soc ? ee.map((e) => S`<polyline class="halo" points=${e}></polyline><polyline class="soc measured" points=${e}></polyline>`) : w}
             ${p.soc && _ ? S`<polyline class="halo" points=${_}></polyline><polyline class="soc" points=${_}></polyline>` : w}
           </svg>
