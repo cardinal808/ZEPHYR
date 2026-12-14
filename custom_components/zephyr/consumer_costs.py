@@ -72,9 +72,27 @@ class ConsumerCosts:
         if "fill" in data:
             self.fill = dict(data.get("fill") or {})
         elif self.readings:
-            # Updated to this version mid-day: today's live counting may have begun today.
-            today = dt_util.now().date().isoformat()
-            self.fill = {today: {"started": sorted(self.names), "snap": {}, "filled": [], "rest_from": None}}
+            # Updated to this version: the live counting may have begun today or yesterday. Today
+            # gets its snapshot at the next hour boundary; yesterday's is its whole live total.
+            today = dt_util.now().date()
+            yesterday = today - timedelta(days=1)
+            midnight = datetime.combine(today, datetime.min.time(), dt_util.get_default_time_zone()).astimezone(UTC)
+            counted = self.days.get(yesterday.isoformat(), {})
+            tz = dt_util.get_default_time_zone()
+
+            def day_start(day: date) -> str:
+                # When the live rest began is not known: as if all day, so it is only taken out.
+                return datetime.combine(day, datetime.min.time(), tz).astimezone(UTC).isoformat()
+
+            self.fill = {
+                yesterday.isoformat(): {
+                    "started": sorted(self.names),
+                    "snap": {c: [midnight.isoformat(), (counted.get(c) or [0.0])[0]] for c in sorted(self.names)},
+                    "filled": [],
+                    "rest_from": day_start(yesterday),
+                },
+                today.isoformat(): {"started": sorted(self.names), "snap": {}, "filled": [], "rest_from": day_start(today)},
+            }
 
     def _data(self) -> dict[str, Any]:
         return {"days": self.days, "names": self.names, "readings": self.readings, "backfilled": self.backfilled, "fill": self.fill}
@@ -145,7 +163,7 @@ class ConsumerCosts:
                     state["snap"][consumer] = [end.isoformat(), (day.get(consumer) or [0.0])[0]]
         prune(self.days, local_day)
         self._store.async_delay_save(self._data, 60)
-        if not self._backfilling and any(self.backfilled.get(c[0], {}).get("counters") != c[3] for c in consumers):
+        if not self._backfilling and any(self._to_backfill(c) for c in consumers):
             costs = entry.runtime_data.costs
             if costs is not None:
                 self._backfilling = True
@@ -251,12 +269,17 @@ class ConsumerCosts:
             rest[1] = round(max(0.0, rest[1] + delta * (buy or 0.0)), 5)
             rest[2] = round(max(0.0, rest[2] + delta * share), 5)
 
+    def _to_backfill(self, consumer: tuple[str, str, str | None, list[str]]) -> bool:
+        """New counters, or calculated back before ``stats`` existed (once: counted days stay)."""
+        done = self.backfilled.get(consumer[0], {})
+        return done.get("counters") != consumer[3] or "stats" not in done
+
     async def async_backfill(self, entry: ZephyrConfigEntry, costs: Any) -> None:
         """Once per consumer (again after a new counter): the days it misses, from its counters'
         hourly statistics, priced with the cost log's quarters of each hour. A day already counted
         per quarter is never touched. In steps of a month, in the background."""
         try:
-            todo = [c for c in self._consumers(entry) if self.backfilled.get(c[0], {}).get("counters") != c[3]]
+            todo = [c for c in self._consumers(entry) if self._to_backfill(c)]
             if not todo:
                 return
             today = dt_util.now().date()
