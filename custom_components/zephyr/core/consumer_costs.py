@@ -6,8 +6,9 @@ sun: what the battery and the sun save is shown apart on the page and must not c
 part from the battery: kWh × (battery to the house ÷ house use), at most 1. The rest: house use
 minus the consumers, at least 0.
 
-Kept per day per consumer: ``[kwh, cost, battery_kwh, partial]`` (partial: the counter was
-unavailable or went back within the day). ``REST`` is the key of the rest; a day without a known
+Kept per day per consumer: ``[kwh, cost, battery_kwh, partial, hourly]`` (partial: the counter was
+unavailable or went back within the day, or an hour had no price; hourly: the day was calculated
+back from the counter's hourly statistics, ``hour_split``). ``REST`` is the key of the rest; a day without a known
 house use has no rest. Pure Python.
 """
 
@@ -63,12 +64,30 @@ def quarter_split(
 def add_quarter(day: dict[str, list[Any]], split: Mapping[str, tuple[float, float, float]], partial: Iterable[str] = ()) -> None:
     """Add one quarter to a day: ``{id: [kwh, cost, battery_kwh, partial]}``."""
     for key, (kwh, cost, battery) in split.items():
-        row = day.setdefault(key, [0.0, 0.0, 0.0, False])
+        row = day.setdefault(key, [0.0, 0.0, 0.0, False, False])
         row[0] = round(row[0] + kwh, 5)
         row[1] = round(row[1] + cost, 5)
         row[2] = round(row[2] + battery, 5)
     for key in partial:
-        day.setdefault(key, [0.0, 0.0, 0.0, False])[3] = True
+        day.setdefault(key, [0.0, 0.0, 0.0, False, False])[3] = True
+
+
+def hour_split(kwh: Mapping[str, float], quarters: Iterable[Mapping[str, Any]]) -> tuple[dict[str, tuple[float, float, float]], bool]:
+    """One hour calculated back (OPDRACHT-verbruik-per-apparaat-terugrekenen): the consumers' kWh
+    priced at the mean all-in ``buy`` of the hour's quarters of the cost log; the battery share and
+    the rest only when every quarter knows the house use. Returns the split and whether the hour
+    lacked a price (then no amount: the day is partial)."""
+    records = list(quarters)
+    buys = [float(r["buy"]) for r in records if r.get("buy") is not None]
+    buy = sum(buys) / len(buys) if buys else None
+    known = bool(records) and all(r.get("house_kwh") is not None for r in records)
+    house = sum(float(r["house_kwh"]) for r in records) if known else None
+    battery = sum(max(0.0, float(r.get("discharge_kwh") or 0.0) - float(r.get("export_while_discharging_kwh") or 0.0)) for r in records)
+    split = quarter_split(kwh, house, battery if known else 0.0, buy)
+    if not known:
+        # Without the house use there is no share from the battery either.
+        split = {k: (v[0], v[1], 0.0) for k, v in split.items()}
+    return split, buy is None
 
 
 def prune(days: dict[str, Any], today: date) -> None:
@@ -88,14 +107,15 @@ def period(
         if not first.isoformat() <= key <= last.isoformat():
             continue
         for consumer, kept in day.items():
-            total = totals.setdefault(consumer, [0.0, 0.0, 0.0, False])
+            total = totals.setdefault(consumer, [0.0, 0.0, 0.0, False, 0])
             total[0] += kept[0]
             total[1] += kept[1]
             total[2] += kept[2]
             total[3] = total[3] or bool(kept[3])
+            total[4] += 1 if len(kept) > 4 and kept[4] else 0
     rest = totals.pop(REST, None)
     rows = []
-    for consumer, (kwh, cost, battery, partial) in totals.items():
+    for consumer, (kwh, cost, battery, partial, hourly_days) in totals.items():
         info = names.get(consumer) or {}
         row: dict[str, Any] = {
             "id": consumer,
@@ -108,6 +128,8 @@ def period(
             row["battery_kwh"] = round(battery, 3)
         if partial:
             row["partial"] = True
+        if hourly_days:
+            row["hourly_days"] = hourly_days  # days in this period calculated back per hour
         rows.append(row)
     if not rows:
         return None
