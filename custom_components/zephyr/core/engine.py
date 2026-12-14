@@ -370,16 +370,24 @@ BYPASS_NUDGE_AFTER: Final = 300.0
 """s of bypass while ZEPHYR wants the set to work before it writes its command once anyway (§3.3)."""
 BYPASS_NUDGE_PAUSE: Final = 900.0
 """s after such a write before the next one, when the set stays (or goes back) in bypass."""
-OFFGRID_IN_USE_W: Final = 5.0
 
 
 def bypass_kind(r: SetReport) -> str:
     """What a set in bypass does: solar straight to the house, passing to its off-grid socket, or else."""
     if r.solar_power > 0 or (r.ac_pv_power or 0.0) > 0:
         return "solar"
-    if r.grid_off_mode != 2 and r.offgrid_power > OFFGRID_IN_USE_W:
+    if r.grid_off_mode is not None and r.grid_off_mode != 2:
+        # §3.2 (14-12): the socket on is enough; a small device at rest used only ±11 W.
         return "offgrid"
     return "other"
+
+
+def passes_offgrid(r: SetReport) -> bool:
+    """OPDRACHT-offgrid-stopcontact-set-doet-niet-mee §3.2: ``pass`` with the off-grid socket on
+    and no solar. The firmware feeds the socket from the grid (seen with an empty battery,
+    ``pass`` 3); that is not the set handling things itself: ZEPHYR keeps steering it, so a
+    recharge below the minimum or a charge command still gets through."""
+    return r.bypass and bypass_kind(r) == "offgrid"
 
 
 PROBE_FOLLOW_W = 50
@@ -1367,7 +1375,7 @@ class ZephyrEngine:
         r = v.report
         if not (v.online and v.enabled and r is not None and not r.fault and not r.calibrating):
             return False
-        return not r.bypass or self._bypass_nudge(v)
+        return not r.bypass or passes_offgrid(r) or self._bypass_nudge(v)
 
     def _bypass_nudge(self, v: SetView) -> bool:
         """§3.3: a set in bypass for BYPASS_NUDGE_AFTER takes part again (its command written once),
@@ -2022,7 +2030,9 @@ class ZephyrEngine:
         commands: list[Command],
     ) -> None:
         s = self.settings
-        if r.bypass and not r.calibrating and self._bypass_nudge(view):
+        if r.bypass and not r.calibrating and passes_offgrid(r):
+            pass  # §3.2: steered as usual
+        elif r.bypass and not r.calibrating and self._bypass_nudge(view):
             # §3.3: in bypass for long while ZEPHYR wants it to work (the off-grid socket passing
             # power through, seen: it never started charging): write the command once.
             if targets.get(view.key, 0) == 0:
@@ -2141,7 +2151,7 @@ class ZephyrEngine:
         for view in sets:
             r = view.report
             state = self._sets.get(view.key)
-            if r is None or not view.online or state is None or state.flash_paused or r.calibrating or r.bypass:
+            if r is None or not view.online or state is None or state.flash_paused or r.calibrating or (r.bypass and not passes_offgrid(r)):
                 continue
             if r.grid_reverse is None or r.grid_reverse is wanted:
                 state.grid_reverse_tries = 0
