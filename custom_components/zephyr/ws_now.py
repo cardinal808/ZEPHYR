@@ -197,6 +197,8 @@ def now_snapshot(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any
         "entities": _control_entities(hass, entry),
         "live": not control.shadow,
         "blockers": control.live_blockers(),
+        # Live goes on without these (sets in use that are offline while another one runs).
+        "live_warnings": control.live_warnings(),
         "idle_small_24h": control.idle_small.view(time.monotonic()),
         "action": None if result is None else str(result.action),
         "reason": None if result is None else {"nl": result.reason.text("nl"), "en": result.reason.text("en")},

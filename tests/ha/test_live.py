@@ -622,7 +622,9 @@ async def test_live_with_two_sets(hass: HomeAssistant, fake_sets: FakeSets, free
 
 async def test_a_set_switched_off_does_not_block_live(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
     """OPDRACHT-live-geblokkeerd-door-uitgezette-set: a set the user switched off (*use* off) and
-    unplugged does not keep the others from going live; one that is used and offline still does."""
+    unplugged does not keep the others from going live; one that is used and offline only warns."""
+    from homeassistant.helpers import issue_registry as ir
+
     from custom_components.zephyr.coordinator import SetOwn
 
     await _install_with_p1(hass, fake_sets)
@@ -635,11 +637,32 @@ async def test_a_set_switched_off_does_not_block_live(hass: HomeAssistant, fake_
     fake_sets.fail("10.0.0.11")
     for _ in range(12):
         await _p1(hass, freezer, 300, seconds=30)
-    assert "set 2 is offline" in control.live_blockers()  # used and offline: still blocks
+    # Used and offline, with another set online: live may, with one warning (decision 14-12).
+    assert control.live_blockers() == [] and control.live_warnings() == ["set 2 is offline"]
     second.own = SetOwn.from_data({"use": False})
-    assert control.live_blockers() == []
+    assert control.live_blockers() == [] and control.live_warnings() == []  # switched off: nothing at all
+    second.own = SetOwn.from_data({})
     await _switch(hass, True)
     assert hass.states.get("switch.zephyr_control").state == "on"
+    issues = ir.async_get(hass)
+    issue = issues.async_get_issue(DOMAIN, "live_without_offline_set")
+    assert issue is not None and issue.translation_placeholders == {"sets": "2"}
+    # Back online: the warning goes.
+    fake_sets.add("10.0.0.11", "standby", serial="EEB4AEXAMPLE002")
+    for _ in range(12):
+        await _p1(hass, freezer, 300, seconds=30)
+    assert issues.async_get_issue(DOMAIN, "live_without_offline_set") is None
+
+
+async def test_the_only_set_offline_still_blocks_live(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
+    await _install_with_p1(hass, fake_sets)
+    for _ in range(3):
+        await _p1(hass, freezer, 300)
+    control = hass.config_entries.async_entries(DOMAIN)[0].runtime_data.control
+    fake_sets.fail("10.0.0.10")
+    for _ in range(12):
+        await _p1(hass, freezer, 300, seconds=30)
+    assert control.live_blockers() == ["set 1 is offline"] and control.live_warnings() == []
 
 
 async def test_second_set_while_live_stays_live(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
