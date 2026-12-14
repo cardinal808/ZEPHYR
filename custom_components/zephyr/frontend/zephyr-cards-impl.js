@@ -3807,7 +3807,10 @@ var J = class extends k {
 		return nt(e === "all" ? this.allQuarters() : this.view.quarters, e, this.timeZone);
 	}
 	allQuarters() {
-		return this.view ? Dt() ? Ze(this.view.quarters, this.view.price_forecast?.slots) : this.view.quarters : [];
+		if (!this.view) return [];
+		if (Dt()) return Ze(this.view.quarters, this.view.price_forecast?.slots);
+		let e = H(this.view.quarters, this.timeZone).slice(0, 2);
+		return this.view.quarters.filter((t) => e.includes(V(t.start, this.timeZone)));
 	}
 	shownPeriod() {
 		return this.period === "all" && !this.hasMoreDays() ? "both" : this.period;
@@ -4038,20 +4041,20 @@ var J = class extends k {
             ${this.tr("plan.force_stop")}
           </button>
         </p>`), e.state === "no_prices" && n.push(w`<p class="note warn">${this.tr("plan.no_prices")}</p>`), e.state === "price_reserve" && n.push(w`<p class="note">${this.tr("plan.reserve")}</p>`);
-		let i = this.allQuarters().find((e) => e.forecast_only);
-		i && this.shownPeriod() === "all" && n.push(w`<p class="note">
+		let i = this.allQuarters().find((e) => e.forecast_only), a = !!e.estimate_day && bt(e.estimate_day.from, Date.now(), this.timeZone) >= 2;
+		i && !a && this.shownPeriod() === "all" && n.push(w`<p class="note">
           ${this.tr("plan.forecast_only", {
 			date: z(i.start, this.locale, this.timeZone),
 			name: e.price_forecast?.source?.name ?? ""
 		})}
         </p>`);
-		let a = e.estimate_day;
-		if (a && this.shownPeriod() === "all" && bt(a.from, Date.now(), this.timeZone) >= 2) {
-			let t = z(a.from, this.locale, this.timeZone);
+		let o = e.estimate_day;
+		if (o && this.shownPeriod() === "all" && bt(o.from, Date.now(), this.timeZone) >= 2) {
+			let t = z(o.from, this.locale, this.timeZone);
 			n.push(w`<p class="note">
-          ${this.tr(a.source === "forecast" ? "plan.estimate_forecast" : "plan.estimate_pattern", {
+          ${this.tr(o.source === "forecast" ? "plan.estimate_forecast" : "plan.estimate_pattern", {
 				date: t,
-				name: e.price_forecast?.source?.name ?? a.forecast_source ?? ""
+				name: e.price_forecast?.source?.name ?? o.forecast_source ?? ""
 			})}
         </p>`);
 		}
@@ -4061,11 +4064,11 @@ var J = class extends k {
           ${this.tr(r, { name: t?.source?.name ?? "jeroen.nl" })}
         </p>`);
 		}
-		let o = e.curtail_mode === "curtail_off" ? ft(e.quarters, this.timeZone) : null;
-		return o && o.cost >= .01 && n.push(w`<p class="note warn negnote">
-          ${this.tr(`plan.neg_${o.when}`, {
-			hours: Tt(o.hours, this.locale),
-			euro: N(o.cost, this.locale)
+		let s = e.curtail_mode === "curtail_off" ? ft(e.quarters, this.timeZone) : null;
+		return s && s.cost >= .01 && n.push(w`<p class="note warn negnote">
+          ${this.tr(`plan.neg_${s.when}`, {
+			hours: Tt(s.hours, this.locale),
+			euro: N(s.cost, this.locale)
 		})}
           <button
             type="button"

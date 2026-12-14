@@ -21,6 +21,7 @@ import {
   forecastMode,
   forecastPaths,
   withForecastTail,
+  dayKey,
   bar,
   currentIndex,
   dayOf,
@@ -223,9 +224,16 @@ export class ZephyrPricesPlan extends LitElement {
   /** The plan's quarters, and (experimental 72 hours) after them the forecast. */
   private allQuarters(): Quarter[] {
     if (!this.view) return [];
-    return plan72On()
-      ? withForecastTail(this.view.quarters, this.view.price_forecast?.slots)
-      : this.view.quarters;
+    if (plan72On())
+      return withForecastTail(
+        this.view.quarters,
+        this.view.price_forecast?.slots,
+      );
+    // Without the experiment: today and tomorrow only, also when the plan sends a third day.
+    const two = days(this.view.quarters, this.timeZone).slice(0, 2);
+    return this.view.quarters.filter((q) =>
+      two.includes(dayKey(q.start, this.timeZone)),
+    );
   }
 
   /** *Alles* only when the plan runs past tomorrow; else it shows as 48 hours. */
@@ -574,7 +582,11 @@ export class ZephyrPricesPlan extends LitElement {
     if (view.state === "price_reserve")
       notes.push(html`<p class="note">${this.tr("plan.reserve")}</p>`);
     const tail = this.allQuarters().find((q) => q.forecast_only);
-    if (tail && this.shownPeriod() === "all")
+    // One note about the day after tomorrow: the plan's own estimate goes first (below).
+    const planEstimates =
+      !!view.estimate_day &&
+      dayOffset(view.estimate_day.from, Date.now(), this.timeZone) >= 2;
+    if (tail && !planEstimates && this.shownPeriod() === "all")
       notes.push(
         html`<p class="note">
           ${this.tr("plan.forecast_only", {
