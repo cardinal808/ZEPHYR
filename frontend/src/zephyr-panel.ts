@@ -896,18 +896,41 @@ export class ZephyrPanel extends LitElement {
       });
   }
 
+  /** The diagnostics as a zip (smaller than HA's .json, same content and redaction,
+   * OPDRACHT-ui-diagnose-zip). A backend without the zip (404) gets HA's own download. */
   private downloadDiagnostics = async (): Promise<void> => {
     if (!this.hass || !this.eventsView) return;
-    const signed = await this.hass.callWS<{ path: string }>({
-      type: "auth/sign_path",
-      path: `/api/diagnostics/config_entry/${this.eventsView.entry_id}`,
-    });
-    const a = document.createElement("a");
-    a.href = signed.path;
-    a.download = "";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    const sign = (path: string) =>
+      this.hass!.callWS<{ path: string }>({
+        type: "auth/sign_path",
+        path,
+        expires: 30,
+      });
+    const save = (href: string, name: string) => {
+      const a = document.createElement("a");
+      a.href = href;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    };
+    const zip = await sign("/api/zephyr/diagnostics.zip");
+    const r = await fetch(zip.path);
+    if (r.status === 404) {
+      const json = await sign(
+        `/api/diagnostics/config_entry/${this.eventsView.entry_id}`,
+      );
+      save(json.path, "");
+      return;
+    }
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const name =
+      /filename="?([^";]+)"?/.exec(
+        r.headers.get("Content-Disposition") ?? "",
+      )?.[1] ?? "zephyr-diagnostics.zip";
+    const url = URL.createObjectURL(await r.blob());
+    save(url, name);
+    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
   };
 
   /** The cost log of this month as a CSV download in the browser (not a file on the HA server). */
