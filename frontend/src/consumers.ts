@@ -928,6 +928,27 @@ export class ZephyrConsumers extends LitElement {
                 >`
             : nothing
         }
+        ${
+          d.kind === "ev" &&
+          d.id &&
+          this.view?.consumers.some((c) => c.id === d.id)
+            ? html`<label>${this.tr("reserve.title")}</label>
+                <button
+                  type="button"
+                  class="link"
+                  @click=${() =>
+                    this.dispatchEvent(
+                      new CustomEvent("zephyr-reserve", {
+                        detail: d.id,
+                        bubbles: true,
+                        composed: true,
+                      }),
+                    )}
+                >
+                  ${this.tr("reserve.open")}
+                </button>`
+            : nothing
+        }
         <label>${this.tr("consumers.floor")}</label>
         <select
           class="in"

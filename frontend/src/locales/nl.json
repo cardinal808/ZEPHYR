@@ -72,7 +72,9 @@
     "eta_title": "Bij het vermogen van nu, tot de ondergrens (met buffer) of de bovengrens. Een schatting: het vermogen verandert met het verbruik en het plan.",
     "rte_label": "Rendement",
     "rte_meter_rest": "(meter) · {value} (set)",
-    "rte_meter_title": "Meter: wat er aan het stopcontact in en uit ging, inclusief stand-by. Set: wat de set zelf meldt, met de verandering in SOC verrekend. Het verschil is vooral het eigen verbruik in rust."
+    "rte_meter_title": "Meter: wat er aan het stopcontact in en uit ging, inclusief stand-by. Set: wat de set zelf meldt, met de verandering in SOC verrekend. Het verschil is vooral het eigen verbruik in rust.",
+    "usable": "Bruikbaar {kwh} (boven {min} %, na verlies)",
+    "usable_title": "Wat de sets nog kunnen leveren: de lading boven de minimale laadtoestand, maal het rendement van leveren. Wat aan het stopcontact uitkomt; de buffer telt hier mee."
   },
   "next": {
     "title": "Volgende stap",
@@ -547,7 +549,10 @@
       "yes": "Ja",
       "no": "Nee",
       "help": "Alleen met een omvormer op die poort meldt ZEPHYR als de poort dicht staat. Panelen op de MPPT-ingangen tellen hier niet."
-    }
+    },
+    "planner_eta": "Planner rekent met: laden {in} %, leveren {out} % (heen en terug {rte} %), over {days} dagen",
+    "planner_eta_drain": "; eigen verbruik in rust {w} W apart",
+    "planner_eta_title": "De planner rekent laden en leveren apart, per vermogen, over de laatste 14 dagen, en het eigen verbruik in rust apart. Het rendement van 7 dagen hierboven bevat dat eigen verbruik wel; daarom is het lager."
   },
   "settings": {
     "title": "Instellingen",
@@ -2522,7 +2527,10 @@
     "take": "Neem over",
     "conflict_w": "{start}–{end} samen met het huis {w} boven de netgrens.",
     "tile_conflict": "Botst met de netgrens",
-    "tile_cheaper": "{saving} goedkoper mogelijk"
+    "tile_cheaper": "{saving} goedkoper mogelijk",
+    "limit_total": "alle sets samen",
+    "limit_per_set": "per set",
+    "limit_per_set_hint": "per set, ±{a} A op de fase van de set"
   },
   "consumers": {
     "intro": "Alles met een eigen meter: apparaten, airco's, de laadpaal, de boiler.",

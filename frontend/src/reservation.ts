@@ -16,6 +16,8 @@ export interface FlexLoad {
     fixed_blocks?: { start: string; end: string; power_w: number }[];
     battery?: ReserveBattery;
     battery_max_charge_w?: number | null;
+    /** A per set, on the set's phase (Z8b); the panel enters W per set. */
+    battery_max_charge_a?: number | null;
   };
   fixed?: boolean;
   kwh?: number;
@@ -59,9 +61,7 @@ export function takeBest(
       power_w: b.power_w,
     })),
     battery: d.battery,
-    ...(d.battery === "limit"
-      ? { battery_max_charge_w: Math.round(d.battery_max_charge_w) }
-      : {}),
+    ...limitPayload(d),
   };
 }
 
@@ -71,6 +71,22 @@ export interface ReserveDraft {
   power_w: number;
   battery: ReserveBattery;
   battery_max_charge_w: number;
+  /** S3: the limit for each set instead of all sets together. */
+  limit_per_set?: boolean;
+}
+
+/** The limit in the request: W for all sets together, or (per set) A on the set's phase,
+ * W ÷ 230 rounded to 0.1 A. */
+export function limitPayload(
+  d: Pick<ReserveDraft, "battery" | "battery_max_charge_w" | "limit_per_set">,
+): Record<string, number> {
+  if (d.battery !== "limit") return {};
+  return d.limit_per_set
+    ? {
+        battery_max_charge_a:
+          Math.round((d.battery_max_charge_w / 230) * 10) / 10,
+      }
+    : { battery_max_charge_w: Math.round(d.battery_max_charge_w) };
 }
 
 export const DEFAULT_POWER_W = 11000;
@@ -136,7 +152,15 @@ export function reserveDraft(
       end: localInput(Date.parse(block.end), timeZone),
       power_w: block.power_w,
       battery: saved?.request?.battery ?? "free",
-      battery_max_charge_w: saved?.request?.battery_max_charge_w ?? 800,
+      ...(saved?.request?.battery_max_charge_a != null
+        ? {
+            battery_max_charge_w:
+              Math.round((saved.request.battery_max_charge_a * 230) / 10) * 10,
+            limit_per_set: true,
+          }
+        : {
+            battery_max_charge_w: saved?.request?.battery_max_charge_w ?? 800,
+          }),
     };
   return {
     ...defaultWindow(nowMs, timeZone),
@@ -164,9 +188,7 @@ export function reservePayload(
       },
     ],
     battery: d.battery,
-    ...(d.battery === "limit"
-      ? { battery_max_charge_w: Math.round(d.battery_max_charge_w) }
-      : {}),
+    ...limitPayload(d),
   };
 }
 
@@ -426,6 +448,34 @@ export class ZephyrReservation extends LitElement {
                       @change=${(e: Event) => this.set({ battery_max_charge_w: Number((e.target as HTMLInputElement).value) || 0 })}
                     />
                     W
+                    <span class="seg" role="radiogroup">
+                      ${([false, true] as const).map(
+                        (per) =>
+                          html`<button
+                            type="button"
+                            role="radio"
+                            aria-checked=${!!d.limit_per_set === per}
+                            class=${!!d.limit_per_set === per ? "on" : ""}
+                            @click=${() => this.set({ limit_per_set: per })}
+                          >
+                            ${this.tr(per ? "reserve.limit_per_set" : "reserve.limit_total")}
+                          </button>`,
+                      )}
+                    </span>
+                    ${
+                      d.limit_per_set
+                        ? html`<span class="sub"
+                            >${this.tr("reserve.limit_per_set_hint", {
+                              a: String(
+                                limitPayload(d).battery_max_charge_a ?? 0,
+                              ).replace(
+                                ".",
+                                this.locale.startsWith("nl") ? "," : ".",
+                              ),
+                            })}</span
+                          >`
+                        : nothing
+                    }
                   </div>`
                 : nothing
             }
@@ -546,6 +596,10 @@ export class ZephyrReservation extends LitElement {
     }
     .limit {
       margin-top: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      align-items: center;
     }
     .res {
       margin-top: 14px;

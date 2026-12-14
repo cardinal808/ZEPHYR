@@ -72,7 +72,9 @@
     "eta_title": "At the power of now, to the lower limit (with buffer) or the upper limit. An estimate: the power changes with use and the plan.",
     "rte_label": "Efficiency",
     "rte_meter_rest": "(meter) · {value} (set)",
-    "rte_meter_title": "Meter: what went in and out at the socket, stand-by included. Set: what the set reports itself, with the change in SOC taken into account. The difference is mostly the set's own use at rest."
+    "rte_meter_title": "Meter: what went in and out at the socket, stand-by included. Set: what the set reports itself, with the change in SOC taken into account. The difference is mostly the set's own use at rest.",
+    "usable": "Usable {kwh} (above {min} %, after losses)",
+    "usable_title": "What the sets can still deliver: the charge above the minimum state of charge, times the delivering efficiency. What comes out at the socket; the buffer counts here."
   },
   "next": {
     "title": "Next step",
@@ -547,7 +549,10 @@
       "yes": "Yes",
       "no": "No",
       "help": "Only with an inverter on that port does ZEPHYR warn when the port is closed. Panels on the MPPT inputs do not count here."
-    }
+    },
+    "planner_eta": "The planner counts with: charging {in} %, delivering {out} % (round trip {rte} %), over {days} days",
+    "planner_eta_drain": "; self-use at rest {w} W apart",
+    "planner_eta_title": "The planner counts charging and delivering apart, per power, over the last 14 days, and the self-use at rest apart. The 7-day efficiency above includes that self-use; that is why it is lower."
   },
   "settings": {
     "title": "Settings",
@@ -2522,7 +2527,10 @@
     "take": "Take it",
     "conflict_w": "{start}–{end} together with the house {w} above the grid limit.",
     "tile_conflict": "Clashes with the grid limit",
-    "tile_cheaper": "{saving} cheaper possible"
+    "tile_cheaper": "{saving} cheaper possible",
+    "limit_total": "all sets together",
+    "limit_per_set": "per set",
+    "limit_per_set_hint": "per set, ±{a} A on the set's phase"
   },
   "consumers": {
     "intro": "Everything with its own meter: appliances, air conditioners, the charger, the water heater.",
