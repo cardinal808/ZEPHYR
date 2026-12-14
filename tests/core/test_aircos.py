@@ -394,3 +394,19 @@ def test_two_large_consumers_on_one_device_are_a_pair() -> None:
     assert consumer_doubles([own, split]) == {}  # one outdoor unit, two indoor units
     first, second = {"id": "x", "energy_entity": "sensor.q"}, {"id": "y", "energy_entity": "sensor.q"}
     assert consumer_doubles([first, second]) == {"y": "x"}  # both the user's: the first is kept
+
+
+def test_the_sets_breaker_takes_one_two_or_all_phases() -> None:
+    """#646: a phase, two phases (a list) or all three; the old single value stays as it was."""
+    from zephyr_core.aircos import AircoConfig, breaker_phases, breaker_value, normal_breaker, shared_breaker_w
+
+    assert breaker_phases("L2") == ("L2",) and normal_breaker("L2") == "L2"
+    assert normal_breaker(["L3", "L1"]) == ("L1", "L3") and breaker_value(("L1", "L3")) == ["L1", "L3"]
+    assert normal_breaker(["L1", "L2", "L3"]) == "all" and normal_breaker([]) is None and normal_breaker("none") is None
+    two = AircoConfig(id="x", name="x", energy_entity="sensor.x", sets_breaker=("L1", "L3"))
+    assert shared_breaker_w(two, 2000, "power") == {"L1": 1000, "L3": 1000}
+    assert shared_breaker_w(AircoConfig(id="x", name="x", energy_entity="sensor.x", sets_breaker="all"), 3000, "power") == {
+        "L1": 1000,
+        "L2": 1000,
+        "L3": 1000,
+    }

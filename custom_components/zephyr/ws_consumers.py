@@ -18,6 +18,7 @@ from homeassistant.components.websocket_api.decorators import async_response, re
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.core import HomeAssistant, callback
 
+from .core.aircos import breaker_value
 from .ws_common import _entry
 
 if TYPE_CHECKING:
@@ -155,7 +156,8 @@ def consumers_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, A
                     "not_from_battery": False,
                     "excluded_modes": [],
                     "forecast": "learn",
-                    "sets_breaker": None,
+                    # OPDRACHT-verbruiker-automaat-sets-opslaan §2: kept for an appliance too.
+                    "sets_breaker": breaker_value(a.sets_breaker),
                     "floor": floor,
                     "outside": floor == "outside",
                     **a.when(),
@@ -248,7 +250,7 @@ def _consumer_rows(hass: HomeAssistant, entry: ZephyrConfigEntry, weather: str |
                 "not_from_battery": bool(item.get("not_from_battery")),
                 "excluded_modes": list(item.get("excluded_modes") or []),
                 "forecast": _forecast(bool(item.get("temperature")), item.get("irregular"), kind),
-                "sets_breaker": item.get("sets_breaker"),
+                "sets_breaker": breaker_value(item.get("sets_breaker")),
                 "floor": item.get("floor"),
                 "outside": item.get("floor") == "outside",
                 "heating_limit_c": item.get("heating_limit_c"),
@@ -306,7 +308,8 @@ CONSUMER_SCHEMA: Final = {
     vol.Optional("not_from_battery"): bool,
     vol.Optional("excluded_modes"): [str],
     vol.Optional("forecast"): vol.In(FORECASTS),
-    vol.Optional("sets_breaker"): vol.Any(None, vol.In(["L1", "L2", "L3", "all"])),
+    # #646: a phase, ``all``, or the phases as a list (two phases of a 3-phase group).
+    vol.Optional("sets_breaker"): vol.Any(None, vol.In(["L1", "L2", "L3", "all"]), [vol.In(["L1", "L2", "L3", "all"])]),
     vol.Optional("floor"): vol.Any(None, vol.In(FLOORS)),
     vol.Optional("heating_limit_c"): vol.All(vol.Coerce(float), vol.Range(min=10, max=22)),
     vol.Optional("cooling_limit_c"): vol.All(vol.Coerce(float), vol.Range(min=18, max=28)),
@@ -351,10 +354,11 @@ def _to_airco(item: dict[str, Any], before: dict[str, Any]) -> dict[str, Any]:
         energy = out.get("energy_entity")
         extra = entities.get("extra_energy", [e for e in before.get("energy_entities") or [] if e != before.get("energy_entity")])
         out["energy_entities"] = [e for e in [energy, *extra] if e]
+    if "sets_breaker" in item:
+        out["sets_breaker"] = breaker_value(item["sets_breaker"])
     for key in (
         "not_from_battery",
         "excluded_modes",
-        "sets_breaker",
         "floor",
         "heating_limit_c",
         "cooling_limit_c",
@@ -388,6 +392,7 @@ def _appliance_data(item: dict[str, Any], before: dict[str, Any]) -> dict[str, A
         CONF_APPLIANCE_PARTS,
         CONF_APPLIANCE_PLANNABLE,
         CONF_APPLIANCE_POWER,
+        CONF_APPLIANCE_SETS_BREAKER,
         CONF_APPLIANCE_TIME,
         CONF_APPLIANCE_TIME_MODE,
         CONF_APPLIANCE_UNTIL,
@@ -408,6 +413,13 @@ def _appliance_data(item: dict[str, Any], before: dict[str, Any]) -> dict[str, A
             data[CONF_APPLIANCE_ENERGY] = entities["energy"]
         else:
             data.pop(CONF_APPLIANCE_ENERGY, None)
+    if "sets_breaker" in item:
+        # §2: on the sets' breaker (a phase, ``all``, or two phases); only with a power sensor.
+        breaker = breaker_value(item["sets_breaker"]) if data.get(CONF_APPLIANCE_POWER) else None
+        if breaker:
+            data[CONF_APPLIANCE_SETS_BREAKER] = breaker
+        else:
+            data.pop(CONF_APPLIANCE_SETS_BREAKER, None)
     if item["kind"] == "other":
         data[CONF_APPLIANCE_PLANNABLE] = item.get("plan_mode", "run" if data.get(CONF_APPLIANCE_PLANNABLE) else "none") == "run"
     if item.get("time_mode"):

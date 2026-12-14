@@ -534,3 +534,47 @@ async def test_the_old_consumer_copy_goes_after_the_move(hass: HomeAssistant, fa
     entry = hass.config_entries.async_entries(DOMAIN)[0]
     assert "excluded_aircos" not in entry.options
     assert [s.subentry_id for s in consumer_subentries(entry)] == before
+
+
+async def test_an_appliance_on_the_sets_breaker_is_kept_and_counted(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: Any
+) -> None:
+    """OPDRACHT-verbruiker-automaat-sets-opslaan-en-meer-fasen §2-3: *on the sets' breaker* of an
+    appliance is saved, read back and counted off the sets' room; two phases share the power."""
+    import pytest
+
+    from custom_components.zephyr.const import DOMAIN
+
+    client, entry = await _start(hass, fake_sets, freezer, hass_ws_client)
+    rows = {c["name"]: c for c in (await _ws(client, type="zephyr/consumers"))["consumers"]}
+    washer = rows["Vaatwasser"]["id"]
+    assert rows["Vaatwasser"]["sets_breaker"] is None
+    hass.states.async_set("sensor.washer_w", "2000", {"device_class": "power", "unit_of_measurement": "W"})
+    entities = {"power": "sensor.washer_w"}
+    reply = await _ws(
+        client, type="zephyr/consumers/update", consumer={"id": washer, "kind": "dishwasher", "entities": entities, "sets_breaker": "L2"}
+    )
+    assert reply["ok"], reply
+    await hass.async_block_till_done()
+    rows = {c["id"]: c for c in (await _ws(client, type="zephyr/consumers"))["consumers"]}
+    assert rows[washer]["sets_breaker"] == "L2"  # read back, not empty
+    assert await _ws(client, type="zephyr/settings/set", changes={"group_fuse": 16, "fuse_margin": 90})
+    await hass.async_block_till_done()
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    control = entry.runtime_data.control
+    assert control._read_shared_breaker() == pytest.approx({"L2": 2000})
+    # Two phases of a 3-phase group: half on each.
+    reply = await _ws(client, type="zephyr/consumers/update", consumer={"id": washer, "kind": "dishwasher", "sets_breaker": ["L1", "L3"]})
+    assert reply["ok"], reply
+    await hass.async_block_till_done()
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    assert entry.subentries[washer].data["sets_breaker"] == ["L1", "L3"]
+    assert entry.runtime_data.control._read_shared_breaker() == pytest.approx({"L1": 1000, "L3": 1000})
+    rows = {c["id"]: c for c in (await _ws(client, type="zephyr/consumers"))["consumers"]}
+    assert rows[washer]["sets_breaker"] == ["L1", "L3"]
+    # Cleared.
+    reply = await _ws(client, type="zephyr/consumers/update", consumer={"id": washer, "kind": "dishwasher", "sets_breaker": None})
+    assert reply["ok"], reply
+    await hass.async_block_till_done()
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    assert "sets_breaker" not in entry.subentries[washer].data

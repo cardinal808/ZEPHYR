@@ -23,6 +23,7 @@ from .const import (
     DOMAIN,
     HVAC_MODE_CHOICES,
 )
+from .core.aircos import breaker_value
 from .core.degree_days import DEFAULT_COOLING_LIMIT_C
 from .language import text_language
 from .solar_counters import looks_daily, solar_counter_entities
@@ -495,7 +496,7 @@ async def ws_settings_set(hass: HomeAssistant, connection: ActiveConnection, msg
                 vol.Optional("excluded_modes"): [vol.In(HVAC_MODE_CHOICES)],
                 vol.Optional("energy_entities"): [str],
                 # Z8d: on the sets' breaker (None, a phase or all three).
-                vol.Optional("sets_breaker"): vol.Any(None, vol.In(["L1", "L2", "L3", "all"])),
+                vol.Optional("sets_breaker"): vol.Any(None, vol.In(["L1", "L2", "L3", "all"]), [vol.In(["L1", "L2", "L3", "all"])]),
                 # OPDRACHT-onregelmatige-verbruiker-niet-voorspellen: None = the default of the kind.
                 vol.Optional("irregular"): vol.Any(None, bool),
                 # OPDRACHT-ui-verbruikers-een-lijst §2: a water heater planned as kWh per day.
@@ -594,7 +595,7 @@ def apply_aircos(hass: HomeAssistant, entry: ZephyrConfigEntry, aircos: list[dic
                 errors[f"{index}.power_entity"] = "bad_unit"
             elif kind != "current":
                 item["voltage_entity"] = None  # a voltage only goes with a current meter
-        item["sets_breaker"] = raw.get("sets_breaker") or None
+        item["sets_breaker"] = breaker_value(raw.get("sets_breaker"))
         item["irregular"] = raw.get("irregular") if isinstance(raw.get("irregular"), bool) else None
         if item["sets_breaker"] and not item["power_entity"]:
             errors[f"{index}.sets_breaker"] = "needs_meter"
