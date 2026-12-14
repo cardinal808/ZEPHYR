@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import time
 from datetime import timedelta
 from ipaddress import IPv4Address
 from typing import Any
@@ -334,7 +335,7 @@ async def test_a_closed_pv_in_ac_port_gives_a_repair_while_sun_is_expected(hass:
     assert issues.async_get_issue(DOMAIN, "ac_pv_port_closed") is None and control.ac_pv_inverter(key) is False
     control._keep_ac_pv_seen(key, 400.0)  # it had 400 W of AC solar: kept over a restart
     coordinator = entry.runtime_data.coordinators[key]
-    assert entry.subentries[coordinator.subentry_id].data["ac_pv_seen_w"] == 400
+    assert entry.subentries[coordinator.subentry_id].data["ac_pv_sustained_w"] == 400
     control._ac_pv_checked = -1e9
     await _tick(hass)
     assert control.ac_pv_inverter(key) is True
@@ -378,3 +379,46 @@ async def test_energy_available_and_to_full(hass: HomeAssistant, fake_sets: Fake
     await _tick(hass)
     per_set = hass.states.get("sensor.zephyr_set_1_energy_available")
     assert per_set.attributes["floor_soc"] == 25.0 and float(per_set.state) == pytest.approx((54 - 25) / 100 * 11.04, abs=0.01)
+
+
+async def test_ac_solar_counts_only_when_it_holds_in_daylight(hass: HomeAssistant, fake_sets: FakeSets) -> None:
+    """OPDRACHT-mix-4000-vermogen-en-meldingen §2 (14-12): a peak of 126 W when the set wakes at
+    night is no inverter on the AC port; AC solar that holds 3 checks while sun is expected is.
+    An old single reading below 200 W is not trusted, one of 400 W is."""
+    from custom_components.zephyr.const import CONF_SET_AC_PV_SEEN_OLD
+
+    fake_sets.add("10.0.0.10", "deliver_760", pvacSwitch=0, acCouplingState=32768)
+    entry = await _install(hass)
+    control = entry.runtime_data.control
+    key = next(iter(entry.runtime_data.coordinators))
+    coordinator = entry.runtime_data.coordinators[key]
+    await _tick(hass)
+    sun = {"kw": 0.0}
+    control._solar_expected_kw = lambda: sun["kw"]  # type: ignore[method-assign]
+
+    async def check(watts: float) -> None:
+        data = coordinator.data
+        coordinator.data = dataclasses.replace(data, report=dataclasses.replace(data.report, ac_pv_power=watts))
+        control._ac_pv_checked = -1e9
+        control._watch_ac_pv(time.monotonic())
+        coordinator.data = data
+
+    for watts in (126, 126, 126):  # at night: not counted however long
+        await check(watts)
+    assert control.ac_pv_inverter(key) is False and control.ac_pv_seen[key]["peak_w"] == 126
+    sun["kw"] = 1.0
+    for watts in (300, 0, 300, 300):  # a dip breaks the run
+        await check(watts)
+    assert control.ac_pv_inverter(key) is False
+    await check(280)
+    assert control.ac_pv_inverter(key) is True and control.ac_pv_seen[key]["max_w"] == 280
+    # Kept as held AC solar; an old single peak below 200 W no longer counts, one of 400 W does.
+    sub = entry.subentries[coordinator.subentry_id]
+    hass.config_entries.async_update_subentry(entry, sub, data={k: v for k, v in sub.data.items() if k != "ac_pv_sustained_w"})
+    control.ac_pv_seen.clear()
+    sub = entry.subentries[coordinator.subentry_id]
+    hass.config_entries.async_update_subentry(entry, sub, data={**sub.data, CONF_SET_AC_PV_SEEN_OLD: 126})
+    assert control.ac_pv_inverter(key) is False
+    sub = entry.subentries[coordinator.subentry_id]
+    hass.config_entries.async_update_subentry(entry, sub, data={**sub.data, CONF_SET_AC_PV_SEEN_OLD: 400})
+    assert control.ac_pv_inverter(key) is True
