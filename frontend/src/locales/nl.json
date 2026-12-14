@@ -232,7 +232,10 @@
     "none_tomorrow": "Nog geen blokken voor morgen.",
     "solar": "laadt ± {kwh} met zon",
     "what_hold_export": "Vasthouden",
-    "title_all": "Blokken, alle dagen"
+    "title_all": "Blokken, alle dagen",
+    "what_sun": "Zon dekt het huis",
+    "sun_export": "overschot naar het net · teruglevering gem. {price}",
+    "sun_hold": "de accu hoeft niets te leveren"
   },
   "why": {
     "title": "Waarom dit plan",
@@ -304,7 +307,10 @@
       "house_temperature_less_today": "Vandaag zachter: ±{kwh} minder verbruik verwacht.",
       "boiler_short": "{name}: vóór {until} past maar {planned} van de {need} die nog nodig is. Er zijn te weinig goedkope uren over of te weinig ruimte op de aansluiting.",
       "export_best": "Terugleveren om {at} loont het meest: {sell} (met +{pct} % zonnebonus), hoger dan om {compare_at} ({compare_sell}).",
-      "export_best_only": "Terugleveren om {at}: {sell}, met +{pct} % zonnebonus."
+      "export_best_only": "Terugleveren om {at}: {sell}, met +{pct} % zonnebonus.",
+      "sun_export": "De zon dekt het huis; de accu hoeft niets te leveren. Het overschot gaat naar het net voor {price} per kWh.",
+      "sun_hold": "De zon dekt het huis; de accu hoeft niets te leveren.",
+      "tiny_demand": "Het huis vraagt nu heel weinig (±{w} W); leveren levert bijna niets op."
     },
     "title_all": "Waarom dit plan"
   },

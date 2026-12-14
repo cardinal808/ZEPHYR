@@ -853,7 +853,10 @@ var qe = {
 			none_tomorrow: "Nog geen blokken voor morgen.",
 			solar: "laadt ± {kwh} met zon",
 			what_hold_export: "Vasthouden",
-			title_all: "Blokken, alle dagen"
+			title_all: "Blokken, alle dagen",
+			what_sun: "Zon dekt het huis",
+			sun_export: "overschot naar het net · teruglevering gem. {price}",
+			sun_hold: "de accu hoeft niets te leveren"
 		},
 		why: {
 			title: "Waarom dit plan",
@@ -925,7 +928,10 @@ var qe = {
 				house_temperature_less_today: "Vandaag zachter: ±{kwh} minder verbruik verwacht.",
 				boiler_short: "{name}: vóór {until} past maar {planned} van de {need} die nog nodig is. Er zijn te weinig goedkope uren over of te weinig ruimte op de aansluiting.",
 				export_best: "Terugleveren om {at} loont het meest: {sell} (met +{pct} % zonnebonus), hoger dan om {compare_at} ({compare_sell}).",
-				export_best_only: "Terugleveren om {at}: {sell}, met +{pct} % zonnebonus."
+				export_best_only: "Terugleveren om {at}: {sell}, met +{pct} % zonnebonus.",
+				sun_export: "De zon dekt het huis; de accu hoeft niets te leveren. Het overschot gaat naar het net voor {price} per kWh.",
+				sun_hold: "De zon dekt het huis; de accu hoeft niets te leveren.",
+				tiny_demand: "Het huis vraagt nu heel weinig (±{w} W); leveren levert bijna niets op."
 			},
 			title_all: "Waarom dit plan"
 		},
@@ -2197,7 +2203,10 @@ var qe = {
 			none_tomorrow: "No blocks for tomorrow yet.",
 			solar: "charges ± {kwh} from solar",
 			what_hold_export: "Holding",
-			title_all: "Blocks, all days"
+			title_all: "Blocks, all days",
+			what_sun: "Sun covers the house",
+			sun_export: "surplus to the grid · export avg. {price}",
+			sun_hold: "the battery has nothing to deliver"
 		},
 		why: {
 			title: "Why this plan",
@@ -2269,7 +2278,10 @@ var qe = {
 				house_temperature_less_today: "Milder today: about {kwh} less use expected.",
 				boiler_short: "{name}: only {planned} of the {need} still needed fits before {until}. There are too few hours left, or too little room on the grid connection.",
 				export_best: "Exporting at {at} pays most: {sell} (with +{pct} % solar bonus), more than at {compare_at} ({compare_sell}).",
-				export_best_only: "Exporting at {at}: {sell}, with +{pct} % solar bonus."
+				export_best_only: "Exporting at {at}: {sell}, with +{pct} % solar bonus.",
+				sun_export: "The sun covers the house; the battery has nothing to deliver. The surplus goes to the grid for {price} per kWh.",
+				sun_hold: "The sun covers the house; the battery has nothing to deliver.",
+				tiny_demand: "The house asks very little now (±{w} W); delivering brings almost nothing."
 			},
 			title_all: "Why this plan"
 		},
