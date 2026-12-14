@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.569 — Frank *Slim Terugleveren*: the plan knows the inverter goes off at a negative price, and an own bonus percentage
+- With Frank Energie and its option *Slim Terugleveren* on, the planner counts surplus solar at a negative price as curtailed (Frank switches the inverter off then), like with another system that curtails.
+- New tariff field *Solar bonus (%)*: your own percentage of the supplier's bonus, as on the bill (Frank's is "about 15 %"). Empty: the table's value. It only applies where the supplier has a bonus.
+
 ### 0.8.568 — Why this plan: an empty block waiting for cheaper charging is called empty
 - A block in which the battery holds at its minimum, waiting for cheaper charging later, is now titled *Empty from …* instead of *Hold*, like an empty block that does not wait. A hold on the buffer stays *Hold*.
 
