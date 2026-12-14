@@ -3418,7 +3418,7 @@ function ot(e) {
 	return t ? t[2] === "label" ? t[1].replace(/_/g, " ") : "" : e;
 }
 // src/build.ts
-var st = "zephyr-build:d97e115172af", ct = st.slice(13);
+var st = "zephyr-build:20f604008eec", ct = st.slice(13);
 function lt(e) {
 	return !!e && ct !== "dev" && e !== ct;
 }
@@ -3981,7 +3981,10 @@ var z = class extends T {
 		return wt(e === "all" ? this.allQuarters() : this.view.quarters, e, this.timeZone);
 	}
 	allQuarters() {
-		return this.view ? an() ? vt(this.view.quarters, this.view.price_forecast?.slots) : this.view.quarters : [];
+		if (!this.view) return [];
+		if (an()) return vt(this.view.quarters, this.view.price_forecast?.slots);
+		let e = Ct(this.view.quarters, this.timeZone).slice(0, 2);
+		return this.view.quarters.filter((t) => e.includes(I(t.start, this.timeZone)));
 	}
 	shownPeriod() {
 		return this.period === "all" && !this.hasMoreDays() ? "both" : this.period;

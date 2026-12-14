@@ -3807,7 +3807,10 @@ var J = class extends k {
 		return nt(e === "all" ? this.allQuarters() : this.view.quarters, e, this.timeZone);
 	}
 	allQuarters() {
-		return this.view ? Dt() ? Ze(this.view.quarters, this.view.price_forecast?.slots) : this.view.quarters : [];
+		if (!this.view) return [];
+		if (Dt()) return Ze(this.view.quarters, this.view.price_forecast?.slots);
+		let e = H(this.view.quarters, this.timeZone).slice(0, 2);
+		return this.view.quarters.filter((t) => e.includes(V(t.start, this.timeZone)));
 	}
 	shownPeriod() {
 		return this.period === "all" && !this.hasMoreDays() ? "both" : this.period;
