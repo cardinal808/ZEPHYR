@@ -554,6 +554,50 @@ export function blocksFor(
   });
 }
 
+/** A hold block in which the sun covers the house (OPDRACHT-ui-label-zon-dekt-huis), from the plan's
+ * quarters: covered = Σ min(sun, use) ≥ 90 % of Σ use; the net demand = Σ max(0, use − sun);
+ * `sell` the mean export price. Null without solar or use data in the block. */
+export function blockSun(
+  b: Pick<PlanBlock, "start" | "end">,
+  quarters: Quarter[],
+): {
+  covers: boolean;
+  net_kwh: number;
+  net_w: number;
+  sell: number | null;
+} | null {
+  const from = new Date(b.start).getTime();
+  const to = new Date(b.end).getTime();
+  const qs = quarters.filter((q) => {
+    const t = new Date(q.start).getTime();
+    return t >= from && t < to;
+  });
+  if (!qs.length || qs.some((q) => q.solar === null || q.load === null))
+    return null;
+  let use = 0;
+  let covered = 0;
+  let net = 0;
+  const sells: number[] = [];
+  for (const q of qs) {
+    const u = (q.load ?? 0) + (q.excluded ?? 0) + (q.appliances ?? 0);
+    const sun = q.solar ?? 0;
+    use += u;
+    covered += Math.min(sun, u);
+    net += Math.max(0, u - sun);
+    if (q.sell !== null) sells.push(q.sell);
+  }
+  return {
+    covers: use > 0 && covered >= 0.9 * use,
+    net_kwh: net,
+    // Mean demand on the grid side in W over the block (kWh per quarter × 4 × 1000).
+    net_w: Math.round((net / qs.length) * 4000),
+    sell: sells.length ? sells.reduce((x, y) => x + y, 0) / sells.length : null,
+  };
+}
+
+/** Below this net demand per quarter (±80 W) delivering from the battery brings almost nothing. */
+export const TINY_DEMAND_KWH = 0.02;
+
 export interface SunQuarter {
   /** Bar height, % of the lane (the sunniest quarter in view = 100). */
   height: number;
