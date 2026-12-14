@@ -633,3 +633,25 @@ async def test_an_appliance_that_is_also_a_large_consumer_counts_once(
     await _tick(hass, freezer, 120)
     assert manager.take_energy() == 0.0
     assert manager.take_double_energy(skip={dish_id}) == 0.0
+
+
+async def test_get_appliances_gives_the_entities_and_the_device(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """OPDRACHT-zephyr-api-appliance-entities: switch, power, energy and the HA device of the power sensor."""
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+
+    entry = await _setup(hass, fake_sets, freezer, (9, 0), price_entity=PRICE)
+    device = dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id, identifiers={("test", "plug")})
+    er.async_get(hass).async_get_or_create("sensor", "test", "washer_power", suggested_object_id="washer_power", device_id=device.id)
+    await _add(hass, entry, "Wasmachine", "washer", power_entity=PLUG, energy_entity="sensor.washer_kwh")
+    await _add(hass, entry, "Droger", "dryer_heat_pump")
+    listed = await hass.services.async_call("zephyr", "get_appliances", {}, blocking=True, return_response=True)
+    by_name = {a["name"]: a for a in listed["appliances"]}
+    washer, dryer = by_name["Wasmachine"], by_name["Droger"]
+    assert washer["power_entity"] == PLUG and washer["energy_entity"] == "sensor.washer_kwh"
+    assert washer["device_id"] == device.id and washer["switch_entity"] is None
+    assert {k: dryer[k] for k in ("switch_entity", "power_entity", "energy_entity", "device_id")} == dict.fromkeys(
+        ("switch_entity", "power_entity", "energy_entity", "device_id")
+    )

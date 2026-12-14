@@ -108,10 +108,25 @@ The planned appliances set up in ZEPHYR:
 
 ```json
 {"appliances": [{"appliance_id": "01J…", "name": "Vaatwasser", "kind": "dishwasher", "plug": true,
-  "profile": {"kwh": 1.1, "minutes": 125, "source": "learned"}}]}
+  "profile": {"kwh": 1.1, "minutes": 125, "source": "learned"},
+  "switch_entity": "switch.x", "power_entity": "sensor.x_power", "energy_entity": "sensor.x_energy",
+  "device_id": "abc123"}]}
 ```
 
 `profile.source`: `learned` (from the plug's runs) or `default` (the standard profile of its kind).
+
+Each appliance also has (each `null` when ZEPHYR does not know it; fields only added, no new
+feature name — look for them in the answer):
+
+| Field | |
+|---|---|
+| `switch_entity` | the plug's switch, when ZEPHYR knows one |
+| `power_entity` | the power sensor ZEPHYR learns the profile from |
+| `energy_entity` | the kWh counter, when set |
+| `device_id` | the HA device of the power sensor (else of the switch), from the entity registry |
+
+For an appliance a large consumer was merged into, the consumer's entities fill what the appliance
+does not have itself.
 
 ### Event `zephyr_appliance_plan_changed` (feature `appliance_plan`)
 When the chosen start or the cost (to the cent) of a planned run of an appliance changes (new

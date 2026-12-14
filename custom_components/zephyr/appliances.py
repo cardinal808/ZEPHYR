@@ -10,7 +10,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import time
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Mapping
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
@@ -859,3 +859,37 @@ def _changed_at(state: Any) -> datetime | None:
         return value if isinstance(value, datetime) else None
     changed = getattr(state, "last_changed", None)
     return changed if isinstance(changed, datetime) else None
+
+
+def appliance_entities(hass: HomeAssistant, entry: Any, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """OPDRACHT-zephyr-api-appliance-entities: per appliance of ``contract_list`` its switch,
+    power sensor, energy counter and HA device (each or None). A merged appliance (a large consumer
+    gone up in it) gives the entities of that consumer where it has none of its own."""
+    from .const import CONF_APPLIANCE_MERGED
+    from .consumer_store import consumer_items
+
+    consumers = {str(i.get("id")): i for i in consumer_items(entry)}
+    registry = er.async_get(hass)
+
+    def device_of(entity: str | None) -> str | None:
+        found = registry.async_get(entity) if entity else None
+        return found.device_id if found is not None and found.device_id else None
+
+    out = []
+    for item in items:
+        sub = entry.subentries.get(item["appliance_id"])
+        data: Mapping[str, Any] = sub.data if sub is not None else {}
+        merged = consumers.get(str(data.get(CONF_APPLIANCE_MERGED) or "")) or {}
+        switch = data.get("switch_entity") or merged.get("switch_entity") or None
+        power = data.get(CONF_APPLIANCE_POWER) or merged.get("power_entity") or None
+        energy = data.get(CONF_APPLIANCE_ENERGY) or merged.get("energy_entity") or None
+        out.append(
+            {
+                **item,
+                "switch_entity": switch,
+                "power_entity": power,
+                "energy_entity": energy,
+                "device_id": device_of(power) or device_of(switch),
+            }
+        )
+    return out
