@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.561 — Energy available per set follows the battery again
+- The per-set sensors *Energy available* and *Energy to full* now update when ZEPHYR recomputes them, not only at the set's next report. Because of a wrong comparison they could show *unknown* or an old value for a while, especially just after a start.
+
 ### 0.8.560 — *Download diagnostics* on the Diagnostics screen gives a zip
 - The button *Download diagnostics* (*Diagnose downloaden*) in the panel now downloads the packed diagnostics: much smaller, with the same content and the same redaction. With an older ZEPHYR it still gives Home Assistant's own download.
 
