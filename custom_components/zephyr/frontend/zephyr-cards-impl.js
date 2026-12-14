@@ -1106,7 +1106,20 @@ var qe = {
 			rp_other: "Andere datum…",
 			rp_confirm: "Klopt, niet meer melden",
 			solar_from_sets: "Zon gemeten door de sets. Heb je ook een omvormer met panelen, kies dan zijn teller onder",
-			solar_from_sets_link: "Bronnen → Zon"
+			solar_from_sets_link: "Bronnen → Zon",
+			use_title: "Verbruik per apparaat",
+			use_consumer: "Apparaat",
+			use_cost: "Kosten",
+			use_rest: "Overig huis",
+			use_total: "Totaal",
+			use_battery: "waarvan {kwh} uit de accu",
+			use_partial: "De meter miste een deel van deze periode.",
+			use_note: "Kosten per kwartier: het verbruik tegen de inkoopprijs van dat kwartier, ook als de stroom uit de accu of van de zon kwam. Wat de accu en de zon schelen, staat bij de besparing. Overig huis is de rest die geen eigen meter heeft.",
+			tools: "Hulpmiddelen",
+			tools_sub: "eerdere dagen terugrekenen · een dag herstellen",
+			notes_sub: "hoe de besparing berekend wordt",
+			leg_unsure: "Geschat of onvolledig",
+			days_hint: "Wijs of tik een dag aan"
 		},
 		flow: {
 			title: "Nu",
@@ -2466,7 +2479,20 @@ var qe = {
 			rp_other: "Another date…",
 			rp_confirm: "It is right, don't report again",
 			solar_from_sets: "Solar measured by the sets. If you also have an inverter with panels, choose its counter under",
-			solar_from_sets_link: "Sources → Solar"
+			solar_from_sets_link: "Sources → Solar",
+			use_title: "Use per appliance",
+			use_consumer: "Appliance",
+			use_cost: "Cost",
+			use_rest: "Rest of the house",
+			use_total: "Total",
+			use_battery: "of which {kwh} from the battery",
+			use_partial: "The meter missed part of this period.",
+			use_note: "Cost per quarter: the use at that quarter's buy price, also when the power came from the battery or the sun. What the battery and the sun save is under savings. Rest of the house is what has no meter of its own.",
+			tools: "Tools",
+			tools_sub: "work out earlier days · repair a day",
+			notes_sub: "how the savings are worked out",
+			leg_unsure: "Estimated or incomplete",
+			days_hint: "Point at or tap a day"
 		},
 		flow: {
 			title: "Now",

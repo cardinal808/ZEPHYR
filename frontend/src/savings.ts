@@ -121,6 +121,49 @@ export interface SavingsView {
   bill?: Bill;
   /** Days whose solar cannot be right (a counter jump; OPDRACHT-teller-dag-corrigeren). */
   suspect_solar_days?: SuspectDay[];
+  /** Use and cost per consumer per period (OPDRACHT-verbruik-per-apparaat; absent: no card). */
+  consumers?: ConsumerUse;
+}
+
+export interface ConsumerUseRow {
+  id: string;
+  name: string;
+  kind: string;
+  kwh: number;
+  /** Per quarter kWh × that quarter's buy price, also for power from the battery or the sun. */
+  cost: number;
+  /** Part of the kWh that came from the battery. */
+  battery_kwh?: number | null;
+  /** The meter missed part of the period. */
+  partial?: boolean;
+}
+
+export interface ConsumerUse {
+  periods: Partial<
+    Record<
+      SavingsPeriod,
+      { rows: ConsumerUseRow[]; rest: { kwh: number; cost: number } | null }
+    >
+  >;
+}
+
+/** The rows by cost, the biggest first, with each one's share of the total (rest included). */
+export function useRows(p: {
+  rows: ConsumerUseRow[];
+  rest: { kwh: number; cost: number } | null;
+}): {
+  rows: (ConsumerUseRow & { share: number })[];
+  total: { kwh: number; cost: number };
+} {
+  const kwh = p.rows.reduce((t, r) => t + r.kwh, 0) + (p.rest?.kwh ?? 0);
+  const cost = p.rows.reduce((t, r) => t + r.cost, 0) + (p.rest?.cost ?? 0);
+  const max = Math.max(0.0001, ...p.rows.map((r) => r.cost));
+  return {
+    rows: [...p.rows]
+      .sort((a, b) => b.cost - a.cost || b.kwh - a.kwh)
+      .map((r) => ({ ...r, share: r.cost / max })),
+    total: { kwh, cost },
+  };
 }
 
 export interface SuspectDay {
@@ -203,6 +246,7 @@ export class ZephyrSavings extends LitElement {
   ) => Promise<RepairResult>;
 
   @state() private period: SavingsPeriod = "today";
+  @state() private usePeriod: SavingsPeriod = "today";
   @state() private repairForm: RepairRequest = {
     date: "",
     counters: "solar",
@@ -220,6 +264,7 @@ export class ZephyrSavings extends LitElement {
   @state() private result: BackfillResult | null = null;
   /** Day bars: solar + battery (default when solar is known) or the battery alone. */
   @state() private batteryOnly = false;
+  @state() private dayPick: number | null = null;
   /** Card Energierekening: month (expected) or year (so far). */
   @state() private billYear = false;
 
@@ -280,26 +325,125 @@ export class ZephyrSavings extends LitElement {
         <h2 id="sv-days">${this.tr("savings.days_title")}</h2>
         ${this.renderDays(view.days)}
       </section>
-      <section class="card notes" aria-labelledby="sv-notes">
-        <h2 id="sv-notes">${this.tr("savings.notes_title")}</h2>
-        <ul>
-          <li>${this.tr("savings.note_compare")}</li>
-          <li>${this.tr("savings.note_fixed")}</li>
-          ${s.includes_solar ? html`<li>${this.tr("savings.note_solar")}</li>` : nothing}
-          ${view.saldering_until ? html`<li>${this.tr("savings.note_saldering", { date: this.date(view.saldering_until) })}</li>` : nothing}
+      ${view.consumers ? this.renderUse(view.consumers) : nothing}
+      <div class="foot">
+        <details class="card fold notes">
+          <summary>
+            <span class="t" id="sv-notes"
+              >${this.tr("savings.notes_title")}</span
+            >
+            <span class="muted">${this.tr("savings.notes_sub")}</span>
+          </summary>
+          <ul>
+            <li>${this.tr("savings.note_compare")}</li>
+            <li>${this.tr("savings.note_fixed")}</li>
+            ${s.includes_solar ? html`<li>${this.tr("savings.note_solar")}</li>` : nothing}
+            ${view.saldering_until ? html`<li>${this.tr("savings.note_saldering", { date: this.date(view.saldering_until) })}</li>` : nothing}
+            ${
+              view.backfilled_days && view.measured_since
+                ? html`<li>
+                    ${this.tr("savings.note_hourly", { date: this.date(view.measured_since) })}
+                  </li>`
+                : nothing
+            }
+            ${view.since ? html`<li>${this.tr("savings.note_since", { date: this.date(view.since) })}</li>` : nothing}
+          </ul>
+        </details>
+        ${
+          this.admin && (view.can_backfill || (this.repair && !suspect))
+            ? html`<details class="card fold tools">
+                <summary>
+                  <span class="t">${this.tr("savings.tools")}</span>
+                  <span class="muted">${this.tr("savings.tools_sub")}</span>
+                </summary>
+                ${view.can_backfill ? this.renderBackfill(view) : nothing}
+                ${this.repair && !suspect ? this.renderRepair(view) : nothing}
+              </details>`
+            : nothing
+        }
+      </div>
+    </div>`;
+  }
+
+  /** Use and cost per consumer, with its own period tabs. */
+  private renderUse(use: ConsumerUse): TemplateResult {
+    const periods = (
+      ["yesterday", "today", "week", "month", "year"] as const
+    ).filter((p) => use.periods[p]);
+    const p = use.periods[this.usePeriod] ?? use.periods.today;
+    if (!p) return html``;
+    const u = useRows(p);
+    const kwhText = (v: number) => kwh(v, this.locale);
+    return html`<section class="card use" aria-labelledby="sv-use">
+      <div class="head">
+        <h2 id="sv-use">${this.tr("savings.use_title")}</h2>
+        <div class="tabs" role="group" aria-label=${this.tr("savings.period")}>
+          ${periods.map(
+            (x) =>
+              html`<button
+                type="button"
+                class=${x === this.usePeriod ? "on" : ""}
+                aria-pressed=${x === this.usePeriod ? "true" : "false"}
+                @click=${() => (this.usePeriod = x)}
+              >
+                <span class="long">${this.tr(`savings.p_${x}`)}</span
+                ><span class="short">${this.tr(`savings.ps_${x}`)}</span>
+              </button>`,
+          )}
+        </div>
+      </div>
+      <table class="usetable">
+        <thead>
+          <tr>
+            <th>${this.tr("savings.use_consumer")}</th>
+            <th class="num">kWh</th>
+            <th class="num">${this.tr("savings.use_cost")}</th>
+            <th class="ubar"></th>
+          </tr>
+        </thead>
+        <tbody>
+          ${u.rows.map(
+            (r) =>
+              html`<tr>
+                <td>
+                  ${r.name}${r.partial ? html` <span class="muted" title=${this.tr("savings.use_partial")}>*</span>` : nothing}
+                  ${
+                    r.battery_kwh
+                      ? html`<small class="muted"
+                          >${this.tr("savings.use_battery", { kwh: kwhText(r.battery_kwh) })}</small
+                        >`
+                      : nothing
+                  }
+                </td>
+                <td class="num">${kwhText(r.kwh)}</td>
+                <td class="num">${euro(r.cost, this.locale)}</td>
+                <td class="ubar">
+                  <span style="width:${Math.round(r.share * 100)}%"></span>
+                </td>
+              </tr>`,
+          )}
           ${
-            view.backfilled_days && view.measured_since
-              ? html`<li>
-                  ${this.tr("savings.note_hourly", { date: this.date(view.measured_since) })}
-                </li>`
+            p.rest
+              ? html`<tr class="urest">
+                  <td>${this.tr("savings.use_rest")}</td>
+                  <td class="num">${kwhText(p.rest.kwh)}</td>
+                  <td class="num">${euro(p.rest.cost, this.locale)}</td>
+                  <td class="ubar"></td>
+                </tr>`
               : nothing
           }
-          ${view.since ? html`<li>${this.tr("savings.note_since", { date: this.date(view.since) })}</li>` : nothing}
-        </ul>
-      </section>
-      ${this.admin && view.can_backfill ? this.renderBackfill(view) : nothing}
-      ${this.admin && this.repair && !suspect ? this.renderRepair(view) : nothing}
-    </div>`;
+        </tbody>
+        <tfoot>
+          <tr>
+            <td>${this.tr("savings.use_total")}</td>
+            <td class="num">${kwhText(u.total.kwh)}</td>
+            <td class="num">${euro(u.total.cost, this.locale)}</td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+      <p class="muted small">${this.tr("savings.use_note")}</p>
+    </section>`;
   }
 
   /** "≈ € 142" for estimates, "€ 56,90" for amounts so far. */
@@ -1126,7 +1270,7 @@ export class ZephyrSavings extends LitElement {
           solar
             ? html`<div class="row">
                 <span class="name">${this.tr("savings.without_both")}</span>
-                <span class="bar"
+                <span class="ubar"
                   ><i
                     class="ns"
                     style="width:${(Math.max(0, s.cost_no_solar as number) / max) * 100}%"
@@ -1140,7 +1284,7 @@ export class ZephyrSavings extends LitElement {
         }
         <div class="row">
           <span class="name">${this.tr("savings.without")}</span>
-          <span class="bar"
+          <span class="ubar"
             ><i
               class="nb"
               style="width:${(Math.max(0, s.cost_no_battery) / max) * 100}%"
@@ -1150,7 +1294,7 @@ export class ZephyrSavings extends LitElement {
         </div>
         <div class="row">
           <span class="name">${this.tr(`savings.cost_${this.period}`)}</span>
-          <span class="bar"
+          <span class="ubar"
             ><i
               class="paid"
               style="width:${(Math.max(0, s.cost) / max) * 100}%"
@@ -1212,19 +1356,49 @@ export class ZephyrSavings extends LitElement {
           ${this.tr("savings.battery_only")}
         </label>`
       : nothing;
-    return html`${toggle}
-      <p class="muted">
-        ${this.tr("savings.days_total", { n: days.length, amount: euro(total, this.locale) })}
-      </p>
-      <div class="dchart">
+    const pick = this.dayPick != null ? days[this.dayPick] : undefined;
+    const unsure = (d: SavingsDay) => !!(d.estimated || d.incomplete);
+    const hourlyIdx = days.flatMap((d, i) => (d.hourly ? [i] : []));
+    const pct = (i: number) => (i / days.length) * 100;
+    const readout = pick
+      ? (() => {
+          const bat = pick.savings_battery;
+          const sun = withSolar ? (pick.savings_solar ?? 0) : 0;
+          const notes = [
+            pick.estimated ? this.tr("savings.day_estimated") : "",
+            pick.incomplete ? this.tr("savings.day_incomplete") : "",
+            pick.hourly ? this.tr("savings.day_hourly") : "",
+          ].filter(Boolean);
+          return html`<strong>${fmtDay(pick.day)}</strong>
+            ${bat === null ? this.tr("savings.unknown") : html`<strong>${euro(bat + sun, this.locale)}</strong>`}
+            ${
+              withSolar && pick.savings_solar != null && bat !== null
+                ? html`<span class="muted"
+                    >·
+                    ${this.tr("savings.day_split", { sun: euro(pick.savings_solar, this.locale), bat: euro(bat, this.locale) })}</span
+                  >`
+                : nothing
+            }
+            ${notes.length ? html`<span class="muted">· ${notes.join(", ")}</span>` : nothing}`;
+        })()
+      : html`<span class="muted"
+          >${this.tr("savings.days_total", { n: days.length, amount: euro(total, this.locale) })}</span
+        >`;
+    return html`<div class="dhead">
+        <p class="readout" aria-live="polite">${readout}</p>
+        ${toggle}
+      </div>
+      <div class="dchart" @mouseleave=${() => (this.dayPick = null)}>
         <div class="daxis" aria-hidden="true">
           <span style="top:0">${euro(top, this.locale)}</span>
           <span style="top:${zero}%">€ 0</span>
           ${bottom < 0 ? html`<span style="top:100%">−${euro(-bottom, this.locale)}</span>` : nothing}
         </div>
+        <div class="grid" style="top:0"></div>
+        <div class="grid" style="top:${zero / 2}%"></div>
         <div class="dbars">
           <div class="zero" style="top:${zero}%"></div>
-          ${days.map((d) => {
+          ${days.map((d, idx) => {
             const bat = d.savings_battery ?? 0;
             const sun = withSolar ? Math.max(d.savings_solar ?? 0, 0) : 0;
             const v = bat + sun;
@@ -1235,18 +1409,7 @@ export class ZephyrSavings extends LitElement {
               v >= 0
                 ? `top:${zero - h}%;height:${h}%`
                 : `top:${zero}%;height:${h}%`;
-            const notes = [
-              withSolar && d.savings_solar != null
-                ? this.tr("savings.day_split", {
-                    sun: euro(d.savings_solar, this.locale),
-                    bat: euro(bat, this.locale),
-                  })
-                : "",
-              d.estimated ? this.tr("savings.day_estimated") : "",
-              d.incomplete ? this.tr("savings.day_incomplete") : "",
-              d.hourly ? this.tr("savings.day_hourly") : "",
-            ].filter(Boolean);
-            const label = `${fmtDay(d.day)}: ${d.savings_battery === null ? this.tr("savings.unknown") : euro(v, this.locale)}${notes.length ? ` (${notes.join(", ")})` : ""}`;
+            const label = `${fmtDay(d.day)}: ${d.savings_battery === null ? this.tr("savings.unknown") : euro(v, this.locale)}`;
             // Stacked: the solar part from zero, the battery on top of it (or below zero when negative).
             const sunH =
               withSolar && sun > 0 ? (Math.min(sun, top) / span) * 100 : 0;
@@ -1259,22 +1422,30 @@ export class ZephyrSavings extends LitElement {
               bat >= 0
                 ? `top:${zero - sunH - batH}%;height:${batH}%`
                 : `top:${zero}%;height:${batH}%`;
-            const flags = `${d.incomplete ? " part" : ""}${d.hourly || d.estimated ? " hourly" : ""}`;
-            return html`<div class="dcol" title=${label} aria-label=${label}>
+            const on = this.dayPick === idx;
+            return html`<button
+              type="button"
+              class=${`dcol${on ? " on" : ""}${this.dayPick != null && !on ? " dim" : ""}`}
+              aria-label=${label}
+              @mouseenter=${() => (this.dayPick = idx)}
+              @focus=${() => (this.dayPick = idx)}
+              @click=${() => (this.dayPick = idx)}
+            >
               ${
                 withSolar
-                  ? html`${sunH > 0 ? html`<i class=${`sun${flags}`} style="top:${zero - sunH}%;height:${sunH}%"></i>` : nothing}
+                  ? html`${sunH > 0 ? html`<i class="sun" style="top:${zero - sunH}%;height:${sunH}%"></i>` : nothing}
                       <i
-                        class=${`${bat >= 0 ? "win" : "loss"}${flags}${cut ? " cut" : ""}`}
+                        class=${bat >= 0 ? "win" : "loss"}
                         style=${batStyle}
                       ></i>`
                   : html`<i
-                      class=${`${v >= 0 ? "win" : "loss"}${flags}${cut ? " cut" : ""}`}
+                      class=${v >= 0 ? "win" : "loss"}
                       style=${style}
                     ></i>`
               }
-              ${cut ? html`<span class=${v >= 0 ? "cutlabel up" : "cutlabel down"}>${v >= 0 ? "▲" : "▼"} ${euro(v, this.locale)}</span>` : nothing}
-            </div>`;
+              ${cut ? html`<span class=${v >= 0 ? "cap up" : "cap down"} aria-hidden="true">${v >= 0 ? "▲" : "▼"}</span>` : nothing}
+              ${unsure(d) ? html`<span class="dot" aria-hidden="true"></span>` : nothing}
+            </button>`;
           })}
         </div>
         <div class="dticks" aria-hidden="true">
@@ -1286,14 +1457,23 @@ export class ZephyrSavings extends LitElement {
               : nothing,
           )}
         </div>
+        ${
+          hourlyIdx.length
+            ? html`<div
+                class="hrange"
+                style="left:${pct(hourlyIdx[0])}%;width:${pct(hourlyIdx[hourlyIdx.length - 1] + 1) - pct(hourlyIdx[0])}%"
+              >
+                <span>${this.tr("savings.leg_hourly")}</span>
+              </div>`
+            : nothing
+        }
       </div>
       <div class="legend">
         ${withSolar ? html`<span><i class="sw sun"></i>${this.tr("savings.leg_sun")}</span>` : nothing}
         <span><i class="sw win"></i>${this.tr("savings.leg_win")}</span>
-        <span><i class="sw loss"></i>${this.tr("savings.leg_loss")}</span>
-        <span><i class="sw part"></i>${this.tr("savings.leg_part")}</span>
-        ${days.some((d) => d.hourly) ? html`<span><i class="sw hourly"></i>${this.tr("savings.leg_hourly")}</span>` : nothing}
-        ${days.some((d) => d.estimated) ? html`<span><i class="sw hourly"></i>${this.tr("savings.leg_estimated")}</span>` : nothing}
+        ${days.some((d) => (d.savings_battery ?? 0) < 0) ? html`<span><i class="sw loss"></i>${this.tr("savings.leg_loss")}</span>` : nothing}
+        ${days.some(unsure) ? html`<span><i class="dot"></i>${this.tr("savings.leg_unsure")}</span>` : nothing}
+        <span class="hint">${this.tr("savings.days_hint")}</span>
       </div>`;
   }
 
@@ -1391,6 +1571,98 @@ export class ZephyrSavings extends LitElement {
   }
 
   static override styles = css`
+    .use {
+      grid-column: 1 / -1;
+    }
+    .foot {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: inherit;
+      align-items: start;
+    }
+    .foot:has(details.tools[open]) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .use .head {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .usetable {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 14px;
+    }
+    .usetable th {
+      text-align: left;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--z-muted);
+      padding: 4px 8px;
+    }
+    .usetable td {
+      padding: 7px 8px;
+      border-top: 1px solid var(--z-border);
+      vertical-align: middle;
+    }
+    .usetable td small {
+      display: block;
+      font-size: 12px;
+    }
+    .usetable .num {
+      text-align: right;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .usetable .ubar {
+      width: 28%;
+    }
+    .usetable .ubar span {
+      display: block;
+      height: 8px;
+      border-radius: 4px;
+      background: var(--z-accent, #2bd4a4);
+      opacity: 0.75;
+    }
+    .usetable tr.urest td {
+      color: var(--z-muted);
+    }
+    .usetable tfoot td {
+      font-weight: 600;
+      border-top: 2px solid var(--z-border);
+    }
+    details.fold > summary {
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    details.fold > summary::before {
+      content: "▸";
+      position: absolute;
+      margin-left: -18px;
+      color: var(--z-muted);
+    }
+    details.fold[open] > summary::before {
+      content: "▾";
+    }
+    details.fold > summary {
+      padding-left: 18px;
+    }
+    details.fold > summary .t {
+      font-size: 18px;
+      font-weight: 600;
+    }
+    details.fold > .card {
+      border: 0;
+      padding-left: 0;
+      padding-right: 0;
+      background: none;
+    }
     .sunnote {
       margin: 8px 0 0;
       font-size: 12.5px;
@@ -1536,7 +1808,6 @@ export class ZephyrSavings extends LitElement {
       gap: 6px;
       font-size: 13px;
       color: var(--z-muted);
-      align-self: flex-end;
     }
     .subhead {
       margin: 4px 0 0;
@@ -1715,13 +1986,13 @@ export class ZephyrSavings extends LitElement {
       font-weight: 700;
     }
     .days,
-    .notes {
+    .foot {
       grid-column: 1 / -1;
     }
     .dchart {
       position: relative;
       height: 200px;
-      margin: 6px 0 26px 56px;
+      margin: 14px 0 66px 56px;
     }
     .daxis span {
       position: absolute;
@@ -1747,6 +2018,77 @@ export class ZephyrSavings extends LitElement {
     .dcol {
       position: relative;
       flex: 1 1 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      cursor: pointer;
+      font: inherit;
+    }
+    .dcol:focus-visible {
+      outline: 2px solid var(--z-focus, var(--z-text));
+      outline-offset: 2px;
+    }
+    .dcol.on::before {
+      content: "";
+      position: absolute;
+      inset: -4px -1px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .dcol.dim i {
+      opacity: 0.55;
+    }
+    .grid {
+      position: absolute;
+      left: 0;
+      right: 0;
+      border-top: 1px dashed rgba(255, 255, 255, 0.06);
+    }
+    .dhead {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 16px;
+      min-height: 24px;
+      margin-bottom: 6px;
+    }
+    .readout {
+      margin: 0;
+      font-size: 13px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 6px;
+    }
+    .hrange {
+      position: absolute;
+      top: calc(100% + 42px);
+      border-top: 1px solid var(--z-muted);
+      font-size: 11px;
+      color: var(--z-muted);
+      text-align: center;
+    }
+    .hrange::before,
+    .hrange::after {
+      content: "";
+      position: absolute;
+      top: -4px;
+      height: 4px;
+      border-left: 1px solid var(--z-muted);
+    }
+    .hrange::before {
+      left: 0;
+    }
+    .hrange::after {
+      right: 0;
+    }
+    .hrange span {
+      position: relative;
+      top: 1px;
+      padding: 0 6px;
+    }
+    .legend .hint {
+      margin-left: auto;
     }
     .dcol i {
       position: absolute;
@@ -1762,55 +2104,35 @@ export class ZephyrSavings extends LitElement {
     .sw.loss {
       background: var(--z-deliver);
     }
-    i.part {
-      opacity: 0.45;
-    }
-    i.loss.cut {
-      border-bottom: 3px dashed var(--z-card);
-    }
-    i.win.cut {
-      border-top: 3px dashed var(--z-card);
-    }
-    .cutlabel {
+    .cap {
       position: absolute;
       left: 50%;
       transform: translateX(-50%);
-      white-space: nowrap;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--z-text);
-      background: var(--z-card);
-      padding: 0 4px;
-      border-radius: 4px;
+      font-size: 9px;
+      line-height: 1;
+      color: var(--z-muted);
     }
-    .cutlabel.down {
-      top: calc(100% + 2px);
+    .cap.up {
+      top: -11px;
     }
-    .cutlabel.up {
-      bottom: calc(100% + 2px);
+    .cap.down {
+      bottom: -11px;
     }
-    .dcol:last-child .cutlabel {
-      left: auto;
-      right: 0;
-      transform: none;
+    .dcol .dot {
+      position: absolute;
+      left: 50%;
+      bottom: -9px;
+      transform: translateX(-50%);
+    }
+    .dot {
+      display: inline-block;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--z-muted);
     }
     .short {
       display: none;
-    }
-    i.hourly {
-      background-image: repeating-linear-gradient(
-        135deg,
-        rgba(255, 255, 255, 0.45) 0 2px,
-        transparent 2px 5px
-      );
-    }
-    .sw.hourly {
-      background: var(--z-export)
-        repeating-linear-gradient(
-          135deg,
-          rgba(255, 255, 255, 0.55) 0 2px,
-          transparent 2px 4px
-        );
     }
     .backfill,
     .repair {
@@ -1932,15 +2254,6 @@ export class ZephyrSavings extends LitElement {
     .result.bad {
       background: var(--z-bad-bg);
       color: var(--z-bad-text);
-    }
-    .sw.part {
-      background: repeating-linear-gradient(
-        45deg,
-        var(--z-export) 0 2px,
-        transparent 2px 4px
-      );
-      border: 1px solid var(--z-export);
-      box-sizing: border-box;
     }
     .dticks {
       position: absolute;
