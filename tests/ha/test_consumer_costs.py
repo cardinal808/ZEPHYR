@@ -196,3 +196,33 @@ async def test_the_diagnostics_say_whether_statistics_were_found(hass: HomeAssis
     changes = {"sensor.washer_kwh": _changes(["2026-12-12"], 0.1), "sensor.cool_kwh": _changes(["2026-12-12"], 0.0)}
     await _run(hass, costs, log, [WASHER, HEAT, cool], changes)
     assert {k: v["stats"] for k, v in costs.backfilled.items()} == {"wash": "ok", "heat": "none", "cool": "zero"}
+
+
+async def test_after_the_update_yesterday_is_filled_up_to_its_statistics(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """Running the version before: yesterday's live total is its snapshot at midnight; the rest is only taken out."""
+    await hass.config.async_set_time_zone("Europe/Amsterdam")
+    tz = dt_util.get_default_time_zone()
+    freezer.move_to(datetime(2026, 12, 15, 0, 20, tzinfo=tz))
+    costs = ConsumerCosts(hass, "test")
+    stored = {
+        "days": {"2026-12-14": {"wash": [1.0, 0.3, 0.5, False, False], REST: [5.0, 1.5, 2.5, False, False]}},
+        "names": {"wash": {"name": "Wasmachine", "kind": "washer"}},
+        "readings": {"sensor.washer_kwh": 12.0},
+        "backfilled": {"wash": {"counters": WASHER[3], "until": "2026-12-13", "days": 0, "stats": "ok"}},
+    }
+    with patch.object(costs._store, "async_load", lambda: _async(stored)):
+        await costs.async_load()
+    log = _Costs(_quarters("2026-12-14"))
+    with (
+        patch.object(ConsumerCosts, "_consumers", lambda self, entry: [WASHER]),
+        patch.object(
+            ConsumerCosts,
+            "_hourly_changes",
+            lambda self, entities, start, end: _async({"sensor.washer_kwh": _changes(["2026-12-14"], 0.1)}),
+        ),
+    ):
+        await costs.async_fill_days(None, log, dt_util.utcnow())  # type: ignore[arg-type]
+        assert costs.days["2026-12-14"]["wash"][0] == pytest.approx(2.4) and costs.days["2026-12-14"]["wash"][4] is True
+        assert costs.days["2026-12-14"][REST][0] == pytest.approx(5.0 - 1.4)
+        await costs.async_fill_days(None, log, dt_util.utcnow())  # type: ignore[arg-type]
+        assert costs.days["2026-12-14"]["wash"][0] == pytest.approx(2.4)
