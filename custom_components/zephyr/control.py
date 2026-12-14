@@ -31,6 +31,7 @@ from homeassistant.util import dt as dt_util
 from .const import (
     AC_PV_SEEN_CHECKS,
     AC_PV_SEEN_OLD_TRUST_W,
+    AC_PV_SEEN_SHARE,
     AC_PV_SEEN_W,
     CONF_ALL_SETS_ACTIVE,
     CONF_EQUAL_POWER,
@@ -1237,7 +1238,9 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
             # mix-4000 §2: a short peak (a set waking at night: out − in without pack) is no AC
             # solar. It counts when it holds for AC_PV_SEEN_CHECKS checks, while the plan expects sun.
             run: list[float] = seen.setdefault("run", [])
-            if watts >= AC_PV_SEEN_W and daylight:
+            # 14-12: relative to what the packs do too (a balance error grows with the power).
+            pack_w = float(report.charge_power_ac) + float(report.deliver_power_ac)
+            if watts >= max(AC_PV_SEEN_W, AC_PV_SEEN_SHARE * pack_w) and daylight:
                 run.append(watts)
                 del run[:-AC_PV_SEEN_CHECKS]
             else:

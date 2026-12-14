@@ -61,8 +61,10 @@ class ZenSdkError(ValueError):
 # --- Small helpers ------------------------------------------------------------
 
 
-AC_PV_ETA: Final = 0.95
-"""One-way efficiency between the packs and the AC side, for the AC-coupled solar estimate."""
+AC_PV_ETA: Final = 1.0
+"""One-way efficiency between the packs and the AC side, for the AC-coupled solar estimate. 1:
+the Mix reports ``packInputPower``/``outputPackPower`` on the AC side already (mix-4000 §2,
+14-12: delivering 4000 W with ``packInputPower`` ±4000); 0.95 left a false ±5 % of AC solar."""
 AC_PV_DEADBAND_W: Final = 40.0
 """Below this the balance is measuring noise and losses, not solar."""
 
@@ -185,7 +187,9 @@ def parse_report(data: Mapping[str, Any]) -> SetReport:
 
     ac_pv_switch = _int(props, "pvacSwitch")
     ac_pv = None
-    if ac_pv_switch is not None:
+    if ac_pv_switch == 0:
+        ac_pv = 0.0  # mix-4000 §2: no AC solar comes through a closed port
+    elif ac_pv_switch is not None:
         # OPDRACHT-mix-pv-in-ac-poort (a): the set's AC balance. In: the grid, the AC port, the
         # packs (× one-way efficiency); out: the house, the off-grid socket, the packs (÷ it).
         # What is left over came in through the AC port. The set's own DC solar feeds the packs.
