@@ -20,6 +20,8 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, LOGGER
+from .core.avoid import AvoidBlock, AvoidPlan, AvoidRequest
+from .core.avoid import expired as avoid_expired
 from .core.flexible import FlexPlan, FlexRequest, ReleaseWatch, expired
 
 STORAGE_VERSION: Final = 1
@@ -31,6 +33,8 @@ EVENT_PLAN_FEEDBACK: Final = "zephyr_plan_feedback"
 """Z9: the conflicts of a load with fixed blocks changed (an empty list when they are gone)."""
 EVENT_PLAN_CHANGED: Final = "zephyr_plan_changed"
 """SPEC-zephyr-control Z3: the blocks of a flexible load moved (or it was cleared)."""
+EVENT_AVOID_CHANGED: Final = "zephyr_avoid_changed"
+"""OPDRACHT-zephyr-api-avoid: the blocks to avoid of a load moved (or were cleared)."""
 
 
 class FlexibleManager:
@@ -57,6 +61,10 @@ class FlexibleManager:
         self.consumers: Callable[[], list[Any]] = list
         """The large consumers (``AircoConfig``), set by the control: whose meter a load reads."""
         self._feedback: dict[str, tuple[Any, ...]] = {}
+        self.avoid: dict[str, AvoidRequest] = {}
+        """OPDRACHT-zephyr-api-avoid: per load the expensive moments it may be off or lower."""
+        self.avoid_plans: dict[str, AvoidPlan] = {}
+        self._avoid_fired: dict[str, tuple[Any, ...]] = {}
         """Per load what the last ``zephyr_plan_feedback`` said."""
         """Per load what the last event said (blocks, reachable), so only a change fires one."""
 
@@ -73,6 +81,18 @@ class FlexibleManager:
         for key, when in (stored.get("linked") or {}).items():
             with contextlib.suppress(TypeError, ValueError):
                 self.linked[str(key)] = datetime.fromisoformat(str(when))
+        for raw in stored.get("avoid") or []:
+            try:
+                wish = AvoidRequest.from_dict(raw)
+            except (KeyError, TypeError, ValueError):
+                continue
+            if not avoid_expired(wish, dt_util.utcnow()):
+                self.avoid[wish.load] = wish
+        for load, raw in (stored.get("avoid_blocks") or {}).items():
+            # The blocks of before the restart: a block that runs now stays as it is.
+            with contextlib.suppress(KeyError, TypeError, ValueError):
+                if load in self.avoid:
+                    self.avoid_plans[str(load)] = AvoidPlan(str(load), [AvoidBlock.from_dict(b) for b in raw])
         for key, raw in (stored.get("watches") or {}).items():
             with contextlib.suppress(TypeError, ValueError, AttributeError):
                 self.watches[str(key)] = ReleaseWatch.from_dict(raw)
@@ -206,6 +226,8 @@ class FlexibleManager:
             "requests": [r.as_dict() for r in self.requests.values()],
             "linked": {k: v.isoformat() for k, v in self.linked.items()},
             "watches": {k: w.as_dict() for k, w in self.watches.items() if k in self.requests},
+            "avoid": [r.as_dict() for r in self.avoid.values()],
+            "avoid_blocks": {k: [b.as_dict() for b in p.blocks] for k, p in self.avoid_plans.items() if k in self.avoid},
         }
         self.hass.async_create_task(self._store.async_save(data), "zephyr: save flexible loads")
 
@@ -248,6 +270,55 @@ class FlexibleManager:
             self._notify()
             self._replan()
         return found
+
+    def request_avoid(self, wish: AvoidRequest) -> None:
+        """OPDRACHT-zephyr-api-avoid: a new or changed wish (one per load); the next plan places it."""
+        self.avoid[wish.load] = wish
+        self._save()
+        LOGGER.info("Load %s: expensive moments to avoid (%s, %.0f W)", wish.load, wish.action, wish.power_w)
+        self._replan()
+
+    def clear_avoid(self, load: str) -> bool:
+        found = self.avoid.pop(load, None) is not None
+        self.avoid_plans.pop(load, None)
+        if found:
+            self._save()
+            self._fire_avoid(load, AvoidPlan(load))
+            self._replan()
+        return found
+
+    def avoid_active(self, now: datetime) -> list[AvoidRequest]:
+        gone = [k for k, r in self.avoid.items() if avoid_expired(r, now)]
+        for key in gone:
+            self.clear_avoid(key)
+        return list(self.avoid.values())
+
+    def avoid_locked(self, now: datetime) -> dict[str, list[AvoidBlock]]:
+        """The blocks that run now: they do not move any more."""
+        return {
+            load: [b for b in plan.blocks if b.start <= now < b.end]
+            for load, plan in self.avoid_plans.items()
+            if load in self.avoid and any(b.start <= now < b.end for b in plan.blocks)
+        }
+
+    def _fire_avoid(self, load: str, plan: AvoidPlan) -> None:
+        key = plan.key()
+        if self._avoid_fired.get(load, ()) == key:
+            return  # only when the blocks move (a first empty plan says nothing new)
+        self._avoid_fired[load] = key
+        self.hass.bus.async_fire(EVENT_AVOID_CHANGED, plan.as_dict())
+
+    def published_avoid(self, plans: dict[str, AvoidPlan]) -> None:
+        moved = any(self.avoid_plans.get(k, AvoidPlan(k)).key() != p.key() for k, p in plans.items())
+        self.avoid_plans = {k: p for k, p in plans.items() if k in self.avoid}
+        for load, plan in self.avoid_plans.items():
+            self._fire_avoid(load, plan)
+        if moved:
+            self._save()
+
+    def avoid_view(self, load: str) -> dict[str, Any]:
+        plan = self.avoid_plans.get(load)
+        return plan.as_dict() if plan is not None else {"load": load, "blocks": [], "saving_eur": None}
 
     def linked_consumers(self, now: datetime) -> set[str]:
         """Large consumers named by a request in the last ``LINK_DAYS`` days."""
@@ -297,10 +368,13 @@ class FlexibleManager:
 
     def response(self) -> dict[str, Any]:
         """For ``zephyr.get_plan`` and the diagnostics."""
-        return {
-            "planned_at": self.planned_at.isoformat() if self.planned_at else None,
-            "loads": {
-                k: {**self.plans[k].as_dict(), "request": r.as_dict()} if k in self.plans else {"request": r.as_dict()}
-                for k, r in self.requests.items()
-            },
+        loads: dict[str, Any] = {
+            k: {**self.plans[k].as_dict(), "request": r.as_dict()} if k in self.plans else {"request": r.as_dict()}
+            for k, r in self.requests.items()
         }
+        for load, wish in self.avoid.items():
+            view = self.avoid_view(load)
+            loads.setdefault(load, {}).update(
+                {"avoid_blocks": view["blocks"], "avoid_saving_eur": view["saving_eur"], "avoid_request": wish.as_dict()}
+            )
+        return {"planned_at": self.planned_at.isoformat() if self.planned_at else None, "loads": loads}

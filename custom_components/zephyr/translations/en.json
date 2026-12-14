@@ -1294,6 +1294,62 @@
     "get_consumers": {
       "name": "Get consumers",
       "description": "The large consumers ZEPHYR knows, with their meters and whether another integration registered them (for other integrations)."
+    },
+    "plan_avoid": {
+      "name": "Avoid expensive moments",
+      "description": "Chooses with the battery plan the blocks where less use of a load really saves money (off or lower); the energy comes back after the block.",
+      "fields": {
+        "load": {
+          "name": "Load",
+          "description": "Id of the load (one wish per load; a new one replaces it)."
+        },
+        "power_w": {
+          "name": "Power",
+          "description": "What the device roughly draws when on (W)."
+        },
+        "max_block_min": {
+          "name": "Longest block",
+          "description": "At most this long at a stretch (minutes)."
+        },
+        "max_day_min": {
+          "name": "Per day",
+          "description": "At most this long per day (minutes)."
+        },
+        "min_gap_min": {
+          "name": "Gap",
+          "description": "At least this long normal between two blocks (minutes)."
+        },
+        "min_saving_eur": {
+          "name": "Minimum saving",
+          "description": "Only a block that saves at least this (€)."
+        },
+        "action": {
+          "name": "Action",
+          "description": "off: the device goes off; lower: it stays on with a lower setpoint."
+        },
+        "lower_c": {
+          "name": "Degrees lower",
+          "description": "Only with lower: how many °C down (cooling: up)."
+        },
+        "earliest": {
+          "name": "From",
+          "description": "Optional: no block before this moment."
+        },
+        "deadline": {
+          "name": "Until",
+          "description": "Optional: no block after this moment; then the wish ends."
+        }
+      }
+    },
+    "clear_avoid": {
+      "name": "Clear expensive moments",
+      "description": "Removes the blocks to avoid of a load.",
+      "fields": {
+        "load": {
+          "name": "Load",
+          "description": "The id used with Avoid expensive moments."
+        }
+      }
     }
   },
   "device": {

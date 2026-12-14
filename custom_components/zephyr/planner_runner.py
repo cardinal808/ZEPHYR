@@ -60,6 +60,7 @@ from .core.engine import Mode
 from .core.forecast_plan import (
     QUARTER,
     ApplianceCache,
+    AvoidCache,
     BatteryInput,
     HorizonSlot,
     PlanOutcome,
@@ -176,6 +177,7 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         """The first planned charging quarter while forced (OPDRACHT-laden-forceren-alleen-bekende-prijzen)."""
         self.used_settings: PlannerSettings | None = None
         self._appliance_cache = ApplianceCache()
+        self._avoid_cache = AvoidCache()
         """The last best starts of the planned appliances, reused within a quarter."""
         self.forecast_margins: dict[str, float] = {}
         """OPDRACHT-plan-wacht-op-verwachte-prijs: per day the margin (all-in) on forecast prices."""
@@ -929,6 +931,39 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
                 # Z8d: the sets charge less while a consumer on their breaker runs.
                 slots = with_breaker(slots, flex_plans, requests, breaker, control.sets_charge_cap_kw)
             flexible.published(flex_plans, now)
+        if flexible is not None and flexible.avoid:
+            slots = await self._with_avoid(slots, battery, settings, prev_action, now)
+        return slots
+
+    async def _with_avoid(
+        self, slots: list[Any], battery: BatteryInput, settings: PlannerSettings, prev_action: Action, now: datetime
+    ) -> list[Any]:
+        """OPDRACHT-zephyr-api-avoid: the expensive moments each load may be off or lower, judged
+        with the whole plan (after the other loads); the plan counts with less use in the blocks
+        and the same use back right after them."""
+        flexible = self.runtime.flexible
+        assert flexible is not None
+        wishes = flexible.avoid_active(now)
+        if not wishes:
+            flexible.published_avoid({})
+            return slots
+        control = self.runtime.control
+        consumers = {c.id: c for c in control.consumers} if control is not None else {}
+        # A load the battery does not feed (the air conditioner in a blocked mode): its use is apart.
+        apart = {w.load: bool(getattr(consumers.get(w.load), "not_from_battery", False)) for w in wishes}
+        slots, plans = await self.hass.async_add_executor_job(
+            self._avoid_cache.plan,
+            slots,
+            battery,
+            now,
+            settings,
+            wishes,
+            dt_util.get_default_time_zone(),
+            prev_action,
+            flexible.avoid_locked(now),
+            apart,
+        )
+        flexible.published_avoid(plans)
         return slots
 
     def _plan_inputs(
