@@ -76,6 +76,8 @@ export interface BlockWhy {
   value_later?: number;
   /** N block: the battery is at its minimum from here; after that the house runs on the grid. */
   empty_from?: string;
+  /** A hold at min_SOC that waits for cheaper charging: titled as empty. */
+  empty?: boolean;
   later_from?: string;
   later_to?: string;
   peak?: { start: string; price: number };

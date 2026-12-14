@@ -2042,7 +2042,7 @@ export class ZephyrPanel extends LitElement {
     const shownDays = new Set(shown.map((q) => dayOf(q.start)));
     const today = dayOf(new Date(this.clockMs).toISOString());
     const items = blocks.map((b) => {
-      const empty = b.why!.code === "hold_empty";
+      const empty = b.why!.code === "hold_empty" || b.why!.empty === true;
       const title = empty
         ? this.tr("why.b.empty_from", { time: this.when(b.start) })
         : `${this.tr(`blocks.what_${b.action === "hold_export" ? "hold" : b.action}`)} ${this.range(b)}`;
