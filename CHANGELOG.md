@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.596 — Use per appliance: statistics check and the day of the update
+- Appliances calculated back before the statistics check get it once: the diagnostics show per appliance whether its counter has long-term statistics (`stats`: `ok`, `zero` or `none`). Days already counted stay as they are.
+- After updating, yesterday and today are filled up to the appliances' statistics once, so the day of the update is complete too. The rest of the house is then only corrected downwards.
+
 ### 0.8.595 — Price forecast: also the quarters after the plan, for the chart
 - The price forecast for the chart now also has the forecast quarters after the ones the plan uses, up to 72 hours ahead. They are only shown; the plan and the totals do not use them.
 
