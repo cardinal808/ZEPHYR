@@ -33,7 +33,14 @@ CONF_SET_GROUP: Final = "fuse_group"
 CONF_SET_AC_PV_INVERTER: Final = "ac_pv_inverter"
 """OPDRACHT-mix-4000-vermogen-en-meldingen §2: an inverter on the Mix's PV-IN AC port: ``yes``,
 ``no``, or absent (automatic: yes once AC solar of 100 W or more was seen)."""
-CONF_SET_AC_PV_SEEN: Final = "ac_pv_seen_w"
+CONF_SET_AC_PV_SEEN: Final = "ac_pv_sustained_w"
+"""W of AC solar a set held for ``AC_PV_SEEN_CHECKS`` checks in daylight (kept over a restart)."""
+CONF_SET_AC_PV_SEEN_OLD: Final = "ac_pv_seen_w"
+"""Before mix-4000 §2 (14-12): the highest single reading; a short peak at waking counted too.
+Only trusted from ``AC_PV_SEEN_OLD_TRUST_W``."""
+AC_PV_SEEN_OLD_TRUST_W: Final = 200
+AC_PV_SEEN_CHECKS: Final = 3
+"""Checks (one a minute, so 2 min) in a row the AC solar must hold before it counts."""
 """The highest AC solar seen on that port (W), kept over a restart (written once it is 100 W or more)."""
 AC_PV_SEEN_W: Final = 100
 SET_NAME_MAX: Final = 30
