@@ -263,7 +263,8 @@
           "peak_exceeded": "Quarter peak exceeded",
           "bonus_no_export": "Solar bonus: no battery export",
           "passing_offgrid": "Passing to off-grid socket",
-          "passing_solar": "Solar straight to the house"
+          "passing_solar": "Solar straight to the house",
+          "empty_solar": "Battery empty: solar to the house"
         },
         "state_attributes": {
           "text": {

@@ -263,7 +263,8 @@
           "peak_exceeded": "Kwartierpiek overschreden",
           "bonus_no_export": "Zonnebonus: niet uit de accu terugleveren",
           "passing_offgrid": "Doorgeven naar off-grid stopcontact",
-          "passing_solar": "Zon direct naar het huis"
+          "passing_solar": "Zon direct naar het huis",
+          "empty_solar": "Accu leeg: zon naar het huis"
         },
         "state_attributes": {
           "text": {
