@@ -104,3 +104,95 @@ async def test_an_hour_without_a_price_makes_the_day_partial(hass: HomeAssistant
     await _run(hass, costs, log, [WASHER], {"sensor.washer_kwh": _changes(["2026-12-11"], 0.1)})
     kwh, cost, _battery, partial, _hourly = costs.days["2026-12-11"]["wash"]
     assert kwh == pytest.approx(2.4) and cost == pytest.approx(23 * 0.1 * 0.30) and partial is True
+
+
+class _Entry:
+    """The parts of the config entry ``quarter_closed`` uses: the cost log and background tasks."""
+
+    def __init__(self, log: _Costs) -> None:
+        self.runtime_data = type("R", (), {"costs": log})()
+        self.tasks: list[Any] = []
+
+    def async_create_background_task(self, hass: HomeAssistant, coro: Any, name: str) -> None:
+        self.tasks.append(coro)
+
+    async def run(self) -> None:
+        while self.tasks:
+            await self.tasks.pop(0)
+
+
+def _record(quarter: datetime) -> dict[str, Any]:
+    return {"start": quarter.isoformat(), "buy": 0.30, "house_kwh": 0.5, "discharge_kwh": 0.25}
+
+
+async def test_today_before_the_counting_began_is_added_once(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """OPDRACHT-verbruik-per-apparaat-vandaag-aanvullen: the update at 22:00 fills 00:00–22:00."""
+    await hass.config.async_set_time_zone("Europe/Amsterdam")
+    tz = dt_util.get_default_time_zone()
+    log = _Costs(_quarters("2026-12-14"))
+    entry = _Entry(log)
+    costs = ConsumerCosts(hass, "test")
+    costs.backfilled["wash"] = {"counters": WASHER[3], "until": "2026-12-13", "days": 0, "stats": "ok"}
+    stats = {
+        "sensor.washer_kwh": {h: v for h, v in _changes(["2026-12-14"], 0.1).items() if h < datetime(2026, 12, 14, 21, 0, tzinfo=UTC)}
+    }  # 00–22 local
+    hass.states.async_set("sensor.washer_kwh", "10.0", {"unit_of_measurement": "kWh"})
+    with (
+        patch.object(ConsumerCosts, "_consumers", lambda self, entry: [WASHER]),
+        patch.object(ConsumerCosts, "_hourly_changes", lambda self, entities, start, end: _async(stats)),
+    ):
+        # 21:45–22:00: the first quarter only sets the basis; 22:00–22:15 counts 0.1 kWh live.
+        first = datetime(2026, 12, 14, 21, 45, tzinfo=tz)
+        freezer.move_to(first + timedelta(minutes=15))
+        costs.quarter_closed(entry, first, _record(first))  # type: ignore[arg-type]
+        assert costs.fill["2026-12-14"]["snap"]["wash"][1] == 0.0
+        hass.states.async_set("sensor.washer_kwh", "10.1", {"unit_of_measurement": "kWh"})
+        second = first + timedelta(minutes=15)
+        freezer.move_to(second + timedelta(minutes=15))
+        costs.quarter_closed(entry, second, _record(second))  # type: ignore[arg-type]
+        await entry.run()
+        kwh, cost, battery, partial, hourly = costs.days["2026-12-14"]["wash"]
+        assert kwh == pytest.approx(0.1 + 2.2) and cost == pytest.approx(2.3 * 0.30) and battery == pytest.approx(2.3 / 2)
+        assert hourly is True and partial is False
+        # The rest: 22 hours of 2 kWh minus the washer, plus the live quarter (0.5 − 0.1).
+        assert costs.days["2026-12-14"][REST][0] == pytest.approx(22 * (2.0 - 0.1) + 0.4)
+
+        # The next quarters only add the live use; another run adds nothing.
+        before = [list(r) for r in costs.days["2026-12-14"].values()]
+        hass.states.async_set("sensor.washer_kwh", "10.3", {"unit_of_measurement": "kWh"})
+        third = second + timedelta(minutes=15)
+        costs.quarter_closed(entry, third, _record(third))  # type: ignore[arg-type]
+        assert not entry.tasks
+        assert costs.days["2026-12-14"]["wash"][0] == pytest.approx(before[0][0] + 0.2)
+        await costs.async_fill_days(entry, log, third)  # type: ignore[arg-type]
+        assert costs.days["2026-12-14"]["wash"][0] == pytest.approx(before[0][0] + 0.2)
+
+
+async def test_the_fill_waits_for_the_last_hour_of_statistics(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    await hass.config.async_set_time_zone("Europe/Amsterdam")
+    tz = dt_util.get_default_time_zone()
+    log = _Costs(_quarters("2026-12-14"))
+    costs = ConsumerCosts(hass, "test")
+    costs.fill["2026-12-14"] = {"started": ["wash"], "snap": {"wash": [datetime(2026, 12, 14, 22, 0, tzinfo=tz).isoformat(), 0.0]}}
+    costs.fill["2026-12-14"].update({"filled": [], "rest_from": None})
+    early = {
+        "sensor.washer_kwh": {h: v for h, v in _changes(["2026-12-14"], 0.1).items() if h < datetime(2026, 12, 14, 20, 0, tzinfo=UTC)}
+    }  # up to 21:00 local
+    now = datetime(2026, 12, 14, 22, 15, tzinfo=tz)
+    with (
+        patch.object(ConsumerCosts, "_consumers", lambda self, entry: [WASHER]),
+        patch.object(ConsumerCosts, "_hourly_changes", lambda self, entities, start, end: _async(early)),
+    ):
+        await costs.async_fill_days(None, log, now)  # type: ignore[arg-type]
+    assert "wash" not in costs.days.get("2026-12-14", {}) and costs.fill["2026-12-14"]["filled"] == []
+
+
+async def test_the_diagnostics_say_whether_statistics_were_found(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    await hass.config.async_set_time_zone("Europe/Amsterdam")
+    freezer.move_to(datetime(2026, 12, 14, 12, 0, tzinfo=dt_util.get_default_time_zone()))
+    log = _Costs(_quarters("2026-12-12"))
+    costs = ConsumerCosts(hass, "test")
+    cool = ("cool", "Airco", "airco", ["sensor.cool_kwh"])
+    changes = {"sensor.washer_kwh": _changes(["2026-12-12"], 0.1), "sensor.cool_kwh": _changes(["2026-12-12"], 0.0)}
+    await _run(hass, costs, log, [WASHER, HEAT, cool], changes)
+    assert {k: v["stats"] for k, v in costs.backfilled.items()} == {"wash": "ok", "heat": "none", "cool": "zero"}
