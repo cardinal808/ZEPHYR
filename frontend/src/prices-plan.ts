@@ -582,7 +582,11 @@ export class ZephyrPricesPlan extends LitElement {
     if (view.state === "price_reserve")
       notes.push(html`<p class="note">${this.tr("plan.reserve")}</p>`);
     const tail = this.allQuarters().find((q) => q.forecast_only);
-    if (tail && this.shownPeriod() === "all")
+    // One note about the day after tomorrow: the plan's own estimate goes first (below).
+    const planEstimates =
+      !!view.estimate_day &&
+      dayOffset(view.estimate_day.from, Date.now(), this.timeZone) >= 2;
+    if (tail && !planEstimates && this.shownPeriod() === "all")
       notes.push(
         html`<p class="note">
           ${this.tr("plan.forecast_only", {

@@ -3418,7 +3418,7 @@ function ot(e) {
 	return t ? t[2] === "label" ? t[1].replace(/_/g, " ") : "" : e;
 }
 // src/build.ts
-var st = "zephyr-build:20f604008eec", ct = st.slice(13);
+var st = "zephyr-build:3f20b4326c1c", ct = st.slice(13);
 function lt(e) {
 	return !!e && ct !== "dev" && e !== ct;
 }
@@ -4215,20 +4215,20 @@ var z = class extends T {
             ${this.tr("plan.force_stop")}
           </button>
         </p>`), e.state === "no_prices" && n.push(x`<p class="note warn">${this.tr("plan.no_prices")}</p>`), e.state === "price_reserve" && n.push(x`<p class="note">${this.tr("plan.reserve")}</p>`);
-		let i = this.allQuarters().find((e) => e.forecast_only);
-		i && this.shownPeriod() === "all" && n.push(x`<p class="note">
+		let i = this.allQuarters().find((e) => e.forecast_only), a = !!e.estimate_day && Xt(e.estimate_day.from, Date.now(), this.timeZone) >= 2;
+		i && !a && this.shownPeriod() === "all" && n.push(x`<p class="note">
           ${this.tr("plan.forecast_only", {
 			date: P(i.start, this.locale, this.timeZone),
 			name: e.price_forecast?.source?.name ?? ""
 		})}
         </p>`);
-		let a = e.estimate_day;
-		if (a && this.shownPeriod() === "all" && Xt(a.from, Date.now(), this.timeZone) >= 2) {
-			let t = P(a.from, this.locale, this.timeZone);
+		let o = e.estimate_day;
+		if (o && this.shownPeriod() === "all" && Xt(o.from, Date.now(), this.timeZone) >= 2) {
+			let t = P(o.from, this.locale, this.timeZone);
 			n.push(x`<p class="note">
-          ${this.tr(a.source === "forecast" ? "plan.estimate_forecast" : "plan.estimate_pattern", {
+          ${this.tr(o.source === "forecast" ? "plan.estimate_forecast" : "plan.estimate_pattern", {
 				date: t,
-				name: e.price_forecast?.source?.name ?? a.forecast_source ?? ""
+				name: e.price_forecast?.source?.name ?? o.forecast_source ?? ""
 			})}
         </p>`);
 		}
@@ -4238,11 +4238,11 @@ var z = class extends T {
           ${this.tr(r, { name: t?.source?.name ?? "jeroen.nl" })}
         </p>`);
 		}
-		let o = e.curtail_mode === "curtail_off" ? Bt(e.quarters, this.timeZone) : null;
-		return o && o.cost >= .01 && n.push(x`<p class="note warn negnote">
-          ${this.tr(`plan.neg_${o.when}`, {
-			hours: nn(o.hours, this.locale),
-			euro: k(o.cost, this.locale)
+		let s = e.curtail_mode === "curtail_off" ? Bt(e.quarters, this.timeZone) : null;
+		return s && s.cost >= .01 && n.push(x`<p class="note warn negnote">
+          ${this.tr(`plan.neg_${s.when}`, {
+			hours: nn(s.hours, this.locale),
+			euro: k(s.cost, this.locale)
 		})}
           <button
             type="button"
