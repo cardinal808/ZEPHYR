@@ -162,6 +162,9 @@ def sets_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any]:
                 "model": coordinator.model_name,
                 "online": bool(data is not None and data.online),
                 "status": None if data is None else str(data.status),
+                # OPDRACHT-na-herstart-ha-bevroren-rapport §1: the set reports a power it cannot give
+                # (frozen); its power is then taken from the packs. Panel: "no current values".
+                "stale_power": bool(report is not None and report.stale_power),
                 # §3.4: what a set in bypass does (``solar``, ``offgrid``, ``other``), else None.
                 "bypass_kind": bypass_kind(report) if report is not None and report.bypass else None,
                 "soc": None if report is None else report.soc,

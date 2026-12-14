@@ -205,6 +205,8 @@ class OffgridMixin(ControlBase):
                 writer.last_limits = None
                 writer.limits_at = None
             self.engine.set_live(True, now, self._views())
+            if reason == "resumed":
+                self.engine.after_resume(now)
             self.shadow = False
             self.live_since = now
             if self.runtime.elsewhere is not None:

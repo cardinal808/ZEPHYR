@@ -148,6 +148,12 @@ class SetReport:
     is open, 0 closed; None when the set has no such port."""
     ac_coupling_state: int | None = None
     """``acCouplingState`` of a SolarFlow Mix, as reported (meaning not documented)."""
+    pass_value: int = 0
+    """``pass`` as reported (1 solar through, 3 the off-grid socket fed from the grid, 2 not known)."""
+    stale_power: bool = False
+    """OPDRACHT-na-herstart-ha-bevroren-rapport: ``outputHomePower`` more than the set can give
+    (packs + solar + grid), seen frozen for 15 min after a 0 W command while exporting. Its power
+    is then taken from the packs, and a ``pass`` with it is no bypass."""
     ac_pv_power: float | None = None
     """OPDRACHT-mix-pv-in-ac-poort (a): estimated W of the inverter on the PV-IN AC port, from the
     set's balance (what goes out and into the pack minus what comes from the grid and the pack).
