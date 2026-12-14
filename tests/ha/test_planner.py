@@ -5,6 +5,7 @@ from __future__ import annotations
 import dataclasses
 import itertools
 from datetime import datetime, timedelta
+from itertools import pairwise
 from typing import Any
 from unittest.mock import MagicMock, patch
 
@@ -766,6 +767,15 @@ async def test_price_forecast_indicative(hass: HomeAssistant, fake_sets: FakeSet
     # OPDRACHT-prijsverwachting §2.6: the run's age for the chart, no alignment while the option is off.
     assert view["price_forecast"]["made"] is not None and view["price_forecast"]["run_age_h"] > 5
     assert view["price_forecast"]["anchor"] is None
+    # OPDRACHT-plan-view-derde-dag (vervolg): the quarters after the used ones, for the chart only,
+    # without a gap and up to 72 hours from now.
+    tail = view["price_forecast"]["tail"]
+    first_tail = datetime.fromisoformat(view["price_forecast"]["slots"][-1]["start"]) + timedelta(minutes=15)
+    assert tail and datetime.fromisoformat(tail[0]["start"]) == first_tail
+    assert all(datetime.fromisoformat(b["start"]) - datetime.fromisoformat(a["start"]) == timedelta(minutes=15) for a, b in pairwise(tail))
+    assert datetime.fromisoformat(tail[-1]["start"]) < dt_util.utcnow() + timedelta(hours=72)
+    assert all(slot["buy_low"] <= slot["buy"] <= slot["buy_high"] for slot in tail)
+    assert planner.outcome.slots[-1].start < known_end  # still not in the plan
     panel = planner.forecast_panel()
     assert set(panel["sources"]) == {"jeroen", "dyntarnl", "epex"} and panel["sources"]["jeroen"]["runs"] == 1
     assert panel["sources"]["epex"]["on"] is False and panel["sources"]["epex"]["runs"] == 0

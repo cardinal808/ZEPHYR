@@ -592,7 +592,7 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         chart = self.price_forecast.chart()
         if chart is not None:
             # §3.5: the forecast quarters with their band (bare market and all-in), for a dashed line.
-            for slot in chart["slots"]:
+            for slot in [*chart["slots"], *chart.get("tail", [])]:
                 start = datetime.fromisoformat(slot["start"])
                 slot["buy"] = round(self._buy(start, slot["market"]), 5)
                 slot["buy_low"] = round(self._buy(start, slot["low"]), 5)
