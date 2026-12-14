@@ -36,6 +36,8 @@ import { aircoLine, consumerName } from "./airco";
 import {
   blockDays,
   blocksFor,
+  blockSun,
+  TINY_DEMAND_KWH,
   dayOffset,
   days,
   quartersOf,
@@ -1805,34 +1807,78 @@ export class ZephyrPanel extends LitElement {
       ${
         blocks.length
           ? html`<ul class="blocks">
-              ${blocks.map(
-                (b) =>
-                  html`<li>
-                    <span class="when">${this.range(b)}</span>
-                    <span
-                      class="swatch"
-                      style="background:${actionFill(b.action)}"
-                    ></span>
-                    <span class="what"
-                      >${this.tr(`blocks.what_${b.action}`)}${b.indicative ? html` <em>(${this.tr("blocks.indicative")})</em>` : nothing}</span
-                    >
-                    <span class="detail"
-                      >${this.tr(`blocks.${b.action}`, { kwh: kwh(b.kwh, this.locale), price: euro(b.price, this.locale) })}${
-                        (b.solar_kwh ?? 0) >= SOLAR_LINE_KWH
-                          ? html`<span class="sun"
-                              >${this.tr("blocks.solar", { kwh: kwh(b.solar_kwh ?? 0, this.locale) })}</span
-                            >`
-                          : nothing
-                      }</span
-                    >
-                  </li>`,
-              )}
+              ${blocks.map((b) => {
+                const sun = this.sunCovers(b, view);
+                return html`<li>
+                  <span class="when">${this.range(b)}</span>
+                  <span
+                    class="swatch"
+                    style="background:${actionFill(b.action)}"
+                  ></span>
+                  <span class="what"
+                    >${sun ? this.tr("blocks.what_sun") : this.tr(`blocks.what_${b.action}`)}${b.indicative ? html` <em>(${this.tr("blocks.indicative")})</em>` : nothing}</span
+                  >
+                  <span class="detail"
+                    >${
+                      sun
+                        ? this.sunDetail(b, sun)
+                        : this.tr(`blocks.${b.action}`, {
+                            kwh: kwh(b.kwh, this.locale),
+                            price: euro(b.price, this.locale),
+                          })
+                    }${
+                      (b.solar_kwh ?? 0) >= SOLAR_LINE_KWH
+                        ? html`<span class="sun"
+                            >${this.tr("blocks.solar", { kwh: kwh(b.solar_kwh ?? 0, this.locale) })}</span
+                          >`
+                        : nothing
+                    }</span
+                  >
+                </li>`;
+              })}
             </ul>`
           : html`<p class="text">
               ${this.tr(this.period === "tomorrow" ? "blocks.none_tomorrow" : "blocks.none")}
             </p>`
       }
     </article>`;
+  }
+
+  /** A hold block in which the sun covers the house (OPDRACHT-ui-label-zon-dekt-huis); else null. */
+  private sunCovers(b: PlanBlock, view: PlanView): ReturnType<typeof blockSun> {
+    if (b.action !== "hold" && b.action !== "hold_export") return null;
+    const sun = blockSun(b, view.quarters);
+    return sun?.covers ? sun : null;
+  }
+
+  /** *Zon dekt het huis*: the surplus to the grid at the export price (H0), or the little that is left. */
+  private sunDetail(
+    b: PlanBlock,
+    sun: NonNullable<ReturnType<typeof blockSun>>,
+  ): string {
+    const sell = sun.sell !== null ? euro(sun.sell, this.locale) : null;
+    return b.action === "hold_export" && sell
+      ? this.tr("blocks.sun_export", { price: sell })
+      : this.tr("blocks.sun_hold");
+  }
+
+  /** *Waarom dit plan* for a block where the sun covers the house. */
+  private sunWhy(
+    b: PlanBlock,
+    sun: NonNullable<ReturnType<typeof blockSun>>,
+  ): string {
+    return sun.sell !== null && b.action === "hold_export"
+      ? this.tr("why.b.sun_export", { price: euro(sun.sell, this.locale) })
+      : this.tr("why.b.sun_hold");
+  }
+
+  /** A hold block in which the house asks almost nothing: say so before the reason. */
+  private tinyDemand(b: PlanBlock, view: PlanView): string {
+    if (b.action !== "hold") return "";
+    const sun = blockSun(b, view.quarters);
+    return sun && sun.net_w / 4000 < TINY_DEMAND_KWH
+      ? `${this.tr("why.b.tiny_demand", { w: Math.max(0, Math.round(sun.net_w / 10) * 10) })} `
+      : "";
   }
 
   /** A time with "morgen" in front when it is not today. */
@@ -2043,11 +2089,14 @@ export class ZephyrPanel extends LitElement {
     const today = dayOf(new Date(this.clockMs).toISOString());
     const items = blocks.map((b) => {
       const empty = b.why!.code === "hold_empty" || b.why!.empty === true;
+      const sun = empty ? null : this.sunCovers(b, view);
       const title = empty
         ? this.tr("why.b.empty_from", { time: this.when(b.start) })
-        : `${this.tr(`blocks.what_${b.action === "hold_export" ? "hold" : b.action}`)} ${this.range(b)}`;
+        : sun
+          ? `${this.tr("blocks.what_sun")} ${this.range(b)}`
+          : `${this.tr(`blocks.what_${b.action === "hold_export" ? "hold" : b.action}`)} ${this.range(b)}`;
       const price =
-        empty || b.action === "hold_export"
+        empty || sun || b.action === "hold_export"
           ? ""
           : ` · ${b.action === "deliver" ? this.tr("why.b.avg", { price: euro(b.price, this.locale) }) : euro(b.price, this.locale)}`;
       return html`<li class="wb">
@@ -2057,7 +2106,9 @@ export class ZephyrPanel extends LitElement {
         ></span>
         <div>
           <b>${title}</b><span class="muted">${price}</span><br />
-          <span class="muted">${this.whyText(b, notes)}</span>
+          <span class="muted"
+            >${sun ? this.sunWhy(b, sun) : this.tinyDemand(b, view)}${sun ? "" : this.whyText(b, notes)}</span
+          >
         </div>
       </li>`;
     });
