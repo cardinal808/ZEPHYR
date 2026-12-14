@@ -89,6 +89,8 @@ export interface HousePicture {
   hidden: string[];
   /** OPDRACHT-ui-accu-label-korter: absent with a backend that does not keep it yet. */
   battery_types?: BatteryTypes;
+  /** OPDRACHT-mix-4000 §4: the panels of the sets on the roof or the shed (default shed). */
+  sets_solar?: SetsSolar;
 }
 
 export interface HouseDevice {
@@ -318,6 +320,25 @@ export function deviceRows(
 }
 
 export type BatteryTypes = "auto" | "on" | "off";
+export type SetsSolar = "shed" | "roof";
+
+/** Roof and shed solar: inverters chosen as shed go to the shed; the sets' panels to the shed or,
+ * when chosen, the roof. */
+export function solarSplit(
+  now: {
+    solar_external_w?: number | null;
+    solar_external_shed_w?: number | null;
+    solar_sets_w?: number | null;
+  },
+  place: SetsSolar | undefined,
+): { roof: number; shed: number } {
+  const shedExt = now.solar_external_shed_w ?? 0;
+  const ext = Math.max(0, (now.solar_external_w ?? 0) - shedExt);
+  const sets = now.solar_sets_w ?? 0;
+  return place === "roof"
+    ? { roof: ext + sets, shed: shedExt }
+    : { roof: ext, shed: sets + shedExt };
+}
 
 /** The battery line in the picture: the types, or null (then only "Battery"); `title` always has
  * the full label for the tooltip, `sets` the number of sets in it. */
@@ -340,6 +361,8 @@ export interface StroomView {
   house_style?: "default" | "alt" | "old" | "schema";
   /** OPDRACHT-ui-accu-label-korter: show the battery types: auto (one set only), on, off. */
   battery_types?: BatteryTypes;
+  /** OPDRACHT-mix-4000 §4: the panels of the sets on the roof or the shed (default shed). */
+  sets_solar?: SetsSolar;
   rest_today_kwh?: number | null;
   today: StroomToday;
   zero: ZeroView | null;

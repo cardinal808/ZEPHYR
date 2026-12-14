@@ -3,7 +3,7 @@
  * its box and a tap for the spot its line goes to. Positions are fractions of the picture, so a
  * picture of any size works; the picture itself stays in the user's Home Assistant.
  */
-import type { BatteryTypes } from "./stroom";
+import type { BatteryTypes, SetsSolar } from "./stroom";
 import { element } from "./define";
 import { LitElement, css, html, nothing, svg, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
@@ -111,6 +111,7 @@ export class ZephyrHouseEditor extends LitElement {
     items: Partial<Record<string, Place>>;
     hidden: string[];
     battery_types: BatteryTypes;
+    sets_solar: SetsSolar;
   } | null = null;
   @state() private selected: ItemKey | null = null;
   @state() private busy = false;
@@ -140,6 +141,7 @@ export class ZephyrHouseEditor extends LitElement {
         items: p?.items ?? {},
         hidden: p?.hidden ?? [],
         battery_types: p?.battery_types ?? "auto",
+        sets_solar: p?.sets_solar ?? "shed",
       }
     );
   }
@@ -230,6 +232,25 @@ export class ZephyrHouseEditor extends LitElement {
           )}
         </span>
         <small>${this.tr("picture.battery_types_hint")}</small>
+      </div>
+      <div class="btypes">
+        <span>${this.tr("picture.sets_solar")}</span>
+        <span class="seg" role="radiogroup">
+          ${(["shed", "roof"] as SetsSolar[]).map(
+            (m) =>
+              html`<button
+                type="button"
+                role="radio"
+                aria-checked=${cur.sets_solar === m}
+                class=${cur.sets_solar === m ? "on" : ""}
+                ?disabled=${!edit}
+                @click=${() => this.patch({ sets_solar: m })}
+              >
+                ${this.tr(`picture.sets_solar_${m}`)}
+              </button>`,
+          )}
+        </span>
+        <small>${this.tr("picture.sets_solar_hint")}</small>
       </div>
       <p class="muted">${this.tr("picture.note")}</p>
       ${this.busy ? html`<p class="muted" role="status">${this.tr("picture.uploading")}</p>` : nothing}
@@ -365,6 +386,7 @@ export class ZephyrHouseEditor extends LitElement {
       items: Partial<Record<string, Place>>;
       hidden: string[];
       battery_types: BatteryTypes;
+      sets_solar: SetsSolar;
     }>,
   ): void {
     this.draft = { ...this.current, ...p };
@@ -444,6 +466,9 @@ export class ZephyrHouseEditor extends LitElement {
         // Only to a backend that keeps it (it gives the field in the picture).
         ...(this.picture?.battery_types !== undefined
           ? { battery_types: d.battery_types }
+          : {}),
+        ...(this.picture?.sets_solar !== undefined
+          ? { sets_solar: d.sets_solar }
           : {}),
       });
       this.draft = null;
