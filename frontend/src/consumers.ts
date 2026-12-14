@@ -959,7 +959,9 @@ export class ZephyrConsumers extends LitElement {
           <option value="" ?selected=${!d.floor}>
             ${this.tr("consumers.floor_auto")}
           </option>
-          ${(["ground", "first", "attic", "shed", "outside"] as const).map(
+          ${(
+            ["ground", "first", "attic", "basement", "shed", "outside"] as const
+          ).map(
             (f) =>
               html`<option value=${f} ?selected=${d.floor === f}>
                 ${this.tr(f === "outside" ? "consumers.outside" : `settings.floors.${f}`)}

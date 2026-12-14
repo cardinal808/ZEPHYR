@@ -1204,7 +1204,8 @@
       "first": "1e verdieping",
       "ground": "Begane grond",
       "shed": "Schuur",
-      "outside": "Buiten"
+      "outside": "Buiten",
+      "basement": "Kelder"
     },
     "appl_learned": "geleerd uit {n} programma's",
     "appl_default": "standaardprofiel",

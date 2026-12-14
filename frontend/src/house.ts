@@ -204,10 +204,11 @@ export type ItemKey =
   | "attic"
   | "first"
   | "ground"
+  | "basement"
   | "shed"
   | "outside"
   | "home";
-type FloorKey = "attic" | "first" | "ground" | "shed" | "outside";
+type FloorKey = "attic" | "first" | "ground" | "basement" | "shed" | "outside";
 export const ITEM_KEYS: ItemKey[] = [
   "roof",
   "shed_solar",
@@ -218,6 +219,7 @@ export const ITEM_KEYS: ItemKey[] = [
   "attic",
   "first",
   "ground",
+  "basement",
   "shed",
   "outside",
 ];
@@ -341,8 +343,10 @@ export function houseLayout(storeys: 2 | 3) {
     roof: { from: [931, three ? 354 : 399] as Pt },
     /** Height where each floor's branch enters the house (its side wall, x = `rest.x`). */
     floors: (three
-      ? { attic: 410, first: 580, ground: 770 }
-      : { first: 555, ground: 745 }) as Partial<Record<FloorKey, number>>,
+      ? { attic: 410, first: 580, ground: 770, basement: 868 }
+      : { first: 555, ground: 745, basement: 843 }) as Partial<
+      Record<FloorKey, number>
+    >,
     rest: { y: three ? 730 : 705, x: 1106 },
     ev: { y: three ? 968 : 935, to: [722, three ? 912 : 884] as Pt },
     grid: { y: 1030, x: 1290 },
@@ -650,6 +654,7 @@ export class ZephyrHouse extends LitElement {
       attic: floor("attic"),
       first: floor("first"),
       ground: floor("ground"),
+      basement: floor("basement"),
       shed: floor("shed"),
       outside: floor("outside"),
     };
@@ -1147,12 +1152,14 @@ export class ZephyrHouse extends LitElement {
           const pts = hubPath(at, hub);
           return this.line(back ? [...pts].reverse() : pts, color, power);
         })}
-        ${(["ev", "attic", "first", "ground"] as ItemKey[]).map((k) => {
-          const at = px(k);
-          return at && (k !== "ev" || it.ev.active)
-            ? this.line(hubPath(at, hub).reverse(), c, it[k].power)
-            : nothing;
-        })}
+        ${(["ev", "attic", "first", "ground", "basement"] as ItemKey[]).map(
+          (k) => {
+            const at = px(k);
+            return at && (k !== "ev" || it.ev.active)
+              ? this.line(hubPath(at, hub).reverse(), c, it[k].power)
+              : nothing;
+          },
+        )}
         ${this.dot(hub, c)}`
       : nothing;
     return html`<div class="stage own" style=${`aspect-ratio:${w}/${h}`}>

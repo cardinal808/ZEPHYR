@@ -1204,7 +1204,8 @@
       "first": "First floor",
       "ground": "Ground floor",
       "shed": "Shed",
-      "outside": "Outside"
+      "outside": "Outside",
+      "basement": "Basement"
     },
     "appl_learned": "learned from {n} runs",
     "appl_default": "standard profile",

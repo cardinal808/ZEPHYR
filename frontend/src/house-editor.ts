@@ -34,6 +34,7 @@ const COLOR: Record<ItemKey, string> = {
   attic: COLORS.house,
   first: COLORS.house,
   ground: COLORS.house,
+  basement: COLORS.house,
   shed: COLORS.batt,
   outside: COLORS.house,
 };
@@ -127,7 +128,9 @@ export class ZephyrHouseEditor extends LitElement {
   }
 
   private label(k: ItemKey): string {
-    return ["attic", "first", "ground", "shed", "outside"].includes(k)
+    return ["attic", "first", "ground", "basement", "shed", "outside"].includes(
+      k,
+    )
       ? this.tr(`settings.floors.${k}`)
       : this.tr(`house.${k}`);
   }
