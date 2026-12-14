@@ -212,7 +212,12 @@
     "tip_sell_bonus": "Teruglevering {price} (+{pct} % zonnebonus)",
     "legend_bonus": "Zonnebonus op teruglevering",
     "estimate_pattern": "{date} is een schatting: het patroon van de dag ervoor. Het plan rekent ermee met een marge; totalen en besparing tellen hem niet.",
-    "estimate_forecast": "{date} is een schatting uit de verwachting van {name}. Het plan rekent ermee met een marge; totalen en besparing tellen hem niet."
+    "estimate_forecast": "{date} is een schatting uit de verwachting van {name}. Het plan rekent ermee met een marge; totalen en besparing tellen hem niet.",
+    "forecast_only": "Vanaf {date}: alleen de verwachting van {name} (gestreept, met de band). Het plan rekent er nog niet mee; de prijzen komen morgen rond 13:00.",
+    "day_after": "Overmorgen",
+    "day_after_source": "verwachting van {name}, nog niet bekend",
+    "all72": "72 uur",
+    "title_all72": "vandaag t/m overmorgen"
   },
   "blocks": {
     "title": "Blokken",
@@ -567,7 +572,8 @@
       "vacation": "Vakantie",
       "house": "Apparaten",
       "about": "Over ZEPHYR",
-      "consumers": "Verbruikers"
+      "consumers": "Verbruikers",
+      "experimental": "Experimenteel"
     },
     "default": "standaard: {value}",
     "none": "leeg",
@@ -1239,7 +1245,8 @@
       "testing": "live na herstart",
       "about": "versie, steunen",
       "general": "taal, meldingen, huis",
-      "consumers": "apparaten, airco, laadpaal, boiler"
+      "consumers": "apparaten, airco, laadpaal, boiler",
+      "experimental": "nog niet af"
     },
     "sets_one": "Set",
     "sets_many": "Sets",
@@ -1433,7 +1440,13 @@
     "min_below_floor": "Lager dan de set kan; ZEPHYR gebruikt {w}.",
     "tariff_option_source": "Bron",
     "tariff_option_checked": "gecontroleerd {date}",
-    "tariff_option_failed": "Opslaan lukte niet; probeer het opnieuw."
+    "tariff_option_failed": "Opslaan lukte niet; probeer het opnieuw.",
+    "experimental": {
+      "intro": "Hier staan functies om uit te proberen voordat ze af zijn. Ze kunnen veranderen of weer verdwijnen.",
+      "hide": "Experimenteel verbergen",
+      "plan72": "72 uur in Prijzen en plan",
+      "plan72_help": "Een knop 72 uur met vandaag, morgen en overmorgen. Overmorgen is de verwachting (gestreept); het plan rekent er nog niet mee."
+    }
   },
   "airco": {
     "blocked": "{name} {kw} · niet uit de accu",

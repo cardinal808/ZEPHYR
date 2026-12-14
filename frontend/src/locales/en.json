@@ -212,7 +212,12 @@
     "tip_sell_bonus": "Export {price} (+{pct} % solar bonus)",
     "legend_bonus": "Solar bonus on export",
     "estimate_pattern": "{date} is an estimate: the pattern of the day before. The plan uses it with a margin; totals and savings leave it out.",
-    "estimate_forecast": "{date} is an estimate from the {name} forecast. The plan uses it with a margin; totals and savings leave it out."
+    "estimate_forecast": "{date} is an estimate from the {name} forecast. The plan uses it with a margin; totals and savings leave it out.",
+    "forecast_only": "From {date}: only the forecast of {name} (striped, with its band). The plan does not count it yet; the prices come tomorrow around 13:00.",
+    "day_after": "Day after tomorrow",
+    "day_after_source": "forecast of {name}, not yet known",
+    "all72": "72 hours",
+    "title_all72": "today to the day after tomorrow"
   },
   "blocks": {
     "title": "Blocks",
@@ -567,7 +572,8 @@
       "vacation": "Vacation",
       "house": "Appliances",
       "about": "About ZEPHYR",
-      "consumers": "Consumers"
+      "consumers": "Consumers",
+      "experimental": "Experimental"
     },
     "default": "standard: {value}",
     "none": "empty",
@@ -1239,7 +1245,8 @@
       "testing": "live after restart",
       "about": "version, support",
       "general": "language, notifications, house",
-      "consumers": "appliances, air conditioning, charger, water heater"
+      "consumers": "appliances, air conditioning, charger, water heater",
+      "experimental": "not finished yet"
     },
     "sets_one": "Set",
     "sets_many": "Sets",
@@ -1433,7 +1440,13 @@
     "min_below_floor": "Lower than the set can do; ZEPHYR uses {w}.",
     "tariff_option_source": "Source",
     "tariff_option_checked": "checked {date}",
-    "tariff_option_failed": "Saving failed; try again."
+    "tariff_option_failed": "Saving failed; try again.",
+    "experimental": {
+      "intro": "Functions to try before they are finished. They can change or disappear again.",
+      "hide": "Hide Experimental",
+      "plan72": "72 hours in Prices and plan",
+      "plan72_help": "A 72 hours button with today, tomorrow and the day after. The day after is the forecast (striped); the plan does not count it yet."
+    }
   },
   "airco": {
     "blocked": "{name} {kw} · not from the battery",

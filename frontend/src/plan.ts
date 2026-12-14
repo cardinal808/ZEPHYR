@@ -27,6 +27,8 @@ export interface Quarter {
   indicative: boolean;
   /** The plan says deliver but the battery is at its floor (min_SOC + buffer): shown as *Accu leeg*. */
   empty?: boolean;
+  /** 72 hours: a forecast quarter past the plan (no action, not in the plan). */
+  forecast_only?: boolean;
 }
 
 export interface PlanBlock {
@@ -206,6 +208,32 @@ export interface PlanView {
     source: "pattern" | "forecast";
     forecast_source?: string | null;
   } | null;
+}
+
+/** 72 hours: after the plan's last quarter, the forecast's quarters as indicative bars without an
+ * action (the plan does not count them yet). `forecast_only` marks them. */
+export function withForecastTail(
+  quarters: Quarter[],
+  forecast: ForecastSlot[] | undefined,
+): Quarter[] {
+  if (!quarters.length || !forecast?.length) return quarters;
+  const last = new Date(quarters[quarters.length - 1].start).getTime();
+  const tail = forecast
+    .filter((f) => new Date(f.start).getTime() > last)
+    .map((f): Quarter => ({
+      start: f.start,
+      past: false,
+      market: f.market,
+      buy: f.buy,
+      sell: null,
+      action: null,
+      soc: null,
+      solar: null,
+      load: null,
+      indicative: true,
+      forecast_only: true,
+    }));
+  return tail.length ? [...quarters, ...tail] : quarters;
 }
 
 export interface ForecastSlot {
