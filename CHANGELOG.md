@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.584 — Plan card
+- Small fixes in the plan card.
+
 ### 0.8.583 — Experimental section
 - Adds an *Experimental* section and a button.
 
