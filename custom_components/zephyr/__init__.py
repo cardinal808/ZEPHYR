@@ -398,13 +398,15 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             await planner.async_wait()
         return {"planned": [manager.run_view(r) for r in added]}
 
+    from .appliances import appliance_entities
+
     async def get_appliances(call: ServiceCall) -> ServiceResponse:
         """OPDRACHT-zephyr-api-appliances: the planned appliances, by their stable id."""
         out: list[Any] = []
         for entry in hass.config_entries.async_loaded_entries(DOMAIN):
             manager = entry.runtime_data.appliances
             if manager is not None:
-                out.extend(manager.contract_list())
+                out.extend(appliance_entities(hass, entry, manager.contract_list()))
         return {"appliances": out}
 
     hass.services.async_register(DOMAIN, "get_appliances", get_appliances, supports_response=SupportsResponse.ONLY)
