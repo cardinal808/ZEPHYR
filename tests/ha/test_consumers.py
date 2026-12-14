@@ -285,7 +285,7 @@ async def test_the_large_consumers_move_into_the_list_with_their_ids(
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     entry = hass.config_entries.async_entries(DOMAIN)[0]
-    assert entry.options[MIGRATED] is True and entry.options["excluded_aircos"] == old_list  # the copy stays
+    assert entry.options[MIGRATED] is True and "excluded_aircos" not in entry.options  # the old list goes
     subs = {s.subentry_id: s for s in consumer_subentries(entry)}
     assert list(subs) == ["airco", "laadpaal"] and all(s.subentry_type == SUBENTRY_CONSUMER for s in subs.values())
     assert subs["airco"].data["climate_entity"] == "climate.airco" and subs["airco"].data["temperature"] is True
@@ -298,6 +298,7 @@ async def test_the_large_consumers_move_into_the_list_with_their_ids(
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     assert list(s.subentry_id for s in consumer_subentries(entry)) == ["airco", "laadpaal"]
+    assert entry.options.get("excluded_energy_entity") == "sensor.airco_kwh"  # airco 1's loose options stay
 
 
 async def test_the_same_meter_twice_is_merged_into_one(
@@ -514,3 +515,22 @@ async def test_an_appliance_keeps_its_energy_sensor(
     entry = hass.config_entries.async_entries(DOMAIN)[0]
     assert entry.subentries[washer].data["energy_entity"] == "sensor.washer_kwh"
     assert entry.runtime_data.appliances.appliances[washer].energy_entity == "sensor.washer_kwh"
+
+
+async def test_the_old_consumer_copy_goes_after_the_move(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
+    """An installation moved earlier still has the copy of the old list: the next start drops it, the consumers stay."""
+    from custom_components.zephyr.const import DOMAIN
+    from custom_components.zephyr.consumer_store import MIGRATED, consumer_subentries
+
+    entry = await _setup(hass, fake_sets, freezer, (9, 0), price_entity=PRICE)
+    assert entry.options.get(MIGRATED) is True
+    before = [s.subentry_id for s in consumer_subentries(entry)]
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, "excluded_aircos": [{"id": "oud", "energy_entity": "sensor.oud"}]}
+    )
+    await hass.async_block_till_done()
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    assert "excluded_aircos" not in entry.options
+    assert [s.subentry_id for s in consumer_subentries(entry)] == before

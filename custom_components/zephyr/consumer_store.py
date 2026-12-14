@@ -8,8 +8,9 @@ learned data per id and the entity ids stay. A subentry's *role* says what it is
 so a change between *per run* and the other plans keeps the id. The role is ``data["role"]``;
 without it the type decides.
 
-The old list stays in the options for one release (back to the previous version works; what
-was changed since then is not in it). Everything that read that list reads ``effective_options``.
+The old list in the options was kept as a copy for a while (to go back one release); it is
+dropped now, at the move and at each setup after it. Airco 1's loose options stay (``sync_first``).
+Everything that read that list reads ``effective_options``.
 """
 
 from __future__ import annotations
@@ -32,7 +33,7 @@ ROLE_CONSUMER: Final = "consumer"
 MIGRATED: Final = "consumers_in_subentries"
 LOOSE_SEEN: Final = "consumers_loose_seen"
 """Airco 1's loose options as last taken over: only a change there (the HA options window) counts."""
-"""Option: the large consumers are subentries (the list in the options is the copy of before)."""
+"""Option: the large consumers are subentries (``MIGRATED``)."""
 KIND_TITLES: Final = {
     "airco": "Airco",
     "heat_pump": "Heat pump",
@@ -217,9 +218,14 @@ def sync_first(hass: HomeAssistant, entry: ConfigEntry[Any]) -> None:
 
 def migrate(hass: HomeAssistant, entry: ConfigEntry[Any]) -> int:
     """Once, at setup: the large consumers of the options become subentries with the same id.
-    The options keep their list (for going back one release) and get the mark. Returns the count.
-    After that, each setup: airco 1's loose options (``sync_first``)."""
+    The options get the mark and lose the old list. Returns the count.
+    After that, each setup: the old list goes if it is still there, and airco 1's loose
+    options (``sync_first``)."""
     if migrated(entry):
+        if CONF_EXCLUDED_AIRCOS in entry.options:
+            # The copy of before the move (kept for one release): no longer read, so it goes.
+            hass.config_entries.async_update_entry(entry, options={k: v for k, v in entry.options.items() if k != CONF_EXCLUDED_AIRCOS})
+            LOGGER.info("Consumers: old list of large consumers removed from the options")
         sync_first(hass, entry)
         return 0
     from .core.aircos import aircos_from_options
@@ -243,7 +249,8 @@ def migrate(hass: HomeAssistant, entry: ConfigEntry[Any]) -> int:
         items = [i for i in items if i not in taken]
     write_items(hass, entry, items)
     loose = [entry.options.get(CONF_EXCLUDED_ENERGY) or None, entry.options.get(CONF_EXCLUDED_CLIMATE) or None]
-    hass.config_entries.async_update_entry(entry, options={**entry.options, MIGRATED: True, LOOSE_SEEN: loose})
+    rest = {k: v for k, v in entry.options.items() if k != CONF_EXCLUDED_AIRCOS}
+    hass.config_entries.async_update_entry(entry, options={**rest, MIGRATED: True, LOOSE_SEEN: loose})
     if items:
         LOGGER.info("Consumers: %d large consumers moved into one list with the appliances (same ids)", len(items))
     return len(items)
