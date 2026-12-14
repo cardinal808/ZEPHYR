@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.588 — Place *Basement*
+- Consumers can be placed in the *Basement* (*Kelder*). The house pictures show it as its own box below the ground floor, only when something is there; an own picture gets a *Basement* spot.
+
 ### 0.8.587 — A set that reports frozen values after a restart of HA is used again
 - Seen after a restart of HA while a set was exporting: for about 15 minutes the set kept reporting the same 2 kW to the house while its packs gave nothing, together with a `pass` value. ZEPHYR took that as "the set handles this itself", sent it nothing and showed "no set available".
 - A report that sends more to the house than the packs, solar and grid can give is now recognised as frozen: its power is taken from the packs, and a `pass` with it no longer blocks the set. Solar below 50 W no longer counts as "solar passing through" for these rules. Right after resuming, the first command with power is written even when the set reports `pass`.
