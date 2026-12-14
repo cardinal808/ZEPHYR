@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.581 — An empty set with its own panels lets the solar go straight to the house
+- At its minimum a set delivered nothing at all, so the solar of its own panels could only go into the battery; a little above the minimum it delivered again, and so it went to and fro by 1–2 %, with the solar taking the lossy way through the battery. Now an empty set may deliver up to 95 % of its own solar (from the smallest delivery power on), nothing from the battery; the reason says "Battery empty: only the solar goes to the house". Not on a Mix with AC solar, which keeps its own rule.
+
 ### 0.8.580 — *Sun covers the house* instead of *Hold*
 - A hold block in which the sun covers the house (at least 90 % of the use) is called *Sun covers the house* (*Zon dekt het huis*) in *Blocks* and *Why this plan*, with the export price of the surplus instead of the buy price.
 - A hold block in which the house asks very little (about 80 W or less) says so in *Why this plan*.
