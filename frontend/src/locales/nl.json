@@ -1414,7 +1414,10 @@
     "bonus_contract_year": "dit contractjaar",
     "bonus_household": "{supplier} geeft geen zonnebonus aan huishoudens met een thuisbatterij. ZEPHYR rekent daarom zonder bonus.",
     "solar_from_sets": "Nu telt de zon van de sets. Heb je ook een omvormer met panelen, kies hier zijn teller; de zon van de sets telt dan gewoon mee.",
-    "min_below_floor": "Lager dan de set kan; ZEPHYR gebruikt {w}."
+    "min_below_floor": "Lager dan de set kan; ZEPHYR gebruikt {w}.",
+    "tariff_option_source": "Bron",
+    "tariff_option_checked": "gecontroleerd {date}",
+    "tariff_option_failed": "Opslaan lukte niet; probeer het opnieuw."
   },
   "airco": {
     "blocked": "{name} {kw} · niet uit de accu",
