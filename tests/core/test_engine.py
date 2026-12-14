@@ -677,13 +677,14 @@ def test_the_status_says_empty_or_full_instead_of_hold(plan: str, soc: int, acti
     assert result is not None and result.action.value == action
 
 
-def _passing(offgrid_w: float) -> SetView:
-    """OPDRACHT-offgrid-stopcontact-set-doet-niet-mee: a set reporting ``pass`` without solar."""
+def _passing(offgrid_w: float, socket: int = 0, soc: int = 60) -> SetView:
+    """OPDRACHT-offgrid-stopcontact-set-doet-niet-mee: a set reporting ``pass`` without solar
+    (``socket``: ``gridOffMode``, 0 on, 2 off)."""
     from dataclasses import replace
 
     from sim.device import SimSet
 
-    rep = replace(SimSet(soc=60).report(0), bypass=True, solar_power=0.0, offgrid_power=offgrid_w, grid_off_mode=0)
+    rep = replace(SimSet(soc=soc).report(0), bypass=True, solar_power=0.0, offgrid_power=offgrid_w, grid_off_mode=socket)
     return SetView("0", 1, rep, True)
 
 
@@ -695,7 +696,7 @@ def test_a_long_bypass_without_solar_gets_one_command_then_rests() -> None:
     reasons = set()
     for t in range(0, 1500):
         eng.p1_reported(float(t), 300.0)
-        r = eng.step(float(t), [_passing(150.0)])
+        r = eng.step(float(t), [_passing(0.0, socket=2)])  # socket off: a bypass ZEPHYR does not know
         reasons.add(r.reason.code)
         if r.commands:
             written.append(t)
@@ -703,10 +704,10 @@ def test_a_long_bypass_without_solar_gets_one_command_then_rests() -> None:
     # The nudge writes in one step; the next comes only after the pause.
     assert [t for t in written if t > written[0] + 5 and t < written[0] + 900] == []
     assert any(t >= written[0] + 900 for t in written)
-    assert ReasonCode.PASSING_OFFGRID in reasons
+    assert ReasonCode.NO_SET in reasons
     view = eng.bypass_view("0")
-    assert view is not None and view["now"] and view["s_24h"]["offgrid"] > 1000
-    assert eng.bypass_nudges and eng.bypass_nudges[0]["kind"] == "offgrid"
+    assert view is not None and view["now"] and view["s_24h"]["other"] > 1000
+    assert eng.bypass_nudges and eng.bypass_nudges[0]["kind"] == "other"
 
 
 def test_a_bypass_with_solar_is_left_alone_and_says_so() -> None:
@@ -721,3 +722,21 @@ def test_a_bypass_with_solar_is_left_alone_and_says_so() -> None:
         r = eng.step(float(t), [view])
         assert r.commands == ()
     assert r.reason.code is ReasonCode.PASSING_SOLAR
+
+
+def test_passing_to_the_off_grid_socket_is_steered_at_once() -> None:
+    """§3.2, diagnostics 14-12: ``pass`` 3, socket on, 11 W, no solar, SOC 9 under a minimum of 10.
+    ZEPHYR recharges at once (before: nothing written, the set stayed empty and kept passing)."""
+    from dataclasses import replace
+
+    eng = ZephyrEngine(Settings(min_soc=10, max_soc=95), Mode.ZERO_METER)
+    eng.set_live(True, 0.0, [])
+    view = _passing(11.0, socket=0, soc=9)
+    view = SetView("0", 1, replace(view.report, min_soc=10, max_soc=95), True)  # type: ignore[arg-type]
+    written = []
+    for t in range(60):  # well within the 5 min of the nudge (§3.3)
+        eng.p1_reported(float(t), 300.0)
+        r = eng.step(float(t), [view])
+        assert r.reason.code is ReasonCode.RECHARGE_MIN and r.setpoint > 0
+        written.extend(r.commands)
+    assert written and eng.bypass_nudges == []
