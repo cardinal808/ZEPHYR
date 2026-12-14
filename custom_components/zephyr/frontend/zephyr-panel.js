@@ -3366,7 +3366,7 @@ function st(e) {
 	return t ? t[2] === "label" ? t[1].replace(/_/g, " ") : "" : e;
 }
 // src/build.ts
-var ct = "zephyr-build:cd6aff956fc9", lt = ct.slice(13);
+var ct = "zephyr-build:72414f4d06b6", lt = ct.slice(13);
 function ut(e) {
 	return !!e && lt !== "dev" && e !== lt;
 }
@@ -21900,11 +21900,21 @@ var $ = class extends w {
 			}), await this.loadFlexible());
 		}, this.downloadDiagnostics = async () => {
 			if (!this.hass || !this.eventsView) return;
-			let e = await this.hass.callWS({
+			let e = (e) => this.hass.callWS({
 				type: "auth/sign_path",
-				path: `/api/diagnostics/config_entry/${this.eventsView.entry_id}`
-			}), t = document.createElement("a");
-			t.href = e.path, t.download = "", document.body.appendChild(t), t.click(), t.remove();
+				path: e,
+				expires: 30
+			}), t = (e, t) => {
+				let n = document.createElement("a");
+				n.href = e, n.download = t, document.body.appendChild(n), n.click(), n.remove();
+			}, n = await e("/api/zephyr/diagnostics.zip"), r = await fetch(n.path);
+			if (r.status === 404) {
+				t((await e(`/api/diagnostics/config_entry/${this.eventsView.entry_id}`)).path, "");
+				return;
+			}
+			if (!r.ok) throw Error(`HTTP ${r.status}`);
+			let i = /filename="?([^";]+)"?/.exec(r.headers.get("Content-Disposition") ?? "")?.[1] ?? "zephyr-diagnostics.zip", a = URL.createObjectURL(await r.blob());
+			t(a, i), window.setTimeout(() => URL.revokeObjectURL(a), 1e4);
 		}, this.exportCosts = async () => {
 			if (!this.hass) throw Error("no connection");
 			let e = await this.hass.callWS({ type: "zephyr/costs/csv" }), t = URL.createObjectURL(new Blob([e.csv], { type: "text/csv;charset=utf-8" })), n = document.createElement("a");
