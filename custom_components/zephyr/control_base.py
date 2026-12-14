@@ -112,6 +112,9 @@ class ControlBase:
     _restart_rewrites: dict[str, deque[float]]
     _report_seen: dict[str, tuple[float, int | None]]
     _reader_power_off: set[str]
+    _pv_last: dict[str, float]
+    _pv_started: dict[str, float]
+    _pv_start_day: dict[str, Any]
     _message_ids: dict[str, tuple[int, int | None]]
     _loaded_at: float
     _live_store: Store[dict[str, Any]]

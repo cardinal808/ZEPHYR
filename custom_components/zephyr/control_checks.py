@@ -46,6 +46,10 @@ class LiveChecksMixin(ControlBase):
     READER_POWER_OFF_FOR = 120.0
     """s after the start: a 0/0 from the Zendure integration that only reads is its power-off (#457)."""
     RESTART_GRACE = 180.0
+    PV_START_WINDOW = 60.0
+    """OPDRACHT-mix-4000 §3: s around the MPPTs starting in which the set's own input limit is no second controller."""
+    PV_OFF_W = 20.0
+    """W of PV input below which the MPPTs count as not running."""
     """OPDRACHT-set-hangt-tekort-en-herstart §2.4: after the set comes back online or restarts it
     may repeat its last limit from before (6-12: 640 W after 7 min off). In this time a different
     limit is not a second controller; ZEPHYR writes its own once and checks normally after that."""
@@ -87,6 +91,30 @@ class LiveChecksMixin(ControlBase):
         restart = self._set_restart.get(key)
         return None if restart is None else restart[0]
 
+    def _pv_start_limit(self, key: str, report: Any, sent: Mapping[str, int], mismatch: bool, writer: Any, now: float) -> bool:
+        """The set changed only its input limit while its MPPTs start (PV from 0 to some, within
+        ``PV_START_WINDOW``, or still 0 on a set with PV inputs): once per set per day."""
+        solar = float(report.solar_power or 0.0)
+        before = self._pv_last.get(key)
+        if before is not None and before <= self.PV_OFF_W < solar:
+            self._pv_started[key] = now
+        self._pv_last[key] = solar
+        if not mismatch or "inputLimit" not in sent or "outputLimit" not in sent:
+            return False
+        only_input = (
+            abs(report.output_limit - sent["outputLimit"]) <= LIMIT_TOLERANCE_W
+            and abs(report.input_limit - sent["inputLimit"]) > LIMIT_TOLERANCE_W
+        )
+        same_mode = writer.last_ac_mode is None or report.ac_mode is None or report.ac_mode == writer.last_ac_mode
+        started = self._pv_started.get(key)
+        waking = solar <= self.PV_OFF_W and bool(report.solar_power_inputs)
+        near_start = waking or (started is not None and now - started <= self.PV_START_WINDOW)
+        today = dt_util.now().date()
+        if not (only_input and same_mode and near_start) or self._pv_start_day.get(key) == today:
+            return False
+        self._pv_start_day[key] = today
+        return True
+
     def _reader_of(self, key: str) -> bool:
         """The Zendure integration only reads this set (issue #457)."""
         elsewhere = self.runtime.elsewhere
@@ -121,6 +149,11 @@ class LiveChecksMixin(ControlBase):
                 or abs(report.output_limit - sent["outputLimit"]) > LIMIT_TOLERANCE_W
             )
             restart = self._restart_at(key, report, now)
+            if self._pv_start_limit(key, report, sent, mismatch, writer, now):
+                # OPDRACHT-mix-4000 §3: when the MPPTs start, the firmware itself sets its input
+                # limit (2400) for a moment. Not a second controller: rewrite once, like a restart.
+                self._set_restart[key] = (now, "pv_start", {"solar_w": round(report.solar_power)})
+                restart = now
             if (
                 mismatch
                 and report.input_limit == 0
