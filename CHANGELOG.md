@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### 0.8.574 — AC solar on a Mix counts only when it holds in daylight
+- A SolarFlow Mix counted as having an inverter on its PV-IN AC port after a single reading of 100 W, which can be a short peak when the set wakes up at night; that gave the "AC port closed" repair to sets with only DC panels. Now the AC solar must hold for three checks in a row (2 minutes) while the plan expects sun.
+- A value kept by an earlier version is only trusted from 200 W; a lower one was probably such a peak. Setting the inverter choice to *Yes* or *No* still decides on its own.
+
+### 0.8.573 — The set's own input limit when its solar panels start is no longer a second controller
+- When the MPPTs of a set start in the morning, the firmware briefly sets its own charge limit (seen: 2400 W on a SolarFlow 4000 Mix Pro). ZEPHYR took that for another system and went to shadow. Now a change in only the input limit around the PV start (output limit and AC mode as sent) is rewritten once, like after a set restart; once per set per day (for the reports in the first minute), so another system that keeps changing it is still seen.
+
 ### 0.8.572 — New action `zephyr.plan_avoid`: expensive moments where a load is better off or lower
 - ZEPHYR Control can ask where switching the air conditioner off (or lowering it) really saves money. ZEPHYR judges each block with the whole battery plan, so it does not pick the highest market price when the battery delivers then anyway. The energy comes back right after the block, and the plan counts with both.
 - Limits per block, per day and between blocks, a minimum saving, `off` or `lower`. The blocks are kept over a restart, are in `zephyr.get_plan`, and the event `zephyr_avoid_changed` tells when they move. `zephyr.clear_avoid` removes them. Feature `plan_avoid`; see `docs/API.md`.
