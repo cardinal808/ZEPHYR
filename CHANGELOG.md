@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.591 — Use per consumer calculated back per hour, and fewer marks under the days
+- The use and costs per consumer now also cover the days before the update: once per consumer (again after a new energy counter), ZEPHYR fills the days it misses this year from the counter's hourly statistics, priced with the cost log's quarters of each hour. A day already counted per quarter is never changed. It runs in the background, a month at a time, and logs the number of days per consumer. Such days are marked as calculated back per hour.
+- The days of *Per day, last 30 days* now also give how many quarters were estimated or missing, so a day is only marked when an hour or more is affected.
+
 ### 0.8.590 — Use and costs per consumer on the *Savings* page
 - For each consumer with an energy counter ZEPHYR now keeps, per day, the energy it used and what that cost at the buy price of each quarter (the same price as the cost log, also when the energy came from the battery or the sun: those savings are shown apart). With a known house use also the part from the battery and the rest of the house. Kept for 400 days; the *Savings* page gets them for yesterday, today, this week, month and year.
 - A new consumer counts from when it was added; a removed one keeps its days. A day on which a counter was unavailable or went back is marked as partial.
