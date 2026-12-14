@@ -47,6 +47,12 @@ def test_planner_counts_surplus_as_curtailed_only_when_something_curtails() -> N
     assert planner_curtails({"curtail_negative": "curtail_zephyr", "curtail_inverters": LIMIT_5K})
     # A limit without a rated power cannot regulate.
     assert not planner_curtails({"curtail_negative": "curtail_zephyr", "curtail_inverters": [{"kind": "limit", "entity": NUMBER}]})
+    # VERZOEK-zephyr-kern-0.16-opties §5: Frank switches the inverter off at a negative price.
+    frank = {"tariff_supplier": "frank_energie", "tariff_options": ["slim_terugleveren"]}
+    assert planner_curtails(frank)
+    assert planner_curtails({**frank, "tariff_supplier": "frank_energie_kwartier"})
+    assert not planner_curtails({**frank, "tariff_supplier": "tibber"})  # the option is Frank's
+    assert not planner_curtails({"tariff_supplier": "frank_energie"})
 
 
 async def test_zephyr_blocks_export_and_turns_the_switch_on(

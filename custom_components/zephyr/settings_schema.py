@@ -105,6 +105,7 @@ from .const import (
     CONF_TARIFF_MARKUP_IMPORT,
     CONF_TARIFF_OFFPEAK_FROM,
     CONF_TARIFF_REGION,
+    CONF_TARIFF_SOLAR_BONUS,
     CONF_TARIFF_SUPPLIER,
     CONF_UI_LANGUAGE,
     CONF_VACATION_AWAY,
@@ -350,6 +351,8 @@ FIELDS: Final[tuple[Field, ...]] = (
     Field(CONF_TARIFF_MARKUP_IMPORT, "tariffs", "number", None, "€/kWh", -1, 1, "any", optional=True, tariff=True),
     Field(CONF_TARIFF_MARKUP_EXPORT, "tariffs", "number", None, "€/kWh", -1, 1, "any", optional=True, tariff=True),
     Field(CONF_TARIFF_MARKUP_EXPORT_IN_SALDO, "tariffs", "number", None, "€/kWh", -1, 1, "any", optional=True, tariff=True),
+    # VERZOEK-zephyr-kern-0.16-opties: the supplier's bonus percentage as on the bill (only where it has one).
+    Field(CONF_TARIFF_SOLAR_BONUS, "tariffs", "number", None, "%", 0, 100, 0.1, optional=True, tariff=True),
     # Core 0.14: start of the dynamic contract at this address, for a solar bonus capped per delivery
     # year. Shown only with such a supplier (``show_if`` filled in by the view from the table).
     Field(CONF_TARIFF_CONTRACT_START, "tariffs", "date", None, optional=True, show_if=(CONF_TARIFF_SUPPLIER, ())),

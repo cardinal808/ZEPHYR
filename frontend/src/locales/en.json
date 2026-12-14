@@ -691,6 +691,11 @@
         "help": "Until 2027, excl. VAT. Empty = the table.",
         "more": "What you get per exported kWh within net metering on top of the market price, excl. VAT. Usually the import margin (the supplier gives it back). Empty: the table's value, otherwise the import margin."
       },
+      "tariff_solar_bonus": {
+        "label": "Solar bonus (%)",
+        "help": "Your own percentage of your supplier's solar bonus, as on the bill. Empty = the table.",
+        "more": "Only with a supplier that has a solar bonus (e.g. Frank Energie with Slim Terugleveren: about 15 %, not a fixed percentage). If your bill shows another percentage, fill it in here. Empty: the table's value."
+      },
       "tariff_contract_start": {
         "label": "Contract start date",
         "help": "Start of your dynamic contract at this address.",

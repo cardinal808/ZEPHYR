@@ -538,3 +538,20 @@ async def test_a_supplier_option_is_turned_on_live(
     assert provider.tariffs_for(day).options == ()
     provider.apply_options({**entry.options, "tariff_supplier": "frank_energie"})
     assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_OPTION_GONE) is None
+
+
+async def test_an_own_bonus_percentage_replaces_the_tables(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """The bill's percentage instead of Frank's "about 15 %"; never a bonus where the supplier has none."""
+    entry = await _setup(hass, fake_sets, freezer, tariff_supplier="frank_energie", tariff_markup_export=-0.02)
+    provider = entry.runtime_data.tariffs
+    assert provider is not None
+    day = date(2026, 12, 2)
+    frank = {**entry.options, "tariff_options": ["slim_terugleveren"]}
+    provider.apply_options(frank)
+    assert provider.tariffs_for(day).solar_bonus == 15.0
+    provider.apply_options({**frank, "tariff_solar_bonus": 12.0})
+    assert provider.tariffs_for(day).solar_bonus == 12.0
+    provider.apply_options({**entry.options, "tariff_solar_bonus": 12.0})  # Frank without the option: no bonus
+    assert provider.tariffs_for(day).solar_bonus == 0.0

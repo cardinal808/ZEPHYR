@@ -18,7 +18,7 @@ from __future__ import annotations
 import time
 from collections.abc import Callable, Mapping
 from datetime import datetime, timedelta
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.const import SERVICE_TURN_OFF, SERVICE_TURN_ON
 from homeassistant.core import HomeAssistant, callback
@@ -59,7 +59,21 @@ def planner_curtails(options: Mapping[str, Any]) -> bool:
     """Does the planner count surplus at a negative price as curtailed?"""
     mode = options.get(CONF_CURTAIL_MODE, CURTAIL_OFF)
     inverter = any(i.kind != LIMIT or i.rated_w for i in inverters_from_options(options, CONF_CURTAIL_INVERTERS))
-    return mode == CURTAIL_EXTERNAL or (mode == CURTAIL_ZEPHYR and inverter)
+    return mode == CURTAIL_EXTERNAL or (mode == CURTAIL_ZEPHYR and inverter) or supplier_curtails(options)
+
+
+SUPPLIER_CURTAIL_OPTIONS: Final = {"slim_terugleveren": ("frank_energie", "frank_energie_kwartier")}
+"""Supplier options under which the supplier switches the inverter off at a negative price
+(VERZOEK-zephyr-kern-0.16-opties §5: Frank *Slim Terugleveren*), with the suppliers that offer them."""
+
+
+def supplier_curtails(options: Mapping[str, Any]) -> bool:
+    """The supplier curtails at a negative price: like another system that curtails (§5)."""
+    from .const import CONF_TARIFF_OPTIONS, CONF_TARIFF_SUPPLIER
+
+    chosen = options.get(CONF_TARIFF_OPTIONS)
+    supplier = options.get(CONF_TARIFF_SUPPLIER)
+    return isinstance(chosen, list) and any(supplier in SUPPLIER_CURTAIL_OPTIONS.get(str(o), ()) for o in chosen)
 
 
 class CurtailManager:
