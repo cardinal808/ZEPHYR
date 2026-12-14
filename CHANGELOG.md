@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### 0.8.564 — House picture: the choice *Panels of the sets* (shed or roof) is stored
+- `zephyr/house/picture` takes `sets_solar` (`shed` or `roof`, default `shed`), stored with the other picture settings so it holds on every device; not sent: the stored value stays. Given back in `zephyr/settings/get` (`house_picture.sets_solar`) and `zephyr/stroom` (`sets_solar`).
+
+### 0.8.563 — Live with a set offline: allowed with one warning when other sets can run
+- A set that is in use but offline no longer keeps the other sets from going live. ZEPHYR goes live and steers the sets that are there; the offline one joins again when it is back. When live starts this way, one notice says so (*Live without set n*); it goes away once the set is back.
+- With only one set, or when every set in use is offline, live still waits.
+- `zephyr/now` gives `live_warnings` next to `blockers`.
+
 ### 0.8.562 — *Sets*: a set that is switched off is not "offline"
 - The line under *Batteries* on *Sets* no longer says "not all online" when the only offline set is one you switched off (*Use this set*); it says "1 set off" instead.
 
