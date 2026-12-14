@@ -60,6 +60,7 @@ class ControlBase:
     _ac_pv_intent: dict[str, dict[str, int]]
     _ac_pv_outlets: dict[str, Any]
     _ac_pv_ticked: float
+    _live_offline_issue: bool
     entry: Any
 
     shadow: bool

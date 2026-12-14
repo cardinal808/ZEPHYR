@@ -24,6 +24,9 @@ from .const import (
 from .control_base import ControlBase
 from .core.zensdk import GRID_OFF_OFF, GRID_OFF_ON, offgrid_command
 
+ISSUE_LIVE_OFFLINE: Final = "live_without_offline_set"
+"""Live started while a set in use was offline: ZEPHYR steers the others (shown once)."""
+
 
 class OffgridMixin(ControlBase):
     # --- off-grid socket (OPDRACHT-offgrid-stopcontact, OPDRACHT-offgrid-paneel-data) -------
@@ -126,12 +129,17 @@ class OffgridMixin(ControlBase):
             reasons.append("P1 is not reporting")
         if not self.runtime.coordinators:
             reasons.append("no sets")
+        offline = self.live_offline_sets()
+        if offline and len(offline) == sum(1 for c in self.runtime.coordinators.values() if c.own.use):
+            # No set to steer: the offline ones block. With another set online they only warn
+            # (OPDRACHT-live-geblokkeerd-door-uitgezette-set, decision: live with one warning).
+            reasons.extend(f"set {n} is offline" for n in offline)
         for c in self.runtime.coordinators.values():
             if not c.own.use:
                 continue  # OPDRACHT-live-geblokkeerd-door-uitgezette-set: switched off by the user
             data = c.data
             if data is None or not data.online or data.report is None:
-                reasons.append(f"set {c.number} is offline")
+                continue  # above
             elif data.serial_mismatch:
                 reasons.append(f"set {c.number} reports a different serial number")
             elif data.report.fault:
@@ -151,6 +159,29 @@ class OffgridMixin(ControlBase):
                 # and a text that changes every step wrote that state at every P1 reading.
                 reasons.append(f"set {coordinator.number} is controlled by another system")
         return reasons
+
+    def live_offline_sets(self) -> list[int]:
+        """Numbers of the sets in use that are offline now (switched off ones do not count)."""
+        out = []
+        for c in self.runtime.coordinators.values():
+            data = c.data
+            if c.own.use and (data is None or not data.online or data.report is None):
+                out.append(c.number)
+        return sorted(out)
+
+    def live_warnings(self) -> list[str]:
+        """What live goes on without: sets in use that are offline while another one runs."""
+        offline = self.live_offline_sets()
+        if not offline or self.live_blockers():
+            return []
+        return [f"set {n} is offline" for n in offline]
+
+    @callback
+    def watch_live_offline(self) -> None:
+        """The warning goes once every set in use is back (it is raised once, when live starts)."""
+        if self._live_offline_issue and not self.live_offline_sets():
+            ir.async_delete_issue(self.hass, DOMAIN, ISSUE_LIVE_OFFLINE)
+            self._live_offline_issue = False
 
     async def async_set_live(self, live: bool, reason: str = "user") -> None:
         if live == (not self.shadow):
@@ -178,6 +209,20 @@ class OffgridMixin(ControlBase):
             self.live_since = now
             if self.runtime.elsewhere is not None:
                 self.runtime.elsewhere.check()  # issue #457: the warning for a reader, now that ZEPHYR is live
+            offline = self.live_offline_sets()
+            if offline:
+                # Once, when live starts: ZEPHYR steers the other sets.
+                LOGGER.warning("Live without set(s) %s: offline; ZEPHYR steers the other sets", offline)
+                ir.async_create_issue(
+                    self.hass,
+                    DOMAIN,
+                    ISSUE_LIVE_OFFLINE,
+                    is_fixable=False,
+                    severity=ir.IssueSeverity.WARNING,
+                    translation_key=ISSUE_LIVE_OFFLINE,
+                    translation_placeholders={"sets": ", ".join(str(n) for n in offline)},
+                )
+                self._live_offline_issue = True
             LOGGER.info("ZEPHYR now controls the sets")
         else:
             self.shadow = True

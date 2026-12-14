@@ -249,6 +249,8 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
         """Switches between live and shadow with the reason, kept over restarts (diagnostics)."""
         self._live_store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.live")
         self._foreign_seen: list[dict[str, Any]] = []
+        self._live_offline_issue = False
+        """The warning *live without set n* is shown (raised once when live starts)."""
         self.result: StepResult | None = None
         self.log: deque[dict[str, Any]] = deque(maxlen=MAX_LINES)
         self.log_file = LogFile(hass, entry.entry_id, self.log)
@@ -1461,6 +1463,7 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
         self._watch_shortfalls(now)
         self._watch_starts(now)
         self._watch_ac_pv(now)
+        self.watch_live_offline()
         views = self._views()
         self.energy_room = self._energy_room(views)
         plan_action = None

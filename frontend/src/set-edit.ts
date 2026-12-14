@@ -149,6 +149,7 @@ export class ZephyrSetEdit extends LitElement {
     null;
   @state() private own: Record<OwnKey, string> = ownDraft(undefined, "en");
   @state() private draftUse = true;
+  @state() private draftAcPv: "auto" | "yes" | "no" = "auto";
   @state() private busy = false;
   @state() private editError: string | null = null;
   @state() private copied = false;
@@ -180,6 +181,7 @@ export class ZephyrSetEdit extends LitElement {
       this.draftMeter = meterDraft(this.set.meter);
       this.own = ownDraft(this.set, this.locale);
       this.draftUse = this.set.use !== false;
+      this.draftAcPv = this.set.ac_pv_inverter ?? "auto";
       this.meterOpen = !!this.set.meter;
       this.draftCycles =
         this.set.cycles_before == null
@@ -209,6 +211,34 @@ export class ZephyrSetEdit extends LitElement {
   }
 
   /** The typed cycles as a number; null when empty, NaN when not a number in range. */
+  /** OPDRACHT-mix-4000 §2: only for a set with a PV-IN AC port (`ac_pv_inverter_found` not null). */
+  private renderAcPv(s: SetInfo): TemplateResult | typeof nothing {
+    if (s.ac_pv_inverter_found == null || !("ac_pv_inverter" in s))
+      return nothing;
+    const auto = this.tr(
+      s.ac_pv_inverter_found ? "sets.acpv.auto_found" : "sets.acpv.auto_none",
+    );
+    return html`<div class="own">
+      <h3>${this.tr("sets.acpv.title")}</h3>
+      <span class="seg" role="radiogroup">
+        ${(["auto", "yes", "no"] as const).map(
+          (m) =>
+            html`<button
+              type="button"
+              role="radio"
+              aria-checked=${this.draftAcPv === m}
+              class=${this.draftAcPv === m ? "on" : ""}
+              ?disabled=${this.busy}
+              @click=${() => (this.draftAcPv = m)}
+            >
+              ${m === "auto" ? auto : this.tr(`sets.acpv.${m}`)}
+            </button>`,
+        )}
+      </span>
+      <p class="cyhelp muted">${this.tr("sets.acpv.help")}</p>
+    </div>`;
+  }
+
   /** *Gebruik en grenzen*: only the fields the backend knows (their keys are in the set). */
   private renderOwn(s: SetInfo): TemplateResult | typeof nothing {
     if (!("use" in s)) return nothing;
@@ -339,6 +369,10 @@ export class ZephyrSetEdit extends LitElement {
           group: this.draftGroup,
           ...("cycles_before" in this.set ? { cycles_before: cycles } : {}),
           ...ownPayload(this.set, own, this.draftUse),
+          ...("ac_pv_inverter" in this.set &&
+          this.draftAcPv !== (this.set.ac_pv_inverter ?? "auto")
+            ? { ac_pv_inverter: this.draftAcPv }
+            : {}),
           // Only with a backend that knows the meter, and only when it changed.
           ...("meter" in this.set && this.meterChanged()
             ? { meter: meterPayload(this.draftMeter) }
@@ -840,7 +874,7 @@ export class ZephyrSetEdit extends LitElement {
               : nothing
           }
         </div>
-        ${this.renderOwn(s)} ${this.renderMeter(s)}
+        ${this.renderAcPv(s)} ${this.renderOwn(s)} ${this.renderMeter(s)}
         <div class="ident">
           <h3>${this.tr("sets.recognise")}</h3>
           ${

@@ -56,6 +56,15 @@ async def test_upload_place_serve_and_remove(
     assert (await client.receive_json())["result"]["battery_types"] == "off"  # not sent: kept
     house = entry.runtime_data.house
     assert house._clean_picture({"style": "alt"})["battery_types"] == "auto"  # an old store
+    # OPDRACHT-sets-panelen-dak-opslaan: the same for the sets' panels.
+    assert stroom_view(entry)["sets_solar"] == "shed" and house._clean_picture({})["sets_solar"] == "shed"
+    await client.send_json_auto_id({"type": "zephyr/house/picture", "custom": False, "sets_solar": "roof"})
+    assert (await client.receive_json())["result"]["sets_solar"] == "roof"
+    assert stroom_view(entry)["sets_solar"] == "roof" and settings_view(hass, entry)["house_picture"]["sets_solar"] == "roof"
+    await client.send_json_auto_id({"type": "zephyr/house/picture", "custom": False, "sets_solar": "attic"})
+    assert not (await client.receive_json())["success"]
+    await client.send_json_auto_id({"type": "zephyr/house/picture", "custom": False})
+    assert (await client.receive_json())["result"]["sets_solar"] == "roof"  # not sent: kept
     # A fresh token: the fixture's would have expired while the clock moved to 09:00.
     refresh = await hass.auth.async_create_refresh_token(hass_admin_user, "https://example.com/app")
     auth = {"Authorization": f"Bearer {hass.auth.async_create_access_token(refresh)}"}

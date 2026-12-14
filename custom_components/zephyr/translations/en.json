@@ -631,6 +631,10 @@
     "tariff_option_unavailable": {
       "title": "{supplier} no longer offers {options}",
       "description": "You turned on {options} for {supplier}, but the tariff table no longer has it for this period. ZEPHYR computes the prices without it. Turn it off under Settings → Tariffs, or check whether the supplier has a new name for it."
+    },
+    "live_without_offline_set": {
+      "title": "Live without set {sets}",
+      "description": "ZEPHYR went live while set {sets} is offline. It steers the other sets; the offline set joins again as soon as it is back. This notice goes away then. If you switched the set off on purpose, turn off *Use set* for it under Settings → Sets."
     }
   },
   "options": {

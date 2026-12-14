@@ -1,6 +1,6 @@
 // Stroom → Nu without a picture: sun, grid, battery and charger around the house, as plain
 // cards with lines (OPDRACHT-ui-nu-zonder-huis). The same values as the house picture.
-import { batteryText } from "./stroom";
+import { batteryText, solarSplit } from "./stroom";
 import { element } from "./define";
 import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { property } from "lit/decorators.js";
@@ -54,13 +54,11 @@ export function schemeValues(
   // The charge point is part of the house's use: its own line (and its tile), not in the rest.
   const shown = devices.filter(inHouseList);
   const known = shown.reduce((s, d) => s + (d.power_w ?? 0), 0);
+  const split = solarSplit(now, view?.sets_solar);
   return {
     solar: f.solar,
-    roof: Math.max(
-      0,
-      (now.solar_external_w ?? 0) - (now.solar_external_shed_w ?? 0),
-    ),
-    shed: (now.solar_sets_w ?? 0) + (now.solar_external_shed_w ?? 0),
+    roof: split.roof,
+    shed: split.shed,
     battery: f.battery,
     grid: f.grid,
     house: f.house,

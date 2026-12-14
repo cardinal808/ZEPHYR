@@ -533,7 +533,15 @@
       "err_range_kwh": "Tussen 0,1 en 100 kWh, of leeg."
     },
     "one_off": "{n} · 1 set uit",
-    "some_off": "{n} · {off} sets uit"
+    "some_off": "{n} · {off} sets uit",
+    "acpv": {
+      "title": "Omvormer op de PV-IN AC-poort",
+      "auto_found": "Automatisch (gevonden)",
+      "auto_none": "Automatisch (niet gezien)",
+      "yes": "Ja",
+      "no": "Nee",
+      "help": "Alleen met een omvormer op die poort meldt ZEPHYR als de poort dicht staat. Panelen op de MPPT-ingangen tellen hier niet."
+    }
   },
   "settings": {
     "title": "Instellingen",
@@ -2028,7 +2036,11 @@
     "battery_types_auto": "Automatisch",
     "battery_types_on": "Altijd",
     "battery_types_off": "Nooit",
-    "battery_types_hint": "Automatisch: bij één set het type (SolarFlow 2400 AC+ + 1 × AB3000L), bij meer sets alleen Accu met het aantal sets. Het volledige type staat in de tooltip."
+    "battery_types_hint": "Automatisch: bij één set het type (SolarFlow 2400 AC+ + 1 × AB3000L), bij meer sets alleen Accu met het aantal sets. Het volledige type staat in de tooltip.",
+    "sets_solar": "Panelen van de sets",
+    "sets_solar_shed": "Op de schuur",
+    "sets_solar_roof": "Op het dak",
+    "sets_solar_hint": "Waar de zon van de sets in het plaatje staat. Omvormers kies je bij Bronnen → Zon."
   },
   "version": {
     "update": "Update {latest}",

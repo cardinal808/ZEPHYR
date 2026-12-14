@@ -129,6 +129,10 @@ export interface SetInfo {
   planner_efficiency?: PlannerEfficiency | null;
   /** OPDRACHT-verdeler-opties §1 / OPDRACHT-soc-grenzen-per-set: own settings (keys only with a backend
    * that knows them). `use` false: ZEPHYR does not drive or count the set. */
+  /** OPDRACHT-mix-4000 §2: an inverter on the PV-IN AC port (Mix): the user's choice, and what
+   * ZEPHYR assumes now (null: the set has no such port). */
+  ac_pv_inverter?: "auto" | "yes" | "no";
+  ac_pv_inverter_found?: boolean | null;
   use?: boolean;
   min_soc?: number | null;
   max_soc?: number | null;
