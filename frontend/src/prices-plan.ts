@@ -20,6 +20,7 @@ import {
   forecastDays,
   forecastMode,
   forecastPaths,
+  withForecastTail,
   bar,
   currentIndex,
   dayOf,
@@ -52,6 +53,16 @@ const PERIOD_KEY = "zephyr.period";
 /** Hours as a short number (1, 1,5). */
 const numberText = (v: number, locale: string): string =>
   numberFormat(locale, { maximumFractionDigits: 2 }).format(v);
+
+/** Experimental (*Experimental* in Settings): the 72 hours view with the forecast after the plan. */
+export const PLAN72_KEY = "zephyr.exp.plan72";
+export function plan72On(): boolean {
+  try {
+    return window.localStorage.getItem(PLAN72_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 const PERIODS: [Period, string][] = [
   ["today", "plan.today"],
@@ -200,9 +211,21 @@ export class ZephyrPricesPlan extends LitElement {
   }
 
   private visible(): Quarter[] {
-    return this.view
-      ? quartersOf(this.view.quarters, this.shownPeriod(), this.timeZone)
-      : [];
+    if (!this.view) return [];
+    const period = this.shownPeriod();
+    return quartersOf(
+      period === "all" ? this.allQuarters() : this.view.quarters,
+      period,
+      this.timeZone,
+    );
+  }
+
+  /** The plan's quarters, and (experimental 72 hours) after them the forecast. */
+  private allQuarters(): Quarter[] {
+    if (!this.view) return [];
+    return plan72On()
+      ? withForecastTail(this.view.quarters, this.view.price_forecast?.slots)
+      : this.view.quarters;
   }
 
   /** *Alles* only when the plan runs past tomorrow; else it shows as 48 hours. */
@@ -211,12 +234,15 @@ export class ZephyrPricesPlan extends LitElement {
   }
 
   private hasMoreDays(): boolean {
-    return !!this.view && days(this.view.quarters, this.timeZone).length > 2;
+    return !!this.view && days(this.allQuarters(), this.timeZone).length > 2;
   }
 
   /** The period buttons, *Alles* only when there is a third day. */
   private periods(): [Period, string][] {
-    return PERIODS.filter(([p]) => p !== "all" || this.hasMoreDays());
+    return PERIODS.filter(([p]) => p !== "all" || this.hasMoreDays()).map(
+      ([p, key]): [Period, string] =>
+        p === "all" && plan72On() ? [p, "plan.all72"] : [p, key],
+    );
   }
 
   protected override render(): TemplateResult {
@@ -239,7 +265,9 @@ export class ZephyrPricesPlan extends LitElement {
         : this.period === "tomorrow"
           ? "plan.title_tomorrow"
           : this.shownPeriod() === "all"
-            ? "plan.title_all"
+            ? plan72On()
+              ? "plan.title_all72"
+              : "plan.title_all"
             : "plan.title_both";
     if (this.embedded) return this.renderEmbedded(view, quarters);
     return html`<section class="card" aria-label=${this.tr("plan.title")}>
@@ -276,17 +304,23 @@ export class ZephyrPricesPlan extends LitElement {
       </div>
       ${this.fcInfo ? this.forecastInfo(view) : nothing}
       <div class="prices">
-        <div class="cell now">
-          <span class="cap"
-            >${this.tr("plan.now", { time: nowQ ? clock(nowQ.start, this.locale, this.timeZone) : "–" })}</span
-          >
-          <span class="value"
-            >${nowQ?.buy != null ? euro(nowQ.buy, this.locale) : "–"}</span
-          >
-          <span class="sub">${this.tr("plan.per_kwh")}</span>
-        </div>
-        ${this.statCell(todayQs, today, "plan.today")}
-        ${this.statCell(tomorrowQs, tomorrow, "plan.tomorrow", true)}
+        ${
+          this.shownPeriod() === "all" && plan72On()
+            ? html`${this.statCell(todayQs, today, "plan.today")}
+              ${this.statCell(tomorrowQs, tomorrow, "plan.tomorrow", true)}
+              ${this.thirdDayCell()}`
+            : html`<div class="cell now">
+                  <span class="cap"
+                    >${this.tr("plan.now", { time: nowQ ? clock(nowQ.start, this.locale, this.timeZone) : "–" })}</span
+                  >
+                  <span class="value"
+                    >${nowQ?.buy != null ? euro(nowQ.buy, this.locale) : "–"}</span
+                  >
+                  <span class="sub">${this.tr("plan.per_kwh")}</span>
+                </div>
+                ${this.statCell(todayQs, today, "plan.today")}
+                ${this.statCell(tomorrowQs, tomorrow, "plan.tomorrow", true)}`
+        }
       </div>
       ${this.notes(view, tomorrow)}${this.forecastNotes(view, quarters)}
       ${quarters.length ? this.chart(quarters) : html`<p class="empty">${this.tr("plan.no_quarters")}</p>`}
@@ -387,6 +421,33 @@ export class ZephyrPricesPlan extends LitElement {
         this.tr("plan.spread2_market", { pct: Math.round(sp.market_pct) }),
       );
     return lines.join("\n");
+  }
+
+  /** 72 hours: the day after tomorrow, from the plan's estimate or the forecast (low – high, mean). */
+  private thirdDayCell(): TemplateResult | typeof nothing {
+    const qs = dayOf(this.allQuarters(), 2, this.timeZone);
+    // Every quarter of that day is indicative: take them all (stats() skips indicative ones).
+    const st = stats(qs.map((q) => ({ ...q, indicative: false })));
+    if (!qs.length || !st) return nothing;
+    const name = this.view?.price_forecast?.source?.name ?? "";
+    return html`<div class="cell third">
+      <span class="cap"
+        >${this.tr("plan.day_after")} ·
+        ${day(qs[0].start, this.locale, this.timeZone)}</span
+      >
+      <span class="value"
+        >${euro(st.min.buy as number, this.locale)} –
+        ${euro(st.max.buy as number, this.locale)}</span
+      >
+      <span class="sub"
+        >${this.tr("plan.stats", {
+          avg: euro(st.avg, this.locale),
+          low: clock(st.min.start, this.locale, this.timeZone),
+          high: clock(st.max.start, this.locale, this.timeZone),
+        })}</span
+      >
+      <span class="sub">${this.tr("plan.day_after_source", { name })}</span>
+    </div>`;
   }
 
   private statCell(
@@ -512,6 +573,16 @@ export class ZephyrPricesPlan extends LitElement {
       notes.push(html`<p class="note warn">${this.tr("plan.no_prices")}</p>`);
     if (view.state === "price_reserve")
       notes.push(html`<p class="note">${this.tr("plan.reserve")}</p>`);
+    const tail = this.allQuarters().find((q) => q.forecast_only);
+    if (tail && this.shownPeriod() === "all")
+      notes.push(
+        html`<p class="note">
+          ${this.tr("plan.forecast_only", {
+            date: day(tail.start, this.locale, this.timeZone),
+            name: view.price_forecast?.source?.name ?? "",
+          })}
+        </p>`,
+      );
     const est = view.estimate_day;
     if (
       est &&

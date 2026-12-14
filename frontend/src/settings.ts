@@ -19,6 +19,7 @@ import {
   toInverterDrafts,
 } from "./curtail-inverters";
 import { element } from "./define";
+import { PLAN72_KEY, plan72On } from "./prices-plan";
 import { DAYPARTS, type AppliancesView } from "./appliances";
 import { looksLikeEntity } from "./stroom";
 import "./house-editor";
@@ -253,6 +254,29 @@ export interface SettingsGroup {
 }
 
 const ABOUT_GROUP: SettingsGroup = { key: "about", fields: [], modified: 0 };
+/** Hidden until unlocked: six taps on an invisible spot under the QR code in *About* (per browser). */
+const EXPERIMENTAL_GROUP: SettingsGroup = {
+  key: "experimental",
+  fields: [],
+  modified: 0,
+};
+const EXPERIMENTAL_KEY = "zephyr.experimental";
+/** Taps within this time count as one series. */
+const TAP_WINDOW_MS = 3000;
+export const TAPS_TO_UNLOCK = 6;
+
+/** A series of taps: the times of the taps still in the window, the new one included. */
+export function nextTaps(taps: number[], now: number): number[] {
+  return [...taps.filter((t) => now - t < TAP_WINDOW_MS), now];
+}
+
+function experimentalOn(): boolean {
+  try {
+    return window.localStorage.getItem(EXPERIMENTAL_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 export interface VacationView {
   active: boolean;
@@ -983,6 +1007,7 @@ export class ZephyrSettings extends LitElement {
     const groups = [
       ...view.groups.filter((g) => !(this.consumers && g.key === "house")),
       ABOUT_GROUP,
+      ...(this.experimental ? [EXPERIMENTAL_GROUP] : []),
     ];
     const index = Math.min(this.group, groups.length - 1);
     const current = groups[index];
@@ -1011,7 +1036,8 @@ export class ZephyrSettings extends LitElement {
           </h2>
         </div>
         ${current === ABOUT_GROUP ? this.renderAbout() : nothing}
-        ${view.can_edit || current === ABOUT_GROUP ? nothing : html`<p class="note">${this.tr("settings.readonly")}</p>`}
+        ${current === EXPERIMENTAL_GROUP ? this.renderExperimental() : nothing}
+        ${view.can_edit || current === ABOUT_GROUP || current === EXPERIMENTAL_GROUP ? nothing : html`<p class="note">${this.tr("settings.readonly")}</p>`}
         ${this.restarting || this.reloading ? html`<p class="note" role="status">${this.tr("settings.restarting")}</p>` : nothing}
         ${current.fields.some((f) => f.reload) ? html`<p class="muted">${this.tr("settings.reload_note")}</p>` : nothing}
         ${
@@ -1125,8 +1151,75 @@ export class ZephyrSettings extends LitElement {
         <figure>
           ${donateQr()}
           <figcaption>${this.tr("settings.about.scan")}</figcaption>
+          <button
+            type="button"
+            class="secret"
+            tabindex="-1"
+            aria-hidden="true"
+            @click=${() => this.secretTap()}
+          ></button>
         </figure>
       </div>
+    </div>`;
+  }
+
+  @state() private experimental = experimentalOn();
+  @state() private plan72 = plan72On();
+
+  private setPlan72(on: boolean): void {
+    this.plan72 = on;
+    try {
+      if (on) window.localStorage.setItem(PLAN72_KEY, "1");
+      else window.localStorage.removeItem(PLAN72_KEY);
+    } catch {
+      // Without storage the choice is not kept.
+    }
+  }
+  private taps: number[] = [];
+
+  /** Six taps in a row under the QR code show (or hide) *Experimental*. */
+  private secretTap(): void {
+    this.taps = nextTaps(this.taps, Date.now());
+    if (this.taps.length < TAPS_TO_UNLOCK) return;
+    this.taps = [];
+    this.setExperimental(!this.experimental);
+  }
+
+  private setExperimental(on: boolean): void {
+    this.experimental = on;
+    try {
+      if (on) window.localStorage.setItem(EXPERIMENTAL_KEY, "1");
+      else window.localStorage.removeItem(EXPERIMENTAL_KEY);
+    } catch {
+      // Without storage it lasts until the page reloads.
+    }
+    if (!on && this.group > 0) this.group = Math.max(0, this.group - 1);
+  }
+
+  /** *Experimental*: functions to try before they are finished. */
+  private renderExperimental(): TemplateResult {
+    return html`<div class="about">
+      <p>${this.tr("settings.experimental.intro")}</p>
+      <label class="exp">
+        <input
+          type="checkbox"
+          .checked=${this.plan72}
+          @change=${(e: Event) => this.setPlan72((e.target as HTMLInputElement).checked)}
+        />
+        <span>
+          <b>${this.tr("settings.experimental.plan72")}</b>
+          <small class="muted"
+            >${this.tr("settings.experimental.plan72_help")}</small
+          >
+        </span>
+      </label>
+      <button
+        type="button"
+        class="linkish"
+        @click=${() => this.setExperimental(false)}
+      >
+        ${this.tr("settings.experimental.hide")}
+      </button>
     </div>`;
   }
 
@@ -4862,6 +4955,40 @@ export class ZephyrSettings extends LitElement {
     }
     .about .donate p {
       margin: 0 0 12px;
+    }
+    .about figure {
+      position: relative;
+    }
+    .about .exp {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      margin: 14px 0;
+      cursor: pointer;
+    }
+    .about .exp input {
+      width: 18px;
+      height: 18px;
+      margin: 2px 0 0;
+      flex: none;
+    }
+    .about .exp span {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .about .secret {
+      position: absolute;
+      left: 50%;
+      bottom: -22px;
+      width: 80px;
+      height: 18px;
+      transform: translateX(-50%);
+      background: none;
+      border: 0;
+      padding: 0;
+      cursor: default;
+      -webkit-tap-highlight-color: transparent;
     }
     .about .kofi {
       display: inline-block;
