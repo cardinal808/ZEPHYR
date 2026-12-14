@@ -68,6 +68,9 @@ export interface SavingsDay {
   estimated?: boolean;
   /** Quarters missing or without a price: the day is not complete. */
   incomplete: boolean;
+  /** How many quarters were estimated / are missing or without a price (newer backends). */
+  estimated_quarters?: number;
+  missing_quarters?: number;
   /** Worked out afterwards from hourly statistics (before the cost log). */
   hourly?: boolean;
 }
@@ -136,6 +139,8 @@ export interface ConsumerUseRow {
   battery_kwh?: number | null;
   /** The meter missed part of the period. */
   partial?: boolean;
+  /** Days of the period worked out afterwards from the hourly statistics. */
+  hourly_days?: number;
 }
 
 export interface ConsumerUse {
@@ -198,6 +203,22 @@ const roundUp = (v: number) => (v <= 0 ? 0 : Math.ceil(v * 2) / 2);
  * Euro axis for the day bars. One test day with a large loss (or a large gain) would flatten the rest:
  * a value above twice the typical day is cut at the axis and drawn with an arrow and its amount.
  */
+/** A day only gets a dot when at least an hour of it is estimated or missing. */
+export const UNSURE_QUARTERS = 4;
+
+/** Estimated and missing quarters of a day; null when the backend only sends the flags. */
+export function dayGaps(d: SavingsDay): { est: number; miss: number } | null {
+  if (d.estimated_quarters == null && d.missing_quarters == null) return null;
+  return { est: d.estimated_quarters ?? 0, miss: d.missing_quarters ?? 0 };
+}
+
+/** Worth a dot under the bar: an hour or more estimated or missing (without counts: missing only). */
+export function dayUnsure(d: SavingsDay): boolean {
+  if (d.savings_battery === null) return false;
+  const g = dayGaps(d);
+  return g ? g.est + g.miss >= UNSURE_QUARTERS : d.incomplete;
+}
+
 export function dayScale(
   days: SavingsDay[],
   withSolar = false,
@@ -411,6 +432,18 @@ export class ZephyrSavings extends LitElement {
                     r.battery_kwh
                       ? html`<small class="muted"
                           >${this.tr("savings.use_battery", { kwh: kwhText(r.battery_kwh) })}</small
+                        >`
+                      : nothing
+                  }
+                  ${
+                    r.hourly_days
+                      ? html`<small class="muted"
+                          >${this.tr(
+                            r.hourly_days === 1
+                              ? "savings.use_hourly_one"
+                              : "savings.use_hourly",
+                            { n: r.hourly_days },
+                          )}</small
                         >`
                       : nothing
                   }
@@ -1357,16 +1390,29 @@ export class ZephyrSavings extends LitElement {
         </label>`
       : nothing;
     const pick = this.dayPick != null ? days[this.dayPick] : undefined;
-    const unsure = (d: SavingsDay) => !!(d.estimated || d.incomplete);
+    const unsure = dayUnsure;
     const hourlyIdx = days.flatMap((d, i) => (d.hourly ? [i] : []));
     const pct = (i: number) => (i / days.length) * 100;
     const readout = pick
       ? (() => {
           const bat = pick.savings_battery;
           const sun = withSolar ? (pick.savings_solar ?? 0) : 0;
+          const g = dayGaps(pick);
           const notes = [
-            pick.estimated ? this.tr("savings.day_estimated") : "",
-            pick.incomplete ? this.tr("savings.day_incomplete") : "",
+            g
+              ? g.est
+                ? this.tr("savings.day_est_q", { t: this.quarterTime(g.est) })
+                : ""
+              : pick.estimated
+                ? this.tr("savings.day_estimated")
+                : "",
+            g
+              ? g.miss
+                ? this.tr("savings.day_miss_q", { t: this.quarterTime(g.miss) })
+                : ""
+              : pick.incomplete
+                ? this.tr("savings.day_incomplete")
+                : "",
             pick.hourly ? this.tr("savings.day_hourly") : "",
           ].filter(Boolean);
           return html`<strong>${fmtDay(pick.day)}</strong>
@@ -1475,6 +1521,15 @@ export class ZephyrSavings extends LitElement {
         ${days.some(unsure) ? html`<span><i class="dot"></i>${this.tr("savings.leg_unsure")}</span>` : nothing}
         <span class="hint">${this.tr("savings.days_hint")}</span>
       </div>`;
+  }
+
+  /** Quarters as time: "45 min" or "1,5 uur". */
+  private quarterTime(q: number): string {
+    if (q < 4) return `${q * 15} min`;
+    const h = new Intl.NumberFormat(this.locale, {
+      maximumFractionDigits: 2,
+    }).format(q / 4);
+    return this.tr("savings.hours", { h });
   }
 
   private renderSplit(s: SavingsSummary): TemplateResult {
