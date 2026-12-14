@@ -309,6 +309,11 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
         self.live_since: float | None = None
         self._loaded_at = time.monotonic()
         self._reader_power_off: set[str] = set()
+        self._pv_last: dict[str, float] = {}
+        """Per set the PV input of the last report (OPDRACHT-mix-4000 §3: the MPPTs starting)."""
+        self._pv_started: dict[str, float] = {}
+        self._pv_start_day: dict[str, Any] = {}
+        """Per set the day its PV start was taken for the set's own limit once."""
         """When this control started (HA start or a reload): issue #457, the reader's one power-off."""
         self.price_entity: str | None = options.get(CONF_PRICE_ENTITY)
         self._foreign: deque[float] = deque(maxlen=20)
