@@ -36,6 +36,7 @@ import {
   cents,
   spreadGain,
   type DaySpread,
+  type ForecastSlot,
   sunLane,
   sunTotals,
   stats,
@@ -221,14 +222,18 @@ export class ZephyrPricesPlan extends LitElement {
     );
   }
 
+  /** The forecast quarters to draw: the planned ones, and with 72 hours also the tail after them. */
+  private forecastSlots(): ForecastSlot[] {
+    const f = this.view?.price_forecast;
+    if (!f) return [];
+    return plan72On() ? [...f.slots, ...(f.tail ?? [])] : f.slots;
+  }
+
   /** The plan's quarters, and (experimental 72 hours) after them the forecast. */
   private allQuarters(): Quarter[] {
     if (!this.view) return [];
     if (plan72On())
-      return withForecastTail(
-        this.view.quarters,
-        this.view.price_forecast?.slots,
-      );
+      return withForecastTail(this.view.quarters, this.forecastSlots());
     // Without the experiment: today and tomorrow only, also when the plan sends a third day.
     const two = days(this.view.quarters, this.timeZone).slice(0, 2);
     return this.view.quarters.filter((q) =>
@@ -751,7 +756,7 @@ export class ZephyrPricesPlan extends LitElement {
     const shownTo = quarters.length
       ? new Date(quarters[n - 1].start).getTime()
       : 0;
-    for (const f of this.view?.price_forecast?.slots ?? []) {
+    for (const f of this.forecastSlots()) {
       const t = new Date(f.start).getTime();
       if (t >= shownFrom && t <= shownTo)
         s.hi = Math.max(s.hi, Math.ceil(f.buy_high * 20) / 20);
@@ -879,7 +884,7 @@ export class ZephyrPricesPlan extends LitElement {
             preserveAspectRatio="none"
             aria-hidden="true"
           >
-            ${forecastPaths(quarters, this.view?.price_forecast?.slots, s).map((f) => svg`<polygon class="fband" points=${f.band}></polygon><polyline class="fline" points=${f.line}></polyline>`)}
+            ${forecastPaths(quarters, this.forecastSlots(), s).map((f) => svg`<polygon class="fband" points=${f.band}></polygon><polyline class="fline" points=${f.line}></polyline>`)}
             ${show.soc ? pastLines.map((p) => svg`<polyline class="halo" points=${p}></polyline><polyline class="soc measured" points=${p}></polyline>`) : nothing}
             ${show.soc && pts ? svg`<polyline class="halo" points=${pts}></polyline><polyline class="soc" points=${pts}></polyline>` : nothing}
           </svg>
