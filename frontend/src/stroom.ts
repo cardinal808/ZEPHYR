@@ -98,7 +98,8 @@ export interface HouseDevice {
   /** null for the airco: the panel names it. */
   name: string | null;
   kind: string;
-  floor: "attic" | "first" | "ground" | "shed" | "outside" | string;
+  floor:
+    "attic" | "first" | "ground" | "basement" | "shed" | "outside" | string;
   shown: boolean;
   power_w: number | null;
   today_kwh: number | null;
