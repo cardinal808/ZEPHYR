@@ -163,6 +163,22 @@ def _backfill_price(costs: Any) -> str:
     return costs.price_entity if state is not None and state.attributes.get("state_class") else PRICE_ENERGYZERO
 
 
+def _day_quarters(day: Any, today: Any) -> int:
+    """The quarters of a local day (92, 96 or 100 around a change of daylight saving time); today:
+    those that have passed (closed)."""
+    from datetime import datetime as _dt
+    from datetime import time as _time
+    from datetime import timedelta as _td
+
+    tz = dt_util.get_default_time_zone()
+    start = _dt.combine(day, _time(), tz)
+    end = _dt.combine(day + _td(days=1), _time(), tz)
+    if day == today:
+        end = min(end, dt_util.now(tz))
+    seconds = (end.astimezone(dt_util.UTC) - start.astimezone(dt_util.UTC)).total_seconds()
+    return max(0, int(seconds // 900))
+
+
 def savings_view(entry: ZephyrConfigEntry) -> dict[str, Any]:
     """What the battery saved: today, this week, month and year, and the last 30 days (cost log, B38)."""
     from datetime import timedelta as _td
@@ -217,8 +233,9 @@ def savings_view(entry: ZephyrConfigEntry) -> dict[str, Any]:
         if since is None or key < since:
             continue
         totals = stored.get(key)
+        expected = _day_quarters(day, today)
         if totals is None:
-            days.append({"day": key, "savings_battery": None, "incomplete": True})
+            days.append({"day": key, "savings_battery": None, "incomplete": True, "estimated_quarters": 0, "missing_quarters": expected})
             continue
         day_summary = Summary(days=1, totals=dict(totals))
         saved = day_summary.savings_battery
@@ -234,6 +251,13 @@ def savings_view(entry: ZephyrConfigEntry) -> dict[str, Any]:
                 "incomplete": gaps or short,
                 "estimated": bool(totals.get("estimated")),
                 "hourly": totals.get("source") is not None,
+                # OPDRACHT-verbruik-per-apparaat-terugrekenen-en-dagstippen B: how many, so the panel
+                # marks a day only from an hour on. Missing: without data or price, plus what the day
+                # is short of its own length (92/96/100); today only the quarters that have passed.
+                "estimated_quarters": int(totals.get("estimated") or 0),
+                "missing_quarters": int(totals.get("incomplete") or 0)
+                + int(totals.get("no_price") or 0)
+                + max(0, expected - int(totals.get("quarters") or 0)),
             }
         )
     # OPDRACHT-besparing-gisteren: yesterday is a closed day in the log; fewer than 92 quarters (the

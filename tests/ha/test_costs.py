@@ -138,6 +138,11 @@ async def test_savings_view_for_the_panel(
     assert view["since"] == "2026-11-23"
     assert [d["day"] for d in view["days"]] == ["2026-11-23", "2026-11-24", "2026-11-25"]
     assert [d["incomplete"] for d in view["days"]] == [False, True, True]  # today has an open quarter
+    # How many (the panel marks a day from an hour on): a whole day 0, the short day 36 quarters
+    # short of 96; today only what has passed (11:00 UTC on 25-11 = 12:15 local: 49 quarters).
+    assert [d["missing_quarters"] for d in view["days"][:2]] == [0, 36]
+    assert view["days"][2]["missing_quarters"] == 49 - costs.days["2026-11-25"]["quarters"] + costs.days["2026-11-25"].get("incomplete", 0)
+    assert all(d["estimated_quarters"] == 0 for d in view["days"])
     today = view["periods"]["today"]
     assert today["savings_battery"] == pytest.approx(today["cost_no_battery"] - today["cost"], abs=0.01)
     assert today["savings_battery"] > 0
