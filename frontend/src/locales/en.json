@@ -1666,7 +1666,8 @@
       "reserve_charge": "reserve",
       "bonus_no_export": "solar bonus: house only",
       "passing_offgrid": "passing to the off-grid socket",
-      "passing_solar": "solar straight to the house"
+      "passing_solar": "solar straight to the house",
+      "empty_solar": "battery empty: only the solar to the house"
     },
     "exec_changed": "Plan adjusted: {n} quarters different from the day plan",
     "changed_by": "by {why}",

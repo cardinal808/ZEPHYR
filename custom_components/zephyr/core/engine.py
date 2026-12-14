@@ -123,6 +123,7 @@ class ReasonCode(StrEnum):
     RECHARGE_MIN = "recharge_min"
     TEMPERATURE = "temperature"
     CALIBRATING = "calibrating"
+    EMPTY_SOLAR = "empty_solar"
     PASSING_OFFGRID = "passing_offgrid"
     PASSING_SOLAR = "passing_solar"
     NOT_EXPENSIVE = "not_expensive"
@@ -178,6 +179,10 @@ REASON_TEXT: dict[ReasonCode, tuple[str, str]] = {
     ),
     ReasonCode.FULL: ("Battery full ({soc} %): charging stopped.", "Accu vol ({soc} %): laden gestopt."),
     ReasonCode.EMPTY: ("Battery empty ({soc} %): delivering stopped.", "Accu leeg ({soc} %): leveren gestopt."),
+    ReasonCode.EMPTY_SOLAR: (
+        "Battery empty: only the solar goes to the house ({power} W).",
+        "Accu leeg: alleen de zon gaat naar het huis ({power} W).",
+    ),
     ReasonCode.BLOCKED: ("Delivering is blocked.", "Leveren is geblokkeerd."),
     ReasonCode.SWITCHING: (
         "Waiting before switching between charging and delivering.",
@@ -366,6 +371,8 @@ class _SetState:
     """(time, seconds, kind) of bypass in the last 24 h; kind: ``solar``, ``offgrid``, ``other``."""
 
 
+EMPTY_SOLAR_SHARE: Final = 0.95
+"""OPDRACHT-leeg-zon-direct-naar-huis: the part of its own solar an empty set may deliver."""
 BYPASS_NUDGE_AFTER: Final = 300.0
 """s of bypass while ZEPHYR wants the set to work before it writes its command once anyway (§3.3)."""
 BYPASS_NUDGE_PAUSE: Final = 900.0
@@ -1449,6 +1456,16 @@ class ZephyrEngine:
             self._block_since = now
         return now - self._block_since >= self.settings.discharge_block_delay
 
+    def _empty_solar(self, r: SetReport) -> float:
+        """OPDRACHT-leeg-zon-direct-naar-huis: an empty set may still deliver the solar of its own
+        panels (× ``EMPTY_SOLAR_SHARE`` for conversion and lag), nothing from the packs; the set
+        keeps its own minimum too. Not below the smallest delivery power, and not on a Mix with AC
+        solar (its own rule, OPDRACHT-mix-pv-in-ac-poort)."""
+        solar = max(0.0, r.solar_power) * EMPTY_SOLAR_SHARE
+        if solar < self.settings.min_power or (r.ac_pv_power or 0.0) > 0:
+            return 0.0
+        return solar
+
     def _limits(self, view: SetView, blocked: bool) -> tuple[float, float, Reason | None]:
         """Max charge and deliver power for this set now, and why one is 0."""
         r = view.report
@@ -1469,7 +1486,7 @@ class ZephyrEngine:
         if state.full:
             charge = 0.0
         if state.empty:
-            deliver = 0.0
+            deliver = min(deliver, self._empty_solar(r))
         if view.own_max_charge is not None:
             charge = min(charge, float(view.own_max_charge))
         if view.charge_ceiling is not None:
@@ -1786,6 +1803,8 @@ class ZephyrEngine:
             if excluded > 0:
                 params["excluded"] = round(excluded)
             self._delivered_at = now
+            if self._all_empty(primary):
+                return sp, Reason(ReasonCode.EMPTY_SOLAR, {"power": -sp})
             return sp, Reason(ReasonCode.DELIVERING, params)
         if sp > 0:
             return sp, Reason(ReasonCode.CHARGING_SOLAR, {"power": sp})

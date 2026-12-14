@@ -1666,7 +1666,8 @@
       "reserve_charge": "reserve",
       "bonus_no_export": "zonnebonus: alleen huis",
       "passing_offgrid": "doorgeven naar het off-grid stopcontact",
-      "passing_solar": "zon direct naar het huis"
+      "passing_solar": "zon direct naar het huis",
+      "empty_solar": "accu leeg: alleen de zon naar het huis"
     },
     "exec_changed": "Plan bijgesteld: {n} kwartieren anders dan het dagplan",
     "changed_by": "door {why}",

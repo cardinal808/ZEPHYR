@@ -7,7 +7,7 @@ import copy
 import pytest
 
 from conftest import load_fixture
-from zephyr_core.engine import Action, Mode, ReasonCode, SetView, ZephyrEngine
+from zephyr_core.engine import Action, Mode, ReasonCode, SetView, StepResult, ZephyrEngine
 from zephyr_core.settings import Settings, SettingsError
 from zephyr_core.zensdk import parse_report
 
@@ -740,3 +740,43 @@ def test_passing_to_the_off_grid_socket_is_steered_at_once() -> None:
         assert r.reason.code is ReasonCode.RECHARGE_MIN and r.setpoint > 0
         written.extend(r.commands)
     assert written and eng.bypass_nudges == []
+
+
+def _empty_with_solar(solar: float) -> SetView:
+    """OPDRACHT-leeg-zon-direct-naar-huis: an 800 Plus at its minimum with its own panels."""
+    from dataclasses import replace
+
+    from sim.device import SimSet
+
+    rep = replace(SimSet(soc=10).report(0), soc=10.0, min_soc=10, max_soc=95, solar_power=solar)
+    return SetView("0", 1, rep, True)
+
+
+def _run_empty(solar: float, grid: float, steps: int = 120) -> StepResult:
+    eng = ZephyrEngine(Settings(min_soc=10, max_soc=95, min_power=100), Mode.ZERO_METER)
+    eng.set_live(True, 0.0, [])
+    r = None
+    for t in range(steps):
+        eng.p1_reported(float(t), grid)
+        r = eng.step(float(t), [_empty_with_solar(solar)])
+    assert r is not None
+    return r
+
+
+def test_an_empty_set_delivers_its_own_solar() -> None:
+    """Empty, 180 W of solar, the house takes 400 W: the solar goes to the house (0.95 × 180), not
+    into the battery and out again; nothing from the packs."""
+    r = _run_empty(180.0, 400.0)
+    assert r.reason.code is ReasonCode.EMPTY_SOLAR
+    assert -180 < r.setpoint <= -160
+
+
+def test_too_little_solar_on_an_empty_set_stays_zero() -> None:
+    r = _run_empty(60.0, 400.0)
+    assert r.setpoint == 0 and r.reason.code is ReasonCode.EMPTY
+
+
+def test_an_empty_set_never_delivers_more_than_its_solar() -> None:
+    """Even with a large demand the empty set gives only its own solar."""
+    r = _run_empty(300.0, 2000.0)
+    assert r.reason.code is ReasonCode.EMPTY_SOLAR and -290 <= r.setpoint < 0
