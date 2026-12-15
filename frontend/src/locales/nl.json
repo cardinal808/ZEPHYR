@@ -2006,7 +2006,10 @@
     "cheaper": "{euro} goedkoper dan nu",
     "tap_plan": "Plannen",
     "tap_more": "Nog een keer plannen",
-    "tap_clear": "Niet meer plannen"
+    "runs_one": "1 keer",
+    "runs": "{n} keer",
+    "clear": "Geplande programma's wissen",
+    "tap_max": "Maximaal {n} gepland; wissen met ✕"
   },
   "house": {
     "title": "Nu",

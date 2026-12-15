@@ -279,11 +279,11 @@ describe("appliance buttons", () => {
     expect([0, 1, 2].map((n) => tapAction("washer", n))).toEqual([
       "plan",
       "plan",
-      "clear",
+      "max",
     ]);
     expect([0, 1].map((n) => tapAction("dishwasher", n))).toEqual([
       "plan",
-      "clear",
+      "max",
     ]);
   });
 

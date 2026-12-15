@@ -1252,7 +1252,10 @@ var qe = {
 			cheaper: "{euro} goedkoper dan nu",
 			tap_plan: "Plannen",
 			tap_more: "Nog een keer plannen",
-			tap_clear: "Niet meer plannen"
+			runs_one: "1 keer",
+			runs: "{n} keer",
+			clear: "Geplande programma's wissen",
+			tap_max: "Maximaal {n} gepland; wissen met ✕"
 		},
 		house: {
 			title: "Nu",
@@ -2631,7 +2634,10 @@ var qe = {
 			cheaper: "{euro} cheaper than now",
 			tap_plan: "Plan",
 			tap_more: "Plan one more",
-			tap_clear: "Clear"
+			runs_one: "1 run",
+			runs: "{n} runs",
+			clear: "Clear planned runs",
+			tap_max: "At most {n} planned; clear with ✕"
 		},
 		house: {
 			title: "Now",
