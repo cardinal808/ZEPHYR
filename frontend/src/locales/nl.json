@@ -2108,7 +2108,8 @@
     "sets_solar": "Panelen van de sets",
     "sets_solar_shed": "Op de schuur",
     "sets_solar_roof": "Op het dak",
-    "sets_solar_hint": "Waar de zon van de sets in het plaatje staat. Omvormers kies je bij Bronnen → Zon."
+    "sets_solar_hint": "Waar de zon van de sets in het plaatje staat. Omvormers kies je bij Bronnen → Zon.",
+    "sets_solar_none": "Geen"
   },
   "version": {
     "update": "Update {latest}",

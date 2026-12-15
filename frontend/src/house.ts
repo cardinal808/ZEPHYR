@@ -1,7 +1,7 @@
 // Screen Stroom, card "Nu" (27-11): the house picture with live values and flow lines on top.
 // The picture is a fixed illustration (custom_components/zephyr/frontend/house.webp); the positions
 // below are in its own coordinates (1284 × 1048). A user picture with own positions comes later.
-import { batteryText, solarSplit } from "./stroom";
+import { batteryText, shedPanelsHidden, solarSplit } from "./stroom";
 import { element } from "./define";
 import { LitElement, css, html, nothing, svg, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
@@ -879,6 +879,19 @@ export class ZephyrHouse extends LitElement {
           ? "house.delivering"
           : this.idleKey(),
     );
+    const noShed = shedPanelsHidden(
+      this.view?.sets_solar,
+      this.view?.shed_solar,
+      now.solar_external_shed_w,
+    );
+    // The shed roof of the drawn picture, in its own colour over the panels (2 storeys: 30 px up).
+    const dy = storeys === 3 ? 0 : -30;
+    const shedRoof = [
+      [470, 345],
+      [628, 432],
+      [508, 526],
+      [352, 438],
+    ].map(([x, y]) => `${x},${y + dy}`);
     return html`<div class="stage new">
       <img
         src=${`${this.base}/house-${storeys}.webp`}
@@ -886,8 +899,9 @@ export class ZephyrHouse extends LitElement {
         draggable="false"
       />
       <svg viewBox="0 0 ${NW} ${NH}" aria-hidden="true">
+        ${noShed ? svg`<polygon points=${shedRoof.join(" ")} fill="#4a4f55"></polygon>` : nothing}
         ${(["roof", "shed_solar", "battery", "ev"] as const).map((k) =>
-          k === "ev" && !it.ev.active
+          (k === "ev" && !it.ev.active) || (k === "shed_solar" && noShed)
             ? nothing
             : svg`<path d=${`M${ptr(k)
                 .map((q) => q.join(" "))
@@ -907,7 +921,7 @@ export class ZephyrHouse extends LitElement {
         )}
         ${busOn ? this.bus(L.bus, c, taps) : nothing}
         ${this.bead(rev(bLine, bat > 0), COLORS.batt, Math.abs(bat), bat > 0)}
-        ${this.bead(sLine, COLORS.sun, it.shed_solar.power)}
+        ${noShed ? nothing : this.bead(sLine, COLORS.sun, it.shed_solar.power)}
         ${this.bead(rLine, COLORS.sun, it.roof.power)}
         ${this.bead(rev(gLine, f.grid < 0), COLORS.grid, Math.abs(f.grid))}
         ${branches.map((x) =>
@@ -974,14 +988,18 @@ export class ZephyrHouse extends LitElement {
               ? html`<span class="red">${this.curtailText(now.curtail)}</span>`
               : undefined,
           })}
-          ${this.nbox(null, {
-            key: "shed_solar",
-            cap: this.tr("house.shed_box"),
-            color: COLORS.sun,
-            accent: true,
-            big: this.w(it.shed_solar.power),
-            lines: [],
-          })}
+          ${
+            noShed
+              ? nothing
+              : this.nbox(null, {
+                  key: "shed_solar",
+                  cap: this.tr("house.shed_box"),
+                  color: COLORS.sun,
+                  accent: true,
+                  big: this.w(it.shed_solar.power),
+                  lines: [],
+                })
+          }
           ${this.nbox(null, {
             key: "battery",
             cap: this.battHead(),

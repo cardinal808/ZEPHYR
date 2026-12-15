@@ -1347,7 +1347,8 @@ var qe = {
 			sets_solar: "Panelen van de sets",
 			sets_solar_shed: "Op de schuur",
 			sets_solar_roof: "Op het dak",
-			sets_solar_hint: "Waar de zon van de sets in het plaatje staat. Omvormers kies je bij Bronnen → Zon."
+			sets_solar_hint: "Waar de zon van de sets in het plaatje staat. Omvormers kies je bij Bronnen → Zon.",
+			sets_solar_none: "Geen"
 		},
 		version: {
 			update: "Update {latest}",
@@ -2733,7 +2734,8 @@ var qe = {
 			sets_solar: "Panels of the sets",
 			sets_solar_shed: "On the shed",
 			sets_solar_roof: "On the roof",
-			sets_solar_hint: "Where the sets' solar shows in the picture. Inverters are chosen at Sources → Solar."
+			sets_solar_hint: "Where the sets' solar shows in the picture. Inverters are chosen at Sources → Solar.",
+			sets_solar_none: "None"
 		},
 		version: {
 			update: "Update {latest}",

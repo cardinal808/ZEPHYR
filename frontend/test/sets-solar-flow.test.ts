@@ -33,3 +33,16 @@ describe("flows with solar on the sets' own inputs", () => {
     expect(f.paths.solar_battery).toBe(0);
   });
 });
+
+describe("panels on the shed in the picture", () => {
+  it("hides them only when nothing is on the shed", async () => {
+    const { shedPanelsHidden } = await import("../src/stroom");
+    expect(shedPanelsHidden("shed", false, 0)).toBe(false);
+    expect(shedPanelsHidden("roof", false, 0)).toBe(true);
+    expect(shedPanelsHidden("none", false, 0)).toBe(true);
+    expect(shedPanelsHidden("none", true, 0)).toBe(false);
+    // older backend without shed_solar: only the power tells
+    expect(shedPanelsHidden("roof", undefined, 0)).toBe(true);
+    expect(shedPanelsHidden("roof", undefined, 120)).toBe(false);
+  });
+});
