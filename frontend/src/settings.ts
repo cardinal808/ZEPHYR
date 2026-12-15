@@ -22,6 +22,7 @@ import { element } from "./define";
 import { PLAN72_KEY, plan72On } from "./prices-plan";
 import { DAYPARTS, type AppliancesView } from "./appliances";
 import { looksLikeEntity } from "./stroom";
+import { setThemeChoice, themeChoice, type ThemeChoice } from "./theme";
 import "./house-editor";
 import type { HouseDevice, HousePicture } from "./stroom";
 
@@ -1104,6 +1105,7 @@ export class ZephyrSettings extends LitElement {
         ${this.renderSections(current)}
         <ul>
           ${this.renderFields(this.sectionFields(current))}
+          ${current.key === "general" && this.firstSection(current) ? this.renderTheme() : nothing}
         </ul>
         ${
           // OPDRACHT-ui-verbruikers-een-lijst §Menu: the house picture lives under *General*.
@@ -1164,6 +1166,7 @@ export class ZephyrSettings extends LitElement {
   }
 
   @state() private experimental = experimentalOn();
+  @state() private theme: ThemeChoice = themeChoice();
   @state() private plan72 = plan72On();
 
   private setPlan72(on: boolean): void {
@@ -1194,6 +1197,42 @@ export class ZephyrSettings extends LitElement {
       // Without storage it lasts until the page reloads.
     }
     if (!on && this.group > 0) this.group = Math.max(0, this.group - 1);
+  }
+
+  /** Whether the first (or only) section of a group is shown: panel-only rows go there. */
+  private firstSection(g: SettingsGroup): boolean {
+    const all = groupSections(g.fields);
+    return !all.length || this.activeSection(g) === all[0];
+  }
+
+  /** *Theme* under *General*: per browser, not in the integration (auto follows Home Assistant). */
+  private renderTheme(): TemplateResult {
+    return html`<li>
+      <div class="text">
+        <div class="labelrow">
+          <label id="theme-label">${this.tr("settings.theme.label")}</label>
+        </div>
+        <span class="help">${this.tr("settings.theme.help")}</span>
+      </div>
+      <div class="control">
+        <span class="seg theme" role="group" aria-labelledby="theme-label">
+          ${(["auto", "light", "dark"] as const).map(
+            (c) =>
+              html`<button
+                type="button"
+                class=${this.theme === c ? "on" : ""}
+                aria-pressed=${this.theme === c ? "true" : "false"}
+                @click=${() => {
+                  setThemeChoice(c);
+                  this.theme = c;
+                }}
+              >
+                ${this.tr(`settings.theme.${c}`)}
+              </button>`,
+          )}
+        </span>
+      </div>
+    </li>`;
   }
 
   /** *Experimental*: functions to try before they are finished. */
@@ -6038,6 +6077,10 @@ export class ZephyrSettings extends LitElement {
       border: 1px solid var(--z-border);
       border-radius: 10px;
       background: color-mix(in srgb, var(--z-charge) 10%, transparent);
+    }
+    .seg.theme button {
+      font-size: 13px;
+      padding: 5px 14px;
     }
     .seg {
       display: inline-flex;

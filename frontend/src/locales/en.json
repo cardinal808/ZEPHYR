@@ -1456,6 +1456,13 @@
       "hide": "Hide Experimental",
       "plan72": "72 hours in Prices and plan",
       "plan72_help": "A 72 hours button with today, tomorrow and the day after. The day after is the forecast (striped); the plan does not count it yet."
+    },
+    "theme": {
+      "label": "Theme",
+      "help": "Automatic follows Home Assistant, also with a dark theme of your own. Light or Dark applies to this browser only.",
+      "auto": "Automatic",
+      "light": "Light",
+      "dark": "Dark"
     }
   },
   "airco": {
