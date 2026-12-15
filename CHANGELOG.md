@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.615 — House picture: sets without panels (backend)
+- `sets_solar` may be `none`, and the power view gives `shed_solar` (an inverter is chosen as *shed*).
+
 ### 0.8.614 — Picture: no panels on the shed when there are none
 - *Panels of the sets* gets a third choice, *None*.
 - When no panels are on the shed (the sets' panels on the roof or none, and no inverter on the shed), the built-in picture shows the shed roof without panels and leaves out the *Solar panels shed* box.
