@@ -145,6 +145,8 @@ class ReasonCode(StrEnum):
     PEAK_EXCEEDED = "peak_exceeded"
 
 
+RECHARGE_HYSTERESIS: Final = 1.0
+"""%-points above the minimum SOC that recharging goes on to (OPDRACHT-schaduw-bijladen-leeg-klapperen)."""
 DELIBERATE_CHARGE = frozenset({ReasonCode.FAST_CHARGE, ReasonCode.RECHARGE_MIN, ReasonCode.RESERVE_CHARGE, ReasonCode.PLAN_CHARGE})
 """Reasons for charging from the grid on purpose (not counted as the battery working against the meter)."""
 
@@ -338,6 +340,9 @@ class StepResult:
 
 @dataclass(slots=True)
 class _SetState:
+    recharging: bool = False
+    """OPDRACHT-schaduw-bijladen-leeg-klapperen: recharging to the minimum, from below ``min_soc``
+    until ``min_soc + RECHARGE_HYSTERESIS`` (not decided anew each cycle)."""
     released: bool = False
     """OPDRACHT-soc-grenzen-per-set §5: not in use, 0 W written once and left alone since."""
     last_power: int | None = None
@@ -1799,6 +1804,20 @@ class ZephyrEngine:
             return self._zero_meter(now, primary, usable, True, solar_to_grid=True)
         return self._zero_meter(now, primary, usable, blocked)
 
+    def _recharging(self, view: SetView) -> bool:
+        """Below the minimum: recharge until ``RECHARGE_HYSTERESIS`` above it. Before, the decision
+        flipped each report when the SOC sat at the minimum (the shadow twin's SOC is a fraction:
+        9.99 → recharge → 10.00 → empty → its own use → 9.99, every few seconds)."""
+        r = view.report
+        if r is None:
+            return False
+        state = self._sets[view.key]
+        if r.soc < self.settings.min_soc:
+            state.recharging = True
+        elif r.soc >= self.settings.min_soc + RECHARGE_HYSTERESIS:
+            state.recharging = False
+        return state.recharging
+
     def _zero_meter(
         self, now: float, primary: SetView, usable: Sequence[SetView], blocked: bool, solar_to_grid: bool = False
     ) -> tuple[int, Reason]:
@@ -1812,7 +1831,7 @@ class ZephyrEngine:
         # Below the minimum (self-consumption in standby): recharge gently, up to the minimum.
         # Scan #14: with several sets only the sets below the minimum, each with the recharge power.
         self._recharge = {}
-        low = [v for v in (self._group or [primary]) if v.report is not None and v.report.soc < s.min_soc]
+        low = [v for v in (self._group or [primary]) if self._recharging(v)]
         if low and charge > 0:
             for v in low:
                 own, _, _ = self._limits(v, blocked)
