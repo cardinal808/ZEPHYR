@@ -263,8 +263,8 @@
       "limit_enough": "Tot {soc}: meer laden levert later niets extra op.",
       "earlier_dearer": "Eerder laden is duurder: vóór {time} {price}.",
       "charge_solar": "Zonne-overschot gaat de accu in.",
-      "hold_for_later": "De lading is straks meer waard: vanaf {from} gemiddeld {later}.",
-      "hold_for_later_peak": "De lading is straks meer waard: vanaf {from} gemiddeld {later}, piek {peak} om {at}.",
+      "hold_for_later": "De acculading is straks meer waard: vanaf {from} gemiddeld {later}.",
+      "hold_for_later_peak": "De acculading is straks meer waard: vanaf {from} gemiddeld {later}, piek {peak} om {at}.",
       "hold_wait_cheaper": "De accu is leeg; laden wacht op {time}, dan {price}.",
       "hold_empty": "De accu is leeg en laden uit het net loont nu niet.",
       "buffer": "De planner houdt {buffer} buffer achter voor onverwacht verbruik (instelling Buffer). Valt het verbruik hoger uit, dan levert de accu door tot {min}.",
@@ -280,7 +280,7 @@
       "avg": "gem. {price}",
       "no_grid_charge_title": "Geen laden uit het net",
       "no_grid_charge": "Laden uit het net loont niet: het verschil tussen goedkoop en duur is te klein voor het verlies bij laden en leveren en de kosten.",
-      "saving_today": "Verwacht rest van vandaag: {cost} stroomkosten, zonder accu {without} · besparing ± {saving}",
+      "saving_today": "Verwacht voor de rest van vandaag: {cost} stroomkosten, zonder accu {without} · besparing ± {saving}",
       "saving_day": "Verwacht {day}: {cost} stroomkosten, zonder accu {without} · besparing ± {saving}",
       "buffer_used_title": "Buffer gebruikt vanaf {time}",
       "buffer_used": "De accu levert {kwh} uit de buffer ({buffer}): om {time} laadt hij goedkoper bij.",
@@ -590,7 +590,7 @@
     "no": "uit",
     "more": "Meer uitleg over {label}",
     "readonly": "Alleen een beheerder kan instellingen wijzigen.",
-    "reload_note": "Wijzigingen in deze groep bewaar je samen; ZEPHYR start daarna kort opnieuw.",
+    "reload_note": "Alle wijzigingen in deze groep worden samen opgeslagen. ZEPHYR start daarna kort opnieuw.",
     "supplier_note": "Met een leverancier gelden de bedragen uit de tarieventabel ({source}). Een leeg veld volgt de tabel; vul een eigen bedrag in om het te overschrijven.",
     "status": {
       "unset": "niet ingesteld",
@@ -1062,7 +1062,7 @@
       },
       "tariff_country": {
         "label": "Land",
-        "help": "De leveranciers van dit land.",
+        "help": "Het land waar je woont.",
         "more": "ZEPHYR toont alleen leveranciers van dit land. Leeg: het land van de gekozen leverancier, anders het land van Home Assistant (NL als dat geen NL of BE is)."
       },
       "tariff_region": {
@@ -1117,12 +1117,12 @@
       },
       "ha_notifications": {
         "label": "Meldingen in Home Assistant",
-        "help": "Aan: ZEPHYR zet een melding in HA (de bel) als een set vast lijkt te zitten. Uit: alleen in het paneel.",
+        "help": "Aan: ZEPHYR zet een melding in HA. Uit: alleen in ZEPHYR.",
         "more": "Dit gaat over de meldingen van ZEPHYR in de meldingenlijst van HA. Reparaties (Instellingen → Systeem → Reparaties) blijven altijd: daar moet je iets aan doen. In het paneel blijft alles zichtbaar."
       },
       "ui_language": {
         "label": "Taal",
-        "help": "De taal van het paneel en van de teksten die ZEPHYR zelf maakt, voor iedereen gelijk.",
+        "help": "De taal in ZEPHYR.",
         "more": "Zoals Home Assistant volgt de taal van je HA-profiel. Namen van entiteiten, de opties onder Configureren en reparaties vertaalt Home Assistant zelf; die volgen altijd de taal van je profiel. Datum- en getalnotatie blijven die van Home Assistant."
       },
       "house_temperature": {
@@ -1459,7 +1459,7 @@
     },
     "theme": {
       "label": "Thema",
-      "help": "Automatisch volgt Home Assistant, ook bij een eigen donker thema. Licht of Donker geldt alleen voor deze browser.",
+      "help": "Automatisch volgt Home Assistant. Licht of Donker geldt alleen voor deze browser.",
       "auto": "Automatisch",
       "light": "Licht",
       "dark": "Donker"
@@ -1930,7 +1930,7 @@
     "zero_exported": "Teruggeleverd tijdens sturen",
     "zero_mean": "Gem. afwijking",
     "routes_title": "Energie per route vandaag",
-    "routes_sub": "Waar de stroom vandaan kwam en heen ging, 00:00–{until} (per kwartier geschat)",
+    "routes_sub": "Waar de stroom vandaan en heen ging, 00:00–{until} (per kwartier geschat)",
     "routes_none": "Nog geen afgesloten kwartier vandaag.",
     "src_solar": "Zon",
     "src_grid": "Net",
@@ -1939,7 +1939,7 @@
     "to_battery": "accu",
     "to_grid": "net",
     "self_use": "Zelf gebruikt van de zon",
-    "own_source": "Huis uit eigen bron",
+    "own_source": "Huisverbruik uit eigen bron",
     "grid_battery_price": "Net → accu, gem. prijs",
     "airco_title": "Airco vandaag",
     "airco_sub": "Telt mee in het huis, maar de accu voedt hem niet",
@@ -2108,7 +2108,7 @@
     "sets_solar": "Panelen van de sets",
     "sets_solar_shed": "Op de schuur",
     "sets_solar_roof": "Op het dak",
-    "sets_solar_hint": "Waar de zon van de sets in het plaatje staat. Omvormers kies je bij Bronnen → Zon.",
+    "sets_solar_hint": "Waar de panelen van de sets in het plaatje staan.",
     "sets_solar_none": "Geen"
   },
   "version": {
