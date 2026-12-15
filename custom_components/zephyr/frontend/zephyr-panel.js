@@ -752,7 +752,7 @@ var it = {
 			rte_meter_rest: "(meter) · {value} (set)",
 			rte_meter_title: "Meter: wat er aan het stopcontact in en uit ging, inclusief stand-by. Set: wat de set zelf meldt, met de verandering in SOC verrekend. Het verschil is vooral het eigen verbruik in rust.",
 			usable: "Bruikbaar {kwh} (boven {min} %, na verlies)",
-			usable_title: "Wat de sets nog kunnen leveren: de lading boven de minimale laadtoestand, maal het rendement van leveren. Wat aan het stopcontact uitkomt; de buffer telt hier mee."
+			usable_title: "Wat de sets nog kunnen leveren: de lading boven het minimale laadpercentage, maal het rendement van leveren. Wat aan het stopcontact uitkomt; de buffer telt hier mee."
 		},
 		next: {
 			title: "Volgende stap",
@@ -765,19 +765,19 @@ var it = {
 			charge: "{kwh} uit het net, gemiddeld {price}.",
 			deliver: "{kwh} uit de accu; stroom kost dan gemiddeld {price}.",
 			export: "{kwh} terugleveren voor gemiddeld {price}.",
-			hold: "Accu houdt de lading vast; stroom kost dan gemiddeld {price}.",
-			hold_export: "Accu houdt de lading vast en zon gaat naar het net: terugleveren levert nu meer op dan opslaan; stroom kost dan gemiddeld {price}.",
+			hold: "De accu houdt de lading vast; stroom kost dan gemiddeld {price}.",
+			hold_export: "De accu houdt de lading vast en de zon gaat naar het net: terugleveren levert nu meer op dan opslaan; stroom kost dan gemiddeld {price}.",
 			indicative: "Indicatief: de prijzen van morgen zijn nog niet bekend.",
 			none: "Geen wissel meer in het plan.",
-			no_price_source: "Kies een prijsbron in de opties om een plan te maken.",
+			no_price_source: "Kies een prijsbron bij Instellingen → Bronnen om een plan te maken.",
 			no_prices: "Geen prijzen sinds {time}; ZEPHYR houdt het net op nul.",
 			price_now: "Stroom kost nu {price}"
 		},
 		status: {
-			loading: "ZEPHYR laden…",
+			loading: "ZEPHYR wordt geladen…",
 			not_loaded: "ZEPHYR is niet geladen. Controleer de integratie onder Instellingen → Apparaten en diensten.",
 			disconnected: "Geen verbinding met Home Assistant. De waarden hieronder zijn van {time}.",
-			reloading: "ZEPHYR wordt opnieuw geladen…",
+			reloading: "ZEPHYR start opnieuw…",
 			coming: "Dit scherm komt in een volgende versie van het paneel.",
 			panel_stale: "Het paneel in deze browser is niet het paneel van ZEPHYR {version} (build {panel}, verwacht {disk}). Herstart Home Assistant en herlaad de pagina (Ctrl+F5); helpt dat niet, download ZEPHYR opnieuw in de Marketplace.",
 			reload: "Herladen"
@@ -801,7 +801,7 @@ var it = {
 			sun_rest: "nog {kwh}",
 			stats: "gem. {avg} · laagst {low} · hoogst {high}",
 			no_prices: "Geen prijzen voor nu. ZEPHYR houdt het net op nul tot er weer prijzen zijn.",
-			reserve: "Bewaarde prijzen: de prijsbron heeft nog geen prijs voor nu.",
+			reserve: "Opgeslagen prijzen: de prijsbron heeft nog geen prijs voor nu.",
 			indicative: "De prijzen van morgen zijn nog niet bekend. Het plan voor morgen is indicatief (patroon van vandaag, gestreept).",
 			indicative_forecast: "De prijzen van morgen zijn nog niet bekend. Het plan voor morgen rekent met de verwachting van {name} (gestreept).",
 			no_quarters: "Geen prijzen voor deze periode.",
@@ -874,7 +874,7 @@ var it = {
 			spread2: "prijsverschil {diff}",
 			spread2_from: "laden en leveren loont vanaf {be}",
 			spread2_how: "Gemiddelde van de {n} duurste min de {n} goedkoopste kwartieren ({kwh}, wat de accu kan laden): {high} − {low} = {diff}.",
-			spread2_pays: "Laden uit het net loont pas boven ±{be}: verlies, slijtage en netlaadkosten.",
+			spread2_pays: "Laden uit het net loont pas boven ±{be}, door verlies, slijtage en de kosten van laden.",
 			spread2_market: "Op de kale marktprijs: {pct} %.",
 			spread2_later: "Het plan kan de lading ook vasthouden voor een duurdere dag.",
 			spread2_gain: "Volle accu ({kwh}) laden en leveren: ±\xA0{eur} winst",
@@ -889,8 +889,8 @@ var it = {
 			title_all: "alle dagen",
 			tip_sell_bonus: "Teruglevering {price} (+{pct} % zonnebonus)",
 			legend_bonus: "Zonnebonus op teruglevering",
-			estimate_pattern: "{date} is een schatting: het patroon van de dag ervoor. Het plan rekent ermee met een marge; totalen en besparing tellen hem niet.",
-			estimate_forecast: "{date} is een schatting uit de verwachting van {name}. Het plan rekent ermee met een marge; totalen en besparing tellen hem niet.",
+			estimate_pattern: "{date} is een schatting: het patroon van de dag ervoor. Het plan rekent ermee met een marge; totalen en besparing tellen hem niet mee.",
+			estimate_forecast: "{date} is een schatting uit de verwachting van {name}. Het plan rekent ermee met een marge; totalen en besparing tellen hem niet mee.",
 			forecast_only: "Vanaf {date}: alleen de verwachting van {name} (gestreept, met de band). Het plan rekent er nog niet mee; de prijzen komen morgen rond 13:00.",
 			day_after: "Overmorgen",
 			day_after_source: "verwachting van {name}, nog niet bekend",
@@ -935,8 +935,8 @@ var it = {
 			solar: "Zon laadt de accu {day}tussen {from} en {to} (± {kwh}).",
 			b: {
 				cost: "Een kWh kost in de accu dan {cost} (verlies en slijtage meegerekend).",
-				later: "Later vervangt hij stroom van gemiddeld {later}.",
-				later_gain: "Later vervangt hij stroom van gemiddeld {later}: scheelt ± {gain}.",
+				later: "Later vervangt die kWh stroom van gemiddeld {later}.",
+				later_gain: "Later vervangt die kWh stroom van gemiddeld {later}: scheelt ± {gain}.",
 				limit_full: "Om {time} is de accu vol ({soc}).",
 				limit_enough: "Tot {soc}: meer laden levert later niets extra op.",
 				earlier_dearer: "Eerder laden is duurder: vóór {time} {price}.",
@@ -945,12 +945,12 @@ var it = {
 				hold_for_later_peak: "De acculading is straks meer waard: vanaf {from} gemiddeld {later}, piek {peak} om {at}.",
 				hold_wait_cheaper: "De accu is leeg; laden wacht op {time}, dan {price}.",
 				hold_empty: "De accu is leeg en laden uit het net loont nu niet.",
-				buffer: "De planner houdt {buffer} buffer achter voor onverwacht verbruik (instelling Buffer). Valt het verbruik hoger uit, dan levert de accu door tot {min}.",
+				buffer: "De planner houdt {buffer} achter als buffer voor onverwacht verbruik (instelling Buffer). Valt het verbruik hoger uit, dan levert de accu door tot {min}.",
 				hold_full: "De accu is vol; leveren loont nu niet.",
 				hold_no_gain: "Leveren levert nu niet meer op dan vasthouden: de prijs wordt later niet hoger.",
 				hold_calibration: "Kalibratie: de accu blijft vol tot de set klaar is.",
 				hold_export: "Zon gaat naar het net voor {price} per kWh; de accu houdt zijn lading vast.",
-				deliver: "De stroom kost dan {later} waar de accu levert, meer dan de {cost} die de lading kostte.",
+				deliver: "Als de accu levert, kost stroom {later}: meer dan de {cost} die de lading kostte.",
 				deliver_start: "De stroom kost dan gemiddeld {later}; de accu levert wat er al in zat.",
 				export: "Terugleveren levert {price} per kWh, meer dan bijladen later kost ({later}).",
 				export_plain: "Terugleveren levert {price} per kWh.",
@@ -970,10 +970,10 @@ var it = {
 				sun_to_house: "{kwh} direct naar het huis",
 				sun_to_grid: "{kwh} naar het net",
 				sun_no_battery: "{parts}; niets over voor de accu.",
-				room_solar: "Ruimte maken voor de zon: vanaf {time} zou de accu vol zijn en past {kwh} zon niet meer (die gaat dan het net op tegen {price}).",
+				room_solar: "Ruimte maken voor de zon: vanaf {time} zou de accu vol zijn en past {kwh} zon niet meer (die gaat dan naar het net voor {price}).",
 				room_export_solar: "Nu terugleveren levert {now} op, later zou dezelfde zon {then} opbrengen.",
 				room_gain: "Scheelt ± {gain}.",
-				room_negative: "Ruimte maken voor negatieve prijzen: {from}–{to} kost laden geld terug (laagste {price}), en dan is er {kwh} ruimte nodig.",
+				room_negative: "Ruimte maken voor negatieve prijzen: {from}–{to} krijg je geld voor laden (laagste {price}), en dan is er {kwh} ruimte nodig.",
 				room_negative_short: "Ruimte maken voor negatieve prijzen ({from}–{to}, laagste {price}).",
 				room_foot_solar: "Het plan maakt vóór {time} {kwh} ruimte voor de zon.",
 				room_foot_negative: "Het plan maakt vóór {time} {kwh} ruimte voor negatieve prijzen.",
@@ -984,8 +984,8 @@ var it = {
 				deliver_small: "De accu gebruikt hier zijn laatste lading ({later}); de winst is klein.",
 				deliver_empty: "Leeg vanaf {time}; daarna draait het huis op het net.",
 				hold_for_forecast: "Vasthouden voor {day}: verwacht {forecast} (± {margin}), {when} kan {known}.",
-				paused_for_excluded: "Verwacht {kwh} niet-uit-accu-verbruik {from}–{to}; daarom laadt de accu dan niet uit het net.",
-				no_export_bonus: "Niet terugleveren uit de accu: binnen het tijdvak van de ZonneBonus ({from}–{to}) mag dat niet volgens de voorwaarden van {supplier}.",
+				paused_for_excluded: "Verwacht {kwh} verbruik dat niet uit de accu mag ({from}–{to}); daarom laadt de accu dan niet uit het net.",
+				no_export_bonus: "Niet terugleveren uit de accu: binnen het tijdvak van de zonnebonus ({from}–{to}) mag dat niet volgens de voorwaarden van {supplier}.",
 				no_export_bonus_plain: "Niet terugleveren uit de accu: binnen het tijdvak van de zonnebonus ({from}–{to}) mag dat niet volgens de voorwaarden van je leverancier.",
 				house_temperature_more_tomorrow: "Morgen kouder: ±{kwh} meer verbruik verwacht.",
 				house_temperature_less_tomorrow: "Morgen zachter: ±{kwh} minder verbruik verwacht.",
@@ -3478,7 +3478,7 @@ function st(e) {
 	return t ? t[2] === "label" ? t[1].replace(/_/g, " ") : "" : e;
 }
 // src/build.ts
-var ct = "zephyr-build:1caeb66f01fa", lt = ct.slice(13);
+var ct = "zephyr-build:b2bbe7d6962e", lt = ct.slice(13);
 function ut(e) {
 	return !!e && lt !== "dev" && e !== lt;
 }
