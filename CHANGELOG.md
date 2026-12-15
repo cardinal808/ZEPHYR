@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.616 — Recharging to the minimum no longer flips every few seconds
+- Below the minimum charge level the battery is now recharged until 1 % above it, instead of deciding anew every few seconds. In shadow mode the action and reason flipped between *recharging to minimum* and *empty* at every report once the battery had been empty, which filled the logbook.
+
 ### 0.8.615 — House picture: sets without panels (backend)
 - `sets_solar` may be `none`, and the power view gives `shed_solar` (an inverter is chosen as *shed*).
 
