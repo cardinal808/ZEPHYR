@@ -263,8 +263,8 @@
       "limit_enough": "Up to {soc}: charging more gains nothing later.",
       "earlier_dearer": "Charging earlier costs more: before {time} {price}.",
       "charge_solar": "Solar surplus goes into the battery.",
-      "hold_for_later": "The charge is worth more later: from {from} {later} on average.",
-      "hold_for_later_peak": "The charge is worth more later: from {from} {later} on average, peak {peak} at {at}.",
+      "hold_for_later": "The battery charge is worth more later: from {from} {later} on average.",
+      "hold_for_later_peak": "The battery charge is worth more later: from {from} {later} on average, peak {peak} at {at}.",
       "hold_wait_cheaper": "The battery is empty; charging waits for {time}, then {price}.",
       "hold_empty": "The battery is empty and charging from the grid does not pay now.",
       "buffer": "The planner keeps a {buffer} buffer for unexpected use (setting Buffer). If use turns out higher, the battery delivers down to {min}.",
@@ -280,7 +280,7 @@
       "avg": "avg. {price}",
       "no_grid_charge_title": "No charging from the grid",
       "no_grid_charge": "Charging from the grid does not pay: the gap between cheap and dear is too small for the loss of charging and delivering and the costs.",
-      "saving_today": "Expected rest of today: {cost} power cost, without battery {without} · saving about {saving}",
+      "saving_today": "Expected for the rest of today: {cost} power cost, without battery {without} · saving about {saving}",
       "saving_day": "Expected {day}: {cost} power cost, without battery {without} · saving about {saving}",
       "buffer_used_title": "Buffer used from {time}",
       "buffer_used": "The battery delivers {kwh} from the buffer ({buffer}): at {time} it recharges cheaper.",
@@ -590,7 +590,7 @@
     "no": "off",
     "more": "More about {label}",
     "readonly": "Only an administrator can change settings.",
-    "reload_note": "Changes in this group are saved together; ZEPHYR then restarts briefly.",
+    "reload_note": "All changes in this group are saved together. ZEPHYR then restarts briefly.",
     "supplier_note": "With a supplier the amounts come from the tariff table ({source}). An empty field follows the table; fill in an amount of your own to override it.",
     "status": {
       "unset": "not set",
@@ -1062,7 +1062,7 @@
       },
       "tariff_country": {
         "label": "Country",
-        "help": "The suppliers of this country.",
+        "help": "The country you live in.",
         "more": "ZEPHYR only lists suppliers of this country. Empty: the country of the chosen supplier, else the country of Home Assistant (NL when it is neither NL nor BE)."
       },
       "tariff_region": {
@@ -1117,12 +1117,12 @@
       },
       "ha_notifications": {
         "label": "Notifications in Home Assistant",
-        "help": "On: ZEPHYR puts a notification in HA (the bell) when a set seems stuck. Off: only in the panel.",
+        "help": "On: ZEPHYR puts a notification in HA. Off: only in ZEPHYR.",
         "more": "This is about ZEPHYR's notifications in HA's notification list. Repairs (Settings → System → Repairs) always stay: they need you to act. Everything stays visible in the panel."
       },
       "ui_language": {
         "label": "Language",
-        "help": "The language of the panel and of the texts ZEPHYR makes itself, the same for everyone.",
+        "help": "The language in ZEPHYR.",
         "more": "As Home Assistant follows the language of your HA profile. Home Assistant translates entity names, the options under Configure and repairs itself; those always follow the language of your profile. Date and number formats stay those of Home Assistant."
       },
       "house_temperature": {
@@ -1459,7 +1459,7 @@
     },
     "theme": {
       "label": "Theme",
-      "help": "Automatic follows Home Assistant, also with a dark theme of your own. Light or Dark applies to this browser only.",
+      "help": "Automatic follows Home Assistant. Light or Dark applies to this browser only.",
       "auto": "Automatic",
       "light": "Light",
       "dark": "Dark"
@@ -1939,7 +1939,7 @@
     "to_battery": "battery",
     "to_grid": "grid",
     "self_use": "Solar used yourself",
-    "own_source": "House from own sources",
+    "own_source": "House use from own sources",
     "grid_battery_price": "Grid → battery, avg price",
     "airco_title": "Air con today",
     "airco_sub": "Counts in the house, but the battery does not feed it",
@@ -2108,7 +2108,7 @@
     "sets_solar": "Panels of the sets",
     "sets_solar_shed": "On the shed",
     "sets_solar_roof": "On the roof",
-    "sets_solar_hint": "Where the sets' solar shows in the picture. Inverters are chosen at Sources → Solar.",
+    "sets_solar_hint": "Where the sets' panels are in the picture.",
     "sets_solar_none": "None"
   },
   "version": {
