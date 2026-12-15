@@ -557,7 +557,15 @@
     },
     "planner_eta": "Planner rekent met: laden {in} %, leveren {out} % (heen en terug {rte} %), over {days} dagen",
     "planner_eta_drain": "; eigen verbruik in rust {w} W apart",
-    "planner_eta_title": "De planner rekent laden en leveren apart, per vermogen, over de laatste 14 dagen, en het eigen verbruik in rust apart. Het rendement van 7 dagen hierboven bevat dat eigen verbruik wel; daarom is het lager."
+    "planner_eta_title": "De planner rekent laden en leveren apart, per vermogen, over de laatste 14 dagen, en het eigen verbruik in rust apart. Het rendement van 7 dagen hierboven bevat dat eigen verbruik wel; daarom is het lager.",
+    "days_cycles_n": "{n} cycli",
+    "days_idle": "rust",
+    "days_tile_charged": "zon {solar} · net {grid}",
+    "days_tile_eff": "Rendement",
+    "days_tile_eff_meter": "meter; set {set}",
+    "days_tile_price": "Laden uit net",
+    "days_tile_price_sub": "gem. per kWh",
+    "planner_eta_one": "Planner rekent met: laden {in} %, leveren {out} % (heen en terug {rte} %), over 1 dag"
   },
   "settings": {
     "title": "Instellingen",

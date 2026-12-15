@@ -557,7 +557,15 @@
     },
     "planner_eta": "The planner counts with: charging {in} %, delivering {out} % (round trip {rte} %), over {days} days",
     "planner_eta_drain": "; self-use at rest {w} W apart",
-    "planner_eta_title": "The planner counts charging and delivering apart, per power, over the last 14 days, and the self-use at rest apart. The 7-day efficiency above includes that self-use; that is why it is lower."
+    "planner_eta_title": "The planner counts charging and delivering apart, per power, over the last 14 days, and the self-use at rest apart. The 7-day efficiency above includes that self-use; that is why it is lower.",
+    "days_cycles_n": "{n} cycles",
+    "days_idle": "idle",
+    "days_tile_charged": "solar {solar} · grid {grid}",
+    "days_tile_eff": "Efficiency",
+    "days_tile_eff_meter": "meter; set {set}",
+    "days_tile_price": "Charging from grid",
+    "days_tile_price_sub": "avg. per kWh",
+    "planner_eta_one": "The planner counts with: charging {in} %, delivering {out} % (round trip {rte} %), over 1 day"
   },
   "settings": {
     "title": "Settings",
