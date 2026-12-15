@@ -1586,14 +1586,14 @@ export class ZephyrSets extends LitElement {
     if (!pe) return nothing;
     const p = plannerEtaParts(pe);
     const drain =
-      pe.drain_w != null
+      pe.drain_w != null && Math.round(pe.drain_w) > 0
         ? this.tr("sets.planner_eta_drain", { w: Math.round(pe.drain_w) })
         : "";
     return html`<p
       class="text small"
       title=${this.tr("sets.planner_eta_title")}
     >
-      ${this.tr("sets.planner_eta", { in: p.in, out: p.out, rte: p.rte, days: pe.days ?? 14 })}${drain}
+      ${this.tr((pe.days ?? 14) === 1 ? "sets.planner_eta_one" : "sets.planner_eta", { in: p.in, out: p.out, rte: p.rte, days: pe.days ?? 14 })}${drain}
     </p>`;
   }
 
@@ -1602,60 +1602,78 @@ export class ZephyrSets extends LitElement {
     const bars = dayBars(v.days, HALF);
     const k = (x: number): string => this.num(x, 1);
     const todayIso = v.days[v.days.length - 1]?.date;
-    const row = (
-      label: string,
-      sub: string | null,
-      cell: (d: BatteryDay) => string,
-    ): TemplateResult =>
-      html`<div class="tr" role="row">
-        <span role="rowheader" class="rh"
-          >${label}${sub ? html`<small>${sub}</small>` : nothing}</span
-        >
-        ${v.days.map((d) => {
-          const text = d.quarters ? cell(d) : "–";
-          return html`<span
-            role="cell"
-            class="cell val ${text === "–" ? "empty" : ""}"
-            >${text}</span
-          >`;
-        })}
-      </div>`;
     const w = v.week;
     const first = v.days[0]?.date;
     const dayName = (iso: string): string =>
       day(`${iso}T12:00:00Z`, this.locale, this.timeZone);
-    const weekParts = [
-      this.tr("sets.days_week_charged", {
-        kwh: k(w.charged),
-        solar: k(w.solar_battery),
-        grid: k(w.grid_battery),
-      }),
-      this.tr("sets.days_week_delivered", { kwh: k(w.delivered) }),
-      w.cycles === null
-        ? null
-        : this.tr("sets.days_week_cycles", { n: this.num(w.cycles, 1) }),
-      w.efficiency === null && w.efficiency_meter == null
-        ? null
-        : (w.efficiency_meter != null
-            ? this.tr("sets.days_week_efficiency_meter", {
-                meter: percent(w.efficiency_meter * 100, this.locale),
-                set:
-                  w.efficiency === null
-                    ? "–"
-                    : percent(w.efficiency * 100, this.locale),
-              })
-            : this.tr("sets.days_week_efficiency", {
-                pct: percent((w.efficiency ?? 0) * 100, this.locale),
-              })) +
-          (w.efficiency_days && w.efficiency_days < 7
-            ? ` (${this.tr("sets.days_n", { n: w.efficiency_days })})`
-            : ""),
-      w.grid_price === null
-        ? null
-        : this.tr("sets.days_week_price", {
-            price: euro(w.grid_price, this.locale),
-          }),
-    ].filter((x): x is string => x !== null);
+    const socCell = (d: BatteryDay): TemplateResult => {
+      if (!d.quarters || d.soc_min === null || d.soc_max === null)
+        return html`<span class="socr empty">–</span>`;
+      const lo = Math.max(0, Math.min(100, d.soc_min));
+      const hi = Math.max(lo, Math.min(100, d.soc_max));
+      return html`<span
+        class="socr"
+        title="${this.tr("sets.days_soc")} ${this.num(lo)}–${percent(hi, this.locale)}"
+      >
+        <span class="track"
+          ><span
+            class="fill"
+            style="left:${lo}%;width:${Math.max(hi - lo, 1.5)}%"
+          ></span
+        ></span>
+        <small
+          >${lo === hi ? percent(hi, this.locale) : `${this.num(lo)}–${percent(hi, this.locale)}`}</small
+        >
+      </span>`;
+    };
+    const tiles: [string, string, string | null][] = [
+      [
+        this.tr("sets.days_charged"),
+        `${k(w.charged)} kWh`,
+        this.tr("sets.days_tile_charged", {
+          solar: k(w.solar_battery),
+          grid: k(w.grid_battery),
+        }),
+      ],
+      [this.tr("sets.days_delivered"), `${k(w.delivered)} kWh`, null],
+      ...(w.cycles === null
+        ? []
+        : ([[this.tr("sets.days_cycles"), this.num(w.cycles, 1), null]] as [
+            string,
+            string,
+            string | null,
+          ][])),
+      ...(w.efficiency === null && w.efficiency_meter == null
+        ? []
+        : ([
+            [
+              this.tr("sets.days_tile_eff"),
+              percent(
+                ((w.efficiency_meter ?? w.efficiency) as number) * 100,
+                this.locale,
+              ),
+              w.efficiency_meter != null
+                ? this.tr("sets.days_tile_eff_meter", {
+                    set:
+                      w.efficiency === null
+                        ? "–"
+                        : percent(w.efficiency * 100, this.locale),
+                  })
+                : w.efficiency_days && w.efficiency_days < 7
+                  ? this.tr("sets.days_n", { n: w.efficiency_days })
+                  : null,
+            ],
+          ] as [string, string, string | null][])),
+      ...(w.grid_price === null
+        ? []
+        : ([
+            [
+              this.tr("sets.days_tile_price"),
+              euro(w.grid_price, this.locale),
+              this.tr("sets.days_tile_price_sub"),
+            ],
+          ] as [string, string, string | null][])),
+    ];
     return html`<section class="card" aria-label=${this.tr("sets.days_title")}>
       <div class="head">
         <h2>${this.tr("sets.days_title")}</h2>
@@ -1679,49 +1697,89 @@ export class ZephyrSets extends LitElement {
         </div>
       </div>
       <span class="muted">${this.tr("sets.days_note")}</span>
-      <div class="table" role="table">
+      <div class="table bd" role="table">
         <div class="tr" role="row">
           <span role="columnheader"></span>
-          ${v.days.map((d) => html`<span role="columnheader" class="dh ${d.date === todayIso ? "today" : ""}">${dayName(d.date)}</span>`)}
+          ${v.days.map(
+            (d) =>
+              html`<span
+                role="columnheader"
+                class="dh ${d.date === todayIso ? "today" : ""}"
+                >${dayName(d.date)}${
+                  d.cycles
+                    ? html`<small
+                        >${this.tr("sets.days_cycles_n", { n: this.num(d.cycles, 2) })}</small
+                      >`
+                    : nothing
+                }</span
+              >`,
+          )}
         </div>
-        <div class="tr bars" aria-hidden="true">
-          <span class="rh axis"
+        <div class="tr bars" role="row">
+          <span class="rh axis" aria-hidden="true"
             ><small>${this.tr("sets.days_up")}</small
             ><small>${this.tr("sets.days_down")}</small></span
           >
-          ${bars.map(
-            (b, i) =>
-              html`<div class="daybar" style="--half:${HALF}px">
-                <div class="up">
-                  <i style="height:${b.solar}px;background:var(--z-solar)"></i
-                  ><i style="height:${b.grid}px;background:var(--z-charge)"></i>
-                </div>
-                <div class="dn">
-                  <i style="height:${b.house}px;background:var(--z-deliver)"></i
-                  ><i
-                    style="height:${b.export}px;background:var(--z-export)"
-                  ></i>
-                </div>
-                <span class="sr">${dayName(v.days[i].date)}</span>
-              </div>`,
-          )}
+          ${bars.map((b, i) => {
+            const d = v.days[i];
+            const up = d.solar_battery + d.grid_battery;
+            const dn = d.battery_house + d.battery_grid;
+            const idle = !d.quarters || (up < 0.05 && dn < 0.05);
+            return html`<div
+              role="cell"
+              class="daybar"
+              style="--half:${HALF}px"
+              aria-label="${dayName(d.date)}: ${this.tr("sets.days_charged")} ${k(up)} kWh, ${this.tr("sets.days_delivered")} ${k(dn)} kWh"
+            >
+              ${
+                idle
+                  ? html`<span class="idle"
+                      >${d.quarters ? this.tr("sets.days_idle") : "–"}</span
+                    >`
+                  : html`<div class="up">
+                        <i
+                          style="height:${b.solar}px;background:var(--z-solar)"
+                        ></i
+                        ><i
+                          style="height:${b.grid}px;background:var(--z-charge)"
+                        ></i>
+                        ${up >= 0.05 ? html`<b class="lbl">+${k(up)}</b>` : nothing}
+                      </div>
+                      <div class="dn">
+                        <i
+                          style="height:${b.house}px;background:var(--z-deliver)"
+                        ></i
+                        ><i
+                          style="height:${b.export}px;background:var(--z-export)"
+                        ></i>
+                        ${dn >= 0.05 ? html`<b class="lbl">−${k(dn)}</b>` : nothing}
+                      </div>`
+              }
+            </div>`;
+          })}
         </div>
-        ${row(this.tr("sets.days_charged"), this.tr("sets.days_charged_sub"), (d) => k(d.solar_battery + d.grid_battery))}
-        ${row(this.tr("sets.days_delivered"), this.tr("sets.days_delivered_sub"), (d) => k(d.battery_house + d.battery_grid))}
-        ${row(this.tr("sets.days_cycles"), null, (d) => (d.cycles === null ? "–" : this.num(d.cycles, 2)))}
-        ${row(this.tr("sets.days_soc"), this.tr("sets.days_soc_sub"), (d) =>
-          d.soc_min === null || d.soc_max === null
-            ? "–"
-            : `${this.num(d.soc_min)}–${percent(d.soc_max, this.locale)}`,
-        )}
+        <div class="tr" role="row">
+          <span role="rowheader" class="rh"
+            >${this.tr("sets.days_soc")}<small
+              >${this.tr("sets.days_soc_sub")}</small
+            ></span
+          >
+          ${v.days.map((d) => html`<span role="cell">${socCell(d)}</span>`)}
+        </div>
       </div>
-      <div class="week">
+      <div class="tiles">
         <span class="rh"
           >${this.tr("sets.days_week")}<small
             >${first && todayIso ? `${dayName(first)} – ${dayName(todayIso)}` : ""}</small
           ></span
         >
-        <span>${weekParts.join(" · ")}</span>
+        ${tiles.map(
+          ([label, value, sub]) =>
+            html`<div class="tile">
+              <small>${label}</small
+              ><b>${value}</b>${sub ? html`<small>${sub}</small>` : nothing}
+            </div>`,
+        )}
       </div>
       <p class="text small">
         ${this.tr("sets.days_explain", { usable: v.usable_kwh === null ? "–" : k(v.usable_kwh) })}
@@ -2504,6 +2562,90 @@ export class ZephyrSets extends LitElement {
       overflow: hidden;
       clip: rect(0 0 0 0);
     }
+    .dh small {
+      display: block;
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--z-muted);
+    }
+    .bd .daybar {
+      margin: 20px 0;
+    }
+    .daybar .lbl {
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+      white-space: nowrap;
+      margin: 2px -20px;
+    }
+    .daybar .idle {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(var(--half) - 6px);
+      text-align: center;
+      font-size: 12px;
+      color: var(--z-muted);
+      background: var(--z-card);
+    }
+    .socr {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 3px;
+      padding: 0 6px;
+      text-align: center;
+    }
+    .socr.empty {
+      color: var(--z-muted);
+    }
+    .socr .track {
+      position: relative;
+      height: 8px;
+      border-radius: 4px;
+      background: var(--z-track);
+    }
+    .socr .fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-radius: 4px;
+      background: color-mix(in srgb, var(--z-text) 55%, transparent);
+    }
+    .socr small {
+      font-size: 12px;
+      color: var(--z-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .tiles {
+      display: grid;
+      grid-template-columns: 130px repeat(auto-fit, minmax(110px, 1fr));
+      gap: 8px;
+      align-items: stretch;
+      border-top: 1px solid var(--z-border);
+      padding-top: 12px;
+      margin-top: 4px;
+    }
+    .tiles .rh {
+      align-self: center;
+    }
+    .tile {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--z-track);
+    }
+    .tile b {
+      font-size: 17px;
+      font-variant-numeric: tabular-nums;
+    }
+    .tile small {
+      font-size: 12px;
+      color: var(--z-muted);
+    }
     .week {
       display: grid;
       grid-template-columns: 130px 1fr;
@@ -2517,8 +2659,9 @@ export class ZephyrSets extends LitElement {
       .tr {
         grid-template-columns: 84px repeat(7, minmax(64px, 1fr));
       }
-      .week {
-        grid-template-columns: 1fr;
+      .week,
+      .tiles {
+        grid-template-columns: 1fr 1fr;
       }
     }
     .legend {
