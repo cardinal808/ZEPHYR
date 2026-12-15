@@ -429,13 +429,23 @@ export class ZephyrPanel extends LitElement {
     }
   };
 
-  private clearAppliance = async (id: string): Promise<void> => {
+  private clearAppliance = async (
+    id: string,
+    indices: number[] = [],
+  ): Promise<void> => {
     if (!this.hass) return;
     try {
-      this.appliancesView = await this.hass.callWS<AppliancesView>({
-        type: "zephyr/appliances/clear",
-        appliance: id,
-      });
+      // One run at a time (the last planned first); without indices all runs of the appliance.
+      if (!indices.length)
+        this.appliancesView = await this.hass.callWS<AppliancesView>({
+          type: "zephyr/appliances/clear",
+          appliance: id,
+        });
+      for (const index of indices)
+        this.appliancesView = await this.hass.callWS<AppliancesView>({
+          type: "zephyr/appliances/clear",
+          index,
+        });
     } catch (err) {
       this.controlError = (err as { message?: string })?.message ?? String(err);
     }
