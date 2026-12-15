@@ -49,3 +49,18 @@ def test_four_hundred_days_are_kept() -> None:
     days = {"2025-01-01": {}, "2025-11-10": {}, "2026-12-14": {}}
     prune(days, date(2026, 12, 14))
     assert list(days) == ["2025-11-10", "2026-12-14"]
+
+
+def test_a_consumer_without_a_name_is_named_by_its_kind_not_its_id() -> None:
+    """#677: ``airco`` (a heat pump) and ``airco_3`` (other) without a name: no id as the name."""
+    days: dict = {}
+    add_quarter(days.setdefault("2026-12-14", {}), quarter_split({"airco": 0.5, "airco_3": 0.2, "wp": 0.1}, 1.0, 0.0, 0.25))
+    names = {
+        "airco": {"name": "", "kind": "heat_pump"},
+        "airco_3": {"name": "", "kind": "other"},
+        "wp": {"name": "WP-boiler", "kind": "other"},
+    }
+    rows = {r["id"]: r for r in period(days, date(2026, 12, 14), date(2026, 12, 14), names)["rows"]}  # type: ignore[index]
+    assert (rows["airco"]["name"], rows["airco"]["kind"]) == (None, "heat_pump")
+    assert (rows["airco_3"]["name"], rows["airco_3"]["kind"]) == (None, "other")
+    assert rows["wp"]["name"] == "WP-boiler"

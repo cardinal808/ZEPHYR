@@ -3462,7 +3462,7 @@ function st(e) {
 	return t ? t[2] === "label" ? t[1].replace(/_/g, " ") : "" : e;
 }
 // src/build.ts
-var ct = "zephyr-build:54a21dab5811", lt = ct.slice(13);
+var ct = "zephyr-build:d2f53189f198", lt = ct.slice(13);
 function ut(e) {
 	return !!e && lt !== "dev" && e !== lt;
 }
@@ -21189,9 +21189,9 @@ var Q = class extends w {
           </tr>
         </thead>
         <tbody>
-          ${r.rows.map((e) => b`<tr>
+          ${r.rows.map((e, t) => b`<tr>
                 <td>
-                  ${e.name}${e.partial ? b` <span class="muted" title=${this.tr("savings.use_partial")}>*</span>` : C}
+                  ${ft(r.rows, t, this.uiLang)}${e.partial ? b` <span class="muted" title=${this.tr("savings.use_partial")}>*</span>` : C}
                   ${e.battery_kwh ? b`<small class="muted"
                           >${this.tr("savings.use_battery", { kwh: i(e.battery_kwh) })}</small
                         >` : C}

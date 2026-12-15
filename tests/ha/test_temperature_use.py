@@ -129,6 +129,8 @@ async def test_learns_the_line_and_forecasts_tomorrow(hass: HomeAssistant, fake_
     assert row["id"] == "airco" and row["expected"] == 20.0 and row["actual"] == measured
     assert check["summary"]["consumers"]["airco"]["days"] == 1
     assert "airco" in check["summary"]["consumer_names"]
+    # #677: without an own name no id as its name, but its kind for the panel.
+    assert check["summary"]["consumer_names"]["airco"] is None and check["summary"]["consumer_kinds"]["airco"] == "airco"
     diag = await async_get_config_entry_diagnostics(hass, entry)
     assert diag["temperature_use"]["weather_entity"].startswith("weather#")  # audit #8: numbered
     assert diag["temperature_use"]["consumers"]["airco"]["outdoor"] == "weather"

@@ -142,7 +142,8 @@ def period(
         info = names.get(consumer) or {}
         row: dict[str, Any] = {
             "id": consumer,
-            "name": info.get("name") or consumer,
+            # #677: the own name, or None (the panel names it by its kind); never the internal id.
+            "name": info.get("name") or None,
             "kind": info.get("kind"),
             "kwh": round(kwh, 3),
             "cost": round(cost, 2),
