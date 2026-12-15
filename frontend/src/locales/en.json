@@ -2006,7 +2006,10 @@
     "cheaper": "{euro} cheaper than now",
     "tap_plan": "Plan",
     "tap_more": "Plan one more",
-    "tap_clear": "Clear"
+    "runs_one": "1 run",
+    "runs": "{n} runs",
+    "clear": "Clear planned runs",
+    "tap_max": "At most {n} planned; clear with ✕"
   },
   "house": {
     "title": "Now",

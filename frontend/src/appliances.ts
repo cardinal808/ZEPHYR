@@ -99,10 +99,14 @@ export function runsOf(view: AppliancesView, id: string): PlannedRunView[] {
     );
 }
 
-/** What a tap does: the washer goes 0 → 1 → 2 → off, the others 0 → 1 → off. */
-export function tapAction(kind: string, planned: number): "plan" | "clear" {
-  const max = kind === WASHER ? 2 : 1;
-  return planned >= max ? "clear" : "plan";
+/** Most runs that can be planned at once: the washer 2, the others 1. */
+export function maxRuns(kind: string): number {
+  return kind === WASHER ? 2 : 1;
+}
+
+/** What a tap on the button does: plan (once more), or nothing at the maximum. Clearing has its own ✕. */
+export function tapAction(kind: string, planned: number): "plan" | "max" {
+  return planned >= maxRuns(kind) ? "max" : "plan";
 }
 
 /** Minutes of the local day for "HH:MM[:SS]". */
@@ -199,8 +203,18 @@ export class ZephyrAppliances extends LitElement {
     if (this.busy) return;
     this.busy = a.id;
     try {
-      if (tapAction(a.kind, planned) === "clear") await this.clear?.(a.id);
-      else await this.plan?.(a.id, {});
+      if (tapAction(a.kind, planned) === "plan") await this.plan?.(a.id, {});
+    } finally {
+      this.busy = null;
+    }
+  }
+
+  private async clearRuns(e: Event, a: ApplianceItem): Promise<void> {
+    e.stopPropagation();
+    if (this.busy) return;
+    this.busy = a.id;
+    try {
+      await this.clear?.(a.id);
     } finally {
       this.busy = null;
     }
@@ -248,27 +262,46 @@ export class ZephyrAppliances extends LitElement {
           ? this.tr("appl.cheaper", { euro: euro(saving, this.locale) })
           : null;
     }
-    const label = on ? `${a.name} ${runs.length}×` : a.name;
-    const next =
-      tapAction(a.kind, runs.length) === "clear"
-        ? "appl.tap_clear"
-        : on
-          ? "appl.tap_more"
-          : "appl.tap_plan";
-    return html`<button
-      type="button"
-      class=${`b${on ? " on" : ""}`}
-      aria-pressed=${on ? "true" : "false"}
-      ?disabled=${this.busy === a.id}
-      title=${this.tr(next)}
-      @click=${() => void this.tap(a, runs.length)}
-    >
-      <b
-        >${label}${a.running ? html`<span class="dot" title=${this.tr("appl.running")}></span>` : nothing}</b
+    const atMax = tapAction(a.kind, runs.length) === "max";
+    const next = atMax
+      ? this.tr("appl.tap_max", { n: maxRuns(a.kind) })
+      : this.tr(on ? "appl.tap_more" : "appl.tap_plan");
+    return html`<div class="w">
+      <button
+        type="button"
+        class=${`b${on ? " on" : ""}${atMax ? " max" : ""}`}
+        aria-pressed=${on ? "true" : "false"}
+        ?disabled=${this.busy === a.id}
+        title=${next}
+        @click=${() => void this.tap(a, runs.length)}
       >
-      <span>${line}</span>
-      ${extra ? html`<em class=${after ? "muted" : ""}>${extra}</em>` : nothing}
-    </button>`;
+        <b
+          >${a.name}${a.running ? html`<span class="dot" title=${this.tr("appl.running")}></span>` : nothing}${
+            on
+              ? html`<small class="n"
+                  >${this.tr(runs.length === 1 ? "appl.runs_one" : "appl.runs", { n: runs.length })}</small
+                >`
+              : nothing
+          }</b
+        >
+        <span>${line}</span>
+        ${extra ? html`<em class=${after ? "muted" : ""}>${extra}</em>` : nothing}
+      </button>
+      ${
+        on && !a.running
+          ? html`<button
+              type="button"
+              class="x"
+              aria-label=${this.tr("appl.clear")}
+              title=${this.tr("appl.clear")}
+              ?disabled=${this.busy === a.id}
+              @click=${(e: Event) => void this.clearRuns(e, a)}
+            >
+              <span aria-hidden="true">✕</span>
+            </button>`
+          : nothing
+      }
+    </div>`;
   }
 
   static override styles = css`
@@ -280,6 +313,57 @@ export class ZephyrAppliances extends LitElement {
       flex-wrap: wrap;
       gap: 10px;
       margin-top: 14px;
+    }
+    .w {
+      position: relative;
+    }
+    .x {
+      position: absolute;
+      top: -12px;
+      right: -12px;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: 0;
+      background: none;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+    .x span {
+      display: grid;
+      place-items: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      font-size: 11px;
+      line-height: 1;
+      color: var(--z-text);
+      background: var(--z-card);
+      border: 1px solid var(--z-border);
+    }
+    .x:hover span,
+    .x:focus-visible span {
+      background: color-mix(in srgb, var(--z-bad, #e06c6c) 25%, var(--z-card));
+      border-color: color-mix(
+        in srgb,
+        var(--z-bad, #e06c6c) 60%,
+        var(--z-card)
+      );
+    }
+    .x:focus-visible {
+      outline: none;
+    }
+    .b small.n {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--z-charge) 22%, var(--z-card));
+      color: var(--z-text);
+    }
+    .b.max {
+      cursor: default;
     }
     .b {
       display: flex;
