@@ -706,7 +706,7 @@ REASONS: Final[dict[str, tuple[str, str]]] = {
         "Vasthouden, zon naar het net: terugleveren levert nu {sell} per kWh op, meer dan opslaan voor later.",
     ),
     "export": ("Exporting from the battery pays now: {sell} per kWh.", "Terugleveren uit de accu loont nu: {sell} per kWh."),
-    "reserve": ("Saved prices (the source has no price for now yet). ", "Bewaarde prijzen (de bron heeft nog geen prijs voor nu). "),
+    "reserve": ("Saved prices (the source has no price for now yet). ", "Opgeslagen prijzen (de bron heeft nog geen prijs voor nu). "),
 }
 
 

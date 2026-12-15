@@ -1479,7 +1479,7 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
             title = "ZEPHYR: set lijkt vast te zitten"
             text = (
                 "{name} {verb} al {min} min {w} W terwijl ZEPHYR {asked} W vraagt. De set lijkt vast te zitten. "
-                "Herstart de set: uit met de knop (6 s), 3 minuten wachten, weer aan."
+                "Herstart de set: zet hem uit met de knop (6 s ingedrukt houden), wacht 3 minuten en zet hem weer aan."
             ).format(verb="levert" if p.direction < 0 else "laadt", **values)
         else:
             title = "ZEPHYR: set seems stuck"

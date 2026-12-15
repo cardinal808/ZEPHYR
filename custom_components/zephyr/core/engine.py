@@ -224,7 +224,7 @@ REASON_TEXT: dict[ReasonCode, tuple[str, str]] = {
     ReasonCode.PLAN_HOLD: ("Plan: holding, the battery does not deliver now.", "Plan: vasthouden, de accu levert nu niet."),
     ReasonCode.PLAN_HOLD_EXPORT: (
         "Plan: holding, the solar surplus goes to the grid (exporting it now pays more than storing it).",
-        "Plan: vasthouden, het zon-overschot gaat naar het net (nu terugleveren levert meer op dan opslaan).",
+        "Plan: vasthouden, het zonne-overschot gaat naar het net (nu terugleveren levert meer op dan opslaan).",
     ),
     ReasonCode.PLAN_BUFFER_HOLD: (
         "Plan: keeping the buffer ({buffer} % above the minimum), the battery does not deliver it now.",
