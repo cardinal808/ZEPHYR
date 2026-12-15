@@ -137,6 +137,10 @@ class LiveChecksMixin(ControlBase):
             report = data.report if data and data.online else None
             if report is None or writer.last_props is None or writer.last_at is None:
                 continue
+            if not self.runtime.coordinators[key].own.use:
+                # OPDRACHT-soc-grenzen-per-set §5: a set not in use may be driven by the Zendure app.
+                self._checked_report[key] = report.timestamp
+                continue
             if self._checked_report.get(key) == report.timestamp:
                 continue
             settling = now - writer.last_at < self.SETTLE_FOR_CHECK

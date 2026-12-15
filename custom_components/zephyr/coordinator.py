@@ -25,6 +25,7 @@ from .const import (
     CONF_SET_GROUP,
     CONF_SET_MAX_CHARGE,
     CONF_SET_MAX_DELIVER,
+    CONF_SET_MAX_SOC,
     CONF_SET_MIN_SOC,
     CONF_SET_NAME,
     CONF_SET_PHASE,
@@ -84,6 +85,8 @@ class SetOwn:
     """The circuit the user put the set on (A–D); None: by its phase."""
     ac_pv_inverter: str = "auto"
     """An inverter on the PV-IN AC port of a Mix: ``auto``, ``yes`` or ``no``."""
+    max_soc: float | None = None
+    """OPDRACHT-soc-grenzen-per-set §2: own maximum SOC (%), below the general one."""
 
     @classmethod
     def from_data(cls, data: Mapping[str, Any]) -> SetOwn:
@@ -98,6 +101,10 @@ class SetOwn:
             min_soc = float(data[CONF_SET_MIN_SOC]) if data.get(CONF_SET_MIN_SOC) is not None else None
         except (TypeError, ValueError):
             min_soc = None
+        try:
+            max_soc = float(data[CONF_SET_MAX_SOC]) if data.get(CONF_SET_MAX_SOC) is not None else None
+        except (TypeError, ValueError):
+            max_soc = None
         group = data.get(CONF_SET_GROUP)
         return cls(
             bool(data.get(CONF_SET_USE, True)),
@@ -106,6 +113,7 @@ class SetOwn:
             min_soc,
             str(group) if isinstance(group, str) and group else None,
             str(data.get(CONF_SET_AC_PV_INVERTER)) if data.get(CONF_SET_AC_PV_INVERTER) in ("yes", "no") else "auto",
+            max_soc,
         )
 
     def view(self) -> dict[str, Any]:
@@ -114,6 +122,7 @@ class SetOwn:
             "max_charge": self.max_charge,
             "max_deliver": self.max_deliver,
             "min_soc": self.min_soc,
+            "max_soc": self.max_soc,
             "group": self.group,
             "ac_pv_inverter": self.ac_pv_inverter,
         }
@@ -548,6 +557,8 @@ class SetCoordinator(DataUpdateCoordinator[SetData]):
             enabled=self.own.use,
             offline_since=self.health.offline_since,
             last_success=self.health.last_success,
+            own_min_soc=self.own.min_soc,
+            own_max_soc=self.own.max_soc,
         )
 
 

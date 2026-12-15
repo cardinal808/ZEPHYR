@@ -25,6 +25,7 @@ from .const import (
     CONF_SET_GROUP,
     CONF_SET_MAX_CHARGE,
     CONF_SET_MAX_DELIVER,
+    CONF_SET_MAX_SOC,
     CONF_SET_MIN_SOC,
     CONF_SET_NAME,
     CONF_SET_PHASE,
@@ -179,6 +180,9 @@ def sets_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any]:
                 "ac_pv": None if report is None or report.ac_pv_switch is None else _ac_pv_view(report),
                 "enclosure_temp": None if report is None else report.enclosure_temperature,
                 "limits": None if report is None else {"min": report.min_soc, "max": report.max_soc},
+                # OPDRACHT-soc-grenzen-per-set §6: what ZEPHYR keeps for this set, and §3/§4: what it
+                # writes to the set (the same, unless an own limit is beyond the firmware's range).
+                **_own_limits(runtime, coordinator),
                 # OPDRACHT-setgrenzen-melding §2-3: maximum power as reported next to the model's.
                 "power_limits": coordinator.power_limits(),
                 "limit_changed_at": coordinator.limit_changed_at,
@@ -323,6 +327,8 @@ async def ws_sets_offgrid(hass: HomeAssistant, connection: ActiveConnection, msg
                 vol.Optional("max_charge"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=10_000))),
                 vol.Optional("max_deliver"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=10_000))),
                 vol.Optional("min_soc"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=5, max=90))),
+                # OPDRACHT-soc-grenzen-per-set §2: own maximum, below the general one.
+                vol.Optional("max_soc"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=50, max=100))),
                 # OPDRACHT-groepszekering-per-fase §2: the circuit of the set (empty: by its phase).
                 vol.Optional("group"): vol.Any(None, "", vol.In(["A", "B", "C", "D"])),
                 # OPDRACHT-mix-4000-vermogen-en-meldingen §2: an inverter on the PV-IN AC port (Mix).
@@ -362,7 +368,9 @@ def ws_sets_update(hass: HomeAssistant, connection: ActiveConnection, msg: dict[
         connection.send_error(msg["id"], "not_loaded", "ZEPHYR is not loaded")
         return
     by_id = entry.runtime_data.coordinators
-    general_min = entry.runtime_data.control.engine.settings.min_soc if entry.runtime_data.control is not None else 0.0
+    control = entry.runtime_data.control
+    general_min = control.engine.settings.min_soc if control is not None else 0.0
+    general_max = control.engine.settings.max_soc if control is not None else 100.0
     for item in msg["sets"]:
         if item["id"] not in by_id:
             connection.send_error(msg["id"], "not_found", f"Unknown set {item['id']}")
@@ -371,6 +379,15 @@ def ws_sets_update(hass: HomeAssistant, connection: ActiveConnection, msg: dict[
             # B24: only higher than the general minimum (which is what the device itself keeps).
             connection.send_error(msg["id"], "invalid_format", f"min_soc must be above the general {general_min:g} %")
             return
+        if item.get("max_soc") is not None:
+            own_min = item["min_soc"] if "min_soc" in item else by_id[item["id"]].own.min_soc
+            bottom = max(general_min, own_min or 0.0)
+            if item["max_soc"] >= general_max or item["max_soc"] < bottom + 10:
+                # §2: only below the general maximum, and at least 10 % above the minimum.
+                connection.send_error(
+                    msg["id"], "invalid_format", f"max_soc must be below the general {general_max:g} % and at least {bottom + 10:g} %"
+                )
+                return
     asked = {item["id"]: item["use"] for item in msg["sets"] if "use" in item}
     if not any(asked.get(key, c.own.use) for key, c in by_id.items()):
         connection.send_error(msg["id"], "invalid_format", "At least one set stays in use")
@@ -388,7 +405,12 @@ def ws_sets_update(hass: HomeAssistant, connection: ActiveConnection, msg: dict[
                 data[conf] = value
             else:
                 data.pop(conf, None)
-        for key, conf in (("max_charge", CONF_SET_MAX_CHARGE), ("max_deliver", CONF_SET_MAX_DELIVER), ("min_soc", CONF_SET_MIN_SOC)):
+        for key, conf in (
+            ("max_charge", CONF_SET_MAX_CHARGE),
+            ("max_deliver", CONF_SET_MAX_DELIVER),
+            ("min_soc", CONF_SET_MIN_SOC),
+            ("max_soc", CONF_SET_MAX_SOC),
+        ):
             if key in item:
                 if item[key]:
                     data[conf] = item[key]
@@ -547,4 +569,22 @@ def _ac_pv_view(report: Any) -> dict[str, Any]:
         "power_w": None if report.ac_pv_power is None else round(report.ac_pv_power),
         "pack_w": round(report.pack_power_ac),
         "coupling_state": report.ac_coupling_state,
+    }
+
+
+def _own_limits(runtime: Any, coordinator: Any) -> dict[str, Any]:
+    """``effective_limits`` (what ZEPHYR keeps) and ``written_limits`` (what goes to the set)."""
+    from .core.engine import firmware_soc_limits, own_soc_limits
+
+    control = runtime.control
+    if control is None:
+        return {"effective_limits": None, "written_limits": None, "own_min_soc": None, "own_max_soc": None}
+    settings = control.engine.settings
+    floor, ceil = own_soc_limits(settings.min_soc, settings.max_soc, coordinator.own.min_soc, coordinator.own.max_soc)
+    low, high = firmware_soc_limits(floor, ceil)
+    return {
+        "own_min_soc": coordinator.own.min_soc,
+        "own_max_soc": coordinator.own.max_soc,
+        "effective_limits": {"min": floor, "max": ceil},
+        "written_limits": {"min": low, "max": high},
     }

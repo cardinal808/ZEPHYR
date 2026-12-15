@@ -40,7 +40,7 @@ from .planner import Action as PlanAction
 from .pulsing import PulseDetector
 from .settings import Settings
 from .twin import GridTally, TwinSet
-from .zensdk import grid_reverse_command, power_command, soc_limits_command, standby_command
+from .zensdk import MAX_SOC_RANGE, MIN_SOC_RANGE, grid_reverse_command, power_command, soc_limits_command, standby_command
 
 
 class Mode(StrEnum):
@@ -277,6 +277,8 @@ class SetView:
     """Own maximum of this set (W), the user's setting; None = the device's (OPDRACHT-verdeler-opties §1)."""
     own_min_soc: float | None = None
     """Own minimum SOC (%, B24), above the general one: the set counts as empty there."""
+    own_max_soc: float | None = None
+    """OPDRACHT-soc-grenzen-per-set §2: own maximum SOC (%), below the general one: full there."""
     eta_charge: float | None = None
     eta_deliver: float | None = None
     """Measured efficiency (T4 counters, DC/AC charging, AC/DC delivering); None until learned."""
@@ -336,6 +338,8 @@ class StepResult:
 
 @dataclass(slots=True)
 class _SetState:
+    released: bool = False
+    """OPDRACHT-soc-grenzen-per-set §5: not in use, 0 W written once and left alone since."""
     last_power: int | None = None
     last_sent_at: float = -1e9
     last_ac_mode: AcMode | None = None
@@ -1448,6 +1452,16 @@ class ZephyrEngine:
             "nudged_s_ago": None if state.bypass_nudged_at < 0 else round(now - state.bypass_nudged_at),
         }
 
+    def own_limits(self, v: SetView) -> tuple[float, float]:
+        """OPDRACHT-soc-grenzen-per-set: the SOC range ZEPHYR keeps for this set, the stricter of
+        the general limits and the set's own."""
+        return own_soc_limits(self.settings.min_soc, self.settings.max_soc, v.own_min_soc, v.own_max_soc)
+
+    def written_limits(self, v: SetView) -> tuple[float, float]:
+        """§3: what is written to the set, ``own_limits`` within what the firmware takes
+        (``MIN_SOC_RANGE``, ``MAX_SOC_RANGE``); beyond it ZEPHYR keeps the own limit itself."""
+        return firmware_soc_limits(*self.own_limits(v))
+
     def _update_flags(self, state: _SetState, view: SetView) -> None:
         r = view.report
         if r is None or not view.online:
@@ -1472,14 +1486,14 @@ class ZephyrEngine:
             state.bypass_seen_at = now
         else:
             state.bypass_since = state.bypass_seen_at = None
-        s = self.settings
-        if r.soc >= s.max_soc - 0.5 or r.soc_limit_charge_stopped:
+        floor, ceil = self.own_limits(view)  # OPDRACHT-soc-grenzen-per-set: full and empty at its own
+        if r.soc >= ceil - 0.5 or r.soc_limit_charge_stopped:
             state.full = True
-        elif r.soc <= s.max_soc - 2:
+        elif r.soc <= ceil - 2:
             state.full = False
-        if r.soc <= s.min_soc + 0.5 or r.soc_limit_discharge_stopped:
+        if r.soc <= floor + 0.5 or r.soc_limit_discharge_stopped:
             state.empty = True
-        elif r.soc >= s.min_soc + 2:
+        elif r.soc >= floor + 2:
             state.empty = False
 
     def _blocked(self, now: float, requested: bool) -> bool:
@@ -1534,6 +1548,8 @@ class ZephyrEngine:
             why = why or Reason(ReasonCode.CALIBRATING)
         if view.own_min_soc is not None and r.soc <= view.own_min_soc:
             deliver = 0.0  # B24: empty at its own limit; the other sets take over
+        if view.own_max_soc is not None and self._sets[view.key].full:
+            charge = 0.0  # OPDRACHT-soc-grenzen-per-set §2: full at its own limit (also below the firmware's 70 %)
         if self._buffer_held(view):
             deliver = 0.0
             why = why or Reason(ReasonCode.PLAN_BUFFER_HOLD, {"buffer": round(self._hold_buffer)})
@@ -1928,7 +1944,7 @@ class ZephyrEngine:
             return None
         s = self.settings
         floor = max(x for x in (s.min_soc, v.own_min_soc, r.min_soc, 0.0) if x is not None)
-        ceil = min(x for x in (s.max_soc, r.max_soc, 100.0) if x is not None)
+        ceil = min(x for x in (s.max_soc, v.own_max_soc, r.max_soc, 100.0) if x is not None)
         return floor, ceil
 
     def _room(self, v: SetView) -> dict[str, float | None]:
@@ -2063,6 +2079,16 @@ class ZephyrEngine:
             r = view.report
             if r is None or not view.online:
                 continue
+            if not view.enabled:
+                # OPDRACHT-soc-grenzen-per-set §5: a set not in use gets 0 W once, then is left alone
+                # (the Zendure app may drive it); in use again, it is steered as any set.
+                if not state.released:
+                    state.released = True
+                    # In use again later: write everything afresh (the app may have changed it).
+                    state.last_power, state.limits_checked, state.standby = None, False, False
+                    commands.append(Command(view.key, power_command(0, include_ac_mode=False), "power", "not_in_use"))
+                continue
+            state.released = False
             if state.adopt:
                 self._adopt(state, view, now)  # §1.2.3: the first report after going live
             sent = len(commands)
@@ -2115,7 +2141,9 @@ class ZephyrEngine:
         # First time we see the set (or settings changed): its SOC limits must match ours.
         flash_ok = state.counters.flash_count(now, 3600) < s.flash_limit_hour and state.counters.flash_count(now, 86400) < s.flash_limit_day
         state.flash_paused = not flash_ok
-        limits_match = r.min_soc == s.min_soc and r.max_soc == s.max_soc
+        # OPDRACHT-soc-grenzen-per-set §3: the set's own limits (within the firmware's ranges).
+        write_min, write_max = self.written_limits(view)
+        limits_match = r.min_soc == write_min and r.max_soc == write_max
         if state.limits_sent_at is not None:
             # Audit #1: written but not (yet) reported. Write again after LIMITS_RETRY_S, at most
             # LIMITS_TRIES times in a row, then once an hour (a set that keeps its own value).
@@ -2131,7 +2159,7 @@ class ZephyrEngine:
             cause = (self.limits_cause or "soc_limits") if state.seen else "startup"
             state.seen = True
             if not limits_match:
-                commands.append(Command(view.key, soc_limits_command(s.min_soc, s.max_soc), "soc_limits", cause))
+                commands.append(Command(view.key, soc_limits_command(write_min, write_max), "soc_limits", cause))
                 self._record(state, cause, now)
                 state.limits_sent_at = now
                 state.limits_tries += 1
@@ -2432,3 +2460,13 @@ def _report_matches(report: SetReport, target: int) -> bool:
         sent = min(-target, report.inverse_max_power) if report.inverse_max_power else -target
         return report.ac_mode is AcMode.DELIVER and abs(report.output_limit - sent) < REFRESH_TOLERANCE and report.input_limit == 0
     return report.input_limit == 0 and report.output_limit == 0
+
+
+def own_soc_limits(general_min: float, general_max: float, own_min: float | None, own_max: float | None) -> tuple[float, float]:
+    """OPDRACHT-soc-grenzen-per-set: the SOC range kept for a set, the stricter of the general and its own."""
+    return max(general_min, own_min or 0.0), min(general_max, own_max if own_max is not None else 100.0)
+
+
+def firmware_soc_limits(floor: float, ceil: float) -> tuple[float, float]:
+    """§3: a set's range within what its firmware takes (``MIN_SOC_RANGE``, ``MAX_SOC_RANGE``)."""
+    return min(max(floor, MIN_SOC_RANGE[0]), MIN_SOC_RANGE[1]), min(max(ceil, MAX_SOC_RANGE[0]), MAX_SOC_RANGE[1])
