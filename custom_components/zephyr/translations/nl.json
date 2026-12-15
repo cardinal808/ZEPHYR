@@ -496,10 +496,10 @@
         "name": "Max leververmogen (totaal)"
       },
       "min_power_deliver": {
-        "name": "Kleinste leververmogen"
+        "name": "Minimaal leververmogen"
       },
       "min_power_charge": {
-        "name": "Kleinste laadvermogen"
+        "name": "Minimaal laadvermogen"
       },
       "peak_target": {
         "name": "Doelpiek"
@@ -537,7 +537,7 @@
     },
     "foreign_entities": {
       "title": "ZEPHYR gebruikt entiteiten van een andere Zendure-integratie",
-      "description": "Deze instellingen verwijzen naar een entiteit van een andere Zendure-integratie:\n{entities}\n\nZEPHYR leest de sets zelf uit en heeft eigen energietellers. Vervang ze in de instellingen van ZEPHYR:\n- Zonnepanelen-vermogen: alleen omvormers buiten de sets. De PV van de set telt ZEPHYR al; met de sensor van de set telt die dubbel.\n- Zonneteller: de energieteller van de omvormer.\n- Netmeter en kostentellers: de slimme meter (DSMR). Een Zendure P1-meter is prima; alleen sensoren van een set horen hier niet.\n- Laden en leveren van de accu: sensor.zephyr_energy_charged en sensor.zephyr_energy_discharged.\nDeze melding verdwijnt zodra geen instelling meer zo'n entiteit gebruikt."
+      "description": "Deze instellingen verwijzen naar een entiteit van een andere Zendure-integratie:\n{entities}\n\nZEPHYR leest de sets zelf uit en heeft eigen energietellers. Vervang ze in de instellingen van ZEPHYR:\n- Vermogen zonnepanelen: alleen omvormers buiten de sets. De PV van de set telt ZEPHYR al; met de sensor van de set telt die dubbel.\n- Zonneteller: de energieteller van de omvormer.\n- Netmeter en kostentellers: de slimme meter (DSMR). Een Zendure P1-meter is prima; alleen sensoren van een set horen hier niet.\n- Laden en leveren van de accu: sensor.zephyr_energy_charged en sensor.zephyr_energy_discharged.\nDeze melding verdwijnt zodra geen instelling meer zo'n entiteit gebruikt."
     },
     "price_forecast_format": {
       "title": "Prijsvoorspelling van {entity} is niet te lezen",
@@ -664,7 +664,7 @@
           "min_soc": "Minimale laadtoestand",
           "max_soc": "Maximale laadtoestand",
           "live_off_after_restart": "Live sturen uit na een herstart (testfase)",
-          "price_entity": "Prijssensor (Nord Pool of ENTSO-e)",
+          "price_entity": "Prijssensor (Nord Pool of ENTSO-E)",
           "tariff_markup_import": "Inkoopvergoeding (excl. btw, leeg = tabel)",
           "tariff_markup_export": "Opslag teruglevering (excl. btw, leeg = tabel)",
           "tariff_fixed_month": "Vaste kosten per maand (incl. btw)",
@@ -729,8 +729,8 @@
           "tariff_offpeak_from": "Daluren",
           "tariff_fixed_feed_in": "Terugleververgoeding",
           "tariff_fixed_feed_in_cost": "Terugleverkosten (incl. btw)",
-          "min_power_deliver": "Kleinste leververmogen (W)",
-          "min_power_charge": "Kleinste laadvermogen (W)",
+          "min_power_deliver": "Minimaal leververmogen (W)",
+          "min_power_charge": "Minimaal laadvermogen (W)",
           "min_power_restart_margin": "Herstartmarge (W)",
           "all_sets_active": "Alle sets actief",
           "equal_power": "Gelijk vermogen per set",
@@ -767,7 +767,7 @@
           "excluded_climate_entity": "Optioneel. De klimaat-entiteit van die airco: die zegt direct of hij draait en in welke stand. Zonder deze entiteit komt de verbruiker nooit uit de accu.",
           "excluded_hvac_modes": "Standen waarin de airco niet uit de accu mag. Standaard: verwarmen.",
           "live_off_after_restart": "Uit (standaard): na een herstart komt live sturen vanzelf terug zodra de netmeter meldt en de sets online zijn (als het aan stond). Aan: het blijft uit en je zet het zelf weer aan.",
-          "price_entity": "Optioneel. Een prijssensor: de Nord Pool-integratie van Marketplace met de prijzen in de attributen, de huidige prijs van de Nord Pool-integratie van HA zelf, of de ENTSO-e-integratie van Marketplace (Average electricity price, kaal) voor de planner (Dynamische Forecasting) en de kostenlog. Nul op de meter kijkt niet naar prijzen: die levert wat de accu heeft en laadt alleen uit zonne-overschot.",
+          "price_entity": "Optioneel. Een prijssensor: de Nord Pool-integratie van Marketplace met de prijzen in de attributen, de huidige prijs van de Nord Pool-integratie van HA zelf, of de ENTSO-E-integratie van Marketplace (Average electricity price, kaal) voor de planner (Dynamische Forecasting) en de kostenlog. Nul op de meter kijkt niet naar prijzen: die levert wat de accu heeft en laadt alleen uit zonne-overschot.",
           "tariff_markup_import": "Komt bij de marktprijs voor elke kWh die je afneemt. Leeg: de waarde van je leverancier uit de centrale tarieventabel. Bij Eigen tarieven: leeg = 0.",
           "tariff_markup_export": "Komt bij de marktprijs voor elke kWh die je teruglevert buiten de saldering; negatief = kosten. Leeg: de waarde uit de tabel.",
           "tariff_fixed_month": "Optioneel: vastrecht + netbeheer − vermindering energiebelasting. Alleen naast de totalen getoond, om met de jaarafrekening te vergelijken.",
@@ -846,7 +846,7 @@
           "peak_reserve_kwh": "Lading die de planner vasthoudt voor pieken. Leeg: 2 kWh per set, hoogstens 30 % van de bruikbare lading; 0 = geen.",
           "peak_month_entity": "Optioneel: de piek van deze maand volgens de meter (1-0:1.6.0), bijv. van DSMR of HomeWizard.",
           "preferred_set": "Meerdere sets: deze set levert en laadt eerst. Is hij leeg, vol of op zijn maximum, dan neemt de volgende het over. Leeg = op laadniveau.",
-          "price_all_in": "Bevat de prijssensor al btw of opslag (Nord Pool/ENTSO-e), dan rekent ZEPHYR hem terug naar de marktprijs. Niet voor de sensor van je leverancier zelf.",
+          "price_all_in": "Bevat de prijssensor al btw of opslag (Nord Pool/ENTSO-E), dan rekent ZEPHYR hem terug naar de marktprijs. Niet voor de sensor van je leverancier zelf.",
           "curtail_switch_off": "Aan: kan de grootste omvormer het overschot niet meer wegregelen, dan zet ZEPHYR de kleinste omvormers één voor één uit, en weer aan als het huis van het net gaat halen. Uit: ZEPHYR begrenst alleen.",
           "ha_notifications": "Uit: ZEPHYR zet geen meldingen meer in HA (de bel); ze blijven in het paneel. Reparaties blijven altijd.",
           "ui_language": "Taal van de teksten die ZEPHYR zelf maakt (reden, plan, meldingen) en van het paneel. Namen van entiteiten, de opties en reparaties volgen de taal van je Home Assistant-profiel.",
