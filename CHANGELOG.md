@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.597 — Use per appliance: close each day to its statistics
+- Each day is now closed per appliance once its hourly statistics are complete: what the statistics show beyond what was counted live is added over the hours that were not counted in full (before the counting began, while a counter was unavailable, during a restart). Added to the day, never overwritten; once per day.
+- Once, after updating: the last 7 days whose statistics clearly exceed what was counted live (a day whose counting began before the filling existed) are completed too.
+
 ### 0.8.596 — Use per appliance: statistics check and the day of the update
 - Appliances calculated back before the statistics check get it once: the diagnostics show per appliance whether its counter has long-term statistics (`stats`: `ok`, `zero` or `none`). Days already counted stay as they are.
 - After updating, yesterday and today are filled up to the appliances' statistics once, so the day of the update is complete too. The rest of the house is then only corrected downwards.
