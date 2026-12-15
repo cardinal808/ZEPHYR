@@ -488,7 +488,7 @@ export interface PlanCheckView {
         mean_abs_day: number;
       }
     >;
-    consumer_names?: Record<string, string>;
+    consumer_names?: Record<string, string | null>;
   };
 }
 

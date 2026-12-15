@@ -240,7 +240,9 @@ class ReportsMixin(CostRecorderBase):
             summary["consumers"] = per_consumer
             assert use is not None
             # The user's own names for the panel (not in the repo, only at runtime).
-            summary["consumer_names"] = {c.id: c.name for c in use.consumers if c.id in per_consumer}
+            # #677: the own name or None (named by its kind, ``consumer_kinds``); never the id.
+            summary["consumer_names"] = {c.id: c.name or None for c in use.consumers if c.id in per_consumer}
+            summary["consumer_kinds"] = {c.id: c.kind for c in use.consumers if c.id in per_consumer}
         return {"days": items, "summary": summary}
 
     def _fill_by_day(self, count: int) -> dict[str, dict[str, Any]]:

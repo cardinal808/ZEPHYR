@@ -11,6 +11,7 @@ import {
   roundEuro,
   type Bill,
 } from "./bill";
+import { consumerName } from "./airco";
 import { euro, kwh, number } from "./format";
 import { t, type Lang } from "./i18n";
 import {
@@ -130,7 +131,8 @@ export interface SavingsView {
 
 export interface ConsumerUseRow {
   id: string;
-  name: string;
+  /** #677: the own name, or null (named by its kind, as in *Verbruikers*). */
+  name: string | null;
   kind: string;
   kwh: number;
   /** Per quarter kWh × that quarter's buy price, also for power from the battery or the sun. */
@@ -424,10 +426,10 @@ export class ZephyrSavings extends LitElement {
         </thead>
         <tbody>
           ${u.rows.map(
-            (r) =>
+            (r, i) =>
               html`<tr>
                 <td>
-                  ${r.name}${r.partial ? html` <span class="muted" title=${this.tr("savings.use_partial")}>*</span>` : nothing}
+                  ${consumerName(u.rows, i, this.uiLang)}${r.partial ? html` <span class="muted" title=${this.tr("savings.use_partial")}>*</span>` : nothing}
                   ${
                     r.battery_kwh
                       ? html`<small class="muted"
