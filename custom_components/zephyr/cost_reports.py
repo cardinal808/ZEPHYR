@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.util import dt as dt_util
 
@@ -29,6 +29,10 @@ if TYPE_CHECKING:
     pass
 
 from .cost_recorder_base import CostRecorderBase
+
+FIRST_DAY_MIN_QUARTERS: Final = 48
+"""A first measured day with fewer quarters (the cost log began late that day) is worked out per
+hour by the backfill instead."""
 
 
 class ReportsMixin(CostRecorderBase):
@@ -82,8 +86,18 @@ class ReportsMixin(CostRecorderBase):
         from .planner_const import hourly_statistics
 
         tz = dt_util.get_default_time_zone()
+        self._restore_replaced()
         since = self.measured_since
         end_day = date.fromisoformat(since) if since else dt_util.now().date()
+        # The first measured day mostly before the cost log began (installed late that day): it is
+        # worked out per hour too and stands in for it (the measured day is kept to put back).
+        short = (
+            since is not None
+            and since < dt_util.now().date().isoformat()  # today is still being counted
+            and int(self.days[since].get("quarters") or 0) < FIRST_DAY_MIN_QUARTERS
+        )
+        if short:
+            end_day += timedelta(days=1)
         if first >= end_day:
             return {"days": 0, "hours": 0, "skipped": 0, "priced_hours": 0, "first": None, "last": None}
         start = datetime.combine(first, datetime.min.time(), tz)
@@ -136,6 +150,8 @@ class ReportsMixin(CostRecorderBase):
         for key, day in result.days.items():
             if since is None or key < since:
                 self.days[key] = day
+            elif short and key == since:
+                self.days[key] = {**day, "replaced": self.days[key]}
         self._summaries.clear()
         await self._main.async_save(self._main_data())
         keys = sorted(result.days)
@@ -178,10 +194,17 @@ class ReportsMixin(CostRecorderBase):
             day += timedelta(days=1)
         return prices, failed
 
+    def _restore_replaced(self) -> None:
+        """A first measured day that a day per hour stood in for gets its measured quarters back."""
+        for key, day in list(self.days.items()):
+            if isinstance(day.get("replaced"), dict):
+                self.days[key] = day["replaced"]
+
     async def async_clear_backfill(self) -> int:
         """Remove the days worked out afterwards."""
         from .core.backfill import SOURCE_HOURLY
 
+        self._restore_replaced()
         before = len(self.days)
         self.days = {k: v for k, v in self.days.items() if v.get("source") != SOURCE_HOURLY}
         self._summaries.clear()

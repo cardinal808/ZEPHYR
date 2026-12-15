@@ -238,6 +238,22 @@ async def test_savings_before_the_cost_log_from_hourly_statistics(
     await client.send_json_auto_id({**msg_base, "charge_entity": "sensor.gone"})
     assert (await client.receive_json())["result"]["error"] == "entity_missing"
 
+    # The first measured day began late (one quarter) and is over: worked out per hour too, standing
+    # in for it; the measured day is kept and comes back when the backfill is cleared.
+    costs.days["2026-11-22"] = {"quarters": 1}
+    await client.send_json_auto_id({**msg_base, "price_entity": PRICE})
+    result = (await client.receive_json())["result"]
+    assert (result["first"], result["last"], result["days"]) == ("2026-11-20", "2026-11-22", 3)
+    assert dt_util.as_local(calls[-1][1]).date().isoformat() == "2026-11-23"
+    first_day = costs.days["2026-11-22"]
+    assert first_day["source"] is not None and first_day["hours"] == 24 and first_day["replaced"] == {"quarters": 1}
+    assert costs.measured_since == "2026-11-25"
+    await client.send_json_auto_id({**msg_base, "first": "2026-11-21", "price_entity": PRICE})
+    assert (await client.receive_json())["result"]["days"] == 2  # again: the measured day is the basis, no double
+    await client.send_json_auto_id({"type": "zephyr/savings/backfill", "clear": True})
+    assert (await client.receive_json())["result"] == {"ok": True, "removed": 1}
+    assert costs.days["2026-11-22"] == {"quarters": 1}
+
 
 async def test_backfill_with_energyzero_prices(
     hass: HomeAssistant,
