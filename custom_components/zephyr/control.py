@@ -1171,6 +1171,7 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
                 own_max_charge=c.own.max_charge,
                 own_max_deliver=c.own.max_deliver,
                 own_min_soc=c.own.min_soc,
+                own_max_soc=c.own.max_soc,
                 fuse_group=c.own.group,
                 cap=self.shortfalls[key].cap() if key in self.shortfalls else None,
                 charge_ceiling=self.charge_ceilings[key].learned_w() if key in self.charge_ceilings else None,

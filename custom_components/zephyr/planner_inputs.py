@@ -6,6 +6,7 @@ Part of ``PlanRunner`` (planner_runner.py), split off without a change in behavi
 from __future__ import annotations
 
 import dataclasses
+import time
 from collections.abc import Callable, Iterable
 from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING, Any
@@ -24,6 +25,7 @@ from .core.forecast_plan import (
 from .core.load_profile import WEEKEND, WORKDAY
 from .core.price_window import PriceSlot
 from .core.tariff_table import billed_market
+from .core.totals import planner_limits
 from .core.vacation import base_load
 
 if TYPE_CHECKING:
@@ -73,11 +75,17 @@ class InputsMixin(PlanRunnerBase):
                 bands_in = tuple((lo, hi, round(min(e * f_in, 0.99), 4)) for lo, hi, e in bands_in)
                 bands_out = tuple((lo, hi, round(min(e * f_out, 0.99), 4)) for lo, hi, e in bands_out)
                 eta_in, eta_out, self_use_w = use["eta_in"], use["eta_out"], use["drain_w"]
+        general_max = 100.0 if self.calibration.active(dt_util.utcnow()) or self.force_charge else settings.max_soc
+        soc, min_soc, max_soc = totals.soc, settings.min_soc, general_max
+        # OPDRACHT-soc-grenzen-per-set §2: sets with their own limits make one equivalent battery.
+        own = planner_limits((c.snapshot() for c in self.runtime.coordinators.values()), time.monotonic(), settings.min_soc, general_max)
+        if own is not None:
+            min_soc, max_soc, soc = own
         return BatteryInput(
             capacity_kwh=totals.capacity_kwh,
-            soc=totals.soc,
-            min_soc=settings.min_soc,
-            max_soc=100.0 if self.calibration.active(dt_util.utcnow()) or self.force_charge else settings.max_soc,
+            soc=soc,
+            min_soc=min_soc,
+            max_soc=max_soc,
             charge_kw=charge_kw,
             deliver_kw=deliver_kw,
             buffer=self.buffer,

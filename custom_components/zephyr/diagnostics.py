@@ -139,6 +139,12 @@ def sizes_kb(data: dict[str, Any]) -> dict[str, float]:
     return {key: round(size, 1) for key, size in sorted(sizes.items(), key=lambda kv: -kv[1])}
 
 
+def _own_limits(runtime: Any, coordinator: Any) -> dict[str, Any]:
+    from .ws_sets import _own_limits as limits
+
+    return limits(runtime, coordinator)
+
+
 async def _diagnostics(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any]:
     runtime = entry.runtime_data
     sets: list[dict[str, Any]] = []
@@ -151,6 +157,9 @@ async def _diagnostics(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[st
                 "product": coordinator.product,
                 "config": _set_config(entry.subentries[coordinator.subentry_id].data),
                 "phase": coordinator.phase,
+                # OPDRACHT-soc-grenzen-per-set §4: own limits, what ZEPHYR keeps and what it writes.
+                "soc_limits": _own_limits(runtime, coordinator),
+                "use": coordinator.own.use,
                 "phase_jumps": runtime.control.phase_suggest.view().get(key) if runtime.control is not None else None,
                 # OPDRACHT-mix-pv-in-ac-poort (c): the PV-IN AC port and the highest AC solar seen.
                 "ac_pv": runtime.control.ac_pv_view(key) if runtime.control is not None else None,
