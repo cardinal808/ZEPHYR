@@ -7,6 +7,7 @@ import { element } from "./define";
 import { HVAC_MODES, type SetsBreaker } from "./aircos-edit";
 import { t, type Lang } from "./i18n";
 import "./pick";
+import { displayTime } from "./time-input";
 import type { PickOption } from "./pick";
 
 export type Kind =
@@ -69,6 +70,8 @@ export interface Consumer {
   // run
   time_mode?: TimeMode;
   time?: string | null;
+  /** *Ready at* only: not before this time (window over midnight allowed). */
+  time_from?: string | null;
   after_washer?: string | null;
   // energy
   power_w?: number | null;
@@ -145,6 +148,7 @@ const SEND: (keyof Consumer)[] = [
   "outdoor_entity",
   "time_mode",
   "time",
+  "time_from",
   "after_washer",
   "power_w",
   "kwh_per_day",
@@ -162,7 +166,9 @@ export function payload(c: Consumer): Record<string, unknown> {
   if (c.sets_breaker === null) out.sets_breaker = null;
   if (!c.id) delete out.id;
   if (c.plan_mode !== "run")
-    for (const k of ["time_mode", "time", "after_washer"]) delete out[k];
+    for (const k of ["time_mode", "time", "time_from", "after_washer"])
+      delete out[k];
+  if (c.plan_mode === "run" && c.time_mode !== "ready") delete out.time_from;
   if (c.plan_mode !== "energy")
     for (const k of ["power_w", "kwh_per_day", "ready_at", "interruptible"])
       delete out[k];
@@ -411,9 +417,11 @@ export function chips(c: Consumer): Chip[] {
             key:
               c.time_mode === "start"
                 ? "consumers.chip_run_start"
-                : "consumers.chip_run_ready",
+                : c.time_from
+                  ? "consumers.chip_run_window"
+                  : "consumers.chip_run_ready",
             tone: "p",
-            params: { time: c.time },
+            params: { time: c.time, from: c.time_from ?? "" },
           },
     );
   if (c.plan_mode === "energy")
@@ -585,7 +593,7 @@ export class ZephyrConsumers extends LitElement {
             ${chips(c).map(
               (ch) =>
                 html`<span class="chip ${ch.tone}"
-                  >${this.tr(ch.key, ch.params ?? {})}</span
+                  >${this.tr(ch.key, this.timeParams(ch.params))}</span
                 >`,
             )}
           </span>
@@ -1069,6 +1077,14 @@ export class ZephyrConsumers extends LitElement {
     );
   }
 
+  /** Chip parameters with times written the way the language does (8:00 PM in English). */
+  private timeParams(p?: Record<string, string>): Record<string, string> {
+    const out: Record<string, string> = {};
+    for (const [k, v] of Object.entries(p ?? {}))
+      out[k] = /^\d{1,2}:\d{2}$/.test(v) ? displayTime(v, this.uiLang) : v;
+    return out;
+  }
+
   private runFields(d: Consumer, ro: boolean): TemplateResult {
     const tm = d.time_mode ?? "ready";
     const washers = (this.view?.consumers ?? []).filter(
@@ -1089,17 +1105,56 @@ export class ZephyrConsumers extends LitElement {
         )}
         ${
           tm !== "cheapest"
-            ? html`<input
-                class="in time"
-                type="time"
+            ? html`<zephyr-time
                 .value=${d.time ?? "07:00"}
+                .uiLang=${this.uiLang}
                 ?disabled=${ro}
-                @change=${(e: Event) => this.set({ time: (e.target as HTMLInputElement).value })}
-              />`
+                @change=${(e: CustomEvent<string>) => this.set({ time: e.detail })}
+              ></zephyr-time>`
             : nothing
         }
       </span>
-      <span class="hint">${this.tr(`consumers.time_hint.${tm}`)}</span>
+      ${
+        tm === "ready"
+          ? html`<label>${this.tr("consumers.not_before")}</label>
+              <span class="line">
+                <label class="chk">
+                  <input
+                    type="checkbox"
+                    .checked=${!!d.time_from}
+                    ?disabled=${ro}
+                    @change=${(e: Event) =>
+                      this.set({
+                        time_from: (e.target as HTMLInputElement).checked
+                          ? "20:00"
+                          : null,
+                      })}
+                  />
+                  ${this.tr("consumers.not_before_on")}
+                </label>
+                ${
+                  d.time_from
+                    ? html`<zephyr-time
+                        .value=${d.time_from}
+                        .uiLang=${this.uiLang}
+                        ?disabled=${ro}
+                        @change=${(e: CustomEvent<string>) => this.set({ time_from: e.detail })}
+                      ></zephyr-time>`
+                    : nothing
+                }
+              </span>`
+          : nothing
+      }
+      <span class="hint"
+        >${
+          tm === "ready" && d.time_from
+            ? this.tr("consumers.time_hint.window", {
+                from: displayTime(d.time_from, this.uiLang),
+                time: displayTime(d.time ?? "07:00", this.uiLang),
+              })
+            : this.tr(`consumers.time_hint.${tm}`)
+        }</span
+      >
       ${
         isDryer(d.kind) && washers.length
           ? html`<label>${this.tr("consumers.after_washer")}</label>
@@ -1153,17 +1208,16 @@ export class ZephyrConsumers extends LitElement {
           fixed
             ? (d.ready_at ?? []).map(
                 (time, i) =>
-                  html`<input
-                    class="in time"
-                    type="time"
+                  html`<zephyr-time
                     .value=${time}
+                    .uiLang=${this.uiLang}
                     ?disabled=${ro}
-                    @change=${(e: Event) => {
+                    @change=${(e: CustomEvent<string>) => {
                       const next = [...(d.ready_at ?? [])];
-                      next[i] = (e.target as HTMLInputElement).value;
+                      next[i] = e.detail;
                       this.set({ ready_at: next.filter(Boolean) });
                     }}
-                  />`,
+                  ></zephyr-time>`,
               )
             : nothing
         }
@@ -1727,6 +1781,13 @@ export class ZephyrConsumers extends LitElement {
     }
     .in.num {
       width: 8em;
+    }
+    .chk {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      cursor: pointer;
     }
     .line {
       display: inline-flex;
