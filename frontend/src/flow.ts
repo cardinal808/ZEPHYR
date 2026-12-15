@@ -39,6 +39,7 @@ export function flows(
   gridW: number | null,
   batteryW: number | null,
   aircoW = 0,
+  setsSolarW: number | null = 0,
 ): Flows {
   const solar = Math.max(0, solarW ?? 0);
   const grid = gridW ?? 0;
@@ -46,8 +47,11 @@ export function flows(
   const house = Math.max(0, grid + solar - battery);
   const charge = Math.max(0, battery);
   const deliver = Math.max(0, -battery);
-  const solarHouse = Math.min(solar, house);
-  const solarBattery = Math.min(solar - solarHouse, charge);
+  // Solar on the sets' own DC inputs goes into their battery first; only the rest reaches the house.
+  const dcBattery = Math.min(Math.max(0, setsSolarW ?? 0), charge, solar);
+  const solarHouse = Math.min(solar - dcBattery, house);
+  const solarBattery =
+    dcBattery + Math.min(solar - dcBattery - solarHouse, charge - dcBattery);
   const solarGrid = Math.max(0, solar - solarHouse - solarBattery);
   const batteryHouse = Math.min(deliver, house - solarHouse);
   const batteryGrid = Math.max(0, deliver - batteryHouse);
@@ -141,7 +145,13 @@ export class ZephyrFlow extends LitElement {
     const now = this.now;
     if (!now) return html`<div class="skeleton"></div>`;
     const airco = now.excluded?.active ? (now.excluded.power_w ?? 0) : 0;
-    const f = flows(now.solar_w, now.grid_w, now.battery_w, airco);
+    const f = flows(
+      now.solar_w,
+      now.grid_w,
+      now.battery_w,
+      airco,
+      now.solar_sets_w,
+    );
     const p = f.paths;
     const max = Math.max(500, ...Object.values(p));
     const route = (
