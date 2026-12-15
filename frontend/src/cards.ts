@@ -8,7 +8,7 @@ import { language, t, type Lang } from "./i18n";
 import "./prices-plan";
 import type { Period, PlanView } from "./plan";
 import { setNames, type SetInfo, type SetsView } from "./sets";
-import { theme } from "./theme";
+import { isDark, theme, THEME_EVENT } from "./theme";
 import type { HomeAssistant } from "./types";
 
 export interface PricesCardConfig {
@@ -68,19 +68,25 @@ abstract class ZephyrCardBase extends LitElement {
   protected abstract load(): Promise<void>;
   protected abstract get every(): number;
 
+  private readonly applyTheme = (): void => {
+    this.toggleAttribute("dark", isDark(this, this.hass?.themes?.darkMode));
+  };
+
   override connectedCallback(): void {
     super.connectedCallback();
+    window.addEventListener(THEME_EVENT, this.applyTheme);
     this.timer = window.setInterval(() => void this.safeLoad(), this.every);
     if (this.hass) void this.safeLoad();
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    window.removeEventListener(THEME_EVENT, this.applyTheme);
     window.clearInterval(this.timer);
   }
 
   protected override updated(): void {
-    this.toggleAttribute("dark", Boolean(this.hass?.themes?.darkMode));
+    this.applyTheme();
     if (this.hass && !this.loadedOnce) {
       this.loadedOnce = true;
       void this.safeLoad();

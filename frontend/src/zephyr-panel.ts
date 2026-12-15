@@ -88,7 +88,7 @@ import {
   type SmallPowerAction,
   type SmallPowerView,
 } from "./small-power";
-import { actionFill, theme } from "./theme";
+import { actionFill, isDark, theme, THEME_EVENT } from "./theme";
 import {
   NOW_ROW_MIN_W,
   nowNote,
@@ -231,6 +231,7 @@ export class ZephyrPanel extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    window.addEventListener(THEME_EVENT, this.applyTheme);
     loadFonts(this.base);
     this.clockTimer = window.setInterval(
       () => (this.clockMs = Date.now()),
@@ -244,8 +245,13 @@ export class ZephyrPanel extends LitElement {
     if (this.hass) void this.subscribe();
   }
 
+  private readonly applyTheme = (): void => {
+    this.toggleAttribute("dark", isDark(this, this.hass?.themes?.darkMode));
+  };
+
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    window.removeEventListener(THEME_EVENT, this.applyTheme);
     window.clearInterval(this.clockTimer);
     window.clearInterval(this.planTimer);
     window.clearInterval(this.setsTimer);
@@ -256,7 +262,7 @@ export class ZephyrPanel extends LitElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     if (!changed.has("hass") || !this.hass) return;
-    this.toggleAttribute("dark", Boolean(this.hass.themes?.darkMode));
+    this.applyTheme();
     if (this.hass.connection !== this.watchedConnection)
       this.watch(this.hass.connection);
     if (

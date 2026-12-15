@@ -1456,6 +1456,13 @@
       "hide": "Experimenteel verbergen",
       "plan72": "72 uur in Prijzen en plan",
       "plan72_help": "Een knop 72 uur met vandaag, morgen en overmorgen. Overmorgen is de verwachting (gestreept); het plan rekent er nog niet mee."
+    },
+    "theme": {
+      "label": "Thema",
+      "help": "Automatisch volgt Home Assistant, ook bij een eigen donker thema. Licht of Donker geldt alleen voor deze browser.",
+      "auto": "Automatisch",
+      "light": "Licht",
+      "dark": "Donker"
     }
   },
   "airco": {
