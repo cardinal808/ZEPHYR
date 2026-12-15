@@ -895,7 +895,8 @@ var rt = {
 			day_after: "Overmorgen",
 			day_after_source: "verwachting van {name}, nog niet bekend",
 			all72: "72 uur",
-			title_all72: "vandaag t/m overmorgen"
+			title_all72: "vandaag t/m overmorgen",
+			forecast_both: "De prijzen van morgen zijn nog niet bekend: het plan rekent morgen met de verwachting van {name} (gestreept). Vanaf {date} staat alleen de verwachting erbij; daar rekent het plan nog niet mee. De prijzen komen rond 13:00."
 		},
 		blocks: {
 			title: "Blokken",
@@ -2273,7 +2274,8 @@ var rt = {
 			day_after: "Day after tomorrow",
 			day_after_source: "forecast of {name}, not yet known",
 			all72: "72 hours",
-			title_all72: "today to the day after tomorrow"
+			title_all72: "today to the day after tomorrow",
+			forecast_both: "Tomorrow's prices are not known yet: the plan uses the forecast of {name} for tomorrow (striped). From {date} only the forecast is shown; the plan does not use it yet. The prices come around 13:00."
 		},
 		blocks: {
 			title: "Blocks",
@@ -3454,7 +3456,7 @@ function ot(e) {
 	return t ? t[2] === "label" ? t[1].replace(/_/g, " ") : "" : e;
 }
 // src/build.ts
-var st = "zephyr-build:787ec8c7ba71", ct = st.slice(13);
+var st = "zephyr-build:84720c68d5bd", ct = st.slice(13);
 function lt(e) {
 	return !!e && ct !== "dev" && e !== ct;
 }
@@ -4069,7 +4071,7 @@ var z = class extends T {
       ${this.fcInfo ? this.forecastInfo(e) : w}
       <div class="prices">
         ${this.shownPeriod() === "all" && an() ? x`${this.statCell(n, i, "plan.today")}
-              ${this.statCell(r, a, "plan.tomorrow", !0)}
+              ${!a && e.price_forecast?.mode === "use" ? this.thirdDayCell(1, "plan.tomorrow") : this.statCell(r, a, "plan.tomorrow", !0)}
               ${this.thirdDayCell()}` : x`<div class="cell now">
                   <span class="cap"
                     >${this.tr("plan.now", { time: s ? N(s.start, this.locale, this.timeZone) : "–" })}</span
@@ -4080,7 +4082,7 @@ var z = class extends T {
                   <span class="sub">${this.tr("plan.per_kwh")}</span>
                 </div>
                 ${this.statCell(n, i, "plan.today")}
-                ${this.statCell(r, a, "plan.tomorrow", !0)}`}
+                ${!a && e.price_forecast?.mode === "use" ? this.thirdDayCell(1, "plan.tomorrow") : this.statCell(r, a, "plan.tomorrow", !0)}`}
       </div>
       ${this.notes(e, a)}${this.forecastNotes(e, t)}
       ${t.length ? this.chart(t) : x`<p class="empty">${this.tr("plan.no_quarters")}</p>`}
@@ -4150,30 +4152,30 @@ var z = class extends T {
 		];
 		return e.market_pct != null && t.push(this.tr("plan.spread2_market", { pct: Math.round(e.market_pct) })), t.join("\n");
 	}
-	thirdDayCell() {
-		let e = Tt(this.allQuarters(), 2, this.timeZone), t = Et(e.map((e) => ({
+	thirdDayCell(e = 2, t = "plan.day_after") {
+		let n = Tt(this.allQuarters(), e, this.timeZone), r = Et(n.map((e) => ({
 			...e,
 			indicative: !1
 		})));
-		if (!e.length || !t) return w;
-		let n = this.view?.price_forecast?.source?.name ?? "";
+		if (!n.length || !r) return w;
+		let i = this.view?.price_forecast?.source?.name ?? "";
 		return x`<div class="cell third">
       <span class="cap"
-        >${this.tr("plan.day_after")} ·
-        ${P(e[0].start, this.locale, this.timeZone)}</span
+        >${this.tr(t)} ·
+        ${P(n[0].start, this.locale, this.timeZone)}</span
       >
       <span class="value"
-        >${k(t.min.buy, this.locale)} –
-        ${k(t.max.buy, this.locale)}</span
+        >${k(r.min.buy, this.locale)} –
+        ${k(r.max.buy, this.locale)}</span
       >
       <span class="sub"
         >${this.tr("plan.stats", {
-			avg: k(t.avg, this.locale),
-			low: N(t.min.start, this.locale, this.timeZone),
-			high: N(t.max.start, this.locale, this.timeZone)
+			avg: k(r.avg, this.locale),
+			low: N(r.min.start, this.locale, this.timeZone),
+			high: N(r.max.start, this.locale, this.timeZone)
 		})}</span
       >
-      <span class="sub">${this.tr("plan.day_after_source", { name: n })}</span>
+      <span class="sub">${this.tr("plan.day_after_source", { name: i })}</span>
     </div>`;
 	}
 	statCell(e, t, n, r = !1) {
@@ -4255,34 +4257,39 @@ var z = class extends T {
             ${this.tr("plan.force_stop")}
           </button>
         </p>`), e.state === "no_prices" && n.push(x`<p class="note warn">${this.tr("plan.no_prices")}</p>`), e.state === "price_reserve" && n.push(x`<p class="note">${this.tr("plan.reserve")}</p>`);
-		let i = this.allQuarters().find((e) => e.forecast_only), a = !!e.estimate_day && Xt(e.estimate_day.from, Date.now(), this.timeZone) >= 2;
-		i && !a && this.shownPeriod() === "all" && n.push(x`<p class="note">
+		let i = this.allQuarters().find((e) => e.forecast_only), a = !!e.estimate_day && Xt(e.estimate_day.from, Date.now(), this.timeZone) >= 2, o = !!i && !a && this.shownPeriod() === "all" && !t && this.period !== "today";
+		o ? n.push(x`<p class="note">
+          ${this.tr("plan.forecast_both", {
+			date: P(i.start, this.locale, this.timeZone),
+			name: e.price_forecast?.source?.name ?? "jeroen.nl"
+		})}
+        </p>`) : i && !a && this.shownPeriod() === "all" && n.push(x`<p class="note">
           ${this.tr("plan.forecast_only", {
 			date: P(i.start, this.locale, this.timeZone),
 			name: e.price_forecast?.source?.name ?? ""
 		})}
         </p>`);
-		let o = e.estimate_day;
-		if (o && this.shownPeriod() === "all" && Xt(o.from, Date.now(), this.timeZone) >= 2) {
-			let t = P(o.from, this.locale, this.timeZone);
+		let s = e.estimate_day;
+		if (s && this.shownPeriod() === "all" && Xt(s.from, Date.now(), this.timeZone) >= 2) {
+			let t = P(s.from, this.locale, this.timeZone);
 			n.push(x`<p class="note">
-          ${this.tr(o.source === "forecast" ? "plan.estimate_forecast" : "plan.estimate_pattern", {
+          ${this.tr(s.source === "forecast" ? "plan.estimate_forecast" : "plan.estimate_pattern", {
 				date: t,
-				name: e.price_forecast?.source?.name ?? o.forecast_source ?? ""
+				name: e.price_forecast?.source?.name ?? s.forecast_source ?? ""
 			})}
         </p>`);
 		}
-		if (!t && this.period !== "today") {
+		if (!t && this.period !== "today" && !o) {
 			let t = e.price_forecast, r = t?.mode === "use" && t.slots.length ? "plan.indicative_forecast" : "plan.indicative";
 			n.push(x`<p class="note">
           ${this.tr(r, { name: t?.source?.name ?? "jeroen.nl" })}
         </p>`);
 		}
-		let s = e.curtail_mode === "curtail_off" ? Bt(e.quarters, this.timeZone) : null;
-		return s && s.cost >= .01 && n.push(x`<p class="note warn negnote">
-          ${this.tr(`plan.neg_${s.when}`, {
-			hours: nn(s.hours, this.locale),
-			euro: k(s.cost, this.locale)
+		let c = e.curtail_mode === "curtail_off" ? Bt(e.quarters, this.timeZone) : null;
+		return c && c.cost >= .01 && n.push(x`<p class="note warn negnote">
+          ${this.tr(`plan.neg_${c.when}`, {
+			hours: nn(c.hours, this.locale),
+			euro: k(c.cost, this.locale)
 		})}
           <button
             type="button"
