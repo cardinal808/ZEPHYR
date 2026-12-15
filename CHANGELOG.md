@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.607 — Appliance buttons: own clear button
+- The appliance buttons on *Plan* show the count as *2 times* instead of *2×*, and have their own ✕ in the top right corner to clear the planned runs.
+- Tapping the button plans (once more); at the maximum it does nothing.
+
 ### 0.8.606 — Sets: own minimum and maximum charge level per set, and a set not in use
 - A set can now have its own maximum charge level besides its own minimum. ZEPHYR stops charging that set there, counts it as full there, and the plan counts each set with its own range.
 - The own limits are now written to the set itself. When the set cannot take an own limit (its firmware knows 0–50 % and 70–100 %), the nearest allowed value is written and ZEPHYR keeps the own limit itself.
