@@ -32,6 +32,7 @@ from .const import (
     CONF_APPLIANCE_POWER,
     CONF_APPLIANCE_SETS_BREAKER,
     CONF_APPLIANCE_TIME,
+    CONF_APPLIANCE_TIME_FROM,
     CONF_APPLIANCE_TIME_MODE,
     CONF_APPLIANCE_UNTIL,
     DOMAIN,
@@ -66,6 +67,7 @@ from .core.appliances import (
     merge_runs,
     parts_from_window,
     quarter_energy,
+    ready_window,
     run_threshold,
     standard_window,
     starting,
@@ -116,6 +118,8 @@ class Appliance:
         self.time_mode: str | None = mode if mode in TIME_MODES else None
         """OPDRACHT-ui-verbruikers-een-lijst: when the run goes; None: the parts of the day or the window."""
         self.time: str | None = data.get(CONF_APPLIANCE_TIME) or None
+        self.time_from: str | None = (data.get(CONF_APPLIANCE_TIME_FROM) or None) if self.time_mode == "ready" else None
+        """OPDRACHT-apparaat-niet-voor-backend: *Niet vóór* (only with *Klaar om*)."""
         if self.time_mode is not None:
             self.parts = []  # the time mode replaces the parts of the day
         self.runs: list[Run] = []
@@ -142,7 +146,7 @@ class Appliance:
         if self.time_mode == "cheapest" or (self.time_mode is not None and not self.time):
             return now, now + PARTS_HORIZON
         if self.time_mode == "ready" and self.time:
-            return standard_window(now, "", self.time)
+            return ready_window(now, self.time_from, self.time)
         if self.time_mode == "start" and self.time:
             # A fixed start: ZEPHYR counts with it but chooses nothing (window = the run itself).
             _, start = standard_window(now, "", self.time)  # the next time it is that time
@@ -160,7 +164,11 @@ class Appliance:
         """``time_mode`` and ``time`` as the panel shows them; from the old parts or window when not set:
         the end of the window or the last part of the day → ``ready``; none → ``cheapest``."""
         if self.time_mode is not None:
-            return {"time_mode": self.time_mode, "time": self.time[:5] if self.time else None}
+            return {
+                "time_mode": self.time_mode,
+                "time": self.time[:5] if self.time else None,
+                "time_from": self.time_from[:5] if self.time_from else None,
+            }
         if self.parts:
             ends = {"morning": "12:00", "afternoon": "18:00", "evening": "23:59", "night": "07:00"}
             last = [p for p in ("night", "morning", "afternoon", "evening") if p in self.parts][-1]

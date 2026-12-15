@@ -550,6 +550,29 @@ def standard_window(now: datetime, window_from: str | None, window_until: str) -
     return max(start, now), end
 
 
+def ready_window(now: datetime, not_before: str | None, ready: str) -> tuple[datetime, datetime]:
+    """OPDRACHT-apparaat-niet-voor-backend: *Klaar om* with *Niet vóór*: from the next ``not_before``
+    (or now, when that is later) to the next ``ready`` after it; across midnight allowed (20:00 →
+    07:00). Inside a window that opened yesterday evening (03:00 in 20:00–07:00): from now to this
+    morning's ``ready``. Without ``not_before``: from now to the next ``ready`` (as before)."""
+    if not not_before:
+        return standard_window(now, "", ready)
+
+    def at(hhmm: str) -> datetime:
+        hour, minute = (int(x) for x in hhmm.split(":")[:2])
+        return now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+
+    day = timedelta(days=1)
+    start, end = at(not_before), at(ready)
+    if end <= start:
+        end += day
+    if start - day <= now < end - day:
+        return now, end - day  # still in the window that opened yesterday
+    if now >= end:
+        start, end = start + day, end + day
+    return max(start, now), end
+
+
 START_GRACE = timedelta(minutes=30)
 """A start missed by at most this long (HA was down) is still signalled; "start now" stays on this long."""
 

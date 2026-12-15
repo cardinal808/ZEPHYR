@@ -267,6 +267,8 @@ CONF_APPLIANCE_MERGED: Final = "merged_consumer"
 """OPDRACHT-ui-verbruikers-een-lijst: ``ready`` (done at ``time``), ``start`` (starts at ``time``)
 or ``cheapest`` (within 24 hours); replaces the parts of the day and the window when set."""
 CONF_APPLIANCE_TIME: Final = "time"
+CONF_APPLIANCE_TIME_FROM: Final = "time_from"
+"""OPDRACHT-apparaat-niet-voor-backend: *Niet vóór* with *Klaar om* (HH:MM:SS); absent: from now."""
 """HH:MM:SS with ``time_mode`` ``ready`` or ``start``."""
 TIME_MODES: Final = ("ready", "start", "cheapest")
 
