@@ -578,3 +578,44 @@ async def test_an_appliance_on_the_sets_breaker_is_kept_and_counted(
     await hass.async_block_till_done()
     entry = hass.config_entries.async_entries(DOMAIN)[0]
     assert "sets_breaker" not in entry.subentries[washer].data
+
+
+async def test_the_place_is_stored_for_appliances_and_large_consumers(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: Any
+) -> None:
+    """OPDRACHT-verbruiker-plaats-niet-opgeslagen-en-kelder: one source for the place, *Kelder* included."""
+    from custom_components.zephyr.ws_views import stroom_view
+
+    client, entry = await _start(hass, fake_sets, freezer, hass_ws_client)
+
+    async def places() -> tuple[dict[str, str], dict[str, str]]:
+        await hass.async_block_till_done()
+        current = hass.config_entries.async_get_entry(entry.entry_id)
+        listed = {c["name"]: c["floor"] for c in (await _ws(client, type="zephyr/consumers"))["consumers"]}
+        drawn = {d["name"]: d["floor"] for d in stroom_view(current)["devices"] if d.get("name")}
+        return listed, drawn
+
+    # A new washer in the shed, then in the basement, then the default (the attic).
+    reply = await _ws(
+        client,
+        type="zephyr/consumers/update",
+        consumer={"name": "Wasmachine", "kind": "washer", "entities": {"power": "sensor.lamp_w"}, "floor": "shed"},
+    )
+    assert reply["ok"], reply
+    washer = reply["id"]
+    listed, drawn = await places()
+    assert listed["Wasmachine"] == "shed" and drawn["Wasmachine"] == "shed"
+    for floor, shown in (("basement", "basement"), (None, "attic")):
+        reply = await _ws(client, type="zephyr/consumers/update", consumer={"id": washer, "kind": "washer", "floor": floor})
+        assert reply["ok"], reply
+        listed, drawn = await places()
+        assert listed["Wasmachine"] == shown and drawn["Wasmachine"] == shown
+
+    # A large consumer with an old value of the layout: the new choice wins, in the list and the picture.
+    ev = next(c for c in (await _ws(client, type="zephyr/consumers"))["consumers"] if c["name"] == "Laadpaal")
+    house = hass.config_entries.async_get_entry(entry.entry_id).runtime_data.house
+    house.floors[ev["id"]] = "first"
+    reply = await _ws(client, type="zephyr/consumers/update", consumer={"id": ev["id"], "kind": "ev", "floor": "basement"})
+    assert reply["ok"], reply
+    listed, drawn = await places()
+    assert listed["Laadpaal"] == "basement" and drawn["Laadpaal"] == "basement"

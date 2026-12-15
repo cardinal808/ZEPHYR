@@ -19,6 +19,7 @@ from homeassistant.config_entries import ConfigSubentry
 from homeassistant.core import HomeAssistant, callback
 
 from .core.aircos import breaker_value
+from .core.devices import FLOORS as DEVICE_FLOORS
 from .ws_common import _entry
 
 if TYPE_CHECKING:
@@ -31,7 +32,7 @@ LARGE_KINDS: Final = ("airco", "heat_pump", "ev", "quooker", "boiler_electric", 
 KINDS: Final = (*APPLIANCE_KINDS, *LARGE_KINDS, "other")
 PLAN_MODES: Final = ("none", "run", "energy", "external")
 FORECASTS: Final = ("learn", "outdoor", "irregular")
-FLOORS: Final = ("attic", "first", "ground", "shed", "outside")
+FLOORS: Final = DEVICE_FLOORS  # OPDRACHT-verbruiker-plaats-niet-opgeslagen-en-kelder: one list, with *Kelder*
 
 DEFAULTS: Final[dict[str, dict[str, Any]]] = {
     **{
@@ -589,8 +590,24 @@ def ws_consumers_update(hass: HomeAssistant, connection: ActiveConnection, msg: 
             return
         new_id = result["aircos"][index]
         moved = sub is not None
+    if "floor" in item:
+        # OPDRACHT-verbruiker-plaats-niet-opgeslagen-en-kelder §2: one source for the place of
+        # every consumer (appliance or large), for both ids of a merged row; None: the default.
+        _set_floor(hass, entry, [i for i in (new_id, ident, partner) if i], item["floor"])
     hass.config_entries.async_schedule_reload(entry.entry_id)
     connection.send_result(msg["id"], {"ok": True, "id": new_id, "moved": moved, "reload": True})
+
+
+def _set_floor(hass: HomeAssistant, entry: ZephyrConfigEntry, ids: list[str], floor: str | None) -> None:
+    house = entry.runtime_data.house
+    if house is None:
+        return
+    for ident in dict.fromkeys(ids):
+        if floor is None:
+            house.floors.pop(ident, None)
+        else:
+            house.floors[ident] = floor
+    hass.async_create_task(house.async_save(), "zephyr: save the place of a consumer")
 
 
 PARTNER_KEYS: Final = (
