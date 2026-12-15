@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.600 — Battery per day: easier to read
+- *What did the battery do per day*: amounts on the bars, *idle* for a day without charging or delivering, cycles under the date, the SOC as a range bar and the week as tiles.
+- The planner line says *1 day* and leaves out a standby use of 0 W.
+
 ### 0.8.599 — Use per appliance: the repair of earlier days works on days stored before
 - The one-time repair and the day close failed on days stored by the first version of the use per appliance (four fields per row instead of five), so the day the counting began stayed half counted. Those rows are now completed when loading, and a failure of the filling is logged once as a warning.
 
