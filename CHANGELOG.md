@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.608 — Power page: solar on the sets goes into the battery first
+- In the split under *House* and *Now*, solar on the sets' own inputs now counts as *Solar → battery* first, instead of all solar going to the house and the charging coming from the grid.
+
 ### 0.8.607 — Appliance buttons: own clear button
 - The appliance buttons on *Plan* show the count as *2 times* instead of *2×*, and have their own ✕ in the top right corner to clear the planned runs.
 - Tapping the button plans (once more); at the maximum it does nothing.
