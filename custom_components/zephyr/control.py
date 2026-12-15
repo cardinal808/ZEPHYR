@@ -1522,6 +1522,7 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
         self.engine.count_commands = self.shadow  # live: counted once the set accepted the write
         self.engine.shared_breaker_w = self._read_shared_breaker()
         self.engine.block_rule = self._block_rule()
+        self.engine.block_rule_per_set = self._block_rule_per_set()
         self.engine.no_battery_export = self._no_battery_export()
         result = self.engine.step(
             now,
@@ -1778,6 +1779,15 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
 
         now = dt_util.utcnow()
         return active_charge_cap_w(flexible.active(now), now)
+
+    def _block_rule_per_set(self) -> float | None:
+        """OPDRACHT-suggesties S3: the per-set limit of the fixed block running now."""
+        flexible = self.runtime.flexible
+        if flexible is None or not flexible.requests:
+            return None
+        from .core.flexible import active_charge_cap_per_set_w
+
+        return active_charge_cap_per_set_w(flexible.active(dt_util.utcnow()), dt_util.utcnow())
 
     def breaker_consumers(self) -> list[AircoConfig]:
         """Z8d: the large consumers on the sets' breaker (only with a filled-in group fuse); the

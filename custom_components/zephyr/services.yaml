@@ -185,6 +185,12 @@ plan_flexible:
           min: 0
           max: 63
           unit_of_measurement: A
+    battery_max_charge_w_per_set:
+      selector:
+        number:
+          min: 0
+          max: 50000
+          unit_of_measurement: W
 clear_flexible:
   fields:
     load:

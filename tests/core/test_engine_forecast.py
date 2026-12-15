@@ -277,3 +277,26 @@ def test_no_export_from_the_battery_while_the_solar_bonus_runs() -> None:
         r = fast2.step(t, [_view(outputHomePower=0, outputPackPower=0, packInputPower=0)])
     assert r.setpoint >= 0  # exporting 20 W: no more from the battery, though the target says −50 W
     assert "zonnebonus" in r.reason.text("nl")
+
+
+def test_a_limit_per_set_holds_for_every_set() -> None:
+    """OPDRACHT-suggesties S3: a total of 2400 W shares 1200 W per set; with 800 W per set no set
+    goes above 800 W (before, the per-set limit became one total for the distributor to share)."""
+    import dataclasses
+
+    report = parse_report(load_fixture("deliver_760"))
+    for per_set, most in ((None, 1200), (800.0, 800)):
+        e = _engine()
+        e.block_rule = ("limit", 2400.0)
+        e.block_rule_per_set = per_set
+        targets: dict[str, int] = {}
+        for t in range(0, 120, 5):  # the sets report what they were given
+            views = [
+                SetView(k, n, dataclasses.replace(report, ac_exchange=float(targets.get(k, 0))), True) for k, n in (("a", 1), ("b", 2))
+            ]
+            e.p1_reported(t, 300.0)
+            r = e.step(t, views, plan_action=Plan.CHARGE)
+            assert r.reason.code is ReasonCode.PLAN_CHARGE
+            targets = r.targets
+        assert max(targets.values()) == most
+    assert targets == {"a": 800, "b": 800}  # with the limit per set: each 800 W

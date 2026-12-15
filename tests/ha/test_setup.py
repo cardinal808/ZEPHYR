@@ -403,6 +403,14 @@ async def test_the_battery_on_stroom_is_the_packs_not_the_own_solar(hass: HomeAs
     snap = now_snapshot(hass, entry)
     assert snap["battery_w"] == -328 and snap["exchange_w"] == -469 and snap["solar_sets_w"] == 141
     house = 0 + snap["solar_sets_w"] - snap["battery_w"]
+    # OPDRACHT-suggesties S1: the usable energy, as sensor.zephyr_energy_available.
+    room = entry.runtime_data.control.energy_room
+    assert snap["energy_available"] == {
+        "kwh": room["available_kwh"],
+        "ac_kwh": room["available_ac_kwh"],
+        "above_buffer_kwh": room.get("above_buffer_kwh"),
+    }
+    assert snap["energy_available"]["ac_kwh"] < snap["energy_available"]["kwh"]
     assert house == 469  # what came out of the set: not 610
     data["properties"].update({"solarInputPower": 300, "solarPower1": 300, "packInputPower": 0, "outputHomePower": 300})
     await entry.runtime_data.coordinators[next(iter(entry.runtime_data.coordinators))].async_refresh()

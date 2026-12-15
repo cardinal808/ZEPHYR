@@ -217,6 +217,8 @@ def now_snapshot(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any
         # set also carries its own DC solar (and a Mix's AC solar), which ``solar_w`` already has:
         # house = grid + solar − battery would count that solar twice.
         "battery_w": _round(_pack_w(runtime), 0),
+        # OPDRACHT-suggesties S1: the usable energy (as ``sensor.zephyr_energy_available``).
+        "energy_available": _energy_available(runtime),
         # What the sets exchange with the house (``sensor.zephyr_power``), as before.
         "exchange_w": _round(totals.power, 0),
         **_solar_now(control, totals.solar_power),
@@ -327,3 +329,12 @@ def ws_plan(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, An
         connection.send_error(msg["id"], "no_price_source", "No price sensor chosen in the options")
         return
     connection.send_result(msg["id"], planner.view())
+
+
+def _energy_available(runtime: Any) -> dict[str, float | None] | None:
+    """``kwh`` above the floor, ``ac_kwh`` after the delivering losses, ``above_buffer_kwh`` above
+    the planner's buffer (None without one). None when no set reports."""
+    room = runtime.control.energy_room if runtime.control is not None else None
+    if room is None:
+        return None
+    return {"kwh": room["available_kwh"], "ac_kwh": room["available_ac_kwh"], "above_buffer_kwh": room.get("above_buffer_kwh")}

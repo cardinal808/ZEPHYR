@@ -68,6 +68,8 @@ class FlexRequest:
     (grid charging at most ``battery_max_charge_w``)."""
     battery_max_charge_w: float | None = None
     """Z8b ``limit``: total W the batteries may charge from the grid in the blocks."""
+    battery_max_charge_w_per_set: float | None = None
+    """OPDRACHT-suggesties S3: ``limit`` per set (W); ``battery_max_charge_w`` is then their sum."""
     released_at: datetime | None = None
     """Z8e: the load was done (its meter near 0 W after it drew): from here on its fixed blocks and
     their battery rule no longer count. A new request for the load clears it."""
@@ -93,6 +95,7 @@ class FlexRequest:
             "consumer": self.consumer,
             "battery": self.battery,
             "battery_max_charge_w": self.battery_max_charge_w,
+            "battery_max_charge_w_per_set": self.battery_max_charge_w_per_set,
             "released_at": self.released_at.isoformat() if self.released_at else None,
         }
 
@@ -117,6 +120,9 @@ class FlexRequest:
             consumer=str(data["consumer"]) if data.get("consumer") else None,
             battery=str(data.get("battery") or BATTERY_FREE) if data.get("battery") in BATTERY_RULES else BATTERY_FREE,
             battery_max_charge_w=float(data["battery_max_charge_w"]) if data.get("battery_max_charge_w") is not None else None,
+            battery_max_charge_w_per_set=(
+                float(data["battery_max_charge_w_per_set"]) if data.get("battery_max_charge_w_per_set") is not None else None
+            ),
             released_at=datetime.fromisoformat(str(data["released_at"])) if data.get("released_at") else None,
         )
 
@@ -145,6 +151,7 @@ class FlexPlan:
     battery: str = "free"
     """Z8b: the battery rule of the fixed blocks."""
     battery_max_charge_w: float | None = None
+    battery_max_charge_w_per_set: float | None = None
     solar_kwh: float = 0.0
     """kWh of the plan from solar left over after the house (Z9)."""
     best: FlexPlan | None = None
@@ -206,6 +213,7 @@ class FlexPlan:
                     **self.feedback(),
                     "battery": self.battery,
                     "battery_max_charge_w": self.battery_max_charge_w,
+                    "battery_max_charge_w_per_set": self.battery_max_charge_w_per_set,
                 }
                 if self.fixed
                 else {}
@@ -458,6 +466,18 @@ def active_charge_cap_w(requests: Sequence[FlexRequest], now: datetime) -> tuple
     return rule[0], 0.0 if rule[0] in (BATTERY_NO_CHARGE, BATTERY_HOLD) else float(rule[1] or 0.0)
 
 
+def active_charge_cap_per_set_w(requests: Sequence[FlexRequest], now: datetime) -> float | None:
+    """OPDRACHT-suggesties S3 live: the lowest per-set limit of the ``limit`` blocks running now."""
+    caps = [
+        req.battery_max_charge_w_per_set
+        for req in requests
+        if req.battery == BATTERY_LIMIT
+        and req.battery_max_charge_w_per_set is not None
+        and any(start <= now < end for start, end, _ in req.fixed_blocks)
+    ]
+    return min(caps) if caps else None
+
+
 def with_breaker(
     slots: Sequence[HorizonSlot],
     plans: Mapping[str, FlexPlan],
@@ -556,6 +576,7 @@ def place_fixed(slots: Sequence[HorizonSlot], req: FlexRequest, now: datetime, l
         conflicts=conflicts,
         battery=req.battery,
         battery_max_charge_w=req.battery_max_charge_w,
+        battery_max_charge_w_per_set=req.battery_max_charge_w_per_set,
         solar_kwh=solar_used(quarters, slots),
         best=best_for_fixed(slots, req, now, limits),
     )

@@ -681,6 +681,8 @@ class ZephyrEngine:
         self.twin_self_use_w = 0.0
         self.shared_breaker_w: dict[str, float] = {}
         self.block_rule: tuple[str, float] | None = None
+        self.block_rule_per_set: float | None = None
+        """OPDRACHT-suggesties S3: a fixed block's ``limit`` per set (W) while charging from the grid."""
         self.no_battery_export = False
         """OPDRACHT-zonnebonus-geen-accu-export-in-tijdvak: a solar bonus that excludes the battery
         runs now: no X and no fast discharging into the grid; delivering to the house stays."""
@@ -1542,6 +1544,8 @@ class ZephyrEngine:
             deliver = min(deliver, self._empty_solar(r))
         if view.own_max_charge is not None:
             charge = min(charge, float(view.own_max_charge))
+        if self.block_rule_per_set is not None and self._grid_charging:
+            charge = min(charge, self.block_rule_per_set)  # each set at most its share of the block's limit
         if view.charge_ceiling is not None:
             charge = min(charge, view.charge_ceiling * CEILING_ROOM)
         if view.deliver_ceiling is not None:

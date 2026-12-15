@@ -972,7 +972,7 @@
       "message": "Het veld battery werkt alleen met fixed_blocks."
     },
     "battery_limit_value": {
-      "message": "Geef bij battery limit ook battery_max_charge_w of battery_max_charge_a."
+      "message": "Geef bij battery limit ook battery_max_charge_w, battery_max_charge_w_per_set of battery_max_charge_a."
     },
     "live_not_possible": {
       "message": "ZEPHYR kan nu niet live sturen: {reasons}."
@@ -1218,7 +1218,11 @@
         },
         "battery_max_charge_a": {
           "name": "Accu laadt hooguit (A per fase)",
-          "description": "Bij battery limit: per set hooguit deze stroom uit het net, op zijn fase (× 230 V × de sets)."
+          "description": "Bij battery limit: per set hooguit deze stroom uit het net, op zijn fase (× 230 V per set)."
+        },
+        "battery_max_charge_w_per_set": {
+          "name": "Accu laden hooguit (W per set)",
+          "description": "Bij battery limit: elke set hooguit dit vermogen uit het net; samen dit maal het aantal sets."
         }
       }
     },
