@@ -2624,7 +2624,8 @@
     "time_hint": {
       "ready": "ZEPHYR picks the cheapest start that finishes in time.",
       "start": "A fixed start: ZEPHYR counts on it but picks nothing.",
-      "cheapest": "The cheapest start within 24 hours."
+      "cheapest": "The cheapest start within 24 hours.",
+      "window": "ZEPHYR picks the cheapest start between {from} and {time}, also across midnight. Planned earlier, it waits until {from}."
     },
     "energy_when": {
       "cheapest": "Cheapest hours per day",
@@ -2759,6 +2760,9 @@
     "control_note": "Belongs to ZEPHYR Control: change or remove it there.",
     "control_gone_note": "Belongs to ZEPHYR Control, but ZEPHYR Control is not loaded. If you no longer use it, you can remove it here anyway.",
     "remove_anyway": "Remove anyway",
-    "remove_anyway_confirm": "{name} belongs to ZEPHYR Control. Remove anyway? If you turn Control on again later, it can register it again."
+    "remove_anyway_confirm": "{name} belongs to ZEPHYR Control. Remove anyway? If you turn Control on again later, it can register it again.",
+    "not_before": "Not before",
+    "not_before_on": "earliest start",
+    "chip_run_window": "Per run · {from}–{time}"
   }
 }

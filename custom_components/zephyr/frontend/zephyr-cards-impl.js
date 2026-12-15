@@ -1863,7 +1863,8 @@ var qe = {
 			time_hint: {
 				ready: "ZEPHYR kiest de goedkoopste start waarmee hij op tijd klaar is.",
 				start: "Een vaste start: ZEPHYR rekent ermee, maar kiest niets.",
-				cheapest: "De goedkoopste start binnen 24 uur."
+				cheapest: "De goedkoopste start binnen 24 uur.",
+				window: "ZEPHYR kiest de goedkoopste start tussen {from} en {time}, ook over middernacht. Plan je eerder, dan wacht hij tot {from}."
 			},
 			energy_when: {
 				cheapest: "Goedkoopste uren per dag",
@@ -1998,7 +1999,10 @@ var qe = {
 			control_note: "Hoort bij ZEPHYR Control: aanpassen of verwijderen doe je daar.",
 			control_gone_note: "Hoort bij ZEPHYR Control, maar ZEPHYR Control is niet geladen. Gebruik je het niet meer, dan kun je hem hier toch verwijderen.",
 			remove_anyway: "Toch verwijderen",
-			remove_anyway_confirm: "{name} hoort bij ZEPHYR Control. Toch verwijderen? Zet je Control later weer aan, dan kan het hem opnieuw aanmelden."
+			remove_anyway_confirm: "{name} hoort bij ZEPHYR Control. Toch verwijderen? Zet je Control later weer aan, dan kan het hem opnieuw aanmelden.",
+			not_before: "Niet vóór",
+			not_before_on: "vroegste start",
+			chip_run_window: "Per beurt · {from}–{time}"
 		}
 	},
 	en: {
@@ -3245,7 +3249,8 @@ var qe = {
 			time_hint: {
 				ready: "ZEPHYR picks the cheapest start that finishes in time.",
 				start: "A fixed start: ZEPHYR counts on it but picks nothing.",
-				cheapest: "The cheapest start within 24 hours."
+				cheapest: "The cheapest start within 24 hours.",
+				window: "ZEPHYR picks the cheapest start between {from} and {time}, also across midnight. Planned earlier, it waits until {from}."
 			},
 			energy_when: {
 				cheapest: "Cheapest hours per day",
@@ -3380,7 +3385,10 @@ var qe = {
 			control_note: "Belongs to ZEPHYR Control: change or remove it there.",
 			control_gone_note: "Belongs to ZEPHYR Control, but ZEPHYR Control is not loaded. If you no longer use it, you can remove it here anyway.",
 			remove_anyway: "Remove anyway",
-			remove_anyway_confirm: "{name} belongs to ZEPHYR Control. Remove anyway? If you turn Control on again later, it can register it again."
+			remove_anyway_confirm: "{name} belongs to ZEPHYR Control. Remove anyway? If you turn Control on again later, it can register it again.",
+			not_before: "Not before",
+			not_before_on: "earliest start",
+			chip_run_window: "Per run · {from}–{time}"
 		}
 	}
 };
