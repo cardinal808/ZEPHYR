@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.620 — Reservations: a battery limit per set, and the usable energy in the live view
+- A reservation's battery limit per set now holds for every set: each set charges at most that from the grid, and the total is their sum. Before, it became one total that the sets shared as they liked, so one set could take more. New field `battery_max_charge_w_per_set` (W, no rounding through A); `battery_max_charge_a` is per set as well.
+- The live view gives the usable battery energy (above the minimum, and after the losses of delivering), as `sensor.zephyr_energy_available` does.
+
 ### 0.8.619 — Appliance buttons: ✕ clears the last planned run
 - The ✕ now sits inside the button, so it is always visible and can be tapped, also on a phone.
 - It clears one run at a time, the one planned last (with a washer also the dryer planned after the last wash), so a tap too many can always be undone. It is also there while the appliance runs.
