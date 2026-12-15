@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any, Final
 
-FLOORS: Final = ("attic", "first", "ground", "shed", "outside")
+FLOORS: Final = ("attic", "first", "ground", "basement", "shed", "outside")
 MAX_HOLD_SECONDS: Final = 6 * 3600.0
 """A reading older than this no longer counts (sensor gone without becoming unavailable)."""
 

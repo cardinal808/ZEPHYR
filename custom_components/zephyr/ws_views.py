@@ -20,6 +20,7 @@ from .const import (
     CONF_TARIFF_ADVANCE_MONTH,
 )
 from .core.device_table import pack_info
+from .core.devices import FLOORS as DEVICE_FLOORS
 from .prices import price_state
 
 if TYPE_CHECKING:
@@ -462,7 +463,7 @@ def _shadow_today(control: Any) -> dict[str, Any] | None:
 @websocket_command(
     {
         vol.Required("type"): "zephyr/house/layout",
-        vol.Required("floors"): {str: vol.In(["attic", "first", "ground", "shed", "outside"])},
+        vol.Required("floors"): {str: vol.In(DEVICE_FLOORS)},
         vol.Optional("hidden", default=list): [str],
     }
 )

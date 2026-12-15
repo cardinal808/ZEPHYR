@@ -25,6 +25,7 @@ from .const import (
 )
 from .core.aircos import breaker_value
 from .core.degree_days import DEFAULT_COOLING_LIMIT_C
+from .core.devices import FLOORS as DEVICE_FLOORS
 from .language import text_language
 from .solar_counters import looks_daily, solar_counter_entities
 
@@ -484,7 +485,7 @@ async def ws_settings_set(hass: HomeAssistant, connection: ActiveConnection, msg
                 vol.Optional("power_entity"): vol.Any(None, str),
                 vol.Optional("voltage_entity"): vol.Any(None, str),
                 vol.Optional("climate_entity"): vol.Any(None, str),
-                vol.Optional("floor"): vol.Any(None, vol.In(["attic", "first", "ground", "shed", "outside"])),
+                vol.Optional("floor"): vol.Any(None, vol.In(DEVICE_FLOORS)),
                 vol.Optional("temperature"): bool,
                 vol.Optional("heating_limit_c"): vol.All(vol.Coerce(float), vol.Range(min=10, max=22)),
                 # OPDRACHT-airco-koelgrens: above this it cools.

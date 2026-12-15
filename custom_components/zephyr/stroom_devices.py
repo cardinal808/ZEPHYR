@@ -49,7 +49,7 @@ def clean_order(raw: Any) -> dict[str, Any]:
 
 
 """*Battery types in the picture*: automatic (only when the sets differ), always, never."""
-PICTURE_ITEMS = ("roof", "shed_solar", "battery", "grid", "ev", "home", "attic", "first", "ground", "shed")
+PICTURE_ITEMS = ("roof", "shed_solar", "battery", "grid", "ev", "home", "attic", "first", "ground", "basement", "shed", "outside")
 PICTURE_MAX_BYTES = 3_000_000
 _MAGIC = ((b"\xff\xd8\xff", "image/jpeg"), (b"\x89PNG", "image/png"))
 
@@ -153,6 +153,9 @@ class StroomDevices:
             self.hass.async_create_task(self._save(), "zephyr: save the house view")
 
         return stop
+
+    async def async_save(self) -> None:
+        await self._save()
 
     async def _save(self, _now: Any = None) -> None:
         await self._store.async_save(
