@@ -230,7 +230,7 @@ async def test_after_the_update_yesterday_is_filled_up_to_its_statistics(hass: H
 
 def _late_counted_day() -> dict[str, list[Any]]:
     """14 December counted live only 22:00–24:00: 0.2 kWh washer, the rest 8 × 0.5 − 0.2."""
-    return {"wash": [0.2, 0.06, 0.1, False, False], REST: [3.8, 1.14, 1.9, False, False]}
+    return {"wash": [0.2, 0.06, 0.1, False], REST: [3.8, 1.14, 1.9, False]}  # four fields, as stored before ``hourly``
 
 
 async def _close(hass: HomeAssistant, costs: ConsumerCosts, now: datetime) -> None:
