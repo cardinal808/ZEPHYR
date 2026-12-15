@@ -638,6 +638,10 @@
     "live_without_offline_set": {
       "title": "Live without set {sets}",
       "description": "ZEPHYR went live while set {sets} is offline. It steers the other sets; the offline set joins again as soon as it is back. This notice goes away then. If you switched the set off on purpose, turn off *Use set* for it under Settings → Sets."
+    },
+    "temperature_implausible": {
+      "title": "Temperature correction of {consumer} looks wrong",
+      "description": "The temperature correction for {consumer} does not look right (the unit of the energy counter?) and is not used. ZEPHYR learns the line again from the statistics; this message goes away once it is believable again. Otherwise check that the chosen energy counter really counts this appliance's use."
     }
   },
   "options": {

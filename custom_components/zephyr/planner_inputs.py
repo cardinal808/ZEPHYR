@@ -133,8 +133,14 @@ class InputsMixin(PlanRunnerBase):
         if self.profile.mean_count == 0:
             return DEFAULT_LOAD_KWH_PER_HOUR * hours
         local = dt_util.as_local(start)
-        house = self.profile.forecast(day_type(local, self.workdays), local.hour, ahead, local.date().isoformat()) * hours
-        return max(house + self._temperature_part(local)[0], 0.0)
+        kind = day_type(local, self.workdays)
+        house = self.profile.forecast(kind, local.hour, ahead, local.date().isoformat()) * hours
+        part = self._temperature_part(local)[0]
+        if part >= 0:
+            return house + part
+        # OPDRACHT-temperatuurcorrectie-wh-als-kwh: less use never below the profile's standby hour.
+        floor = min(min(self.profile.expected(kind, h) for h in range(24)) * hours, house)
+        return max(house + part, floor, 0.0)
 
     def _excluded(self, start: datetime, ahead: float) -> float:
         """Expected use of the excluded load (B41) in this quarter."""
@@ -166,7 +172,15 @@ class InputsMixin(PlanRunnerBase):
             kind = day_type(local, self.workdays)
             excluded_day = sum(self.excluded_profile.expected(kind, h) for h in range(24))
             share = min(max(excluded_day / corr["baseline_kwh"], 0.0), 1.0)
-        return quarter * (1 - share) + free, quarter * share
+        house_part, excluded_part = quarter * (1 - share) + free, quarter * share
+        # The day's correction at most the profile's whole day (OPDRACHT-temperatuurcorrectie-wh-als-kwh).
+        kind = day_type(local, self.workdays)
+        limit = sum(self.profile.expected(kind, h) for h in range(24)) if self.profile.mean_count else 0.0
+        delta = abs(float(corr.get("delta_kwh") or 0.0))
+        if limit > 0 and delta > limit:
+            scale = limit / delta
+            house_part, excluded_part = house_part * scale, excluded_part * scale
+        return house_part, excluded_part
 
     def _buy(self, start: datetime, market: float) -> float:
         tariffs = self.runtime.tariffs

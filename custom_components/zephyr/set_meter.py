@@ -330,7 +330,14 @@ class SetMeters:
             from homeassistant.helpers.recorder import get_instance
 
             rows = await get_instance(self.hass).async_add_executor_job(
-                statistics_during_period, self.hass, start, end, entities, "hour", None, {"change", "mean"}
+                statistics_during_period,
+                self.hass,
+                start,
+                end,
+                entities,
+                "hour",
+                {"energy": "kWh", "power": "W"},  # a meter in Wh or a power in kW reads right
+                {"change", "mean"},
             )
         except Exception:
             LOGGER.debug("No hourly statistics for the set meters", exc_info=True)
