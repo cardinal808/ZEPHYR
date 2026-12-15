@@ -65,6 +65,11 @@ async def test_upload_place_serve_and_remove(
     assert not (await client.receive_json())["success"]
     await client.send_json_auto_id({"type": "zephyr/house/picture", "custom": False})
     assert (await client.receive_json())["result"]["sets_solar"] == "roof"  # not sent: kept
+    # OPDRACHT-schuur-zonder-panelen-backend: *none* (no panels on the sets), and no inverter on the shed.
+    await client.send_json_auto_id({"type": "zephyr/house/picture", "custom": False, "sets_solar": "none"})
+    assert (await client.receive_json())["result"]["sets_solar"] == "none"
+    assert stroom_view(entry)["sets_solar"] == "none" and house._clean_picture({"sets_solar": "none"})["sets_solar"] == "none"
+    assert stroom_view(entry)["shed_solar"] is False
     # A fresh token: the fixture's would have expired while the clock moved to 09:00.
     refresh = await hass.auth.async_create_refresh_token(hass_admin_user, "https://example.com/app")
     auth = {"Authorization": f"Bearer {hass.auth.async_create_access_token(refresh)}"}

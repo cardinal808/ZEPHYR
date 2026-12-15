@@ -35,7 +35,7 @@ AIRCO = "airco"
 # "schema" is no picture: sun, grid, battery and charger as cards around the house.
 HOUSE_STYLES = ("default", "alt", "old", "schema")
 BATTERY_TYPES = ("auto", "on", "off")
-SETS_SOLAR = ("shed", "roof")
+SETS_SOLAR = ("shed", "roof", "none")  # OPDRACHT-schuur-zonder-panelen-backend: ``none``, the sets have no panels
 """*Panels of the sets* in the picture: on the shed (default) or on the roof."""
 
 

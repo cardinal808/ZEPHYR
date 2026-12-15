@@ -421,6 +421,8 @@ def stroom_view(entry: ZephyrConfigEntry) -> dict[str, Any]:
         "battery_types": runtime.house.picture["battery_types"] if runtime.house is not None else "auto",
         # OPDRACHT-sets-panelen-dak-opslaan: the sets' panels on the shed or on the roof.
         "sets_solar": runtime.house.picture["sets_solar"] if runtime.house is not None else "shed",
+        # OPDRACHT-schuur-zonder-panelen-backend: an inverter is chosen as *shed* (configuration, not power).
+        "shed_solar": control is not None and any(e in control.solar_shed_entities for e in control.solar_power_entities),
         "zero": control.zero.view() if control is not None else None,
         "regulation": control.regulation.view(time.monotonic()) if control is not None else None,
         "live": control is not None and not control.shadow,
@@ -490,7 +492,7 @@ _POINT = vol.All([vol.Coerce(float)], vol.Length(min=2, max=2))
         vol.Optional("items", default=dict): {str: {vol.Optional("box"): _POINT, vol.Optional("point"): _POINT}},
         vol.Optional("hidden", default=list): [str],
         vol.Optional("battery_types"): vol.In(["auto", "on", "off"]),
-        vol.Optional("sets_solar"): vol.In(["shed", "roof"]),
+        vol.Optional("sets_solar"): vol.In(["shed", "roof", "none"]),
     }
 )
 @require_admin
