@@ -1822,7 +1822,9 @@ var qe = {
 			tile_cheaper: "{saving} goedkoper mogelijk",
 			limit_total: "alle sets samen",
 			limit_per_set: "per set",
-			limit_per_set_hint: "per set, ±{a} A op de fase van de set"
+			limit_per_set_hint: "per set, ±{a} A op de fase van de set",
+			limit_now_set: "max. {w} per set",
+			limit_now_total: "max. {w} voor alle sets samen"
 		},
 		consumers: {
 			intro: "Alles met een eigen meter: apparaten, airco's, de laadpaal, de boiler.",
@@ -3210,7 +3212,9 @@ var qe = {
 			tile_cheaper: "{saving} cheaper possible",
 			limit_total: "all sets together",
 			limit_per_set: "per set",
-			limit_per_set_hint: "per set, ±{a} A on the set's phase"
+			limit_per_set_hint: "per set, ±{a} A on the set's phase",
+			limit_now_set: "max. {w} per set",
+			limit_now_total: "max. {w} for all sets together"
 		},
 		consumers: {
 			intro: "Everything with its own meter: appliances, air conditioners, the charger, the water heater.",

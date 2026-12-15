@@ -39,3 +39,19 @@ describe("what the planner counts with", () => {
     });
   });
 });
+
+describe("the limit of a saved reservation", () => {
+  it("shows per set when the backend keeps it, else the total", async () => {
+    const { savedLimit } = await import("../src/reservation");
+    expect(
+      savedLimit({ battery: "limit", battery_max_charge_w_per_set: 800 }),
+    ).toEqual({ w: 800, perSet: true });
+    expect(savedLimit({ battery: "limit", battery_max_charge_a: 3.5 })).toEqual(
+      { w: 805, perSet: true },
+    );
+    expect(
+      savedLimit({ battery: "limit", battery_max_charge_w: 2415 }),
+    ).toEqual({ w: 2415, perSet: false });
+    expect(savedLimit({ battery: "hold" })).toBeNull();
+  });
+});
