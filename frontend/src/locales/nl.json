@@ -1493,13 +1493,13 @@
     "blocker": {
       "no_p1": "Geen netmeter gekozen.",
       "p1_silent": "De netmeter meldt niets.",
-      "no_sets": "Geen sets.",
+      "no_sets": "Geen sets gevonden.",
       "offline": "{set} is offline.",
       "serial": "{set} meldt een ander serienummer.",
       "fault": "{set} meldt een fout.",
       "test": "Er loopt een schrijftest.",
-      "foreign": "{set} wordt nog door een ander systeem gestuurd. Zet dat eerst uit; live kan 5 minuten nadat het stopte.",
-      "elsewhere": "{set} zit ook in {integration}. Haal de set daar weg of zet die integratie uit; daarna kan live. Bij de Zendure-integratie (zendure_ha) is ook genoeg: zet daar Operation op Uit, dan leest die alleen mee."
+      "foreign": "{set} wordt nog door een ander systeem gestuurd. Zet dat eerst uit; live sturen kan 5 minuten nadat dat systeem stopte.",
+      "elsewhere": "{set} zit ook in {integration}. Haal de set daar weg of zet die integratie uit; daarna kan live. Bij de Zendure-integratie (zendure_ha) kan het ook zo: zet daar Operation op Uit, dan leest die integratie alleen mee."
     }
   },
   "diag": {
@@ -2196,7 +2196,7 @@
     "energy_entity": "Energieteller (kWh)",
     "power_entity": "Vermogen (W) of stroom (A)",
     "voltage_entity": "Spanning (V)",
-    "climate_entity": "Klimaat-entiteit",
+    "climate_entity": "Klimaatentiteit",
     "remove": "verwijderen",
     "add": "Airco toevoegen",
     "pending": "Airco's gewijzigd, nog niet opgeslagen",
@@ -2205,25 +2205,25 @@
     "kind_current_new": "Vermogen = stroom × spanning × arbeidsfactor 0,95 (wordt geleerd uit de teller). Leeg = 230 V.",
     "kind_none": "Leeg: vermogen geschat uit de teller.",
     "measures_more": "Deze meter ziet meer dan de teller; meet hij ook ander verbruik?",
-    "floor_there": "De verdieping van een airco kies je bij Grote verbruikers.",
+    "floor_there": "De verdieping van een airco kies je bij Verbruikers.",
     "errors": {
       "required": "Kies een energieteller.",
-      "bad_unit": "Geen W, kW, A of mA: kies een vermogen- of stroomsensor.",
+      "bad_unit": "Geen W, kW, A of mA: kies een vermogens- of stroomsensor.",
       "not_found": "Entiteit niet gevonden.",
-      "not_climate": "Kies een climate-entiteit.",
+      "not_climate": "Kies een klimaatentiteit.",
       "entity_missing": "Entiteit niet gevonden.",
       "entity_domain": "Verkeerd soort entiteit.",
       "heating_limit": "Tussen {min} en {max} °C.",
-      "not_weather": "Kies een weer-entiteit.",
+      "not_weather": "Kies een weerentiteit.",
       "cooling_limit": "Tussen {min} en {max} °C."
     },
     "temperature": "Op buitentemperatuur",
-    "temperature_hint": "Leert het verbruik tegen de buitentemperatuur, om het te kunnen voorspellen.",
+    "temperature_hint": "ZEPHYR leert hoe het verbruik van de buitentemperatuur afhangt, om het te kunnen voorspellen.",
     "heating_limit": "Stookgrens",
     "heating_limit_hint": "Boven deze buitentemperatuur wordt niet meer gestookt (10–22 °C).",
     "outdoor_entity": "Buitentemperatuur",
     "learn_after_save": "ZEPHYR leert na het opslaan, elke nacht uit de teller en de buitentemperatuur. Na 10 koude dagen is er een voorspelling.",
-    "learned": "Geleerd: {a} kWh per graaddag, sluimer {w} W",
+    "learned": "Geleerd: {a} kWh per graaddag, sluimerverbruik {w} W",
     "learned_days": "uit {n} koude dagen",
     "learning": "Leert nog: {n} van {of} koude dagen.",
     "learning_spread": "Leert nog: te weinig verschil in buitentemperatuur ({n} koude dagen).",
@@ -2275,8 +2275,8 @@
     "cooling_limit_hint": "Boven deze buitentemperatuur gaat hij koelen (18–28 °C).",
     "mode_heat": "Verwarmen",
     "mode_cool": "Koelen",
-    "learned_heat": "{a} kWh per graaddag, sluimer {w} W",
-    "learned_cool": "{a} kWh per koelgraaddag, sluimer {w} W",
+    "learned_heat": "{a} kWh per graaddag, sluimerverbruik {w} W",
+    "learned_cool": "{a} kWh per koelgraaddag, sluimerverbruik {w} W",
     "learned_days_heat": "uit {n} koude dagen",
     "learned_days_cool": "uit {n} warme dagen",
     "learning_heat": "nog niet geleerd ({n} van {of} koude dagen)",
@@ -2294,9 +2294,9 @@
     "sets_breaker_L1": "L1",
     "sets_breaker_L2": "L2",
     "sets_breaker_L3": "L3",
-    "sets_breaker_all": "3-fase",
+    "sets_breaker_all": "3 fasen",
     "sets_breaker_hint": "De sets geven deze verbruiker voorrang: ze laden alleen met wat de automaat overlaat.",
-    "sets_breaker_meter": "Heeft een vermogenssensor nodig.",
+    "sets_breaker_meter": "Heeft een vermogensmeter nodig.",
     "irregular": "Onregelmatig",
     "irregular_label": "Niet voorspellen",
     "irregular_hint": "Voor iets wat je af en toe gebruikt, zoals de auto laden. ZEPHYR houdt het live buiten de accu, maar plant er niet op; geef een laadmoment op met een reservering."
@@ -2553,7 +2553,7 @@
   "reserve": {
     "title": "Reservering",
     "close": "Sluiten",
-    "help": "Laadt de auto op een vast moment (gepland vanuit de auto of de laadpaal)? Zet het hier, dan plant ZEPHYR de accu eromheen.",
+    "help": "Laadt de auto op een vast moment (gepland vanuit de auto of de laadpaal)? Vul het hier in, dan plant ZEPHYR de accu eromheen.",
     "from": "Van",
     "to": "Tot",
     "power": "Vermogen",
@@ -2577,7 +2577,7 @@
     "battery_now": "De accu in deze tijd: {battery}.",
     "cheaper": "Goedkoper: {from}–{to} ({cost}, {saving} minder)",
     "cheaper_solar": ", waarvan {kwh} zon",
-    "take": "Neem over",
+    "take": "Overnemen",
     "conflict_w": "{start}–{end} samen met het huis {w} boven de netgrens.",
     "tile_conflict": "Botst met de netgrens",
     "tile_cheaper": "{saving} goedkoper mogelijk",
@@ -2625,8 +2625,8 @@
     },
     "time_hint": {
       "ready": "ZEPHYR kiest de goedkoopste start waarmee hij op tijd klaar is.",
-      "start": "Een vaste start: ZEPHYR rekent ermee, maar kiest niets.",
-      "cheapest": "De goedkoopste start binnen 24 uur.",
+      "start": "Een vaste starttijd: ZEPHYR rekent ermee, maar kiest zelf niets.",
+      "cheapest": "ZEPHYR kiest de goedkoopste start binnen 24 uur.",
       "window": "ZEPHYR kiest de goedkoopste start tussen {from} en {time}, ook over middernacht. Plan je eerder, dan wacht hij tot {from}."
     },
     "energy_when": {
@@ -2659,7 +2659,7 @@
       "dry": "Drogen",
       "fan_only": "Ventileren",
       "heat_cool": "Verwarmen/koelen",
-      "auto": "Auto"
+      "auto": "Automatisch"
     },
     "no_mode_hint": "Geen stand gekozen: de airco mag altijd uit de accu (hij telt dan mee in het huis).",
     "forecast": {
@@ -2669,26 +2669,26 @@
     },
     "learn_days": "leren · {n} dagen",
     "heating_limit": "Stookgrens",
-    "irregular_needs": "Niet voorspellen kan alleen bij niet uit de accu.",
+    "irregular_needs": "Niet voorspellen kan alleen samen met Niet uit de accu.",
     "sets_breaker": "Op de automaat van de sets",
     "breaker": {
       "none": "Nee",
       "L1": "L1",
       "L2": "L2",
       "L3": "L3",
-      "all": "3-fase"
+      "all": "3 fasen"
     },
     "breaker_sum": {
       "none": "niet op de automaat van de sets",
       "on": "op de automaat ({phase})"
     },
-    "breaker_needs": "Heeft een vermogenssensor nodig.",
+    "breaker_needs": "Heeft een vermogensmeter nodig.",
     "needs_hint": "{choice} heeft {what} nodig.",
     "need": {
       "power_meter": "een vermogensmeter",
       "energy_meter": "een energiemeter",
       "climate_entity": "een klimaatentiteit",
-      "weather": "een weer-entiteit"
+      "weather": "een weerentiteit"
     },
     "chip_run_ready": "Per beurt · klaar om {time}",
     "chip_run_start": "Per beurt · start {time}",
@@ -2706,7 +2706,7 @@
     "take": "Ja, overnemen",
     "keep": "Nee, laten staan",
     "learned_lost": "Wat ZEPHYR van {name} geleerd heeft ({what}), begint opnieuw.",
-    "lost_runs": "{n} beurten",
+    "lost_runs": "{n} programma's",
     "lost_days": "{n} dagen",
     "save": "Opslaan",
     "cancel": "Annuleren",
@@ -2727,10 +2727,10 @@
     "floor_auto": "automatisch",
     "outside": "Buiten",
     "duplicate": "{name} staat twee keer in de lijst, met dezelfde meter. Samenvoegen?",
-    "duplicate_hint": "Je houdt één verbruiker per beurt (met startadvies), met de keuzes van {other} zoals niet uit de accu. Wat ZEPHYR van allebei geleerd heeft, blijft.",
+    "duplicate_hint": "Er blijft één verbruiker over: per beurt gepland (met startadvies), met de keuzes van {other}, zoals Niet uit de accu. Wat ZEPHYR van allebei geleerd heeft, blijft.",
     "merge": "Samenvoegen",
     "remove_merged": "{name} wordt helemaal verwijderd, ook de samengevoegde meter.",
-    "merged_meter": "Samengevoegd: deze teller hoort bij de meter die erin zit. Verwijderen haalt die ook weg.",
+    "merged_meter": "Samengevoegd: deze verbruiker heeft ook de meter van de andere. Verwijderen haalt beide weg.",
     "groups": {
       "white": "Witgoed",
       "climate": "Verwarmen en koelen",
@@ -2748,7 +2748,7 @@
     "no_hits": "Niets gevonden. Probeer Alle sensoren tonen.",
     "all_sensors": "Alle sensoren tonen",
     "fitting_sensors": "Alleen passende sensoren",
-    "reloading": "ZEPHYR wordt opnieuw geladen…",
+    "reloading": "ZEPHYR start opnieuw…",
     "meter_kind": {
       "power": "Vermogensmeter",
       "energy": "Energieteller",
@@ -2762,7 +2762,7 @@
     "control_note": "Hoort bij ZEPHYR Control: aanpassen of verwijderen doe je daar.",
     "control_gone_note": "Hoort bij ZEPHYR Control, maar ZEPHYR Control is niet geladen. Gebruik je het niet meer, dan kun je hem hier toch verwijderen.",
     "remove_anyway": "Toch verwijderen",
-    "remove_anyway_confirm": "{name} hoort bij ZEPHYR Control. Toch verwijderen? Zet je Control later weer aan, dan kan het hem opnieuw aanmelden.",
+    "remove_anyway_confirm": "{name} hoort bij ZEPHYR Control. Toch verwijderen? Zet je Control later weer aan, dan kan Control hem opnieuw aanmelden.",
     "not_before": "Niet vóór",
     "not_before_on": "vroegste start",
     "chip_run_window": "Per beurt · {from}–{time}"
