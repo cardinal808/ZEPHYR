@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.618 — Clearer Dutch in Settings
+- Clearer and more consistent Dutch wording in *Settings*, and some wrong references fixed.
+
 ### 0.8.617 — Clearer wording
 - Clearer wording in *Why this plan*, *Power* and *Settings*.
 
