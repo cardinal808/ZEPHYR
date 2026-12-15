@@ -10,6 +10,7 @@ on the same counter count once.
 from __future__ import annotations
 
 import asyncio
+import logging
 from collections import defaultdict
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
@@ -75,11 +76,15 @@ class ConsumerCosts:
         began when that was not at the start of the day."""
         self.fill_version = FILL_VERSION
         self._filling = False
+        self._fill_warned = False
         self._store: Store[dict[str, Any]] = Store(hass, STORE_VERSION, f"{DOMAIN}.{entry_id}.consumer_costs")
 
     async def async_load(self) -> None:
         data = await self._store.async_load() or {}
         self.days = dict(data.get("days") or {})
+        for rows in self.days.values():
+            for row in rows.values():
+                row.extend([False] * (5 - len(row)))  # rows from before ``hourly`` had four fields
         self.names = dict(data.get("names") or {})
         self.readings = {str(k): float(v) for k, v in (data.get("readings") or {}).items()}
         self.backfilled = dict(data.get("backfilled") or {})
@@ -253,7 +258,11 @@ class ConsumerCosts:
                     await self._close_day(entry, costs, date.fromisoformat(key), state, now)
             await self._store.async_save(self._data())
         except Exception:
-            LOGGER.debug("Consumer use: filling the day before counting failed", exc_info=True)
+            # Once as a warning (it is tried again every quarter), then quiet.
+            LOGGER.log(
+                logging.DEBUG if self._fill_warned else logging.WARNING, "Consumer use: filling or closing a day failed", exc_info=True
+            )
+            self._fill_warned = True
         finally:
             self._filling = False
 
@@ -317,6 +326,7 @@ class ConsumerCosts:
                 for i in range(3):
                     kept[i] = round(kept[i] + row[i], 5)
                 kept[3] = bool(kept[3] or row[3])
+                kept.extend([False] * (5 - len(kept)))
                 kept[4] = True  # partly calculated back per hour
             # The rest: the share of the hour it did not count live yet, minus these consumers.
             house, battery, buy = hour_totals(records)
