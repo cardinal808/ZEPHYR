@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.8.609 — Dark theme follows Home Assistant more reliably
+- *Automatic* also turns dark with a dark Home Assistant theme of your own that has no separate dark mode.
+- New *Theme* option under *General*: *Automatic*, *Light* or *Dark*, kept per browser.
+- Drop-down lists, input fields and scroll bars follow the light or dark theme.
+
 ### 0.8.608 — Power page: solar on the sets goes into the battery first
 - In the split under *House* and *Now*, solar on the sets' own inputs now counts as *Solar → battery* first, instead of all solar going to the house and the charging coming from the grid.
 
