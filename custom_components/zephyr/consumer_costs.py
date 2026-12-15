@@ -601,6 +601,20 @@ class ConsumerCosts:
             "kinds": {k: v.get("kind") for k, v in self.names.items()},
             "days": dict(sorted(self.days.items())[-14:]),
             "readings": self.readings,
+            # Vervolg 2: whether the one-time repair ran, and per day what the fill and close did.
+            "fill_version": self.fill_version,
+            "fill": {
+                day: {
+                    "started": state.get("started", []),
+                    "filled": state.get("filled", []),
+                    "tracked": "h" in state,
+                    "from": state.get("from"),
+                    "closed": state.get("closed", []),
+                    "done": bool(state.get("done")),
+                    "live_quarters": {c: sum(q for _k, q in hours.values()) for c, hours in (state.get("h") or {}).items()},
+                }
+                for day, state in self.fill.items()
+            },
         }
 
 

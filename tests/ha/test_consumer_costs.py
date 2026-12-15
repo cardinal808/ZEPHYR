@@ -265,6 +265,8 @@ async def test_a_day_counted_before_the_fill_existed_is_repaired_once(hass: Home
     assert wash[0] == pytest.approx(2.4) and wash[1] == pytest.approx(2.4 * 0.30) and wash[4] is True
     # The live rest began at 22:00 (estimated from the house use): the 22 hours before get house − washer.
     assert costs.days["2026-12-14"][REST][0] == pytest.approx(3.8 + 22 * (2.0 - 0.1))
+    diag = costs.diagnostics()
+    assert diag["fill_version"] == 2 and diag["fill"]["2026-12-15"]["tracked"] is True
     before = [list(r) for r in costs.days["2026-12-14"].values()]
     await _close(hass, costs, dt_util.utcnow() + timedelta(hours=1))
     assert [list(r) for r in costs.days["2026-12-14"].values()] == before
