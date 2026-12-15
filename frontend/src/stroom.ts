@@ -321,7 +321,8 @@ export function deviceRows(
 }
 
 export type BatteryTypes = "auto" | "on" | "off";
-export type SetsSolar = "shed" | "roof";
+/** Where the sets' panels are in the picture; none = the sets have no panels. */
+export type SetsSolar = "shed" | "roof" | "none";
 
 /** Roof and shed solar: inverters chosen as shed go to the shed; the sets' panels to the shed or,
  * when chosen, the roof. */
@@ -336,7 +337,7 @@ export function solarSplit(
   const shedExt = now.solar_external_shed_w ?? 0;
   const ext = Math.max(0, (now.solar_external_w ?? 0) - shedExt);
   const sets = now.solar_sets_w ?? 0;
-  return place === "roof"
+  return place === "roof" || place === "none"
     ? { roof: ext + sets, shed: shedExt }
     : { roof: ext, shed: sets + shedExt };
 }
@@ -353,6 +354,17 @@ export function batteryText(
   return { text: show && full ? full : null, title: full, sets };
 }
 
+/** No panels on the shed: the sets' panels are on the roof or absent, and no inverter is on the
+ * shed. Without `shed_solar` (older backend) an inverter on the shed shows only by its power. */
+export function shedPanelsHidden(
+  place: SetsSolar | undefined,
+  shedSolar: boolean | undefined,
+  shedW: number | null | undefined,
+): boolean {
+  if (place !== "roof" && place !== "none") return false;
+  return shedSolar === undefined ? !((shedW ?? 0) > 0) : !shedSolar;
+}
+
 export interface StroomView {
   devices?: HouseDevice[];
   /** "SolarFlow 2400 Pro + 3 × AB3000L" per set. */
@@ -364,6 +376,8 @@ export interface StroomView {
   battery_types?: BatteryTypes;
   /** OPDRACHT-mix-4000 §4: the panels of the sets on the roof or the shed (default shed). */
   sets_solar?: SetsSolar;
+  /** Whether an inverter is placed on the shed (Sources → Solar); absent with an older backend. */
+  shed_solar?: boolean;
   rest_today_kwh?: number | null;
   today: StroomToday;
   zero: ZeroView | null;

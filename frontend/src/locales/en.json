@@ -2108,7 +2108,8 @@
     "sets_solar": "Panels of the sets",
     "sets_solar_shed": "On the shed",
     "sets_solar_roof": "On the roof",
-    "sets_solar_hint": "Where the sets' solar shows in the picture. Inverters are chosen at Sources → Solar."
+    "sets_solar_hint": "Where the sets' solar shows in the picture. Inverters are chosen at Sources → Solar.",
+    "sets_solar_none": "None"
   },
   "version": {
     "update": "Update {latest}",

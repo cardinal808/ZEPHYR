@@ -239,7 +239,7 @@ export class ZephyrHouseEditor extends LitElement {
       <div class="btypes">
         <span>${this.tr("picture.sets_solar")}</span>
         <span class="seg" role="radiogroup">
-          ${(["shed", "roof"] as SetsSolar[]).map(
+          ${(["shed", "roof", "none"] as SetsSolar[]).map(
             (m) =>
               html`<button
                 type="button"
