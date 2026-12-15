@@ -780,3 +780,25 @@ def test_an_empty_set_never_delivers_more_than_its_solar() -> None:
     """Even with a large demand the empty set gives only its own solar."""
     r = _run_empty(300.0, 2000.0)
     assert r.reason.code is ReasonCode.EMPTY_SOLAR and -290 <= r.setpoint < 0
+
+
+def test_recharging_holds_on_around_the_minimum() -> None:
+    """OPDRACHT-schaduw-bijladen-leeg-klapperen: a SOC at the minimum (the shadow twin's fraction:
+    9.99 ↔ 10.00) keeps recharging until 1 % above it, without flipping to *empty* each report."""
+    import dataclasses
+
+    e = ZephyrEngine(Settings(min_soc=10, max_soc=95))
+    view = _at_soc(9)
+    codes = []
+    for t, soc in enumerate([9.99, 10.0, 9.99, 10.0, 10.4, 10.9, 9.99, 10.0]):
+        e.p1_reported(t * 4, 300)
+        assert view.report is not None
+        codes.append(e.step(t * 4, [dataclasses.replace(view, report=dataclasses.replace(view.report, soc=soc))]).reason.code)
+    assert set(codes) == {ReasonCode.RECHARGE_MIN}  # one action all along
+    e.p1_reported(40, 300)
+    assert view.report is not None
+    at_eleven = e.step(40, [dataclasses.replace(view, report=dataclasses.replace(view.report, soc=11.0))])
+    assert at_eleven.reason.code is not ReasonCode.RECHARGE_MIN
+    e.p1_reported(44, 300)
+    back = e.step(44, [dataclasses.replace(view, report=dataclasses.replace(view.report, soc=10.5))])
+    assert back.reason.code is not ReasonCode.RECHARGE_MIN  # above the minimum again: no new recharge
