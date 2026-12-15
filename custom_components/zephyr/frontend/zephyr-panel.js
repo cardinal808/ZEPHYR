@@ -3454,7 +3454,7 @@ function ot(e) {
 	return t ? t[2] === "label" ? t[1].replace(/_/g, " ") : "" : e;
 }
 // src/build.ts
-var st = "zephyr-build:00e13e0961a8", ct = st.slice(13);
+var st = "zephyr-build:787ec8c7ba71", ct = st.slice(13);
 function lt(e) {
 	return !!e && ct !== "dev" && e !== ct;
 }
@@ -4353,7 +4353,7 @@ var z = class extends T {
     </p>`;
 	}
 	chart(e) {
-		let t = e.length, n = Wt(this.view?.quarters ?? e, this.timeZone), r = kt(e), i = e.length ? new Date(e[0].start).getTime() : 0, a = e.length ? new Date(e[t - 1].start).getTime() : 0;
+		let t = e.length, n = Wt(an() ? this.allQuarters() : this.view?.quarters ?? e, this.timeZone), r = kt(e), i = e.length ? new Date(e[0].start).getTime() : 0, a = e.length ? new Date(e[t - 1].start).getTime() : 0;
 		for (let e of this.forecastSlots()) {
 			let t = new Date(e.start).getTime();
 			t >= i && t <= a && (r.hi = Math.max(r.hi, Math.ceil(e.buy_high * 20) / 20));

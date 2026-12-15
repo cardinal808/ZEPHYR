@@ -745,7 +745,7 @@ export class ZephyrPricesPlan extends LitElement {
     const n = quarters.length;
     // Colour per price, measured per day over all its quarters (also those not shown).
     const priceBand = priceBands(
-      this.view?.quarters ?? quarters,
+      plan72On() ? this.allQuarters() : (this.view?.quarters ?? quarters),
       this.timeZone,
     );
     const s = scale(quarters);

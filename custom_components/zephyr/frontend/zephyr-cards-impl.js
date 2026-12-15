@@ -4179,7 +4179,7 @@ var Y = class extends k {
     </p>`;
 	}
 	chart(e) {
-		let t = e.length, n = mt(this.view?.quarters ?? e, this.timeZone), r = it(e), i = e.length ? new Date(e[0].start).getTime() : 0, a = e.length ? new Date(e[t - 1].start).getTime() : 0;
+		let t = e.length, n = mt(J() ? this.allQuarters() : this.view?.quarters ?? e, this.timeZone), r = it(e), i = e.length ? new Date(e[0].start).getTime() : 0, a = e.length ? new Date(e[t - 1].start).getTime() : 0;
 		for (let e of this.forecastSlots()) {
 			let t = new Date(e.start).getTime();
 			t >= i && t <= a && (r.hi = Math.max(r.hi, Math.ceil(e.buy_high * 20) / 20));
