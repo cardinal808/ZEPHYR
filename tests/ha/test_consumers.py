@@ -68,6 +68,24 @@ async def test_time_mode_and_plannable_other(
     now = dt_util.now()
     start, end = appliance.window(now)
     assert start == now and end.hour == 7 and end > now  # done by 07:00 tomorrow
+    # OPDRACHT-apparaat-niet-voor-backend: *Niet vóór* 20:00 with *Klaar om* 07:00 (the clock is at 09:00).
+    reply = await _ws(
+        client,
+        type="zephyr/consumers/update",
+        consumer={"id": dish["id"], "kind": "dishwasher", "time_mode": "ready", "time": "07:00", "time_from": "20:00"},
+    )
+    assert reply["ok"], reply
+    await hass.async_block_till_done()
+    appliance = entry.runtime_data.appliances.appliances[dish["id"]]
+    start, end = appliance.window(dt_util.now())
+    assert (start.hour, start.minute) == (20, 0) and end.hour == 7 and end - start == timedelta(hours=11)
+    listed = next(c for c in (await _ws(client, type="zephyr/consumers"))["consumers"] if c["id"] == dish["id"])
+    assert (listed["time_mode"], listed["time"], listed["time_from"]) == ("ready", "07:00", "20:00")
+    reply = await _ws(
+        client, type="zephyr/consumers/update", consumer={"id": dish["id"], "kind": "dishwasher", "time_mode": "ready", "time_from": None}
+    )
+    await hass.async_block_till_done()
+    assert entry.runtime_data.appliances.appliances[dish["id"]].time_from is None
     reply = await _ws(
         client, type="zephyr/consumers/update", consumer={"id": dish["id"], "kind": "dishwasher", "time_mode": "start", "time": "13:30"}
     )
@@ -75,6 +93,7 @@ async def test_time_mode_and_plannable_other(
     appliance = entry.runtime_data.appliances.appliances[dish["id"]]
     start, end = appliance.window(dt_util.now())
     assert (start.hour, start.minute) == (13, 30) and end > start
+    assert "time_from" not in entry.subentries[dish["id"]].data  # only with *Klaar om*
     # A new plug of kind other: not planned (house use) until *Plannable*.
     reply = await _ws(
         client,

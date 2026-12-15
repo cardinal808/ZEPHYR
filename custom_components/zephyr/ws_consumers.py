@@ -260,6 +260,7 @@ def _consumer_rows(hass: HomeAssistant, entry: ZephyrConfigEntry, weather: str |
                 "outdoor_entity": item.get("outdoor_entity"),
                 "time_mode": None,
                 "time": None,
+                "time_from": None,
                 "after_washer": None,
                 "learned": {"runs": 0, "days": len(learned.get("days") or {})},
                 "learned_power_w": boilers.learned_power_w(item["id"]) if boilers is not None else None,
@@ -317,6 +318,7 @@ CONSUMER_SCHEMA: Final = {
     vol.Optional("outdoor_entity"): vol.Any(None, str),
     vol.Optional("time_mode"): vol.Any(None, vol.In(("ready", "start", "cheapest"))),
     vol.Optional("time"): vol.Any(None, "", _HHMM),
+    vol.Optional("time_from"): vol.Any(None, "", _HHMM),
     vol.Optional("after_washer"): vol.Any(None, str),
     vol.Optional("power_w"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=20000))),
     vol.Optional("kwh_per_day"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=200))),
@@ -395,6 +397,7 @@ def _appliance_data(item: dict[str, Any], before: dict[str, Any]) -> dict[str, A
         CONF_APPLIANCE_POWER,
         CONF_APPLIANCE_SETS_BREAKER,
         CONF_APPLIANCE_TIME,
+        CONF_APPLIANCE_TIME_FROM,
         CONF_APPLIANCE_TIME_MODE,
         CONF_APPLIANCE_UNTIL,
     )
@@ -430,9 +433,18 @@ def _appliance_data(item: dict[str, Any], before: dict[str, Any]) -> dict[str, A
             data.pop(CONF_APPLIANCE_TIME, None)
         else:
             data[CONF_APPLIANCE_TIME] = time if len(time) == 8 else f"{time}:00"
+        if item["time_mode"] != "ready":
+            data.pop(CONF_APPLIANCE_TIME_FROM, None)  # *Niet vóór* only goes with *Klaar om*
         # The time mode replaces the parts of the day and the window (kept until step 3 is not needed).
         for key in (CONF_APPLIANCE_PARTS, CONF_APPLIANCE_FROM, CONF_APPLIANCE_UNTIL):
             data.pop(key, None)
+    if "time_from" in item and data.get(CONF_APPLIANCE_TIME_MODE) == "ready":
+        # OPDRACHT-apparaat-niet-voor-backend: *Niet vóór* (empty or null: from now).
+        not_before = item["time_from"] or ""
+        if not_before:
+            data[CONF_APPLIANCE_TIME_FROM] = not_before if len(not_before) == 8 else f"{not_before}:00"
+        else:
+            data.pop(CONF_APPLIANCE_TIME_FROM, None)
     if "after_washer" in item:
         if item["after_washer"]:
             data[CONF_APPLIANCE_AFTER_WASH] = item["after_washer"]
