@@ -1254,8 +1254,9 @@ var qe = {
 			tap_more: "Nog een keer plannen",
 			runs_one: "1 keer",
 			runs: "{n} keer",
-			clear: "Geplande programma's wissen",
-			tap_max: "Maximaal {n} gepland; wissen met ✕"
+			tap_max: "Maximaal {n} gepland; met ✕ wis je de laatste",
+			clear_one: "Gepland programma wissen",
+			clear_last: "Laatste geplande programma wissen"
 		},
 		house: {
 			title: "Nu",
@@ -2641,8 +2642,9 @@ var qe = {
 			tap_more: "Plan one more",
 			runs_one: "1 run",
 			runs: "{n} runs",
-			clear: "Clear planned runs",
-			tap_max: "At most {n} planned; clear with ✕"
+			tap_max: "At most {n} planned; ✕ clears the last one",
+			clear_one: "Clear the planned run",
+			clear_last: "Clear the last planned run"
 		},
 		house: {
 			title: "Now",

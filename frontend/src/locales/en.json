@@ -2015,8 +2015,9 @@
     "tap_more": "Plan one more",
     "runs_one": "1 run",
     "runs": "{n} runs",
-    "clear": "Clear planned runs",
-    "tap_max": "At most {n} planned; clear with ✕"
+    "tap_max": "At most {n} planned; ✕ clears the last one",
+    "clear_one": "Clear the planned run",
+    "clear_last": "Clear the last planned run"
   },
   "house": {
     "title": "Now",

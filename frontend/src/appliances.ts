@@ -99,6 +99,19 @@ export function runsOf(view: AppliancesView, id: string): PlannedRunView[] {
     );
 }
 
+/** What the ✕ removes: the run planned last of this appliance, and with a washer also the dryer
+ * planned after it. Highest index first, so the indices stay valid while removing. */
+export function clearIndices(view: AppliancesView, a: ApplianceItem): number[] {
+  const own = view.planned.filter((p) => p.appliance === a.id);
+  if (!own.length) return [];
+  const last = Math.max(...own.map((p) => p.index));
+  const out = [last];
+  if (own.length === 1)
+    for (const p of view.planned)
+      if (p.appliance !== a.id && p.after === a.name) out.push(p.index);
+  return out.sort((x, y) => y - x);
+}
+
 /** Most runs that can be planned at once: the washer 2, the others 1. */
 export function maxRuns(kind: string): number {
   return kind === WASHER ? 2 : 1;
@@ -184,7 +197,11 @@ export class ZephyrAppliances extends LitElement {
     id: string,
     options: PlanOptions,
   ) => Promise<void>;
-  @property({ attribute: false }) clear?: (id: string) => Promise<void>;
+  /** Remove runs: their indices (highest first). */
+  @property({ attribute: false }) clear?: (
+    id: string,
+    indices: number[],
+  ) => Promise<void>;
   @state() private busy: string | null = null;
 
   private tr(
@@ -214,7 +231,7 @@ export class ZephyrAppliances extends LitElement {
     if (this.busy) return;
     this.busy = a.id;
     try {
-      await this.clear?.(a.id);
+      if (this.view) await this.clear?.(a.id, clearIndices(this.view, a));
     } finally {
       this.busy = null;
     }
@@ -288,12 +305,12 @@ export class ZephyrAppliances extends LitElement {
         ${extra ? html`<em class=${after ? "muted" : ""}>${extra}</em>` : nothing}
       </button>
       ${
-        on && !a.running
+        on
           ? html`<button
               type="button"
               class="x"
-              aria-label=${this.tr("appl.clear")}
-              title=${this.tr("appl.clear")}
+              aria-label=${this.tr(runs.length > 1 ? "appl.clear_last" : "appl.clear_one")}
+              title=${this.tr(runs.length > 1 ? "appl.clear_last" : "appl.clear_one")}
               ?disabled=${this.busy === a.id}
               @click=${(e: Event) => void this.clearRuns(e, a)}
             >
@@ -317,10 +334,19 @@ export class ZephyrAppliances extends LitElement {
     .w {
       position: relative;
     }
+    .w {
+      display: flex;
+    }
+    .w > .b {
+      flex: 1 1 auto;
+    }
+    .b.on {
+      padding-right: 40px;
+    }
     .x {
       position: absolute;
-      top: -12px;
-      right: -12px;
+      top: 2px;
+      right: 2px;
       width: 32px;
       height: 32px;
       padding: 0;
@@ -427,6 +453,9 @@ export class ZephyrAppliances extends LitElement {
       }
     }
     @media (max-width: 600px) {
+      .w {
+        flex: 1 1 100%;
+      }
       .b {
         min-width: 0;
         flex: 1 1 100%;
