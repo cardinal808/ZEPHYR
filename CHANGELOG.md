@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.614 — Picture: no panels on the shed when there are none
+- *Panels of the sets* gets a third choice, *None*.
+- When no panels are on the shed (the sets' panels on the roof or none, and no inverter on the shed), the built-in picture shows the shed roof without panels and leaves out the *Solar panels shed* box.
+
 ### 0.8.613 — Appliances: *Not before* next to *Ready at*, times in the panel language
 - With *Ready at*, an appliance can get an earliest start (*Not before*), for example 20:00 to 07:00 for a dishwasher, also across midnight.
 - The time fields in *Consumers* follow the panel language: 24 hours in Dutch, AM/PM in English, also in the hints and labels.
