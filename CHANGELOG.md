@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.605 — Plan: why it changed
+- When a new calculation clearly changes the plan (grid charging more or less than 0.5 kWh, or delivering or holding in the next 12 hours), the plan view now says by what: a changed setting, the expected use of a day (by the temperature, a planned appliance or the profile), the expected solar, the prices, or the battery not being where the plan expected it.
+- The plan view also gives the expected use per day.
+
 ### 0.8.604 — Temperature correction: energy counters in Wh are read right
 - An energy counter in Wh (or MWh) is now read in kWh when the use against the outdoor temperature is learned, so a heat pump no longer seems to use thousands of kWh a day. The same for the set meters, and outdoor temperature statistics are read in °C.
 - A line no single appliance can have (standby above 5 kW, more than 50 kWh per degree day, or a day above 200 kWh) is not used, with a repair message; an appliance learned with the wrong unit learns again from its statistics at the next start.
