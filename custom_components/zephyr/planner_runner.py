@@ -54,6 +54,7 @@ from .const import (
     DOMAIN,
     LOGGER,
 )
+from .core import plan_change
 from .core.aircos import aircos_from_options, not_from_battery
 from .core.calibration import DEFAULT_INTERVAL_DAYS, REST_MAX, Calibration
 from .core.engine import Mode
@@ -240,6 +241,11 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         self._again = False
         self._reason: str | None = None  # why the next run happens (plan_execution.CHANGE_REASONS)
         self.run_reason = "start"  # why the plan being calculated runs
+        self.plan_summaries: list[dict[str, Any]] = []
+        """The last two plans in a few numbers (``core/plan_change``)."""
+        self.plan_change: dict[str, Any] | None = None
+        """The last clear change of the plan and its largest cause (§3.5 of
+        OPDRACHT-temperatuurcorrectie-wh-als-kwh)."""
         self._last_actions: dict[str, str] = {}  # quarter (UTC ISO) -> action of the last plan
         self.changed_by: dict[str, str] = {}  # quarter -> reason of the last run that changed its action
         self._last_snapshot: datetime | None = None
@@ -609,6 +615,11 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         view["consumers"] = use.plan_consumers() if use is not None and use.enabled else []
         # OPDRACHT-ui-prijsverschil-maat: the day's price difference and from when grid charging pays.
         view["spread"] = self._spread(view["quarters"], tz)
+        # §3.5 of OPDRACHT-temperatuurcorrectie-wh-als-kwh: the last clear change and its cause,
+        # and the expected use per day (0 kWh stands out).
+        view["plan_change"] = self.plan_change
+        latest = self.plan_summaries[-1] if self.plan_summaries else {}
+        view["load_by_day"] = latest.get("load", {})
         return view
 
     def _with_pattern_margin(self, slots: list[Any]) -> list[Any]:
@@ -1106,6 +1117,7 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         self._check_buffer(outcome)
         self._keep_ahead(outcome)
         self._note_changes(outcome)
+        self._note_plan_change(outcome)
         if outcome.slots:
             first = outcome.slots[0].start.isoformat()
             if first not in self.by_quarter:
@@ -1146,6 +1158,33 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         first = min(actions)
         for key in sorted(k for k in self.changed_by if k < first)[:-8]:
             del self.changed_by[key]
+
+    def _note_plan_change(self, outcome: PlanOutcome) -> None:
+        """Sum up this plan; when it clearly differs from the previous one, say by what."""
+        use = self.runtime.temperature_use
+        on = use is not None and use.enabled
+
+        def temperature(day: str) -> float | None:
+            corr = use.corrections(day) if on and use is not None else None
+            return None if corr is None else float(corr["delta_kwh"])
+
+        summary = plan_change.summarize(
+            outcome.slots,
+            outcome.plan.steps,
+            [a.value for a in outcome.plan.actions],
+            dt_util.get_default_time_zone(),
+            None if outcome.battery is None else outcome.battery.energy_now,
+            self.run_reason,
+            temperature,
+        )
+        if not summary:
+            return
+        previous = self.plan_summaries[-1] if self.plan_summaries else None
+        change = plan_change.explain(previous, summary) if previous is not None else None
+        if change is not None:
+            self.plan_change = change
+            LOGGER.info("Plan changed: %s", change)
+        plan_change.keep(self.plan_summaries, summary)
 
     def _keep_ahead(self, outcome: PlanOutcome) -> None:
         """Plan against reality: every plan overwrites tomorrow's expectations; at midnight they are fixed."""
