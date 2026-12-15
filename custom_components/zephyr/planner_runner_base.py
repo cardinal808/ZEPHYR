@@ -50,6 +50,8 @@ class PlanRunnerBase:
     by_quarter: dict[str, tuple[str, float, float | None]]
     calibration: Calibration
     changed_by: dict[str, str]
+    plan_change: dict[str, Any] | None
+    plan_summaries: list[dict[str, Any]]
     entry_id: str
     excluded_entity: str | None
     excluded_profile: LoadProfile

@@ -207,6 +207,9 @@ async def test_plan_command(
     assert view["state"] == "active"
     assert set(view["reason"]) == {"nl", "en"}
     assert view["tomorrow_known_at"] is not None
+    # §3.5 of OPDRACHT-temperatuurcorrectie-wh-als-kwh: the expected use per day, and the last change.
+    assert view["load_by_day"] and all(kwh > 0 for kwh in view["load_by_day"].values())
+    assert "plan_change" in view
     quarters = view["quarters"]
     # Today and tomorrow, plus the day after as far as the plan estimates it (marked indicative).
     assert len(quarters) == 288 and all(q["indicative"] for q in quarters[192:])

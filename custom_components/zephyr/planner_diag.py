@@ -55,6 +55,8 @@ class DiagnosticsMixin(PlanRunnerBase):
             "timeline": [] if outcome is None else self._private_timeline(outcome.timeline()),
             "snapshots": list(self.snapshots),
             "profile": self.profile.as_dict(),
+            "plan_change": self.plan_change,
+            "plan_summaries": [{k: v for k, v in x.items() if k not in ("path", "actions")} for x in self.plan_summaries],
             "profile_check": {
                 "too_low": self.profile.too_low,
                 "days": self.profile.low_days(),
