@@ -3462,7 +3462,7 @@ function st(e) {
 	return t ? t[2] === "label" ? t[1].replace(/_/g, " ") : "" : e;
 }
 // src/build.ts
-var ct = "zephyr-build:0ff2ce38c093", lt = ct.slice(13);
+var ct = "zephyr-build:ac78db022018", lt = ct.slice(13);
 function ut(e) {
 	return !!e && lt !== "dev" && e !== lt;
 }
@@ -10113,22 +10113,22 @@ var ii = class extends ri {};
 ii.directiveName = "unsafeSVG", ii.resultType = 2;
 var ai = ti(ii);
 // src/flow.ts
-function oi(e, t, n, r = 0) {
-	let i = Math.max(0, e ?? 0), a = t ?? 0, o = n ?? 0, s = Math.max(0, a + i - o), c = Math.max(0, o), l = Math.max(0, -o), u = Math.min(i, s), d = Math.min(i - u, c), f = Math.max(0, i - u - d), p = Math.min(l, s - u), m = Math.max(0, l - p), h = Math.max(0, s - u - p), g = Math.max(0, c - d);
+function oi(e, t, n, r = 0, i = 0) {
+	let a = Math.max(0, e ?? 0), o = t ?? 0, s = n ?? 0, c = Math.max(0, o + a - s), l = Math.max(0, s), u = Math.max(0, -s), d = Math.min(Math.max(0, i ?? 0), l, a), f = Math.min(a - d, c), p = d + Math.min(a - d - f, l - d), m = Math.max(0, a - f - p), h = Math.min(u, c - f), g = Math.max(0, u - h), _ = Math.max(0, c - f - h), ee = Math.max(0, l - p);
 	return {
-		solar: i,
-		grid: a,
-		battery: o,
-		house: s,
-		airco: Math.min(Math.max(0, r), s),
+		solar: a,
+		grid: o,
+		battery: s,
+		house: c,
+		airco: Math.min(Math.max(0, r), c),
 		paths: {
-			solar_house: u,
-			solar_battery: d,
-			solar_grid: f,
-			grid_house: h,
-			grid_battery: g,
-			battery_house: p,
-			battery_grid: m
+			solar_house: f,
+			solar_battery: p,
+			solar_grid: m,
+			grid_house: _,
+			grid_battery: ee,
+			battery_house: h,
+			battery_grid: g
 		}
 	};
 }
@@ -10166,7 +10166,7 @@ var di = {
 	render() {
 		let e = this.now;
 		if (!e) return x`<div class="skeleton"></div>`;
-		let t = e.excluded?.active ? e.excluded.power_w ?? 0 : 0, n = oi(e.solar_w, e.grid_w, e.battery_w, t), r = n.paths, i = Math.max(500, ...Object.values(r)), a = (e, t, n, a) => {
+		let t = e.excluded?.active ? e.excluded.power_w ?? 0 : 0, n = oi(e.solar_w, e.grid_w, e.battery_w, t, e.solar_sets_w), r = n.paths, i = Math.max(500, ...Object.values(r)), a = (e, t, n, a) => {
 			let o = r[e], s = ui(t, n);
 			if (o < 10) return S`<path d=${s} class="track"></path>`;
 			let c = Math.min(1, o / i), l = 2 + Math.round(c * 3), u = (3.2 - c * 1.8).toFixed(2);
@@ -10518,7 +10518,7 @@ function Si(e) {
 	return !e.live && e.grid_measured_w !== null && e.grid_measured_w !== void 0;
 }
 function Ci(e, t, n = 0) {
-	return Si(e) ? t === "measured" ? oi(e.solar_w, e.grid_measured_w ?? null, e.battery_w, n) : oi(e.solar_w, e.grid_w, xi(e), n) : oi(e.solar_w, e.grid_w, e.battery_w, n);
+	return Si(e) ? t === "measured" ? oi(e.solar_w, e.grid_measured_w ?? null, e.battery_w, n, e.solar_sets_w) : oi(e.solar_w, e.grid_w, xi(e), n, e.solar_sets_w) : oi(e.solar_w, e.grid_w, e.battery_w, n, e.solar_sets_w);
 }
 var wi = 50;
 function Ti(e) {

@@ -204,15 +204,34 @@ export function nowFlows(
     grid_w: number | null;
     grid_measured_w?: number | null;
     battery_w: number | null;
+    solar_sets_w?: number | null;
   },
   scenario: Scenario,
   excludedW = 0,
 ): Flows {
   if (!hasTwoScenarios(now))
-    return flows(now.solar_w, now.grid_w, now.battery_w, excludedW);
+    return flows(
+      now.solar_w,
+      now.grid_w,
+      now.battery_w,
+      excludedW,
+      now.solar_sets_w,
+    );
   return scenario === "measured"
-    ? flows(now.solar_w, now.grid_measured_w ?? null, now.battery_w, excludedW)
-    : flows(now.solar_w, now.grid_w, nowBattery(now), excludedW);
+    ? flows(
+        now.solar_w,
+        now.grid_measured_w ?? null,
+        now.battery_w,
+        excludedW,
+        now.solar_sets_w,
+      )
+    : flows(
+        now.solar_w,
+        now.grid_w,
+        nowBattery(now),
+        excludedW,
+        now.solar_sets_w,
+      );
 }
 
 /** Below this the battery counts as standing still: no "empty in" or "full in" (W). */
