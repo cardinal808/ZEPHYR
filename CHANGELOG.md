@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.612 — Appliances: *not before* with *ready by* (backend)
+- `zephyr/consumers/update` and `zephyr/consumers` carry `time_from` for an appliance with *ready by*; the run's window then starts at that time (or now, when later) and may cross midnight.
+
 ### 0.8.611 — Savings: consumers without a name are named by their kind
 - In *Savings → Use per appliance* a consumer without a name of its own showed its internal id ("airco", "airco_3"). It is now named like in *Consumers*: its own name, or else its kind ("Heat pump", "Other"), numbered when there are more of one kind. The same in the plan check per consumer.
 
