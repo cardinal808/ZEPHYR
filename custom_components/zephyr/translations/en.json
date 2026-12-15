@@ -972,7 +972,7 @@
       "message": "The field battery only works with fixed_blocks."
     },
     "battery_limit_value": {
-      "message": "With battery limit, give battery_max_charge_w or battery_max_charge_a."
+      "message": "With battery limit, give battery_max_charge_w, battery_max_charge_w_per_set or battery_max_charge_a."
     },
     "live_not_possible": {
       "message": "ZEPHYR cannot control the battery now: {reasons}."
@@ -1218,7 +1218,11 @@
         },
         "battery_max_charge_a": {
           "name": "Battery charging at most (A per phase)",
-          "description": "With battery limit: per set at most this current from the grid, on its phase (× 230 V × the sets)."
+          "description": "With battery limit: per set at most this current from the grid, on its phase (× 230 V per set)."
+        },
+        "battery_max_charge_w_per_set": {
+          "name": "Battery charging at most (W per set)",
+          "description": "With battery limit: each set at most this power from the grid; the total is that times the sets."
         }
       }
     },

@@ -208,6 +208,8 @@ PLAN_FLEXIBLE_SCHEMA = vol.Schema(
         vol.Optional("battery"): vol.In(["free", "no_charge", "hold", "limit"]),
         vol.Optional("battery_max_charge_w"): vol.All(vol.Coerce(float), vol.Range(min=0, max=50000)),
         vol.Optional("battery_max_charge_a"): vol.All(vol.Coerce(float), vol.Range(min=0, max=63)),
+        # OPDRACHT-suggesties S3: the limit per set in W (no rounding through A).
+        vol.Optional("battery_max_charge_w_per_set"): vol.All(vol.Coerce(float), vol.Range(min=0, max=50000)),
     }
 )
 REGISTER_LOAD_SCHEMA = vol.Schema(
@@ -490,26 +492,34 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             consumer=_consumer_of(data.get("consumer"), fixed=bool(blocks)),
         )
         energy = float(data["energy_kwh"]) if data.get("energy_kwh") is not None else fixed_energy(req, now, deadline)
-        battery, limit_w = _battery_rule(data, fixed=bool(blocks))
-        return dataclasses.replace(req, energy_kwh=energy, battery=battery, battery_max_charge_w=limit_w)
+        battery, limit_w, per_set_w = _battery_rule(data, fixed=bool(blocks))
+        return dataclasses.replace(
+            req, energy_kwh=energy, battery=battery, battery_max_charge_w=limit_w, battery_max_charge_w_per_set=per_set_w
+        )
 
-    def _battery_rule(data: Mapping[str, Any], *, fixed: bool) -> tuple[str, float | None]:
-        """Z8b: ``battery`` only with fixed blocks; ``limit`` needs W (total) or A (per phase, per set
-        on its phase: A × 230 V × the sets)."""
+    def _battery_rule(data: Mapping[str, Any], *, fixed: bool) -> tuple[str, float | None, float | None]:
+        """Z8b: ``battery`` only with fixed blocks; ``limit`` needs W (total), W per set or A (per
+        set on its phase: A × 230 V). Per set: each set at most that, the total their sum
+        (OPDRACHT-suggesties S3; before, A was turned into one total and one set could take more)."""
         battery = data.get("battery") or "free"
         if battery == "free":
-            return "free", None
+            return "free", None, None
         if not fixed:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="battery_needs_blocks")
         if battery != "limit":
-            return battery, None
+            return battery, None, None
         if data.get("battery_max_charge_w") is not None:
-            return battery, float(data["battery_max_charge_w"])
-        if data.get("battery_max_charge_a") is not None:
+            return battery, float(data["battery_max_charge_w"]), None
+        per_set = None
+        if data.get("battery_max_charge_w_per_set") is not None:
+            per_set = float(data["battery_max_charge_w_per_set"])
+        elif data.get("battery_max_charge_a") is not None:
+            per_set = float(data["battery_max_charge_a"]) * 230.0
+        if per_set is not None:
             sets = 1
             for entry in hass.config_entries.async_loaded_entries(DOMAIN):
                 sets = max(1, len(entry.runtime_data.coordinators))
-            return battery, float(data["battery_max_charge_a"]) * 230.0 * sets
+            return battery, per_set * sets, per_set
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="battery_limit_value")
 
     def _consumer_of(asked: str | None, *, fixed: bool) -> str | None:

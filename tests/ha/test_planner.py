@@ -1529,6 +1529,16 @@ async def test_fixed_blocks_of_evcc_are_planned_around_and_not_learned_twice(
         return_response=True,
     )
     assert result["battery"] == "limit" and result["battery_max_charge_w"] == pytest.approx(4 * 230)
+    # OPDRACHT-suggesties S3: A is per set (here one set), and so is W per set; the total is their sum.
+    assert result["battery_max_charge_w_per_set"] == pytest.approx(4 * 230)
+    result = await hass.services.async_call(
+        DOMAIN,
+        "plan_flexible",
+        {"load": "ev", "fixed_blocks": blocks, "battery": "limit", "battery_max_charge_w_per_set": 800},
+        blocking=True,
+        return_response=True,
+    )
+    assert result["battery_max_charge_w_per_set"] == 800 and result["battery_max_charge_w"] == 800 * len(entry.runtime_data.coordinators)
     result = await hass.services.async_call(
         DOMAIN, "plan_flexible", {"load": "ev", "fixed_blocks": blocks, "battery": "hold"}, blocking=True, return_response=True
     )
