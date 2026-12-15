@@ -217,7 +217,8 @@
     "day_after": "Overmorgen",
     "day_after_source": "verwachting van {name}, nog niet bekend",
     "all72": "72 uur",
-    "title_all72": "vandaag t/m overmorgen"
+    "title_all72": "vandaag t/m overmorgen",
+    "forecast_both": "De prijzen van morgen zijn nog niet bekend: het plan rekent morgen met de verwachting van {name} (gestreept). Vanaf {date} staat alleen de verwachting erbij; daar rekent het plan nog niet mee. De prijzen komen rond 13:00."
   },
   "blocks": {
     "title": "Blokken",

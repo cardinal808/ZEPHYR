@@ -320,7 +320,11 @@ export class ZephyrPricesPlan extends LitElement {
         ${
           this.shownPeriod() === "all" && plan72On()
             ? html`${this.statCell(todayQs, today, "plan.today")}
-              ${this.statCell(tomorrowQs, tomorrow, "plan.tomorrow", true)}
+              ${
+                !tomorrow && view.price_forecast?.mode === "use"
+                  ? (this.thirdDayCell(1, "plan.tomorrow") as TemplateResult)
+                  : this.statCell(tomorrowQs, tomorrow, "plan.tomorrow", true)
+              }
               ${this.thirdDayCell()}`
             : html`<div class="cell now">
                   <span class="cap"
@@ -332,7 +336,11 @@ export class ZephyrPricesPlan extends LitElement {
                   <span class="sub">${this.tr("plan.per_kwh")}</span>
                 </div>
                 ${this.statCell(todayQs, today, "plan.today")}
-                ${this.statCell(tomorrowQs, tomorrow, "plan.tomorrow", true)}`
+                ${
+                  !tomorrow && view.price_forecast?.mode === "use"
+                    ? (this.thirdDayCell(1, "plan.tomorrow") as TemplateResult)
+                    : this.statCell(tomorrowQs, tomorrow, "plan.tomorrow", true)
+                }`
         }
       </div>
       ${this.notes(view, tomorrow)}${this.forecastNotes(view, quarters)}
@@ -437,15 +445,18 @@ export class ZephyrPricesPlan extends LitElement {
   }
 
   /** 72 hours: the day after tomorrow, from the plan's estimate or the forecast (low – high, mean). */
-  private thirdDayCell(): TemplateResult | typeof nothing {
-    const qs = dayOf(this.allQuarters(), 2, this.timeZone);
+  private thirdDayCell(
+    offset = 2,
+    label = "plan.day_after",
+  ): TemplateResult | typeof nothing {
+    const qs = dayOf(this.allQuarters(), offset, this.timeZone);
     // Every quarter of that day is indicative: take them all (stats() skips indicative ones).
     const st = stats(qs.map((q) => ({ ...q, indicative: false })));
     if (!qs.length || !st) return nothing;
     const name = this.view?.price_forecast?.source?.name ?? "";
     return html`<div class="cell third">
       <span class="cap"
-        >${this.tr("plan.day_after")} ·
+        >${this.tr(label)} ·
         ${day(qs[0].start, this.locale, this.timeZone)}</span
       >
       <span class="value"
@@ -591,7 +602,22 @@ export class ZephyrPricesPlan extends LitElement {
     const planEstimates =
       !!view.estimate_day &&
       dayOffset(view.estimate_day.from, Date.now(), this.timeZone) >= 2;
-    if (tail && !planEstimates && this.shownPeriod() === "all")
+    const bothNotes =
+      !!tail &&
+      !planEstimates &&
+      this.shownPeriod() === "all" &&
+      !tomorrow &&
+      this.period !== "today";
+    if (bothNotes)
+      notes.push(
+        html`<p class="note">
+          ${this.tr("plan.forecast_both", {
+            date: day(tail.start, this.locale, this.timeZone),
+            name: view.price_forecast?.source?.name ?? "jeroen.nl",
+          })}
+        </p>`,
+      );
+    else if (tail && !planEstimates && this.shownPeriod() === "all")
       notes.push(
         html`<p class="note">
           ${this.tr("plan.forecast_only", {
@@ -623,7 +649,7 @@ export class ZephyrPricesPlan extends LitElement {
         </p>`,
       );
     }
-    if (!tomorrow && this.period !== "today") {
+    if (!tomorrow && this.period !== "today" && !bothNotes) {
       // With the forecast in use, tomorrow's striped quarters are the forecast, not today's pattern.
       const fc = view.price_forecast;
       const key =
