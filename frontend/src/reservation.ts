@@ -18,6 +18,8 @@ export interface FlexLoad {
     battery_max_charge_w?: number | null;
     /** A per set, on the set's phase (Z8b); the panel enters W per set. */
     battery_max_charge_a?: number | null;
+    /** W per set, when the backend keeps the limit per set (S3). */
+    battery_max_charge_w_per_set?: number | null;
   };
   fixed?: boolean;
   kwh?: number;
@@ -89,6 +91,21 @@ export function limitPayload(
     : { battery_max_charge_w: Math.round(d.battery_max_charge_w) };
 }
 
+/** The limit of a saved reservation for the summary: per set when the backend kept it, else the
+ * total for all sets together (an older backend turns A per set into one total). */
+export function savedLimit(
+  r: FlexLoad["request"] | undefined,
+): { w: number; perSet: boolean } | null {
+  if (!r || r.battery !== "limit") return null;
+  if (r.battery_max_charge_w_per_set != null)
+    return { w: r.battery_max_charge_w_per_set, perSet: true };
+  if (r.battery_max_charge_a != null)
+    return { w: Math.round(r.battery_max_charge_a * 230), perSet: true };
+  return r.battery_max_charge_w != null
+    ? { w: r.battery_max_charge_w, perSet: false }
+    : null;
+}
+
 export const DEFAULT_POWER_W = 11000;
 
 export function loadKey(consumerId: string): string {
@@ -152,15 +169,21 @@ export function reserveDraft(
       end: localInput(Date.parse(block.end), timeZone),
       power_w: block.power_w,
       battery: saved?.request?.battery ?? "free",
-      ...(saved?.request?.battery_max_charge_a != null
+      ...(saved?.request?.battery_max_charge_w_per_set != null
         ? {
-            battery_max_charge_w:
-              Math.round((saved.request.battery_max_charge_a * 230) / 10) * 10,
+            battery_max_charge_w: saved.request.battery_max_charge_w_per_set,
             limit_per_set: true,
           }
-        : {
-            battery_max_charge_w: saved?.request?.battery_max_charge_w ?? 800,
-          }),
+        : saved?.request?.battery_max_charge_a != null
+          ? {
+              battery_max_charge_w:
+                Math.round((saved.request.battery_max_charge_a * 230) / 10) *
+                10,
+              limit_per_set: true,
+            }
+          : {
+              battery_max_charge_w: saved?.request?.battery_max_charge_w ?? 800,
+            }),
     };
   return {
     ...defaultWindow(nowMs, timeZone),
@@ -264,6 +287,17 @@ export class ZephyrReservation extends LitElement {
   }
 
   /** Z9: what the reservation costs, a cheaper choice and the grid conflicts. */
+  /** The battery during the reservation, with the limit: per set, or all sets together. */
+  private batteryText(s: FlexLoad): string {
+    const lim = savedLimit(s.request);
+    if (lim)
+      return this.tr(
+        lim.perSet ? "reserve.limit_now_set" : "reserve.limit_now_total",
+        { w: `${new Intl.NumberFormat(this.locale).format(lim.w)} W` },
+      );
+    return this.tr(`reserve.battery_${s.battery ?? "free"}`);
+  }
+
   private renderFeedback(
     s: FlexLoad,
     conflicts: NonNullable<FlexLoad["conflicts"]>,
@@ -283,7 +317,7 @@ export class ZephyrReservation extends LitElement {
           : nothing
       }
       <span class="sub"
-        >${this.tr("reserve.battery_now", { battery: this.tr(`reserve.battery_${s.battery ?? "free"}`) })}</span
+        >${this.tr("reserve.battery_now", { battery: this.batteryText(s) })}</span
       >
       ${
         s.best && best

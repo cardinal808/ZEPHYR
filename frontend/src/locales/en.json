@@ -2583,7 +2583,9 @@
     "tile_cheaper": "{saving} cheaper possible",
     "limit_total": "all sets together",
     "limit_per_set": "per set",
-    "limit_per_set_hint": "per set, ±{a} A on the set's phase"
+    "limit_per_set_hint": "per set, ±{a} A on the set's phase",
+    "limit_now_set": "max. {w} per set",
+    "limit_now_total": "max. {w} for all sets together"
   },
   "consumers": {
     "intro": "Everything with its own meter: appliances, air conditioners, the charger, the water heater.",
