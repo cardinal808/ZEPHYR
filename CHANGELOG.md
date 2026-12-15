@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.613 — Appliances: *Not before* next to *Ready at*, times in the panel language
+- With *Ready at*, an appliance can get an earliest start (*Not before*), for example 20:00 to 07:00 for a dishwasher, also across midnight.
+- The time fields in *Consumers* follow the panel language: 24 hours in Dutch, AM/PM in English, also in the hints and labels.
+
 ### 0.8.612 — Appliances: *not before* with *ready by* (backend)
 - `zephyr/consumers/update` and `zephyr/consumers` carry `time_from` for an appliance with *ready by*; the run's window then starts at that time (or now, when later) and may cross midnight.
 
