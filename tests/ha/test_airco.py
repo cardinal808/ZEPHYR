@@ -168,6 +168,10 @@ async def test_panel_now_adds_inverters_the_sets_do_not_see(hass: HomeAssistant,
     await hass.async_block_till_done()
     snap = now_snapshot(hass, entry)
     assert snap["solar_external_w"] == 2000 and snap["solar_external_shed_w"] == 500
+    # OPDRACHT-schuur-zonder-panelen-backend: an inverter chosen as *shed*, whatever its power.
+    from custom_components.zephyr.websocket_api import stroom_view
+
+    assert stroom_view(entry)["shed_solar"] is True
 
 
 async def test_more_air_conditioners_from_the_panel(
