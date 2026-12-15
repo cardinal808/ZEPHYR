@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import math
 import statistics
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Final
 
@@ -38,6 +38,11 @@ NOW_WEIGHT: Final = 0.7
 MIN_DAYS: Final = 10
 """Days with more than ``COLD_DAY_DD`` degree days before the line is used."""
 COLD_DAY_DD: Final = 1.0
+MAX_STANDBY_KWH: Final = 5.0 * 24
+MAX_KWH_PER_DEGREE_DAY: Final = 50.0
+MAX_DAY_KWH: Final = 200.0
+"""OPDRACHT-temperatuurcorrectie-wh-als-kwh: beyond these one consumer's line is not believable
+(a counter in Wh read as kWh): ``implausible``, not used."""
 MIN_SPREAD_DD: Final = 2.0
 """The cold days must span at least this many degree days (else the slope is guesswork)."""
 WINDOW_DAYS: Final = 30
@@ -105,7 +110,7 @@ class Fit:
     """Days with more than ``COLD_DAY_DD`` degree days."""
     active: bool
     reason: str | None
-    """Why not active: ``too_few_cold_days``, ``too_little_spread`` or ``no_slope``."""
+    """Why not active: ``too_few_cold_days``, ``too_little_spread``, ``no_slope`` or ``implausible``."""
     removed: tuple[str, ...] = ()
 
     def forecast(self, dd: float) -> float:
@@ -164,7 +169,9 @@ def fit(days: Mapping[str, tuple[float, float]], window: int = WINDOW_DAYS) -> F
         sxx = sum(dd * dd for dd, _ in points)
         a, b = (sum(dd * kwh for dd, kwh in points) / sxx if sxx > 0 else 0.0), 0.0
     reason = None
-    if len(cold) < MIN_DAYS:
+    if implausible(a, b, [kwh for _, kwh in recent.values()]):
+        reason = "implausible"
+    elif len(cold) < MIN_DAYS:
         reason = "too_few_cold_days"
     elif max(cold) - min(cold) < MIN_SPREAD_DD:
         reason = "too_little_spread"
@@ -275,3 +282,22 @@ def modes_correction(parts: Sequence[tuple[Mapping[str, Any], float, float]], me
     bounded = max(-mean_kwh, min(total, bound))
     scale = bounded / total if abs(total) > 1e-9 else 0.0
     return {str(i): d * scale for i, d in deltas.items()}
+
+
+def implausible(kwh_per_degree_day: float, standby_kwh: float, day_kwh: Iterable[float] = ()) -> bool:
+    """A line or a day no single consumer can have (a counter in Wh read as kWh)."""
+    return standby_kwh > MAX_STANDBY_KWH or kwh_per_degree_day > MAX_KWH_PER_DEGREE_DAY or any(k > MAX_DAY_KWH for k in day_kwh)
+
+
+def implausible_learned(learned: Mapping[str, Any]) -> bool:
+    """What a consumer learned (its lines and days per mode, or the line of before) is not believable."""
+    modes = learned.get("modes") or {}
+    entries = [m for m in modes.values() if isinstance(m, Mapping)] or [learned]
+    for entry in entries:
+        fit_info = entry.get("fit") or {}
+        days = [float(v[1]) for v in (entry.get("days") or {}).values() if isinstance(v, (list, tuple)) and len(v) > 1]
+        if fit_info.get("reason") == "implausible" or implausible(
+            float(fit_info.get("kwh_per_degree_day") or 0.0), float(fit_info.get("standby_kwh") or 0.0), days
+        ):
+            return True
+    return False

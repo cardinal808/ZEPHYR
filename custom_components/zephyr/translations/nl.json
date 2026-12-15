@@ -638,6 +638,10 @@
     "live_without_offline_set": {
       "title": "Live zonder set {sets}",
       "description": "ZEPHYR is live gegaan terwijl set {sets} offline is. Hij stuurt de andere sets; de offline set doet weer mee zodra hij terug is. Deze melding verdwijnt dan. Heb je de set bewust uitgezet, zet dan *Set gebruiken* uit onder Instellingen → Sets."
+    },
+    "temperature_implausible": {
+      "title": "Temperatuurcorrectie van {consumer} lijkt niet te kloppen",
+      "description": "De temperatuurcorrectie voor {consumer} lijkt niet te kloppen (eenheid van de energieteller?) en wordt niet gebruikt. ZEPHYR leert de lijn opnieuw uit de statistiek; de melding verdwijnt zodra die weer geloofwaardig is. Controleer anders of de gekozen energieteller echt het verbruik van dit apparaat telt."
     }
   },
   "options": {

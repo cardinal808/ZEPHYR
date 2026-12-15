@@ -19,6 +19,7 @@ from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_call_later, async_track_time_change, async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
@@ -48,6 +49,7 @@ from .core.degree_days import (
     day_mode,
     fit,
     hour_mode,
+    implausible_learned,
     keep_newest,
     modes_correction,
     split_day,
@@ -69,6 +71,7 @@ FORECAST_EVERY: Final = timedelta(hours=1)
 KEEP_EXPECTED: Final = 14
 MODE_EVERY: Final = timedelta(minutes=5)
 """OPDRACHT-airco-koelgrens: the climate entity's mode is sampled this often (HA keeps its history ~10 days)."""
+ISSUE_IMPLAUSIBLE: Final = "temperature_implausible"
 KEEP_MODE_HOURS: Final = 24 * 4
 SETTLED_AFTER_DAYS: Final = 2
 """A day older than this keeps its split over the modes (its hour modes are gone by then)."""
@@ -127,6 +130,17 @@ class TemperatureUse:
         self.last_learn = stored.get("last_learn")
         self.hour_modes = {k: {h: dict(c) for h, c in v.items()} for k, v in (stored.get("hour_modes") or {}).items()}
         self.house = dict(stored.get("house") or {})
+        if stored.get("units") != "kWh":
+            # OPDRACHT-temperatuurcorrectie-wh-als-kwh: learned before the counters were read in kWh.
+            # A consumer whose days are not believable (a counter in Wh) learns again from its
+            # statistics at the first run, its history included.
+            for consumer_id, learned in list(self.learned.items()):
+                if implausible_learned(learned):
+                    LOGGER.warning(
+                        "Use against the outdoor temperature: %s is learned again (its counter was read in the wrong unit)", consumer_id
+                    )
+                    del self.learned[consumer_id]
+                    self.expected.pop(consumer_id, None)
         unsubs = [
             async_call_later(self.hass, FIRST_RUN_S, self._on_first),
             async_track_time_interval(self.hass, self._on_mode, MODE_EVERY),
@@ -192,10 +206,33 @@ class TemperatureUse:
                 await self._learn()
             await self._forecast()
             self.error = None
+            self._check_plausible()
         except Exception as err:  # the planner goes on without it
             self.error = type(err).__name__
             LOGGER.debug("Use against the outdoor temperature failed", exc_info=True)
         self._store.async_delay_save(self._data, 30)
+
+    def implausible(self) -> list[str]:
+        """The consumers whose learned line is not believable (not used for the correction)."""
+        return [c.id for c in self.consumers if implausible_learned(self.learned.get(c.id) or {})]
+
+    def _check_plausible(self) -> None:
+        """A repair issue per consumer whose line is not believable; removed once it is again."""
+        bad = set(self.implausible())
+        for consumer in self.consumers:
+            issue = f"{ISSUE_IMPLAUSIBLE}_{consumer.id}"
+            if consumer.id in bad:
+                ir.async_create_issue(
+                    self.hass,
+                    DOMAIN,
+                    issue,
+                    is_fixable=False,
+                    severity=ir.IssueSeverity.WARNING,
+                    translation_key=ISSUE_IMPLAUSIBLE,
+                    translation_placeholders={"consumer": consumer.name},
+                )
+            else:
+                ir.async_delete_issue(self.hass, DOMAIN, issue)
 
     def _data(self) -> dict[str, Any]:
         return {
@@ -204,6 +241,7 @@ class TemperatureUse:
             "last_learn": self.last_learn,
             "hour_modes": self.hour_modes,
             "house": self.house,
+            "units": "kWh",
         }
 
     # --- learning ------------------------------------------------------------------------
@@ -460,6 +498,8 @@ class TemperatureUse:
         used = False
         for consumer in self.consumers:
             learned = self.learned.get(consumer.id) or {}
+            if implausible_learned(learned):
+                continue  # a line no consumer can have (a counter in the wrong unit): not used
             forecast = self.forecast.get(consumer.id) or {}
             dd = forecast.get("degree_days", {}).get(day)
             if dd is None:
@@ -623,6 +663,7 @@ class TemperatureUse:
                     "mode_hours": len(self.hour_modes.get(c.id, {})),
                     "outdoor": "sensor" if c.outdoor_entity else "weather",
                     "learned": self.learned.get(c.id),
+                    "implausible": implausible_learned(self.learned.get(c.id) or {}),
                     "forecast": self.forecast.get(c.id),
                     "expected": self.expected.get(c.id),
                 }
@@ -783,7 +824,9 @@ async def async_energy_per_hour(hass: HomeAssistant, entity: str, start: datetim
     from homeassistant.components.recorder.statistics import statistics_during_period
     from homeassistant.helpers.recorder import get_instance
 
-    stats = await get_instance(hass).async_add_executor_job(statistics_during_period, hass, start, end, {entity}, "hour", None, {"change"})
+    stats = await get_instance(hass).async_add_executor_job(
+        statistics_during_period, hass, start, end, {entity}, "hour", {"energy": "kWh"}, {"change"}
+    )
     out: dict[datetime, float] = {}
     for row in stats.get(entity, []):
         at: Any = row.get("start")
@@ -800,7 +843,9 @@ async def async_temperature_stats_per_hour(hass: HomeAssistant, entity: str, sta
     from homeassistant.components.recorder.statistics import statistics_during_period
     from homeassistant.helpers.recorder import get_instance
 
-    stats = await get_instance(hass).async_add_executor_job(statistics_during_period, hass, start, end, {entity}, "hour", None, {"mean"})
+    stats = await get_instance(hass).async_add_executor_job(
+        statistics_during_period, hass, start, end, {entity}, "hour", {"temperature": "°C"}, {"mean"}
+    )
     state = hass.states.get(entity)
     unit = state.attributes.get("unit_of_measurement") if state is not None else None
     out: HourlyTemps = {}

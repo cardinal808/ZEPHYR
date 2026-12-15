@@ -137,3 +137,17 @@ def test_the_correction_adds_heating_and_cooling() -> None:
     # Bounded at twice the mean day.
     big = modes_correction([(heat, 0.0, 100.0)], mean_kwh=3.0)
     assert big == {"0": pytest.approx(6.0)}
+
+
+def test_a_line_in_wh_is_implausible() -> None:
+    """OPDRACHT-temperatuurcorrectie-wh-als-kwh: 2434 'kWh' a day is a counter in Wh."""
+    from zephyr_core.degree_days import implausible_learned
+
+    days = {f"2026-11-{d:02d}": (float(d % 12), 1401.0 + 108.4 * (d % 12)) for d in range(1, 29)}
+    result = fit(days)
+    assert result.active is False and result.reason == "implausible"
+    in_kwh = fit({d: (x, k / 1000) for d, (x, k) in days.items()})
+    assert in_kwh.reason != "implausible"
+    learned = {"modes": {"heat": {"fit": {**result.as_dict(), "active": True, "reason": None}, "days": {}}}}
+    assert implausible_learned(learned) is True
+    assert implausible_learned({"modes": {"heat": {"fit": in_kwh.as_dict(), "days": {}}}}) is False

@@ -527,3 +527,109 @@ async def test_the_house_itself_on_the_outdoor_temperature(
     with patch("custom_components.zephyr.temperature_use.async_temperature_per_hour", _temps):
         await use._learn_house(today)
     assert not use.house["fit"]["active"]
+
+
+async def _energy_wh(hass: HomeAssistant, entity: str, start: datetime, end: datetime) -> dict[datetime, float]:
+    """The same use read in Wh as if it were kWh (before the unit was asked)."""
+    return {at: kwh * 1000 for at, kwh in (await _energy(hass, entity, start, end)).items()}
+
+
+async def _setup_heat(hass: HomeAssistant, fake_sets: FakeSets, hass_ws_client: WebSocketGenerator) -> Any:
+    hass.states.async_set(ENERGY, "100.0", {"device_class": "energy", "unit_of_measurement": "Wh", "state_class": "total_increasing"})
+    hass.states.async_set(CLIMATE, "heat", {"hvac_action": "heating"})
+    hass.states.async_set(WEATHER, "cloudy", {"temperature": 4.0, "temperature_unit": "°C"})
+    entry = await _install_with_p1(hass, fake_sets)
+    client = await hass_ws_client(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    await hass.config_entries.options.async_configure(
+        result["flow_id"], {"p1_entity": P1, "excluded_energy_entity": ENERGY, "excluded_climate_entity": CLIMATE}
+    )
+    await hass.async_block_till_done()
+    first = {"energy_entity": ENERGY, "climate_entity": CLIMATE, "temperature": True, "heating_limit_c": 16}
+    await client.send_json_auto_id({"type": "zephyr/aircos/update", "aircos": [first], "weather_entity": WEATHER})
+    assert (await client.receive_json())["result"]["ok"]
+    await hass.async_block_till_done()
+    return entry
+
+
+async def test_a_line_in_wh_is_not_used_and_learned_again(
+    hass: HomeAssistant, fake_sets: FakeSets, hass_ws_client: WebSocketGenerator
+) -> None:
+    """OPDRACHT-temperatuurcorrectie-wh-als-kwh: a counter read in Wh gives thousands of kWh a day."""
+    from homeassistant.helpers import issue_registry as ir
+
+    entry = await _setup_heat(hass, fake_sets, hass_ws_client)
+    use = entry.runtime_data.temperature_use
+    with (
+        patch("custom_components.zephyr.temperature_use.async_energy_per_hour", _energy_wh),
+        patch("custom_components.zephyr.temperature_use.async_temperature_per_hour", _temps),
+        patch("custom_components.zephyr.temperature_use.async_hourly_forecast", _forecast),
+    ):
+        await use.async_run(learn=True)
+    fit = use.learned["airco"]["fit"]
+    assert fit["active"] is False and fit["reason"] == "implausible"
+    tomorrow = (dt_util.now().date() + timedelta(days=1)).isoformat()
+    assert use.corrections(tomorrow) is None  # no correction of hundreds of kWh
+    assert ir.async_get(hass).async_get_issue("zephyr", "temperature_implausible_airco") is not None
+    diag = await async_get_config_entry_diagnostics(hass, entry)
+    assert diag["temperature_use"]["consumers"]["airco"]["implausible"] is True
+
+    # A store of before (an active line in Wh, no ``units``): learned again at the start.
+    stored = {"learned": {"airco": {**use.learned["airco"], "fit": {**fit, "active": True, "reason": None}}}}
+    with patch.object(use._store, "async_load", return_value=stored):
+        stop = await use.async_start()
+    stop()
+    assert "airco" not in use.learned
+    with (
+        patch("custom_components.zephyr.temperature_use.async_energy_per_hour", _energy),
+        patch("custom_components.zephyr.temperature_use.async_temperature_per_hour", _temps),
+        patch("custom_components.zephyr.temperature_use.async_hourly_forecast", _forecast),
+    ):
+        await use.async_run(learn=True)
+    fit = use.learned["airco"]["fit"]
+    assert fit["active"] and abs(fit["kwh_per_degree_day"] - A) < 0.05
+    assert ir.async_get(hass).async_get_issue("zephyr", "temperature_implausible_airco") is None
+    assert use._data()["units"] == "kWh"
+
+
+async def test_the_counter_is_asked_in_kwh(hass: HomeAssistant) -> None:
+    """The recorder converts a counter in Wh (or MWh) when kWh is asked."""
+    from custom_components.zephyr.temperature_use import async_energy_per_hour
+
+    asked: list[Any] = []
+
+    def fake(
+        hass: HomeAssistant, start: datetime, end: datetime, ids: set[str], period: str, units: Any, types: set[str]
+    ) -> dict[str, Any]:
+        asked.append(units)
+        return {}
+
+    class _Recorder:
+        async def async_add_executor_job(self, func: Any, *args: Any) -> Any:
+            return func(*args)
+
+    with (
+        patch("homeassistant.components.recorder.statistics.statistics_during_period", fake),
+        patch("homeassistant.helpers.recorder.get_instance", return_value=_Recorder()),
+    ):
+        await async_energy_per_hour(hass, ENERGY, dt_util.utcnow() - timedelta(days=1), dt_util.utcnow())
+    assert asked == [{"energy": "kWh"}]
+
+
+async def test_a_large_correction_is_bounded(hass: HomeAssistant, fake_sets: FakeSets, hass_ws_client: WebSocketGenerator) -> None:
+    """−50 kWh against a profile of 15 kWh a day: at most the whole day, never under the standby hour."""
+    from custom_components.zephyr.planner_runner import PlanRunner
+
+    entry = await _setup_heat(hass, fake_sets, hass_ws_client)
+    use = entry.runtime_data.temperature_use
+    planner = entry.runtime_data.planner or PlanRunner(hass, entry.entry_id, dict(entry.options), entry.runtime_data)
+    planner.profile.sparse = False
+    planner.profile.mean = 15.0 / 24
+    planner.profile.mean_count = 1
+    corr = {"hours": [0.0] * 24, "house_hours": [-50.0 / 24] * 24, "delta_kwh": -50.0, "baseline_kwh": 0.0}
+    tomorrow = dt_util.start_of_local_day(dt_util.now().date() + timedelta(days=1))
+    with patch.object(type(use), "corrections", lambda self, day: corr), patch.object(type(use), "enabled", True):
+        parts = [planner._temperature_part(dt_util.as_local(tomorrow + timedelta(hours=h)))[0] * 4 for h in range(24)]
+        assert sum(parts) == pytest.approx(-15.0)  # bounded to the profile's day
+        loads = [planner._load(tomorrow + timedelta(minutes=15 * q), 30.0) for q in range(96)]
+    assert min(loads) > 0  # never 0: the profile's standby hour stays
