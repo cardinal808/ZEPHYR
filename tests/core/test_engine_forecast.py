@@ -143,7 +143,7 @@ def test_h0_sends_the_solar_surplus_to_the_grid() -> None:
     r = _hold(Plan.HOLD_EXPORT)
     assert r.setpoint == 0
     assert r.reason.code is ReasonCode.PLAN_HOLD_EXPORT
-    assert "zon-overschot gaat naar het net" in r.reason.text("nl")
+    assert "zonne-overschot gaat naar het net" in r.reason.text("nl")
 
 
 def test_h_always_stores_the_solar_surplus() -> None:

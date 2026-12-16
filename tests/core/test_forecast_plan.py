@@ -235,7 +235,7 @@ def test_reason_mentions_saved_prices() -> None:
     markets, now = _night_and_evening()
     outcome = make_plan(_horizon(markets, now), BAT, now, PlannerSettings())
     outcome.state = PlanState.PRICE_RESERVE
-    assert reason(outcome, "nl", TZ).startswith("Bewaarde prijzen (de bron heeft nog geen prijs voor nu). ")
+    assert reason(outcome, "nl", TZ).startswith("Opgeslagen prijzen (de bron heeft nog geen prijs voor nu). ")
 
 
 def test_charge_with_a_full_battery_is_shown_as_hold() -> None:

@@ -267,7 +267,7 @@ class Elsewhere:
             text = (
                 f"Set {sets} staat ook in de Zendure-integratie (zendure_ha), met *Operation* op *Off*: die leest alleen, "
                 "ZEPHYR stuurt. Verander daar geen instellingen van de set (grenzen, min/max SOC, standen): dat schrijft "
-                "naar de set. Gaat *Operation* van *Off* af, dan gaat ZEPHYR meteen terug naar schaduw. "
+                "naar de set. Gaat *Operation* van *Off* af, dan gaat ZEPHYR meteen terug naar de schaduwmodus. "
                 "Je ziet dit ook in het paneel bij de set. Deze melding komt één keer."
             )
         else:
