@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.8.633 — Recharging below the minimum no longer starts over and over
+- Below the minimum the set now recharges to 3 % above it, past the point where it may deliver again (2 %). Before, it stopped at 1 %, stood still, used a little itself and dropped below the minimum again: up to 160 starts a day.
+- After a recharge no new one for 30 minutes, unless the battery is 2 % below the minimum.
+- The diagnostics count the recharges below the minimum per set (24 h).
+
 ### 0.8.632 — Type checks pass with mypy 2.5
 - Two spots that the new mypy release rejects are typed explicitly; behaviour is unchanged.
 
