@@ -50,7 +50,9 @@
     "curtail_sets": "Zendure set",
     "curtail_no_export": "does not export",
     "curtail_off": "off",
-    "curtail_pct": "at {pct} %"
+    "curtail_pct": "at {pct} %",
+    "curtail_off_zephyr": "off (by ZEPHYR)",
+    "curtail_starting": "starting up…"
   },
   "battery": {
     "title": "Battery",
@@ -1114,7 +1116,7 @@
       },
       "curtail_switch_off": {
         "label": "Inverters may be switched off",
-        "help": "On: when the largest inverter cannot take away the surplus anymore, ZEPHYR switches the smallest inverters off one by one, and on again when the house starts to import. Off: ZEPHYR only limits.",
+        "help": "If there is still a surplus at a negative price while the inverters are at their lowest setting, ZEPHYR switches them off one by one (with their switch, if you chose one), the largest last. After switching on again it takes a few minutes before an inverter delivers again.",
         "more": "Whether you have 1 or 4 inverters: this is one knob for all. At least 5 minutes between two changes per inverter."
       },
       "ha_notifications": {
@@ -1403,8 +1405,13 @@
         "not_number": "Choose a number entity (number.…).",
         "not_switch": "Choose a switch (switch.…).",
         "not_found": "This entity does not exist in HA.",
-        "bad_number": "Enter a power in W."
-      }
+        "bad_number": "Enter a power in W.",
+        "bad_min": "Enter 0 to 2,000 W."
+      },
+      "switch": "On/off switch (optional)",
+      "switch_hint": "Does your inverter still deliver power at 0 %? Then also choose its switch. ZEPHYR limits first, and only switches it off when there is still a surplus at a negative price.",
+      "min": "Power at 0 %",
+      "min_hint": "What the inverter still delivers at 0 %, for example 190 W. ZEPHYR only switches it on again when your house takes more than this from the grid, so it does not keep switching on and off."
     },
     "appl_name": "Name",
     "appl_name_hint": "No name of its own yet ({id}). Change it and save.",

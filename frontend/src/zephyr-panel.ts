@@ -2566,18 +2566,23 @@ export class ZephyrPanel extends LitElement {
         this.tr("now.curtail_no_export"),
       ]);
     (c.inverters ?? []).forEach((inv, i) => {
-      if (!inv.curtailed && !inv.off) return;
+      if (!inv.curtailed && !inv.off && !inv.off_by_zephyr && !inv.starting)
+        return;
       const name =
         inv.name || this.tr("settings.inverters.name_n", { n: i + 1 });
       rows.push([
         name,
-        inv.off
-          ? this.tr("now.curtail_off")
-          : inv.percent !== null
-            ? this.tr("now.curtail_pct", { pct: Math.round(inv.percent) })
-            : inv.kind === "export_limit"
-              ? this.tr("now.curtail_no_export")
-              : this.tr("now.curtail_off"),
+        inv.starting
+          ? this.tr("now.curtail_starting")
+          : inv.off_by_zephyr
+            ? this.tr("now.curtail_off_zephyr")
+            : inv.off
+              ? this.tr("now.curtail_off")
+              : inv.percent !== null
+                ? this.tr("now.curtail_pct", { pct: Math.round(inv.percent) })
+                : inv.kind === "export_limit"
+                  ? this.tr("now.curtail_no_export")
+                  : this.tr("now.curtail_off"),
       ]);
     });
     if (!rows.length) return nothing;
