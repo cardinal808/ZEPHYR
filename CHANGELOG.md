@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.637 — The options window of Home Assistant no longer stores the defaults it shows
+- Saving the options window used to store every default it showed, so a later new default (like the cost per charge start) did not reach whoever had saved it once. A setting that was not stored and is left at its default now stays unstored. A value you changed, or had stored before, stays.
+
 ### 0.8.636 — Settings: clearing a choice of a consumer works, a reservation per set keeps its watts, and the new cost per charge start applies
 - Turning off *Not before*, *After the washer* or the place of a consumer is saved; before, the old value came back.
 - A reservation *per set* is sent in watts per set: 800 W stays 800 W (it became 805 W through amperes).
