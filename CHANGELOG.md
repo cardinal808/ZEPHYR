@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.8.628 — Lower charge start cost, and explain a cheaper quarter skipped for it
+- The default cost per charge start is now €0.01 (was €0.02). A value you set yourself stays.
+- *Why this plan* says when a cheaper stretch is not charged on its own because a new start costs more than it saves, with the price, the gain, the cost and the block it charges in instead. The plan tooltip of those quarters says so too.
+- The note is checked against the same plan without start costs, so it only shows when the start cost is the reason.
+
 ### 0.8.627 — Confirm that another integration only reads
 - When ZEPHYR's sets are also in another integration, you can confirm per integration that it only reads (panel, or the repair in Home Assistant). The confirmation holds for all sets in that integration, also later ones. A confirmed integration no longer blocks live.
 - Withdrawing the confirmation while live sends ZEPHYR back to shadow mode at once.
