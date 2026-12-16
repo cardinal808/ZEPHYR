@@ -31,6 +31,7 @@ from .const import (
     CONF_LIVE_OFF_AFTER_RESTART,
     CONF_P1_PHASE,
     CONF_P1_PHASE_EXPORT,
+    CONF_PLAN_CHARGE_START_COST,
     CONF_PRICE_ALL_IN,
     CONF_PRICE_ENTITY,
     CONF_PRICE_FORECAST_ENTITY,
@@ -44,6 +45,7 @@ from .const import (
     GRID_PHASES_THREE,
     LOGGER,
     OLD_CURTAIL_KEYS,
+    OLD_DEFAULT_PLAN_CHARGE_START_COST,
     OLD_SOLAR_ENERGY,
     REMOVED_PRICE_WINDOW_KEYS,
     SUBENTRY_SET,
@@ -697,6 +699,14 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry[Any]) -> b
         options = dict(entry.options)
         options.setdefault(CONF_PRICE_FORECAST_SOURCE, source_from_entity(options.get(CONF_PRICE_FORECAST_ENTITY)))
         hass.config_entries.async_update_entry(entry, options=options, minor_version=8)
+    if entry.minor_version < 9:
+        # 1.9 (#701): the cost per charge start became €0.01. The HA options window stores every
+        # default it shows, so €0.02 stood there for whoever saved it once; as the old default it
+        # goes (an own choice of exactly €0.02 is then the new default too).
+        options = dict(entry.options)
+        if options.get(CONF_PLAN_CHARGE_START_COST) == OLD_DEFAULT_PLAN_CHARGE_START_COST:
+            options.pop(CONF_PLAN_CHARGE_START_COST)
+        hass.config_entries.async_update_entry(entry, options=options, minor_version=9)
     return True
 
 

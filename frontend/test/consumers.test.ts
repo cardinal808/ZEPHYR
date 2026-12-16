@@ -113,6 +113,26 @@ describe("consumers payload", () => {
     expect(payload({ ...base, id: "" })).not.toHaveProperty("id");
   });
 
+  it("sends a cleared choice as null, so the backend clears it", () => {
+    const p = payload({
+      ...base,
+      kind: "dishwasher",
+      plan_mode: "run",
+      time_mode: "ready",
+      time: "07:00",
+      time_from: null,
+      after_washer: null,
+      floor: null,
+    } as Consumer);
+    expect(p.time_from).toBeNull();
+    expect(p.after_washer).toBeNull();
+    expect(p.floor).toBeNull();
+    // Not part of the plan mode: still left out.
+    expect(
+      payload({ ...base, plan_mode: "none", time_from: null } as Consumer),
+    ).not.toHaveProperty("time_from");
+  });
+
   it("knows which plan modes a kind can have", () => {
     expect(allowedModes("dishwasher")).toEqual(["run"]);
     expect(allowedModes("ev")).toEqual(["external"]);

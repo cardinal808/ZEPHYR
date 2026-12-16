@@ -77,17 +77,14 @@ export interface ReserveDraft {
   limit_per_set?: boolean;
 }
 
-/** The limit in the request: W for all sets together, or (per set) A on the set's phase,
- * W ÷ 230 rounded to 0.1 A. */
+/** The limit in the request: W for all sets together, or W per set (``battery_max_charge_w_per_set``,
+ * since #694; before, A per set rounded to 0.1 A made 800 W into 805 W). */
 export function limitPayload(
   d: Pick<ReserveDraft, "battery" | "battery_max_charge_w" | "limit_per_set">,
 ): Record<string, number> {
   if (d.battery !== "limit") return {};
   return d.limit_per_set
-    ? {
-        battery_max_charge_a:
-          Math.round((d.battery_max_charge_w / 230) * 10) / 10,
-      }
+    ? { battery_max_charge_w_per_set: Math.round(d.battery_max_charge_w) }
     : { battery_max_charge_w: Math.round(d.battery_max_charge_w) };
 }
 
