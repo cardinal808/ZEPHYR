@@ -318,7 +318,7 @@ async def test_the_repair_confirms_the_integration_reads_only(
     _other_device(hass, identifiers={("zendure_ha", "abc")}, serial_number=serial)
     await _ten_minutes(hass, freezer)
     issue = ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_ID)
-    assert issue is not None and issue.is_fixable and issue.data == {"integrations": "zendure_ha"}
+    assert issue is not None and issue.is_fixable and issue.data == {"integrations": "zendure_ha", "sets": "1"}
     flow = await async_create_fix_flow(hass, ISSUE_ID, issue.data)
     flow.hass = hass
     form = await flow.async_step_init()

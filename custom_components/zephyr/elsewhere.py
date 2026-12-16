@@ -315,7 +315,10 @@ class Elsewhere:
             DOMAIN,
             ISSUE_ID,
             is_fixable=True,  # §3.1: confirm there that the integration only reads
-            data={"integrations": ",".join(sorted({f["integration"] for f in blockers}))},
+            data={
+                "integrations": ",".join(sorted({f["integration"] for f in blockers})),
+                "sets": ", ".join(str(n) for n in sorted({f["set"] for f in blockers})),
+            },
             severity=ir.IssueSeverity.WARNING,
             translation_key=ISSUE_ID,
             translation_placeholders={

@@ -585,12 +585,11 @@
     },
     "set_elsewhere": {
       "title": "A set of ZEPHYR is also in another integration",
-      "description": "Set {sets} also shows up as a device of: {integrations}, while ZEPHYR is live. Two integrations that write to the same set fight over it. Remove the set from the other integration or disable that integration. Only reading (sensors) is no problem if that integration never writes. This message goes away by itself.",
       "fix_flow": {
         "step": {
           "confirm": {
             "title": "Does {integrations} only read?",
-            "description": "Only confirm this if {integrations} does not control the sets, for example because it is on standby. ZEPHYR keeps watching: if that integration sends anything to a set after all, ZEPHYR goes back to shadow mode and this confirmation lapses."
+            "description": "Set {sets} also shows up as a device of: {integrations}, while ZEPHYR is live. Two integrations that write to the same set fight over it. Remove the set from the other integration or disable that integration. Only reading (sensors) is no problem if that integration never writes.\n\nDoes {integrations} only read? Only confirm this if that integration does not control the sets, for example because it is on standby. ZEPHYR keeps watching: if it sends anything to a set after all, ZEPHYR goes back to shadow mode and this confirmation lapses. This repair also disappears by itself when the set is no longer in the other integration."
           }
         }
       }

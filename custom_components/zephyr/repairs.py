@@ -21,8 +21,9 @@ from .elsewhere import ISSUE_ID
 class ReadOnlyFlow(RepairsFlow):
     """Confirm that the integrations in the repair only read."""
 
-    def __init__(self, integrations: list[str]) -> None:
+    def __init__(self, integrations: list[str], sets: str) -> None:
         self.integrations = integrations
+        self.sets = sets
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> data_entry_flow.FlowResult:
         return await self.async_step_confirm()
@@ -40,11 +41,12 @@ class ReadOnlyFlow(RepairsFlow):
         return self.async_show_form(
             step_id="confirm",
             data_schema=vol.Schema({}),
-            description_placeholders={"integrations": ", ".join(title(self.hass, d) for d in self.integrations)},
+            description_placeholders={"integrations": ", ".join(title(self.hass, d) for d in self.integrations), "sets": self.sets},
         )
 
 
 async def async_create_fix_flow(hass: HomeAssistant, issue_id: str, data: dict[str, Any] | None) -> RepairsFlow:
     if issue_id != ISSUE_ID:
         raise ValueError(f"No fix for {issue_id}")
-    return ReadOnlyFlow([d for d in str((data or {}).get("integrations") or "").split(",") if d])
+    data = data or {}
+    return ReadOnlyFlow([d for d in str(data.get("integrations") or "").split(",") if d], str(data.get("sets") or ""))

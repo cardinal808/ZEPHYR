@@ -585,12 +585,11 @@
     },
     "set_elsewhere": {
       "title": "Een set van ZEPHYR zit ook in een andere integratie",
-      "description": "Set {sets} staat ook als apparaat in: {integrations}, terwijl ZEPHYR live staat. Twee integraties die naar dezelfde set schrijven, vechten erom. Haal de set uit de andere integratie of zet die integratie uit. Alleen lezen (sensoren) is geen probleem als die integratie nooit schrijft. Deze melding verdwijnt vanzelf.",
       "fix_flow": {
         "step": {
           "confirm": {
             "title": "Leest {integrations} alleen?",
-            "description": "Bevestig dit alleen als {integrations} niet naar de sets stuurt, bijvoorbeeld omdat het op stand-by staat. ZEPHYR blijft opletten: stuurt die integratie toch iets naar een set, dan gaat ZEPHYR terug naar de schaduwmodus en vervalt deze bevestiging."
+            "description": "Set {sets} staat ook als apparaat in: {integrations}, terwijl ZEPHYR live staat. Twee integraties die naar dezelfde set schrijven, vechten erom. Haal de set uit de andere integratie of zet die integratie uit. Alleen lezen (sensoren) is geen probleem als die integratie nooit schrijft.\n\nLeest {integrations} alleen? Bevestig dit alleen als die integratie niet naar de sets stuurt, bijvoorbeeld omdat ze op stand-by staat. ZEPHYR blijft opletten: stuurt ze toch iets naar een set, dan gaat ZEPHYR terug naar de schaduwmodus en vervalt deze bevestiging. Deze melding verdwijnt ook vanzelf als de set uit de andere integratie is."
           }
         }
       }
