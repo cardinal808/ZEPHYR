@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any, Literal
 
 import voluptuous as vol
@@ -745,6 +746,25 @@ async def grid_area_choices(hass: HomeAssistant, entry: ConfigEntry[Any]) -> lis
     ]
 
 
+def _unchanged_defaults(before: Mapping[str, Any], user_input: Mapping[str, Any]) -> list[str]:
+    """Keys the options window shows with their default and that were not stored before: saving
+    the window keeps them unstored, so a later new default applies to them too (REVIEW-instellingen
+    §4; before, every default shown was stored, and #701's new default did not reach those users).
+    A value stored before stays, also when it equals the default."""
+    from .settings_schema import BY_KEY
+
+    out = []
+    for key, value in user_input.items():
+        field = BY_KEY.get(key)
+        if field is None or field.default is None or key in before:
+            continue
+        if value == field.default or (
+            isinstance(value, int | float) and isinstance(field.default, int | float) and float(value) == float(field.default)
+        ):
+            out.append(key)
+    return out
+
+
 class ZephyrOptionsFlow(OptionsFlow):
     """Sources and battery limits."""
 
@@ -810,6 +830,8 @@ class ZephyrOptionsFlow(OptionsFlow):
                 ):
                     if user_input.get(key) is None:
                         data.pop(key, None)
+                for key in _unchanged_defaults(self.config_entry.options, user_input):
+                    data.pop(key, None)
                 return self.async_create_entry(data=data)
         options = dict(self.config_entry.options)
         if user_input is not None:
