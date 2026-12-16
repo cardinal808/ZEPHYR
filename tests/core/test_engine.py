@@ -784,21 +784,60 @@ def test_an_empty_set_never_delivers_more_than_its_solar() -> None:
 
 def test_recharging_holds_on_around_the_minimum() -> None:
     """OPDRACHT-schaduw-bijladen-leeg-klapperen: a SOC at the minimum (the shadow twin's fraction:
-    9.99 ↔ 10.00) keeps recharging until 1 % above it, without flipping to *empty* each report."""
+    9.99 ↔ 10.00) keeps recharging until 3 % above it (past the *empty* release, 2 %), without
+    flipping to *empty* each report (OPDRACHT-bijladen-tot-minimum-pendelt)."""
     import dataclasses
 
     e = ZephyrEngine(Settings(min_soc=10, max_soc=95))
     view = _at_soc(9)
     codes = []
-    for t, soc in enumerate([9.99, 10.0, 9.99, 10.0, 10.4, 10.9, 9.99, 10.0]):
+    for t, soc in enumerate([9.99, 10.0, 9.99, 10.0, 10.4, 10.9, 9.99, 10.0, 11.5, 12.9]):
         e.p1_reported(t * 4, 300)
         assert view.report is not None
         codes.append(e.step(t * 4, [dataclasses.replace(view, report=dataclasses.replace(view.report, soc=soc))]).reason.code)
     assert set(codes) == {ReasonCode.RECHARGE_MIN}  # one action all along
     e.p1_reported(40, 300)
     assert view.report is not None
-    at_eleven = e.step(40, [dataclasses.replace(view, report=dataclasses.replace(view.report, soc=11.0))])
-    assert at_eleven.reason.code is not ReasonCode.RECHARGE_MIN
+    at_thirteen = e.step(40, [dataclasses.replace(view, report=dataclasses.replace(view.report, soc=13.0))])
+    assert at_thirteen.reason.code is not ReasonCode.RECHARGE_MIN
     e.p1_reported(44, 300)
     back = e.step(44, [dataclasses.replace(view, report=dataclasses.replace(view.report, soc=10.5))])
     assert back.reason.code is not ReasonCode.RECHARGE_MIN  # above the minimum again: no new recharge
+
+
+def _soc_step(e: ZephyrEngine, view: SetView, t: float, soc: float) -> ReasonCode:
+    import dataclasses
+
+    e.p1_reported(t, 300)
+    assert view.report is not None
+    return e.step(t, [dataclasses.replace(view, report=dataclasses.replace(view.report, soc=soc))]).reason.code
+
+
+def test_a_recharge_is_not_started_again_soon_unless_deep_below() -> None:
+    """OPDRACHT-bijladen-tot-minimum-pendelt §3.2: after a recharge no new one for 30 min, unless
+    the SOC is 2 % below the minimum; the starts are counted for the diagnostics."""
+    e = ZephyrEngine(Settings(min_soc=10, max_soc=95))
+    view = _at_soc(9)
+    assert _soc_step(e, view, 0, 9.9) is ReasonCode.RECHARGE_MIN
+    assert _soc_step(e, view, 600, 13.0) is not ReasonCode.RECHARGE_MIN
+    assert _soc_step(e, view, 1200, 9.9) is not ReasonCode.RECHARGE_MIN  # within 30 min
+    assert _soc_step(e, view, 1300, 7.9) is ReasonCode.RECHARGE_MIN  # deep below: at once
+    assert _soc_step(e, view, 1900, 13.0) is not ReasonCode.RECHARGE_MIN
+    assert _soc_step(e, view, 1900 + 1801, 9.9) is ReasonCode.RECHARGE_MIN  # pause over
+    seen = e.bypass_view("a")
+    assert seen is not None and seen["recharge_min_starts_24h"] == 3
+
+
+def test_a_day_at_rest_recharges_only_a_few_times() -> None:
+    """§3.6: 2.9 kWh, minimum 10 %, 35 W own use at rest, recharging 300 W, no demand. Before
+    (to 1 % above, released at 2 %) ± 90 starts a day; now one per ± 2.5 h at most."""
+    e = ZephyrEngine(Settings(min_soc=10, max_soc=95))
+    view = _at_soc(9)
+    soc, starts, charging = 9.9, 0, False
+    for t in range(0, 86400, 10):
+        code = _soc_step(e, view, t, soc)
+        now_charging = code is ReasonCode.RECHARGE_MIN
+        starts += now_charging and not charging
+        charging = now_charging
+        soc += (300 * 0.9 if charging else -35) * 10 / 3600 / 2900 * 100
+    assert starts <= 12

@@ -145,8 +145,15 @@ class ReasonCode(StrEnum):
     PEAK_EXCEEDED = "peak_exceeded"
 
 
-RECHARGE_HYSTERESIS: Final = 1.0
-"""%-points above the minimum SOC that recharging goes on to (OPDRACHT-schaduw-bijladen-leeg-klapperen)."""
+EMPTY_RELEASE: Final = 2.0
+"""%-points above the minimum SOC where an empty set is no longer empty (may deliver again)."""
+RECHARGE_HYSTERESIS: Final = EMPTY_RELEASE + 1.0
+"""%-points above the minimum SOC that recharging goes on to: past ``EMPTY_RELEASE``, so the set
+is free afterwards (OPDRACHT-bijladen-tot-minimum-pendelt; with 1 % it stood still between the two,
+used itself below the minimum again and recharged anew: 90–160 starts a day)."""
+RECHARGE_PAUSE_S: Final = 1800.0
+"""After a recharge no new one for this long, unless the SOC is ``RECHARGE_DEEP`` below the minimum."""
+RECHARGE_DEEP: Final = 2.0
 DELIBERATE_CHARGE = frozenset({ReasonCode.FAST_CHARGE, ReasonCode.RECHARGE_MIN, ReasonCode.RESERVE_CHARGE, ReasonCode.PLAN_CHARGE})
 """Reasons for charging from the grid on purpose (not counted as the battery working against the meter)."""
 
@@ -341,8 +348,11 @@ class StepResult:
 @dataclass(slots=True)
 class _SetState:
     recharging: bool = False
-    """OPDRACHT-schaduw-bijladen-leeg-klapperen: recharging to the minimum, from below ``min_soc``
-    until ``min_soc + RECHARGE_HYSTERESIS`` (not decided anew each cycle)."""
+    """OPDRACHT-schaduw-bijladen-leeg-klapperen: recharging to the minimum, from below the set's own
+    minimum until ``RECHARGE_HYSTERESIS`` above it (not decided anew each cycle)."""
+    recharge_stopped_at: float | None = None
+    recharge_starts: list[float] = field(default_factory=list)
+    """When recharges below the minimum started (24 h, diagnostics)."""
     released: bool = False
     """OPDRACHT-soc-grenzen-per-set §5: not in use, 0 W written once and left alone since."""
     last_power: int | None = None
@@ -1457,6 +1467,8 @@ class ZephyrEngine:
             "since_s": None if state.bypass_since is None else round(now - state.bypass_since),
             "s_24h": {k: round(v) for k, v in per.items()},
             "nudged_s_ago": None if state.bypass_nudged_at < 0 else round(now - state.bypass_nudged_at),
+            # OPDRACHT-bijladen-tot-minimum-pendelt §3.5
+            "recharge_min_starts_24h": sum(1 for t in state.recharge_starts if now - t <= 86400),
         }
 
     def own_limits(self, v: SetView) -> tuple[float, float]:
@@ -1500,7 +1512,7 @@ class ZephyrEngine:
             state.full = False
         if r.soc <= floor + 0.5 or r.soc_limit_discharge_stopped:
             state.empty = True
-        elif r.soc >= floor + 2:
+        elif r.soc >= floor + EMPTY_RELEASE:
             state.empty = False
 
     def _blocked(self, now: float, requested: bool) -> bool:
@@ -1816,10 +1828,24 @@ class ZephyrEngine:
         if r is None:
             return False
         state = self._sets[view.key]
-        if r.soc < self.settings.min_soc:
-            state.recharging = True
-        elif r.soc >= self.settings.min_soc + RECHARGE_HYSTERESIS:
-            state.recharging = False
+        # The general minimum: recharging one set (below its own, higher minimum) would stop the
+        # other sets delivering for the whole recharge (B24); open in OPDRACHT-bijladen-tot-minimum-pendelt.
+        floor = self.settings.min_soc
+        now = self._now
+        if state.recharging:
+            if r.soc >= floor + RECHARGE_HYSTERESIS:
+                state.recharging = False
+                state.recharge_stopped_at = now
+        elif r.soc < floor:
+            paused = (
+                state.recharge_stopped_at is not None
+                and now - state.recharge_stopped_at < RECHARGE_PAUSE_S
+                and r.soc >= floor - RECHARGE_DEEP
+            )
+            if not paused:
+                state.recharging = True
+                state.recharge_starts.append(now)
+                state.recharge_starts[:] = [t for t in state.recharge_starts if now - t <= 86400]
         return state.recharging
 
     def _zero_meter(
