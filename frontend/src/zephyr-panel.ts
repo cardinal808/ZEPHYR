@@ -82,6 +82,13 @@ import type {
   SavingsView,
 } from "./savings";
 import type { ExportResult, SelfUseAction } from "./diagnostics";
+import {
+  blockerIntegration,
+  elsewhereBlocker,
+  elsewhereName,
+  type ElsewhereItem,
+  type ElsewhereView,
+} from "./elsewhere";
 import { selfUseShown, type SelfUseView } from "./self-use";
 import {
   normalizeSmallPower,
@@ -181,6 +188,9 @@ export class ZephyrPanel extends LitElement {
   private appliancesFor: number | null = null;
   @state() private planCheck?: PlanCheckView;
   @state() private confirmLive = false;
+  /** OPDRACHT-ui-integratie-leest-alleen: other integrations with ZEPHYR's sets; undefined without the backend. */
+  @state() private elsewhereView?: ElsewhereView;
+  @state() private elsewhereAsk: ElsewhereItem | null = null;
   @state() private confirmUpdate = false;
   @state() private controlBusy = false;
   @state() private controlError: string | null = null;
@@ -545,8 +555,34 @@ export class ZephyrPanel extends LitElement {
   }
 
   /** The sets, whatever screen is open (Instellingen, the edit dialog). */
+  private async loadElsewhere(): Promise<void> {
+    if (!this.hass) return;
+    try {
+      this.elsewhereView = await this.hass.callWS<ElsewhereView>({
+        type: "zephyr/elsewhere",
+      });
+    } catch {
+      this.elsewhereView = undefined; // an older backend: no block, no buttons
+    }
+  }
+
+  /** *… leest alleen* (readOnly) or *Bevestiging intrekken*; then the block and the blockers again. */
+  private ackElsewhere = async (
+    integration: string,
+    readOnly: boolean,
+  ): Promise<void> => {
+    if (!this.hass) return;
+    this.elsewhereView = await this.hass.callWS<ElsewhereView>({
+      type: "zephyr/elsewhere/ack",
+      integration,
+      read_only: readOnly,
+    });
+    void this.refreshSets();
+  };
+
   private async refreshSets(): Promise<void> {
     if (!this.hass) return;
+    void this.loadElsewhere();
     try {
       this.setsView = await this.hass.callWS<SetsView>({ type: "zephyr/sets" });
     } catch {
@@ -641,6 +677,7 @@ export class ZephyrPanel extends LitElement {
   }
 
   private async loadEvents(): Promise<void> {
+    void this.loadElsewhere();
     if (!this.hass || this.view !== "diagnostics") return;
     try {
       this.eventsView = await this.hass.callWS<EventsView>({
@@ -1244,11 +1281,30 @@ export class ZephyrPanel extends LitElement {
               aria-pressed=${now.live ? "true" : "false"}
               aria-expanded=${this.confirmLive ? "true" : "false"}
               ?disabled=${this.controlBusy}
-              @click=${() => (now.live ? void this.setLive(false) : (this.confirmLive = !this.confirmLive))}
+              @click=${() => {
+                if (now.live) return void this.setLive(false);
+                this.confirmLive = !this.confirmLive;
+                if (this.confirmLive) void this.loadElsewhere();
+              }}
             >
               ${liveText}
             </button>
             ${this.confirmLive && !now.live ? this.renderConfirmLive(now) : nothing}
+            ${
+              this.elsewhereAsk
+                ? html`<zephyr-elsewhere-ask
+                    .item=${this.elsewhereAsk}
+                    .uiLang=${this.uiLang}
+                    .locale=${this.locale}
+                    @cancel=${() => (this.elsewhereAsk = null)}
+                    @confirm=${async () => {
+                      const i = this.elsewhereAsk!;
+                      this.elsewhereAsk = null;
+                      await this.ackElsewhere(i.integration, true);
+                    }}
+                  ></zephyr-elsewhere-ask>`
+                : nothing
+            }
           </span>`
         : html`<span class=${now.live ? "chip live" : "chip"} title=${liveTitle}
             >${liveText}</span
@@ -1369,6 +1425,46 @@ export class ZephyrPanel extends LitElement {
     </div>`;
   }
 
+  /** The live blockers; the ones about another integration once per integration, with its button. */
+  private blockerItems(blockers: string[]): TemplateResult[] {
+    const items = this.elsewhereView?.integrations ?? [];
+    const done = new Set<string>();
+    const out: TemplateResult[] = [];
+    for (const b of blockers) {
+      const domain = blockerIntegration(b);
+      const item = domain
+        ? items.find((i) => i.integration === domain && !i.read_only)
+        : undefined;
+      if (!item) {
+        out.push(
+          html`<li>
+            ${blockerText(b, this.uiLang, setNames(this.setsView))}
+          </li>`,
+        );
+        continue;
+      }
+      if (done.has(item.integration)) continue;
+      done.add(item.integration);
+      out.push(
+        html`<li>
+          ${elsewhereBlocker(item, this.uiLang, this.locale)}
+          ${
+            this.admin
+              ? html`<br /><button
+                    type="button"
+                    class="ghost ew"
+                    @click=${() => (this.elsewhereAsk = item)}
+                  >
+                    ${this.tr("elsewhere.confirm", { name: elsewhereName(item) })}
+                  </button>`
+              : nothing
+          }
+        </li>`,
+      );
+    }
+    return out;
+  }
+
   private renderConfirmLive(now: Now): TemplateResult {
     const blocked = now.blockers.length > 0;
     return html`<div
@@ -1381,7 +1477,7 @@ export class ZephyrPanel extends LitElement {
       ${
         blocked
           ? html`<ul>
-              ${now.blockers.map((b) => html`<li>${blockerText(b, this.uiLang, setNames(this.setsView))}</li>`)}
+              ${this.blockerItems(now.blockers)}
             </ul>`
           : nothing
       }
@@ -1494,6 +1590,9 @@ export class ZephyrPanel extends LitElement {
         }
         .saveSets=${this.saveSets}
         .reloadSets=${() => this.refreshSets()}
+        .elsewhere=${this.elsewhereView}
+        .ackElsewhere=${this.admin ? this.ackElsewhere : undefined}
+        ?live=${!!this.now?.live}
         .meterHistory=${this.meterHistory}
         .uiLang=${this.uiLang}
         .locale=${this.locale}
@@ -1572,6 +1671,7 @@ export class ZephyrPanel extends LitElement {
         .selfUse=${selfUseShown(this.selfUse, this.now?.live) ? this.selfUse : undefined}
         .setNumbers=${Object.fromEntries((this.setsView?.sets ?? []).map((s) => [s.id, s.number]))}
         .setNames=${setNames(this.setsView)}
+        .elsewhere=${this.elsewhereView}
         .readOnlySets=${(this.setsView?.sets ?? [])
           .filter((s) => s.read_only_elsewhere)
           .map((s) => setLabel(s, this.uiLang))}
@@ -2986,6 +3086,14 @@ export class ZephyrPanel extends LitElement {
       .popover p {
         margin: 6px 0;
         color: var(--z-muted);
+      }
+      .popover .ew {
+        margin-top: 6px;
+        padding: 5px 12px;
+        border: 1px solid var(--z-border);
+        border-radius: 999px;
+        color: var(--z-text);
+        font-size: 13px;
       }
       .popover ul {
         margin: 0 0 6px;

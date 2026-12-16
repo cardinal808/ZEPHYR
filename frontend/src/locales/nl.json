@@ -2770,5 +2770,29 @@
     "not_before": "Niet vóór",
     "not_before_on": "vroegste start",
     "chip_run_window": "Per beurt · {from}–{time}"
+  },
+  "elsewhere": {
+    "title": "Ook in andere integraties",
+    "sub": "Live kan alleen als een andere integratie de sets niet aanstuurt. Stuurt er toch iets, dan gaat ZEPHYR terug naar de schaduwmodus.",
+    "set_1": "set {sets}",
+    "set_n": "set {sets}",
+    "Set_1": "Set {sets}",
+    "Set_n": "Set {sets}",
+    "state": {
+      "blocks": "blokkeert live",
+      "acked": "leest alleen (bevestigd)",
+      "auto": "leest alleen (Operation staat uit)"
+    },
+    "confirm": "{name} leest alleen",
+    "withdraw": "Bevestiging intrekken",
+    "cancel": "Annuleren",
+    "ask_title": "{name} leest alleen?",
+    "ask_text": "{sets} {verb} ook in {name}. Bevestig dit alleen als {name} niet naar de sets stuurt, bijvoorbeeld omdat het op stand-by staat.",
+    "ask_watch": "ZEPHYR blijft opletten: stuurt {name} toch iets naar een set, dan gaat ZEPHYR terug naar de schaduwmodus en vervalt deze bevestiging.",
+    "ask_yes": "Ja, {name} leest alleen",
+    "blocker": "{sets} {verb} ook in {name}.",
+    "verb_1": "staat",
+    "verb_n": "staan",
+    "withdrawn_live": "{name} blokkeert live weer; ZEPHYR gaat naar de schaduwmodus."
   }
 }

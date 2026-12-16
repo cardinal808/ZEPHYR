@@ -2009,6 +2009,30 @@ var qe = {
 			not_before: "Niet vóór",
 			not_before_on: "vroegste start",
 			chip_run_window: "Per beurt · {from}–{time}"
+		},
+		elsewhere: {
+			title: "Ook in andere integraties",
+			sub: "Live kan alleen als een andere integratie de sets niet aanstuurt. Stuurt er toch iets, dan gaat ZEPHYR terug naar de schaduwmodus.",
+			set_1: "set {sets}",
+			set_n: "set {sets}",
+			Set_1: "Set {sets}",
+			Set_n: "Set {sets}",
+			state: {
+				blocks: "blokkeert live",
+				acked: "leest alleen (bevestigd)",
+				auto: "leest alleen (Operation staat uit)"
+			},
+			confirm: "{name} leest alleen",
+			withdraw: "Bevestiging intrekken",
+			cancel: "Annuleren",
+			ask_title: "{name} leest alleen?",
+			ask_text: "{sets} {verb} ook in {name}. Bevestig dit alleen als {name} niet naar de sets stuurt, bijvoorbeeld omdat het op stand-by staat.",
+			ask_watch: "ZEPHYR blijft opletten: stuurt {name} toch iets naar een set, dan gaat ZEPHYR terug naar de schaduwmodus en vervalt deze bevestiging.",
+			ask_yes: "Ja, {name} leest alleen",
+			blocker: "{sets} {verb} ook in {name}.",
+			verb_1: "staat",
+			verb_n: "staan",
+			withdrawn_live: "{name} blokkeert live weer; ZEPHYR gaat naar de schaduwmodus."
 		}
 	},
 	en: {
@@ -3401,6 +3425,30 @@ var qe = {
 			not_before: "Not before",
 			not_before_on: "earliest start",
 			chip_run_window: "Per run · {from}–{time}"
+		},
+		elsewhere: {
+			title: "Also in other integrations",
+			sub: "Live control only works when no other integration controls the sets. If one sends anything after all, ZEPHYR goes back to shadow mode.",
+			set_1: "set {sets}",
+			set_n: "sets {sets}",
+			Set_1: "Set {sets}",
+			Set_n: "Sets {sets}",
+			state: {
+				blocks: "blocks live",
+				acked: "only reads (confirmed)",
+				auto: "only reads (Operation is off)"
+			},
+			confirm: "{name} only reads",
+			withdraw: "Withdraw confirmation",
+			cancel: "Cancel",
+			ask_title: "Does {name} only read?",
+			ask_text: "{sets} {verb} also in {name}. Only confirm this if {name} does not control the sets, for example because it is on standby.",
+			ask_watch: "ZEPHYR keeps watching: if {name} sends anything to a set after all, ZEPHYR goes back to shadow mode and this confirmation lapses.",
+			ask_yes: "Yes, {name} only reads",
+			blocker: "{sets} {verb} also in {name}.",
+			verb_1: "is",
+			verb_n: "are",
+			withdrawn_live: "{name} blocks live again; ZEPHYR goes to shadow mode."
 		}
 	}
 };

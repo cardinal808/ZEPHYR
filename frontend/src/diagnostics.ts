@@ -1,5 +1,7 @@
 // Screen "Diagnose" (SPEC-ui §4.5, UI-8): download, cost export, counters, recent events.
 import { kindText } from "./airco";
+import "./elsewhere";
+import type { ElsewhereView } from "./elsewhere";
 import { element } from "./define";
 import {
   LitElement,
@@ -103,6 +105,8 @@ export class ZephyrDiagnostics extends LitElement {
   @property() locale = "en";
   @property() timeZone = "UTC";
   @property({ attribute: false }) appliances?: AppliancesView;
+  /** Other integrations with ZEPHYR's sets (text only). */
+  @property({ attribute: false }) elsewhere?: ElsewhereView;
   /** OPDRACHT-prijsverwachting §2.6: the quality of the price forecast per source. */
   @property({ attribute: false }) forecast?: ForecastPanelView;
   /** The forecast the plan uses now: when it was made and the alignment (moved here from the plan). */
@@ -191,11 +195,18 @@ export class ZephyrDiagnostics extends LitElement {
           <h2>${this.tr("diag.title")}</h2>
           <p class="muted">${this.tr("diag.intro")}</p>
           ${
-            this.readOnlySets.length
-              ? html`<p class="infoline" role="note">
-                  ${this.tr("diag.read_only_elsewhere", { sets: this.readOnlySets.join(", ") })}
-                </p>`
-              : nothing
+            this.elsewhere?.integrations.length
+              ? html`<zephyr-elsewhere
+                  compact
+                  .view=${this.elsewhere}
+                  .uiLang=${this.uiLang}
+                  .locale=${this.locale}
+                ></zephyr-elsewhere>`
+              : this.readOnlySets.length
+                ? html`<p class="infoline" role="note">
+                    ${this.tr("diag.read_only_elsewhere", { sets: this.readOnlySets.join(", ") })}
+                  </p>`
+                : nothing
           }
         </div>
         <div class="buttons">
