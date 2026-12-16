@@ -1028,6 +1028,18 @@ export class ZephyrPricesPlan extends LitElement {
     e.preventDefault();
   }
 
+  /** IDEE-laadstartkosten: a quarter in a stretch not charged apart for the start cost. */
+  private skippedForStart(q: Quarter): boolean {
+    if (q.past) return false;
+    const at = new Date(q.start).getTime();
+    return (this.view?.why_notes ?? []).some(
+      (n) =>
+        n.code === "skip_start_cost" &&
+        at >= new Date(n.from).getTime() &&
+        at < new Date(n.to).getTime(),
+    );
+  }
+
   private tooltip(q: Quarter, i: number, n: number): TemplateResult {
     const left = ((i + 0.5) / n) * 100;
     const side = left > 60 ? "right" : "left";
@@ -1082,6 +1094,7 @@ export class ZephyrPricesPlan extends LitElement {
             >`
           : nothing
       }
+      ${this.skippedForStart(q) ? html`<span>${this.tr("plan.tip_skip_start_cost")}</span>` : nothing}
       ${q.excluded ? html`<span>${this.tr("plan.tip_airco", { kwh: kwh(q.excluded, this.locale, 2) })}</span>` : nothing}
       ${q.appliances ? html`<span>${this.tr("plan.tip_appliances", { kwh: kwh(q.appliances, this.locale, 2) })}</span>` : nothing}
       ${

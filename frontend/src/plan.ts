@@ -172,6 +172,17 @@ export type WhyNote =
       known_price: number;
       known_at: string;
     }
+  /** IDEE-laadstartkosten: a cheaper stretch not charged apart, a new start costs more than it saves. */
+  | {
+      code: "skip_start_cost";
+      from: string;
+      to: string;
+      price: number;
+      gain: number;
+      cost: number;
+      block_from: string;
+      block_to: string;
+    }
   | {
       code: "make_room";
       reason: "solar" | "negative";

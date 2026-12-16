@@ -174,7 +174,7 @@ BUFFER_RELEASE_MARGIN = 0.05
 @dataclass(frozen=True, slots=True)
 class PlannerSettings:
     steps: int = 40
-    charge_start_cost: float = 0.02
+    charge_start_cost: float = 0.01
     hold_start_cost: float = 0.005
     allow_export: bool = False
     """Action X (B12: off by default)."""

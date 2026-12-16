@@ -344,3 +344,22 @@ def test_a_pause_for_the_excluded_load_is_explained() -> None:
     )
     actions = [Action.CHARGE] * 10
     assert _paused_for_excluded(SimpleNamespace(slots=slots, plan=SimpleNamespace(actions=actions))) is None  # type: ignore[arg-type]
+
+
+SKIP_DAY = [0.30, 0.26, 0.26, 0.26, 0.29, 0.29] + [0.45] * 15 + [0.30, 0.288, 0.30]
+
+
+def test_a_cheaper_stretch_skipped_for_the_start_cost_is_explained() -> None:
+    # IDEE-laadstartkosten: one evening hour just cheaper than the dearest night quarter is not
+    # charged on its own: a new start costs more than it saves.
+    outcome = _plan(SKIP_DAY, EMPTY, settings=PlannerSettings(wear_cost=0.03, charge_start_cost=0.01))
+    note = next(n for n in outcome.why_notes if n["code"] == "skip_start_cost")
+    assert 0 < note["gain"] < note["cost"] == 0.015
+    assert note["from"] < note["to"] <= note["block_from"] < note["block_to"]
+    assert not any(b.action is Action.CHARGE and b.start.isoformat() <= note["from"] < b.end.isoformat() for b in outcome.blocks)
+
+
+def test_no_start_cost_note_when_the_stretch_is_charged_or_there_is_no_start_cost() -> None:
+    free = PlannerSettings(wear_cost=0.03, charge_start_cost=0.0, hold_start_cost=0.0)
+    assert not any(n["code"] == "skip_start_cost" for n in _plan(SKIP_DAY, EMPTY, settings=free).why_notes)
+    assert not any(n["code"] == "skip_start_cost" for n in _plan(NIGHT_EVENING, EMPTY).why_notes)

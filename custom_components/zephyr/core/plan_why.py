@@ -21,7 +21,7 @@ from itertools import pairwise
 from typing import Any, Final
 
 from .forecast_plan import Block, PlanOutcome, excluded_import_kwh
-from .planner import Action, PlannerSettings, Step, refill_cost, solar_surplus, step
+from .planner import Action, PlannerSettings, Step, plan, refill_cost, solar_surplus, step
 
 EPS_KWH: Final = 0.01
 SOLAR_BLOCK_KWH: Final = 0.1
@@ -316,7 +316,77 @@ def _notes(
                     "at": why.get("solar_from") if solar else why.get("neg_from"),
                 }
             )
+    skipped = _skip_start_cost(outcome, settings)
+    if skipped is not None:
+        notes.append(skipped)
     return notes
+
+
+def _skip_start_cost(outcome: PlanOutcome, settings: PlannerSettings) -> dict[str, Any] | None:
+    """IDEE-laadstartkosten: a stretch cheaper than a later planned grid-charge quarter that is not
+    charged, because charging it apart costs a new start (and a switch back) and gains less than
+    that. The stretch with the most gain; None when there is none, or when its gain is not below
+    the start cost (then the start cost is not the reason)."""
+    bat = outcome.battery
+    cost = settings.charge_start_cost + settings.hold_start_cost
+    if bat is None or cost <= 0 or bat.charge_kw <= 0:
+        return None
+    slots, steps, actions = outcome.slots, outcome.plan.steps, outcome.plan.actions
+    n = min(len(slots), len(steps), len(actions))
+    charging = {i for i in range(n) if actions[i] is Action.CHARGE and steps[i].grid_charged > EPS_KWH and not slots[i].indicative}
+    if not charging:
+        return None
+    usable = bat.capacity_kwh * max(bat.max_soc - bat.min_soc, 0.0) / 100
+    # Per quarter the dearest grid-charge quarter at or after it: the charge it could replace.
+    later: list[int | None] = [None] * (n + 1)
+    for k in range(n - 1, -1, -1):
+        nxt = later[k + 1]
+        later[k] = k if k in charging and (nxt is None or slots[k].buy > slots[nxt].buy) else nxt
+    per_quarter = bat.charge_kw * QUARTER.total_seconds() / 3600
+    best: tuple[float, int, int, int] | None = None
+    i = 0
+    while i < n:
+        target = later[i]
+        gain, j = 0.0, i
+        while target is not None and j < n and later[j] == target:
+            room = usable - (outcome.energy[j] if j < len(outcome.energy) else 0.0)
+            if actions[j] is Action.CHARGE or slots[j].indicative or slots[j].buy >= slots[target].buy - 1e-6 or room < per_quarter / 2:
+                break
+            gain += (slots[target].buy - slots[j].buy) * min(per_quarter, room)
+            j += 1
+        if target is not None and j > i and (best is None or gain > best[0]):
+            best = (gain, i, j, target)
+        i = max(j, i + 1)
+    if best is None or not 0 < best[0] < cost:
+        return None
+    _, first, end, target = best
+    # Check it: the same plan without start costs must charge in that stretch. Its gain is what
+    # the plan without start costs saves in real costs (only now, when there is a candidate).
+    free = plan(
+        [s.planner_slot() for s in slots],
+        bat.battery(),
+        bat.energy_now,
+        replace(settings, charge_start_cost=0.0, hold_start_cost=0.0),
+        actions[0] if actions else Action.DELIVER,
+    )
+    if not any(k < len(free.steps) and free.steps[k].grid_charged > EPS_KWH for k in range(first, end)):
+        return None
+    gain = sum(st.cost for st in steps[:n]) - sum(st.cost for st in free.steps[:n])
+    if not 0 < gain < cost:
+        return None
+    block = next((b for b in outcome.blocks if b.action is Action.CHARGE and b.start <= slots[target].start < b.end), None)
+    if block is None:
+        return None
+    return {
+        "code": "skip_start_cost",
+        "from": slots[first].start.isoformat(),
+        "to": (slots[end - 1].start + QUARTER).isoformat(),
+        "price": _money(sum(slots[k].buy for k in range(first, end)) / (end - first)),
+        "gain": round(gain, 3),
+        "cost": round(cost, 3),
+        "block_from": block.start.isoformat(),
+        "block_to": block.end.isoformat(),
+    }
 
 
 def _replay(outcome: PlanOutcome, settings: PlannerSettings, first: int, actions: list[Action]) -> list[Step]:
