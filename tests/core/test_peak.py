@@ -199,7 +199,7 @@ def test_the_peak_reserve_comes_on_top_of_the_buffer() -> None:
     b = BatteryInput(10.0, 50.0, 10.0, 90.0, 2.4, 2.4, buffer=10.0, peak_reserve_kwh=2.0, peak_kw=3.0, peak_eur_per_kw=4.9)
     assert b.reserve_kwh == pytest.approx(3.0)
     battery = b.battery()
-    assert battery.reserve_kwh == pytest.approx(3.0) and battery.peak_kw == 3.0 and battery.peak_eur_per_kw == 4.9
+    assert battery.reserve_kwh == pytest.approx(3.1) and battery.peak_kw == 3.0 and battery.peak_eur_per_kw == 4.9
     assert BatteryInput(10.0, 50.0, 10.0, 30.0, 2.4, 2.4, peak_reserve_kwh=5.0).reserve_kwh == pytest.approx(2.0)
 
 

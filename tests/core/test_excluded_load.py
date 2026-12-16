@@ -216,3 +216,17 @@ def test_running_with_a_climate_is_the_mode() -> None:
     assert airco.running(1.0)  # the mode counts, as before
     airco.observe_climate("off", "off", 2.0)
     assert not airco.running(2.0)
+
+
+def test_a_stand_by_is_no_load_to_keep_out_of_the_battery() -> None:
+    """OPDRACHT-quooker-1w-en-pass2-geen-set §3.1: a Quooker at 1 W counts as 0 (it flipped between
+    "outside the battery: 1 W" and not each few seconds); a real use still counts."""
+    from zephyr_core.excluded_load import ExcludedLoads
+
+    load = ExcludedLoad(has_climate=False)
+    load.set_meter("power")
+    loads = ExcludedLoads([("quooker", load)])
+    load.observe_meter(1.0, 0.0)
+    assert loads.power(1.0) == 0.0
+    load.observe_meter(2200.0, 2.0)
+    assert loads.power(3.0) == pytest.approx(2200.0)

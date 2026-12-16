@@ -121,6 +121,10 @@ def local_midnight(day_offset: int, now: datetime, tz: tzinfo) -> datetime:
     return datetime(day.year, day.month, day.day, tzinfo=tz)
 
 
+BUFFER_PLAN_MARGIN = 1.0
+"""%-points the planner keeps above the buffer: the engine holds at the buffer in whole %."""
+
+
 @dataclass(frozen=True, slots=True)
 class HorizonSlot:
     start: datetime
@@ -414,6 +418,15 @@ class BatteryInput:
         buffer = self.capacity_kwh * min(max(self.buffer, 0.0), max(self.max_soc - self.min_soc, 0.0)) / 100
         return min(buffer + max(self.peak_reserve_kwh, 0.0), usable)
 
+    @property
+    def planned_reserve_kwh(self) -> float:
+        """The reserve the planner plans with: the buffer + ``BUFFER_PLAN_MARGIN`` (OPDRACHT-quooker-
+        1w-en-pass2-geen-set §3.3: the engine holds at the buffer in whole %, so X planned to exactly
+        the buffer ended a few tenths short and counted as not carried out)."""
+        usable = self.capacity_kwh * max(self.max_soc - self.min_soc, 0.0) / 100
+        margin = self.capacity_kwh * BUFFER_PLAN_MARGIN / 100 if self.buffer > 0 else 0.0
+        return min(self.reserve_kwh + margin, usable)
+
     def battery(self) -> Battery:
         usable = self.capacity_kwh * max(self.max_soc - self.min_soc, 0.0) / 100
         return Battery(
@@ -422,7 +435,7 @@ class BatteryInput:
             self.deliver_kw,
             self.eta_in,
             self.eta_out,
-            self.reserve_kwh,
+            self.planned_reserve_kwh,
             self.thresholds,
             self.grid_limits,
             self.drain_kw,

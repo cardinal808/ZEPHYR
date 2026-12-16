@@ -300,3 +300,21 @@ def test_a_limit_per_set_holds_for_every_set() -> None:
             targets = r.targets
         assert max(targets.values()) == most
     assert targets == {"a": 800, "b": 800}  # with the limit per set: each 800 W
+
+
+def test_x_stopping_at_the_buffer_says_so_while_the_set_runs_down() -> None:
+    """OPDRACHT-quooker-1w-en-pass2-geen-set §3.2 (diagnosis 16-12 18:15:53): X reaches the buffer
+    (min 10 + 20) while the set still delivers 2068 W and the meter exports 1267 W. It said
+    "demand too small (1238 W)"; it is the buffer."""
+    e = _engine()
+    above = _view(electricLevel=31, outputHomePower=2068, outputLimit=2070)
+    for t in range(0, 20, 2):
+        e.p1_reported(t, -1250.0)
+        r = e.step(t, [above], plan_action=Plan.EXPORT, hold_buffer=20.0)
+    assert r.reason.code is ReasonCode.PLAN_EXPORT
+    at_buffer = _view(electricLevel=30, outputHomePower=2068, outputLimit=2070)
+    for t in range(20, 30, 1):
+        e.p1_reported(t, -1267.0 - t % 2 * 20)
+        r = e.step(t, [at_buffer], plan_action=Plan.EXPORT, hold_buffer=20.0)
+        assert r.reason.code is not ReasonCode.IDLE_SMALL, t
+    assert r.setpoint == 0 and r.reason.code is ReasonCode.PLAN_BUFFER_HOLD

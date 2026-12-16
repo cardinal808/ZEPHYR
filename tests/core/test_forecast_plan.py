@@ -192,7 +192,7 @@ def test_buffer_is_a_reserve_at_the_bottom_of_the_battery() -> None:
     """B37: the planner never plans to deliver from the buffer, but sees and refills it."""
     bat = BatteryInput(capacity_kwh=10.0, soc=30.0, min_soc=10.0, max_soc=90.0, charge_kw=2.4, deliver_kw=2.4, buffer=10.0)
     assert bat.battery().capacity_kwh == pytest.approx(8.0)
-    assert bat.battery().reserve_kwh == pytest.approx(1.0)
+    assert bat.battery().reserve_kwh == pytest.approx(1.1)  # + 1 % margin for the engine (§3.3)
     assert bat.energy_now == pytest.approx(2.0)
     below = BatteryInput(capacity_kwh=10.0, soc=15.0, min_soc=10.0, max_soc=90.0, charge_kw=2.4, deliver_kw=2.4, buffer=10.0)
     assert below.energy_now == pytest.approx(0.5)

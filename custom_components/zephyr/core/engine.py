@@ -416,6 +416,11 @@ def bypass_kind(r: SetReport) -> str:
     """What a set in bypass does: solar straight to the house, passing to its off-grid socket, or else."""
     if not r.stale_power and (r.solar_power >= BYPASS_SOLAR_W or (r.ac_pv_power or 0.0) >= BYPASS_SOLAR_W):
         return "solar"
+    full = r.soc_limit_charge_stopped or (r.max_soc is not None and r.soc >= r.max_soc - 1)
+    if full and not r.stale_power and (r.solar_power > 0 or (r.ac_pv_power or 0.0) > 0):
+        # OPDRACHT-quooker-1w-en-pass2-geen-set §3.4: a full battery passes any solar straight to
+        # the house (``pass`` 2 with 21–65 W at 100 % was "no set").
+        return "solar"
     if r.grid_off_mode is not None and r.grid_off_mode != 2:
         # §3.2 (14-12): the socket on is enough; a small device at rest used only ±11 W.
         return "offgrid"
@@ -1918,6 +1923,12 @@ class ZephyrEngine:
             if self._all_empty(primary):
                 return 0, Reason(ReasonCode.EMPTY, {"soc": round(r.soc)})
             return 0, why or Reason(ReasonCode.BLOCKED)
+        if why is not None and deliver <= 0 and battery < 0:
+            # OPDRACHT-quooker-1w-en-pass2-geen-set §3.2 (diagnosis 16-12 18:15:53): X reached the
+            # buffer and the set is still running down from 2068 W. The controller counts it at 0 W,
+            # so its own export looked like a surplus ("demand too small (1238 W)", or a solar surplus
+            # waiting). Say why it stops.
+            return 0, why
         if out.demand > 0 and solar_to_grid:
             return 0, Reason(ReasonCode.PLAN_HOLD_EXPORT)
         if out.demand > 0 and charge <= 0:
