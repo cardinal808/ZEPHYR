@@ -117,12 +117,49 @@ async def test_another_value_after_an_unanswered_command_still_counts(
     assert hass.states.get("switch.zephyr_control").state == "off"
 
 
-async def test_an_old_unanswered_command_no_longer_counts(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
+async def test_the_last_command_carried_out_without_an_answer_counts_whatever_its_age(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    # OPDRACHT-tweede-regelaar-na-wifi-herstel §6 (diagnosis 16-12): a confirmed command, then
+    # [0, 0] without an answer; the set shows [0, 0] for a minute. ZEPHYR's own last command: it is
+    # taken as confirmed, no second controller (before: foreign after 30 s, back to shadow).
     answer = await _running(hass, fake_sets, freezer)
     control, writer = _control(hass)
-    writer.uncertain.append((time.monotonic() - 31, 0, 1234))
+    writer.uncertain.append((time.monotonic(), 0, 0))
+    writer._uncertain_props[writer.uncertain[-1][0]] = {"smartMode": 1, "inputLimit": 0, "outputLimit": 0}
+    for n in range(6):
+        await _report(hass, freezer, answer, 1797200000 + n, n + 1, inputLimit=0, outputLimit=0)
+    await hass.async_block_till_done()
+    assert not [e for e in control.log if e.get("event") == "foreign_report"]
+    assert [e for e in control.log if e.get("event") == "uncertain_applied"]
+    assert not writer.uncertain  # taken over as confirmed (a later command may follow)
+    assert hass.states.get("switch.zephyr_control").state == "on"
+
+
+async def test_an_unanswered_command_older_than_a_confirmed_one_still_counts(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    # Only the newest own command: an unanswered one that a confirmed command replaced is old news.
+    answer = await _running(hass, fake_sets, freezer)
+    control, writer = _control(hass)
+    assert writer.limits_at is not None
+    writer.uncertain.append((writer.limits_at - 60, 0, 1234))
     for n in range(3):
-        await _report(hass, freezer, answer, 1797200000 + n, n + 1, inputLimit=0, outputLimit=1234)
+        await _report(hass, freezer, answer, 1797300000 + n, n + 1, inputLimit=0, outputLimit=1234)
     await hass.async_block_till_done()
     assert [e for e in control.log if e.get("event") == "foreign_report"]
     assert hass.states.get("switch.zephyr_control").state == "off"
+
+
+def test_adopting_an_uncertain_command_makes_it_the_last(hass: HomeAssistant) -> None:
+    writer, _ = _writer(hass, [])
+    writer.last_limits, writer.limits_at = dict(OLD), 100.0
+    writer.uncertain.append((90.0, 0, 430))
+    assert not writer.adopt_uncertain(0, 430)  # older than the confirmed one
+    writer.uncertain.append((110.0, 0, 430))
+    writer._uncertain_props[110.0] = {**NEW, "acMode": 2}
+    assert writer.newest_uncertain() == (110.0, 0, 430)
+    assert writer.adopt_uncertain(0, 430)
+    assert writer.last_limits == {**NEW, "acMode": 2} and writer.limits_at == 110.0
+    assert writer.last_ac_mode == 2
+    assert not writer.uncertain and writer.newest_uncertain() is None
