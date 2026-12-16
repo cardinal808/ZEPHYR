@@ -19,11 +19,11 @@ from homeassistant.util import dt as dt_util
 from .const import DOMAIN, LOGGER
 from .core.set_meter import (
     HISTORY_DAYS,
-    LIVE_MIN_DAYS,
     MeterConfig,
     MeterHour,
     MismatchWatch,
     Reading,
+    choose_efficiency,
     energy_issue,
     history_result,
     meter_power,
@@ -198,46 +198,58 @@ class SetMeters:
         total = sum(capacities.values())
         used: dict[str, dict[str, Any]] = {}
         sources: set[str] = set()
-        for key in capacities:
-            live = self.live.get(key) or {}
-            eff = live.get("efficiency_meter_ex_standby") or live.get("efficiency_meter")
-            if eff is not None and (live.get("efficiency_meter_days") or 0) >= LIVE_MIN_DAYS:
-                # Enough days measured at the socket: that goes before a history.
-                used[key] = {"efficiency": eff, "standby_w": live.get("standby_w")}
-                sources.add("meter")
-                continue
-            result = self.history.get(key) or {}
-            if result.get("in_use") and result.get("state") == "done":
-                used[key] = {
-                    "efficiency": result.get("efficiency_ex_standby") or result["efficiency"],
-                    "standby_w": result.get("standby_w"),
-                }
-                sources.add("history")
+        for key, capacity in capacities.items():
+            # OPDRACHT-rendement-nieuwe-set: the live week only with enough energy through it, the
+            # history when done, both weighted by their energy (before, 5 days of meter data won).
+            chosen = self._choice(key, capacity)
+            if chosen["efficiency"] is not None:
+                used[key] = chosen
+                sources.update(chosen["source"].split("+"))
         if not used or total <= 0:
             return {"eta_in": learned_in, "eta_out": learned_out, "drain_w": self_use_w, "source": "set"}
         learned = learned_in * learned_out
         weighted = 0.0
         drain = 0.0
         for key, capacity in capacities.items():
-            chosen = used.get(key)
+            picked = used.get(key)
             share = capacity / total
-            if chosen is None:
+            if picked is None:
                 weighted += learned * share
                 drain += self_use_w * share
                 continue
-            weighted += float(chosen["efficiency"]) * share
-            standby = chosen.get("standby_w")
+            weighted += float(picked["efficiency"]) * share
+            standby = picked.get("standby_w")
             drain += float(standby) if standby is not None else self_use_w * share
         eta_in, eta_out = planner_etas(learned_in, learned_out, weighted)
         return {"eta_in": eta_in, "eta_out": eta_out, "drain_w": round(drain, 1), "source": "meter" if "meter" in sources else "history"}
 
+    def _choice(self, key: str, capacity: float | None = None) -> dict[str, Any]:
+        if capacity is None:
+            coordinator = self.coordinators.get(key)
+            capacity = (coordinator.snapshot().capacity_kwh or 0.0) if coordinator is not None else 0.0
+        return choose_efficiency(self.live.get(key) or {}, self.history.get(key) or {}, capacity)
+
     def source_of(self, key: str) -> str:
-        """Where the planner's efficiency for set ``key`` comes from: ``meter``, ``history`` or ``set``."""
+        """Where the planner's efficiency for set ``key`` comes from: ``meter``, ``history``,
+        ``meter+history`` (weighted by energy) or ``set``."""
+        return str(self._choice(key)["source"])
+
+    def basis_of(self, key: str) -> dict[str, Any] | None:
+        """For the panel and the diagnostics: what the meter choice used and why (``why.live``:
+        ``used``, ``too_few_days``, ``too_little_energy``, ``soc_change``, ``implausible``)."""
+        if key not in self.configs and key not in self.live and key not in self.history:
+            return None
+        chosen = self._choice(key)
         live = self.live.get(key) or {}
-        if live.get("efficiency_meter") is not None and (live.get("efficiency_meter_days") or 0) >= LIVE_MIN_DAYS:
-            return "meter"
-        result = self.history.get(key) or {}
-        return "history" if result.get("in_use") and result.get("state") == "done" else "set"
+        return {
+            "source": chosen["source"],
+            "efficiency": chosen["efficiency"],
+            "why": chosen["why"],
+            "live_in_kwh": live.get("meter_in_kwh"),
+            "live_days": live.get("efficiency_meter_days"),
+            "history_in_kwh": (self.history.get(key) or {}).get("in_kwh"),
+            "history_periods": (self.history.get(key) or {}).get("periods"),
+        }
 
     def _set_power(self, key: str) -> float | None:
         coordinator = self.coordinators.get(key)

@@ -1584,24 +1584,36 @@ async def test_the_planner_uses_a_set_meters_history_once_chosen(
 async def test_the_live_meter_efficiency_goes_before_a_history(
     hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
 ) -> None:
-    """OPDRACHT-ac-meter-per-set §2: with enough days measured at the socket the planner takes the
-    live efficiency from the meter by itself, before a chosen history."""
+    """OPDRACHT-ac-meter-per-set §2, OPDRACHT-rendement-nieuwe-set: the live efficiency from the
+    meter counts only with enough days *and* energy through it; with a history both are weighted
+    by their energy."""
     _set_prices(hass)
     entry = await _setup(hass, fake_sets, freezer, (17, 30), price_entity=PRICE)
     await _tick(hass, freezer, 10)
     planner = entry.runtime_data.planner
     key = next(iter(entry.runtime_data.coordinators))
     meters = entry.runtime_data.set_meters
-    meters.history[key] = {"state": "done", "efficiency": 0.75, "in_use": True}
+    meters.history[key] = {"state": "done", "efficiency": 0.75, "efficiency_ex_standby": 0.76, "in_use": True, "in_kwh": 40.0}
     meters.live[key] = {
         "meter": True,
         "efficiency_meter": 0.8,
         "efficiency_meter_ex_standby": 0.82,
         "efficiency_meter_days": 3,
         "standby_w": 12,
+        "meter_in_kwh": 40.0,
+        "stored_kwh": 1.0,
     }
     assert meters.source_of(key) == "history"  # 3 days: not enough yet
     meters.live[key]["efficiency_meter_days"] = 6
+    meters.live[key]["meter_in_kwh"] = 3.3  # six days, but hardly used
+    assert meters.source_of(key) == "history" and meters.basis_of(key)["why"]["live"] == "too_little_energy"
+    meters.live[key]["meter_in_kwh"] = 40.0
+    assert meters.source_of(key) == "meter+history"
+    planner.async_request("settings")
+    await planner.async_wait()
+    battery = planner.outcome.battery
+    assert round(battery.eta_in * battery.eta_out, 2) == round((0.82 + 0.76) / 2, 2)  # 40 kWh each
+    meters.history.pop(key)
     assert meters.source_of(key) == "meter"
     planner.async_request("settings")
     await planner.async_wait()

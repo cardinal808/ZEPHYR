@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.helpers.sun import is_up
 from homeassistant.util import dt as dt_util
 
-from .core.energy_counters import band_etas, effective_eta
+from .core.energy_counters import LEARN_CYCLES, band_etas, effective_eta
 from .core.forecast_plan import (
     DEFAULT_LOAD_KWH_PER_HOUR,
     QUARTER,
@@ -53,9 +53,12 @@ class InputsMixin(PlanRunnerBase):
         )
         energy = self.runtime.energy
         counters = list(energy.counters.sets.values()) if energy is not None else []
-        eta_in, eta_out = effective_eta(counters, "in"), effective_eta(counters, "out")
+        # OPDRACHT-rendement-nieuwe-set §3.4: learned in full from 3 full cycles, mixed with the
+        # default before (a few hours of a new set do not decide the plan).
+        full_kwh = LEARN_CYCLES * totals.capacity_kwh * max(settings.max_soc - settings.min_soc, 0.0) / 100
+        eta_in, eta_out = effective_eta(counters, "in", full_kwh), effective_eta(counters, "out", full_kwh)
         self_use_w = self.runtime.costs.self_use_w()[0] if self.runtime.costs is not None else 0.0
-        bands_in, bands_out = band_etas(counters, "in"), band_etas(counters, "out")
+        bands_in, bands_out = band_etas(counters, "in", full_kwh), band_etas(counters, "out", full_kwh)
         # OPDRACHT-planner-rendement-celverlies: the learned η is AC ↔ DC as the set reports it;
         # the SOC shows what falls outside it (losses in the cells). A factor per direction, 1.0
         # until there are enough days. A set's meter history (below) measures at the socket and

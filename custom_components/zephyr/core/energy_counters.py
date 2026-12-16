@@ -503,10 +503,22 @@ def outside_bands(counter: SetCounter) -> dict[str, list[float]]:
     return {k: [round(x, 3) for x in v] for k, v in out.items()}
 
 
-def effective_eta(counters: Iterable[SetCounter], direction: str) -> float:
+def _trust(ac: float, full_kwh: float | None) -> float:
+    """OPDRACHT-rendement-nieuwe-set: how far a learned efficiency counts against the default, by the
+    full cycles behind it (``full_kwh``: the AC energy of ``LEARN_CYCLES`` full cycles); 1 without."""
+    return 1.0 if not full_kwh else min(1.0, max(0.0, ac / full_kwh))
+
+
+LEARN_CYCLES: Final = 3
+"""A learned efficiency counts in full from this many full cycles; before, mixed with the default."""
+
+
+def effective_eta(counters: Iterable[SetCounter], direction: str, full_kwh: float | None = None) -> float:
     """Audit #4: the one scalar efficiency for the planner and the cost log (``in``: DC/AC
     charging, ``out``: AC/DC delivering): measured over all sets and bands when there is enough
-    energy, else ``ETA_IN``/``ETA_OUT``. The bands (``band_etas``) refine it per power."""
+    energy, else ``ETA_IN``/``ETA_OUT``. The bands (``band_etas``) refine it per power. With
+    ``full_kwh`` (the planner): below that much energy mixed with the default, so a few hours of a
+    new set do not decide it (OPDRACHT-rendement-nieuwe-set-meter-te-weinig-cycli §3.4)."""
     ac = dc = 0.0
     for counter in counters:
         for per_band in counter.bands.values():
@@ -519,12 +531,25 @@ def effective_eta(counters: Iterable[SetCounter], direction: str) -> float:
     if ac < BAND_MIN_KWH or dc <= 0:
         return default
     value = dc / ac if direction == "in" else ac / dc
-    return value if ETA_RANGE[0] <= value <= ETA_RANGE[1] else default
+    if not ETA_RANGE[0] <= value <= ETA_RANGE[1]:
+        return default
+    return round(default + _trust(ac, full_kwh) * (value - default), 4)
 
 
-def band_etas(counters: Iterable[SetCounter], direction: str) -> tuple[tuple[float, float, float], ...]:
+def band_etas(counters: Iterable[SetCounter], direction: str, full_kwh: float | None = None) -> tuple[tuple[float, float, float], ...]:
     """§6 for the planner: per AC power band the efficiency measured over all sets (``in``: DC/AC
-    charging, ``out``: AC/DC delivering), only bands with enough energy."""
+    charging, ``out``: AC/DC delivering), only bands with enough energy; with ``full_kwh`` mixed
+    with the default by the energy of the direction (as ``effective_eta``)."""
+    counters = list(counters)
+    default = ETA_IN if direction == "in" else ETA_OUT
+    total = sum(
+        (v[0] if direction == "in" else v[2])
+        for counter in counters
+        for per_band in counter.bands.values()
+        for name, v in per_band.items()
+        if name in BAND_NAMES
+    )
+    trust = _trust(total, full_kwh)
     out = []
     for low, high, name in BANDS:
         ac = dc = 0.0
@@ -538,5 +563,5 @@ def band_etas(counters: Iterable[SetCounter], direction: str) -> tuple[tuple[flo
             continue
         eta = dc / ac if direction == "in" else ac / dc
         if ETA_RANGE[0] <= eta <= ETA_RANGE[1]:
-            out.append((low, high, round(eta, 4)))
+            out.append((low, high, round(default + trust * (eta - default), 4)))
     return tuple(out)

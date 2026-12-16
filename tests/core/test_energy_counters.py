@@ -318,3 +318,19 @@ def test_effective_eta_is_the_default_until_measured() -> None:
     assert effective_eta([], "in") == ETA_IN and effective_eta([], "out") == ETA_OUT
     bat = BatteryInput(capacity_kwh=1.0, soc=50.0, min_soc=10.0, max_soc=90.0, charge_kw=1.0, deliver_kw=1.0)
     assert (bat.eta_in, bat.eta_out) == (ETA_IN, ETA_OUT)
+
+
+def test_a_learned_efficiency_counts_in_full_from_three_cycles() -> None:
+    """OPDRACHT-rendement-nieuwe-set §3.4: a few hours of a new set are mixed with the default."""
+    from zephyr_core.energy_counters import ETA_OUT, SetCounter, band_etas
+
+    counter = SetCounter(serial="x")
+    counter.bands["2026-12-14"] = {"mid": [0.0, 0.0, 3.2, 4.0]}  # 3.2 kWh out at 80 %
+    full = 3 * 7.3  # three full cycles of 7.3 kWh
+    mixed = effective_eta([counter], "out", full)
+    share = 3.2 / full
+    assert mixed == pytest.approx(ETA_OUT + share * (0.8 - ETA_OUT), abs=1e-4)
+    assert effective_eta([counter], "out") == pytest.approx(0.8)  # without: as before (the cost log)
+    assert band_etas([counter], "out", full)[0][2] == pytest.approx(mixed, abs=1e-4)
+    counter.bands["2026-12-15"] = {"mid": [0.0, 0.0, 20.0, 25.0]}  # now more than three cycles
+    assert effective_eta([counter], "out", full) == pytest.approx(0.8)
