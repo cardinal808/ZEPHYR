@@ -27,10 +27,12 @@ from .core.solar_history import (
     bin_wh_hours,
     forecast_lengths,
     parse_detailed_forecast,
+    parse_power_forecast,
     periods_from_wh_hours,
 )
 from .solar_counters import counters_view, solar_counter_entities, solar_counter_total
 
+ISSUE_FORECAST_UNREADABLE = "solar_forecast_unreadable"
 STORAGE_VERSION = 1
 FORECAST_AT = (23, 0, 30)
 
@@ -115,6 +117,10 @@ class SolarRecorder:
         self._energy_periods: list[ForecastPeriod] = []
         self.energy_sources: list[str] = []
         """Integrations whose forecast is used from the Energy dashboard (domains)."""
+        self._integration_periods: list[ForecastPeriod] = []
+        self.integration_source: str | None = None
+        """OPDRACHT-mix3000-nacht-zon §6.1: the domain of the chosen sensor's integration, when it gives
+        Home Assistant a solar forecast (read when the sensor itself cannot be read)."""
 
     @property
     def enabled(self) -> bool:
@@ -122,10 +128,32 @@ class SolarRecorder:
 
     @property
     def source(self) -> str | None:
-        """Where the forecast comes from: the sensor, ``energy:<domains>`` or nothing."""
-        if self.forecast_entity:
+        """Where the forecast comes from: the sensor, ``integration:<domain>`` (the chosen sensor's
+        integration), ``energy:<domains>`` or nothing."""
+        kind = self.source_kind
+        if kind == "sensor":
             return self.forecast_entity
-        return f"energy:{','.join(self.energy_sources)}" if self._energy_periods else None
+        if kind == "integration":
+            return f"integration:{self.integration_source}"
+        if kind == "energy":
+            return f"energy:{','.join(self.energy_sources)}"
+        return None
+
+    @property
+    def source_kind(self) -> str | None:
+        """``sensor``, ``integration``, ``energy`` or None (the planner then uses yesterday's solar)."""
+        if self.forecast_entity and self._sensor_periods():
+            return "sensor"
+        if self.forecast_entity and self._integration_periods:
+            return "integration"
+        if self._energy_periods:
+            return "energy"
+        return None
+
+    @property
+    def sensor_unreadable(self) -> bool:
+        """A forecast sensor is chosen but gives no periods ZEPHYR can read (§6.1)."""
+        return bool(self.forecast_entity) and not self._sensor_periods()
 
     def forecast_days(self) -> dict[str, float]:
         """kWh per local day in the forecast, for the diagnostics."""
@@ -142,22 +170,39 @@ class SolarRecorder:
             days[day] = round(days.get(day, 0.0) + period.estimate * hours, 2)
         return days
 
-    def forecast_periods(self) -> list[ForecastPeriod]:
-        if self.forecast_entity:
-            periods: list[ForecastPeriod] = []
-            seen: set[datetime] = set()
-            for entity in solar_entities(self.hass, self.forecast_entity):
-                state = self.hass.states.get(entity)
-                if state is None:
-                    continue
-                for period in parse_detailed_forecast(state.attributes.get("detailedForecast")):
-                    # Days that overlap (today's sensor runs into tomorrow) count once.
-                    start = dt_util.parse_datetime(period.start)
-                    if start is None or start in seen:
-                        continue
-                    seen.add(start)
-                    periods.append(period)
+    def _sensor_periods(self) -> list[ForecastPeriod]:
+        """The chosen sensor(s): Solcast's ``detailedForecast``, else a ``forecast`` of points with
+        ``datetime`` and ``watts`` (Helios Forecast)."""
+        periods: list[ForecastPeriod] = []
+        if not self.forecast_entity:
             return periods
+        seen: set[datetime] = set()
+        for entity in solar_entities(self.hass, self.forecast_entity):
+            state = self.hass.states.get(entity)
+            if state is None:
+                continue
+            found = parse_detailed_forecast(state.attributes.get("detailedForecast")) or parse_power_forecast(
+                state.attributes.get("forecast")
+            )
+            for period in found:
+                # Days that overlap (today's sensor runs into tomorrow) count once.
+                start = dt_util.parse_datetime(period.start)
+                if start is None or start in seen:
+                    continue
+                seen.add(start)
+                periods.append(period)
+        return periods
+
+    def forecast_periods(self) -> list[ForecastPeriod]:
+        """The chosen sensor; when it cannot be read (OPDRACHT-mix3000-nacht-zon §6.1: a Helios sensor
+        was ignored and the planner used yesterday's solar) its integration's forecast, else the
+        Energy dashboard's."""
+        if self.forecast_entity:
+            periods = self._sensor_periods()
+            if periods:
+                return periods
+            if self._integration_periods:
+                return list(self._integration_periods)
         return list(self._energy_periods)
 
     async def async_refresh_energy(self, _now: datetime | None = None) -> None:
@@ -198,6 +243,52 @@ class SolarRecorder:
                 domains.append(entry.domain)
         self._energy_periods = periods_from_wh_hours(total)
         self.energy_sources = domains
+        await self._refresh_integration(platforms)
+        self._update_issue()
+
+    def _update_issue(self) -> None:
+        """§6.1: a repair while the chosen forecast sensor cannot be read, naming what is used instead."""
+        from homeassistant.helpers import issue_registry as ir
+
+        if not self.sensor_unreadable:
+            ir.async_delete_issue(self.hass, DOMAIN, ISSUE_FORECAST_UNREADABLE)
+            return
+        kind = self.source_kind
+        used = self.integration_source if kind == "integration" else ", ".join(self.energy_sources) if kind == "energy" else "-"
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            ISSUE_FORECAST_UNREADABLE,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=f"{ISSUE_FORECAST_UNREADABLE}_{kind or 'none'}",
+            translation_placeholders={"entity": str(self.forecast_entity), "used": used or "-"},
+        )
+
+    async def _refresh_integration(self, platforms: Mapping[str, Any]) -> None:
+        """§6.1: the solar forecast that the chosen sensor's own integration gives Home Assistant,
+        also when that integration is not in the Energy dashboard."""
+        from homeassistant.helpers import entity_registry as er
+
+        self._integration_periods, self.integration_source = [], None
+        if not self.forecast_entity:
+            return
+        registry = er.async_get(self.hass)
+        for entity in solar_entities(self.hass, self.forecast_entity):
+            reg = registry.async_get(entity)
+            entry = self.hass.config_entries.async_get_entry(reg.config_entry_id) if reg is not None and reg.config_entry_id else None
+            if entry is None or entry.domain not in platforms:
+                continue
+            try:
+                forecast = await platforms[entry.domain](self.hass, entry.entry_id)
+            except Exception as err:
+                LOGGER.debug("Solar forecast of %s failed: %s", entry.domain, err)
+                continue
+            wh_hours: Mapping[str, Any] = cast(Mapping[str, Any], forecast or {}).get("wh_hours") or {}
+            periods = periods_from_wh_hours(bin_wh_hours(wh_hours, period_end=entry.domain in PERIOD_END_DOMAINS))
+            if periods:
+                self._integration_periods, self.integration_source = periods, entry.domain
+                return
 
     async def async_start(self) -> Callable[[], None]:
         self.history = SolarHistory.from_dict(await self._store.async_load())
@@ -206,12 +297,13 @@ class SolarRecorder:
             unsubs.append(async_track_time_change(self.hass, self._on_hour, minute=0, second=5))
         hour, minute, second = FORECAST_AT
         unsubs.append(async_track_time_change(self.hass, self._on_evening, hour=hour, minute=minute, second=second))
-        if not self.forecast_entity:
-            try:
-                await self.async_refresh_energy()
-            except Exception:  # the forecast is a nice-to-have at start
-                LOGGER.exception("Solar forecast from the Energy dashboard failed")
-            unsubs.append(async_track_time_interval(self.hass, self._on_refresh, ENERGY_REFRESH))
+        # Also with a chosen sensor: its integration's forecast and the Energy dashboard's are the
+        # fallback when the sensor cannot be read (§6.1).
+        try:
+            await self.async_refresh_energy()
+        except Exception:  # the forecast is a nice-to-have at start
+            LOGGER.exception("Solar forecast from the Energy dashboard failed")
+        unsubs.append(async_track_time_interval(self.hass, self._on_refresh, ENERGY_REFRESH))
 
         def stop() -> None:
             for unsub in unsubs:
@@ -271,6 +363,8 @@ class SolarRecorder:
         return {
             "forecast_entity": self.forecast_entity,
             "forecast_source": self.source,
+            "forecast_source_kind": self.source_kind,
+            "forecast_sensor_unreadable": self.sensor_unreadable,
             "energy_sources": self.energy_sources,
             "energy_counters": counters_view(self.hass, self.energy_entities),
             # S2: where the production per hour comes from.

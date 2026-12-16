@@ -653,6 +653,18 @@
     "second_controller_ack": {
       "title": "Another system controls the battery",
       "description": "The set reported limits ZEPHYR did not write twice within 5 minutes. ZEPHYR stopped writing and is back in shadow mode. The confirmation that {integrations} only reads has lapsed. If you are sure it does not control, confirm it again. Otherwise switch off your old control and then switch \"ZEPHYR controls the battery\" on again."
+    },
+    "solar_forecast_unreadable_integration": {
+      "title": "Solar forecast: sensor cannot be read",
+      "description": "ZEPHYR cannot read the forecast of {entity}. It now uses the solar forecast that the integration {used} gives Home Assistant."
+    },
+    "solar_forecast_unreadable_energy": {
+      "title": "Solar forecast: sensor cannot be read",
+      "description": "ZEPHYR cannot read the forecast of {entity}. It now uses the solar forecast of the Energy dashboard ({used}). Choose a Solcast or Helios Forecast sensor under Sources → Solar, or leave the field empty."
+    },
+    "solar_forecast_unreadable_none": {
+      "title": "Solar forecast: sensor cannot be read",
+      "description": "ZEPHYR cannot read the forecast of {entity}, and there is no other solar forecast. The planner now uses yesterday's solar. Choose a Solcast or Helios Forecast sensor under Sources → Solar, or set a solar forecast in the Energy dashboard."
     }
   },
   "options": {

@@ -67,6 +67,27 @@ def parse_detailed_forecast(items: Any) -> list[ForecastPeriod]:
     return out
 
 
+def parse_power_forecast(items: Any) -> list[ForecastPeriod]:
+    """A ``forecast`` attribute of points with ``datetime`` and ``watts`` (the mean power of the
+    period), optionally ``p10``/``p90`` (as Helios Forecast documents it). Entries that cannot be
+    read are skipped; the 10/90 % bounds may be absent (None)."""
+    if not isinstance(items, Iterable) or isinstance(items, (str, bytes, Mapping)):
+        return []
+    out: list[ForecastPeriod] = []
+    for item in items:
+        if not isinstance(item, Mapping):
+            continue
+        start = item.get("datetime")
+        if isinstance(start, dt.datetime):
+            start = start.isoformat()
+        watts = _num(item.get("watts"))
+        if not isinstance(start, str) or watts is None:
+            continue
+        low, high = _num(item.get("p10")), _num(item.get("p90"))
+        out.append(ForecastPeriod(start, watts / 1000, None if low is None else low / 1000, None if high is None else high / 1000))
+    return out
+
+
 STEP_MINUTES = (15, 30, 60)
 """The usual step of a forecast is one of these; the median step is rounded to the nearest."""
 

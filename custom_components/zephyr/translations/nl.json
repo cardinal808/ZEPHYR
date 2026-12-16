@@ -653,6 +653,18 @@
     "second_controller_ack": {
       "title": "Een ander systeem stuurt de accu",
       "description": "De set meldde twee keer binnen 5 minuten grenzen die ZEPHYR niet heeft geschreven. ZEPHYR is gestopt met schrijven en staat weer in de schaduwmodus. De bevestiging dat {integrations} alleen leest is vervallen. Weet je zeker dat die niet stuurt, bevestig het dan opnieuw. Zet anders je oude aansturing uit en zet daarna \"ZEPHYR stuurt de accu\" weer aan."
+    },
+    "solar_forecast_unreadable_integration": {
+      "title": "Zonverwachting: sensor niet te lezen",
+      "description": "ZEPHYR kan de verwachting van {entity} niet lezen. Het gebruikt nu de zonverwachting die de integratie {used} aan Home Assistant geeft."
+    },
+    "solar_forecast_unreadable_energy": {
+      "title": "Zonverwachting: sensor niet te lezen",
+      "description": "ZEPHYR kan de verwachting van {entity} niet lezen. Het gebruikt nu de zonverwachting uit het Energie-dashboard ({used}). Kies bij Bronnen → Zon een sensor van Solcast of Helios Forecast, of laat het veld leeg."
+    },
+    "solar_forecast_unreadable_none": {
+      "title": "Zonverwachting: sensor niet te lezen",
+      "description": "ZEPHYR kan de verwachting van {entity} niet lezen, en er is geen andere zonverwachting. De planner rekent nu met de zon van gisteren. Kies bij Bronnen → Zon een sensor van Solcast of Helios Forecast, of zet een zonverwachting in het Energie-dashboard."
     }
   },
   "options": {
