@@ -220,6 +220,8 @@ DEFAULT_PLAN_WEAR_COST: Final = 0.01
 """€ per kWh out of the battery (B39)."""
 DEFAULT_PLAN_GRID_CHARGE_COST: Final = 0.01
 DEFAULT_PLAN_CHARGE_START_COST: Final = 0.01
+OLD_DEFAULT_PLAN_CHARGE_START_COST: Final = 0.02
+"""The default before #701; migration 1.9 removes it where the options window stored it."""
 """€ per start of a grid-charge block (L after no L): in the choice only (OPDRACHT-laadstart-kost).
 Was fixed in the planner; the default follows the backtest."""
 """€ per kWh charged from the grid that grid charging must win (B40, BACKTEST-1 §grid charge)."""

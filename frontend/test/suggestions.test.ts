@@ -8,7 +8,7 @@ describe("reservation limit per set", () => {
       limitPayload({ battery: "limit", battery_max_charge_w: 2400 }),
     ).toEqual({ battery_max_charge_w: 2400 });
   });
-  it("sends A per set: W ÷ 230 to 0.1 A", () => {
+  it("sends W per set, without rounding through A", () => {
     expect(
       limitPayload({
         battery: "limit",
@@ -16,7 +16,7 @@ describe("reservation limit per set", () => {
         limit_per_set: true,
       }),
     ).toEqual({
-      battery_max_charge_a: 3.5,
+      battery_max_charge_w_per_set: 800,
     });
   });
   it("sends nothing without a limit", () => {

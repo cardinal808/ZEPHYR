@@ -157,13 +157,23 @@ const SEND: (keyof Consumer)[] = [
   "switch_by_zephyr",
 ];
 
+/** Fields a user can clear (*Niet vóór* off, no dryer link, no place): sent as null. */
+const CLEARABLE: (keyof Consumer)[] = [
+  "sets_breaker",
+  "floor",
+  "time_from",
+  "after_washer",
+  "outdoor_entity",
+];
+
 /** What is sent to save a consumer: only the known fields, a new one without id, and per plan mode
  * only its own fields. */
 export function payload(c: Consumer): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const key of SEND)
     if (c[key] !== undefined && c[key] !== null) out[key] = c[key];
-  if (c.sets_breaker === null) out.sets_breaker = null;
+  // The backend keeps a field that is not sent: a cleared choice goes as null, else it came back.
+  for (const key of CLEARABLE) if (c[key] === null) out[key] = null;
   if (!c.id) delete out.id;
   if (c.plan_mode !== "run")
     for (const k of ["time_mode", "time", "time_from", "after_washer"])
