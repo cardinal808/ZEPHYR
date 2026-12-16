@@ -147,6 +147,7 @@
     "tip_soc_past": "SOC na dit kwartier {soc} (gemeten)",
     "tip_energy_past": "Zon {solar} · huis {load}",
     "legend_solar": "Zon",
+    "tip_skip_start_cost": "Niet geladen: een losse laadstart loont niet",
     "tip_airco": "Niet uit de accu {kwh}",
     "legend_solar_over": "Zon over (accu kan laden)",
     "spread": "prijsverschil {value}",
@@ -297,6 +298,7 @@
       "room_gain": "Scheelt ± {gain}.",
       "room_negative": "Ruimte maken voor negatieve prijzen: {from}–{to} krijg je geld voor laden (laagste {price}), en dan is er {kwh} ruimte nodig.",
       "room_negative_short": "Ruimte maken voor negatieve prijzen ({from}–{to}, laagste {price}).",
+      "skip_start_cost": "{from}–{to} (gem. {price}) niet apart laden: een losse laadstart kost {cost} en levert ± {gain} op. Laadt in het blok {block_from}–{block_to}.",
       "room_foot_solar": "Het plan maakt vóór {time} {kwh} ruimte voor de zon.",
       "room_foot_negative": "Het plan maakt vóór {time} {kwh} ruimte voor negatieve prijzen.",
       "no_grid_charge_small": "Laden uit het net levert hooguit {eur} op; dat laat het plan liggen.",
@@ -763,7 +765,7 @@
       "plan_charge_start_cost": {
         "label": "Kosten per laadstart",
         "help": "Per start van laden uit het net.",
-        "more": "Standaard € 0,02. Telt alleen mee in de keuze van de planner, niet in de kosten. Een aaneengesloten laadblok betaalt hem één keer, losse blokjes elk opnieuw. Hoger = minder losse laadblokjes."
+        "more": "Standaard € 0,01. Telt alleen mee in de keuze van de planner, niet in de kosten. Een aaneengesloten laadblok betaalt hem één keer, losse blokjes elk opnieuw. Hoger = minder losse laadblokjes."
       },
       "plan_allow_export": {
         "label": "Overschot slim terugleveren",

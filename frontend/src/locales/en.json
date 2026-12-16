@@ -147,6 +147,7 @@
     "tip_soc_past": "SOC after this quarter {soc} (measured)",
     "tip_energy_past": "Solar {solar} · house {load}",
     "legend_solar": "Solar",
+    "tip_skip_start_cost": "Not charged: a separate charge start does not pay",
     "tip_airco": "Not from the battery {kwh}",
     "legend_solar_over": "Solar to spare (battery can charge)",
     "spread": "spread {value}",
@@ -297,6 +298,7 @@
       "room_gain": "Saves about {gain}.",
       "room_negative": "Making room for negative prices: {from}–{to} charging pays you (lowest {price}), and then {kwh} of room is needed.",
       "room_negative_short": "Making room for negative prices ({from}–{to}, lowest {price}).",
+      "skip_start_cost": "{from}–{to} (avg. {price}) not charged on its own: a separate charge start costs {cost} and saves ± {gain}. Charges in the block {block_from}–{block_to}.",
       "room_foot_solar": "The plan makes {kwh} of room for the sun before {time}.",
       "room_foot_negative": "The plan makes {kwh} of room for negative prices before {time}.",
       "no_grid_charge_small": "Charging from the grid would bring at most {eur}; the plan leaves it.",
@@ -763,7 +765,7 @@
       "plan_charge_start_cost": {
         "label": "Cost per charge start",
         "help": "Per start of charging from the grid.",
-        "more": "Default € 0.02. Only counts in the planner's choice, not in the costs. A continuous charge block pays it once, separate blocks each again. Higher = fewer scattered charge blocks."
+        "more": "Default € 0.01. Only counts in the planner's choice, not in the costs. A continuous charge block pays it once, separate blocks each again. Higher = fewer scattered charge blocks."
       },
       "plan_allow_export": {
         "label": "Export surplus smartly",

@@ -400,7 +400,7 @@ def test_charge_start_cost_is_a_live_planner_setting() -> None:
     result = apply_changes(BASE, {"plan_charge_start_cost": 0.05})
     assert result.errors == {} and result.reload is False
     assert planner_settings(result.options).charge_start_cost == 0.05
-    assert planner_settings(BASE).charge_start_cost == 0.02
+    assert planner_settings(BASE).charge_start_cost == 0.01
 
 
 async def test_grid_target_entities_write_the_options_without_a_reload(

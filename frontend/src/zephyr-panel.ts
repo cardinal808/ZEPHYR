@@ -28,6 +28,7 @@ import {
   sameDay,
   watts,
   number,
+  numberFormat,
 } from "./format";
 import { language, t, type Lang } from "./i18n";
 import { BUILD_MARKER, PANEL_BUILD, panelStale } from "./build";
@@ -1742,6 +1743,31 @@ export class ZephyrPanel extends LitElement {
       );
   }
 
+  /** IDEE-laadstartkosten: a cheaper stretch not charged apart, because a new start costs more. */
+  private skipStartLines(notes: WhyNote[]): TemplateResult[] {
+    const cents = (v: number) =>
+      `${numberFormat(this.locale, { maximumFractionDigits: 1 }).format(v * 100)} ct`;
+    return notes
+      .filter(
+        (n): n is Extract<WhyNote, { code: "skip_start_cost" }> =>
+          n.code === "skip_start_cost",
+      )
+      .map(
+        (n) =>
+          html`<p class="why-foot">
+            ${this.tr("why.b.skip_start_cost", {
+              from: this.when(n.from),
+              to: clock(n.to, this.locale, this.timeZone),
+              price: euro(n.price, this.locale),
+              cost: cents(n.cost),
+              gain: cents(n.gain),
+              block_from: this.when(n.block_from),
+              block_to: clock(n.block_to, this.locale, this.timeZone),
+            })}
+          </p>`,
+      );
+  }
+
   /** OPDRACHT-horizon-overmorgen §2: export pays most at a quarter with a solar bonus. */
   private exportBestLines(notes: WhyNote[]): TemplateResult[] {
     return notes
@@ -2282,7 +2308,8 @@ export class ZephyrPanel extends LitElement {
       </ul>
       ${roomLines} ${this.pausedLines(notes)} ${this.exportBestLines(notes)}
       ${this.houseTempLines(notes)} ${this.bonusLines(notes)}
-      ${this.boilerShortLines(notes)} ${this.renderForceCharge(view)}
+      ${this.boilerShortLines(notes)} ${this.skipStartLines(notes)}
+      ${this.renderForceCharge(view)}
       ${savings.map(
         (n) =>
           html`<p class="why-foot">
