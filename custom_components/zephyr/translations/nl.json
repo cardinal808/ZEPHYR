@@ -585,7 +585,15 @@
     },
     "set_elsewhere": {
       "title": "Een set van ZEPHYR zit ook in een andere integratie",
-      "description": "Set {sets} staat ook als apparaat in: {integrations}, terwijl ZEPHYR live staat. Twee integraties die naar dezelfde set schrijven, vechten erom. Haal de set uit de andere integratie of zet die integratie uit. Alleen lezen (sensoren) is geen probleem als die integratie nooit schrijft. Deze melding verdwijnt vanzelf."
+      "description": "Set {sets} staat ook als apparaat in: {integrations}, terwijl ZEPHYR live staat. Twee integraties die naar dezelfde set schrijven, vechten erom. Haal de set uit de andere integratie of zet die integratie uit. Alleen lezen (sensoren) is geen probleem als die integratie nooit schrijft. Deze melding verdwijnt vanzelf.",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Leest {integrations} alleen?",
+            "description": "Bevestig dit alleen als {integrations} niet naar de sets stuurt, bijvoorbeeld omdat het op stand-by staat. ZEPHYR blijft opletten: stuurt die integratie toch iets naar een set, dan gaat ZEPHYR terug naar de schaduwmodus en vervalt deze bevestiging."
+          }
+        }
+      }
     },
     "set_max_charge_zero": {
       "title": "Set {number} kan niet laden",
@@ -642,6 +650,10 @@
     "temperature_implausible": {
       "title": "Temperatuurcorrectie van {consumer} lijkt niet te kloppen",
       "description": "De temperatuurcorrectie voor {consumer} lijkt niet te kloppen (eenheid van de energieteller?) en wordt niet gebruikt. ZEPHYR leert de lijn opnieuw uit de statistiek; de melding verdwijnt zodra die weer geloofwaardig is. Controleer anders of de gekozen energieteller echt het verbruik van dit apparaat telt."
+    },
+    "second_controller_ack": {
+      "title": "Een ander systeem stuurt de accu",
+      "description": "De set meldde twee keer binnen 5 minuten grenzen die ZEPHYR niet heeft geschreven. ZEPHYR is gestopt met schrijven en staat weer in de schaduwmodus. De bevestiging dat {integrations} alleen leest is vervallen. Weet je zeker dat die niet stuurt, bevestig het dan opnieuw. Zet anders je oude aansturing uit en zet daarna \"ZEPHYR stuurt de accu\" weer aan."
     }
   },
   "options": {

@@ -564,10 +564,21 @@ def ws_meter_history_use(hass: HomeAssistant, connection: ActiveConnection, msg:
     connection.send_result(msg["id"], {"meter_history": meters.history_view(msg["set_id"])})
 
 
+@websocket_command({vol.Required("type"): "zephyr/elsewhere"})
+@callback
+def ws_elsewhere(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """OPDRACHT-ui-integratie-leest-alleen §4: per other integration ZEPHYR's sets in it."""
+    entry = _entry(hass)
+    runtime = entry.runtime_data if entry is not None else None
+    if runtime is None or runtime.elsewhere is None:
+        connection.send_error(msg["id"], "not_loaded", "ZEPHYR is not loaded")
+        return
+    connection.send_result(msg["id"], runtime.elsewhere.view())
+
+
 @websocket_command(
     {
         vol.Required("type"): "zephyr/elsewhere/ack",
-        vol.Required("set_id"): str,
         vol.Required("integration"): str,
         vol.Required("read_only"): bool,
     }
@@ -575,21 +586,16 @@ def ws_meter_history_use(hass: HomeAssistant, connection: ActiveConnection, msg:
 @require_admin
 @callback
 def ws_elsewhere_ack(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
-    """OPDRACHT-andere-integratie-alleen-lezen §3.1: *Deze integratie leest alleen* (or withdraw)."""
+    """§3.1: *Deze integratie leest alleen* (or withdraw), per integration for all its sets."""
     entry = _entry(hass)
     runtime = entry.runtime_data if entry is not None else None
     if runtime is None or runtime.elsewhere is None:
         connection.send_error(msg["id"], "not_loaded", "ZEPHYR is not loaded")
         return
-    coordinator = runtime.coordinators.get(msg["set_id"])
-    if coordinator is None:
-        connection.send_error(msg["id"], "not_found", f"Unknown set {msg['set_id']}")
+    if not runtime.elsewhere.ack(msg["integration"], msg["read_only"]):
+        connection.send_error(msg["id"], "not_found", "ZEPHYR has no set in this integration")
         return
-    if not any(f["set"] == coordinator.number and f["integration"] == msg["integration"] for f in runtime.elsewhere.found):
-        connection.send_error(msg["id"], "not_found", "This set is not in that integration")
-        return
-    runtime.elsewhere.ack(coordinator.number, msg["integration"], msg["read_only"])
-    connection.send_result(msg["id"], {"elsewhere": _elsewhere_view(runtime, coordinator)})
+    connection.send_result(msg["id"], runtime.elsewhere.view())
 
 
 def _elsewhere_view(runtime: Any, coordinator: Any) -> list[dict[str, Any]]:
