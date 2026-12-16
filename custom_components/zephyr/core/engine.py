@@ -1923,6 +1923,12 @@ class ZephyrEngine:
             if self._all_empty(primary):
                 return 0, Reason(ReasonCode.EMPTY, {"soc": round(r.soc)})
             return 0, why or Reason(ReasonCode.BLOCKED)
+        if why is not None and deliver <= 0 and battery < 0:
+            # OPDRACHT-quooker-1w-en-pass2-geen-set §3.2 (diagnosis 16-12 18:15:53): X reached the
+            # buffer and the set is still running down from 2068 W. The controller counts it at 0 W,
+            # so its own export looked like a surplus ("demand too small (1238 W)", or a solar surplus
+            # waiting). Say why it stops.
+            return 0, why
         if out.demand > 0 and solar_to_grid:
             return 0, Reason(ReasonCode.PLAN_HOLD_EXPORT)
         if out.demand > 0 and charge <= 0:
