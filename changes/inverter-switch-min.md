@@ -1,4 +1,4 @@
 ### Inverter with a limit: on/off switch and power at 0 %
-- An inverter of the kind *Begrenzing (%)* can get an optional *Aan/uit-schakelaar* and the *Vermogen op 0 %*, for inverters that still deliver power at 0 %. The fields show once the backend supports them.
-- The *Afgeknepen* lines on the Now card show *uit (door ZEPHYR)* and *start weer op…*.
-- New help text for *Omvormers mogen uit*.
+- An inverter that is limited in percent can get an optional on/off switch and the power it still delivers at 0 %. The fields show once the backend supports them.
+- The Now card shows when ZEPHYR switched an inverter off, and when it is starting up again.
+- New help text for the setting that lets inverters be switched off.
