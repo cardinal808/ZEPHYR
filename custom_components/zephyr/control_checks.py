@@ -28,6 +28,7 @@ from .control_const import (
 )
 from .core.engine import Mode
 from .core.small_power import ForeignChange
+from .elsewhere import integration_title as elsewhere_title
 from .writer import HOUR
 
 
@@ -427,8 +428,19 @@ class LiveChecksMixin(ControlBase):
         # Once 0 W, as when switching off by hand: the set must not stay at ZEPHYR's last power.
         await self._all_to_zero()
         self._log_event("second_controller")
+        elsewhere = self.runtime.elsewhere
+        lapsed = elsewhere.revoke_acks() if elsewhere is not None else []
+        if lapsed:
+            # OPDRACHT-andere-integratie-alleen-lezen §3.2: a confirmed reader may have written.
+            self._log_event("elsewhere_ack_revoked", integrations=lapsed)
         ir.async_create_issue(
-            self.hass, DOMAIN, "second_controller", is_fixable=False, severity=ir.IssueSeverity.ERROR, translation_key="second_controller"
+            self.hass,
+            DOMAIN,
+            "second_controller",
+            is_fixable=False,
+            severity=ir.IssueSeverity.ERROR,
+            translation_key="second_controller_ack" if lapsed else "second_controller",
+            translation_placeholders={"integrations": ", ".join(elsewhere_title(self.hass, d) for d in lapsed)} if lapsed else None,
         )
         LOGGER.error("Another system controls the set: ZEPHYR stopped writing and is back in shadow mode")
         self.async_step()

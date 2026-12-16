@@ -213,6 +213,8 @@ def sets_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any]:
                 },
                 # OPDRACHT-melding-alleen-lezen-elke-herstart: also in the Zendure integration, which only reads.
                 "read_only_elsewhere": runtime.elsewhere is not None and bool(runtime.elsewhere.readers(coordinator.number)),
+                # OPDRACHT-andere-integratie-alleen-lezen: per integration, for the button.
+                "elsewhere": _elsewhere_view(runtime, coordinator),
                 # OPDRACHT-tekort-paneel-data: the set does less than its limit (heat); as in the diagnosis.
                 "shortfall": entry.runtime_data.control.shortfall_view(key) if entry.runtime_data.control is not None else None,
                 # OPDRACHT-laadmaximum-per-set-leren: "Laadt tot ±550 W (geleerd; grens 1000 W)".
@@ -562,6 +564,51 @@ def ws_meter_history_use(hass: HomeAssistant, connection: ActiveConnection, msg:
         connection.send_error(msg["id"], "not_found", "No finished result for this set")
         return
     connection.send_result(msg["id"], {"meter_history": meters.history_view(msg["set_id"])})
+
+
+@websocket_command({vol.Required("type"): "zephyr/elsewhere"})
+@callback
+def ws_elsewhere(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """OPDRACHT-ui-integratie-leest-alleen §4: per other integration ZEPHYR's sets in it."""
+    entry = _entry(hass)
+    runtime = entry.runtime_data if entry is not None else None
+    if runtime is None or runtime.elsewhere is None:
+        connection.send_error(msg["id"], "not_loaded", "ZEPHYR is not loaded")
+        return
+    connection.send_result(msg["id"], runtime.elsewhere.view())
+
+
+@websocket_command(
+    {
+        vol.Required("type"): "zephyr/elsewhere/ack",
+        vol.Required("integration"): str,
+        vol.Required("read_only"): bool,
+    }
+)
+@require_admin
+@callback
+def ws_elsewhere_ack(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """§3.1: *Deze integratie leest alleen* (or withdraw), per integration for all its sets."""
+    entry = _entry(hass)
+    runtime = entry.runtime_data if entry is not None else None
+    if runtime is None or runtime.elsewhere is None:
+        connection.send_error(msg["id"], "not_loaded", "ZEPHYR is not loaded")
+        return
+    if not runtime.elsewhere.ack(msg["integration"], msg["read_only"]):
+        connection.send_error(msg["id"], "not_found", "ZEPHYR has no set in this integration")
+        return
+    connection.send_result(msg["id"], runtime.elsewhere.view())
+
+
+def _elsewhere_view(runtime: Any, coordinator: Any) -> list[dict[str, Any]]:
+    """The other integrations this set is in, and whether each only reads (confirmed or found)."""
+    if runtime.elsewhere is None:
+        return []
+    return [
+        {"integration": f["integration"], "read_only": bool(f.get("read_only")), "acked": bool(f.get("acked"))}
+        for f in runtime.elsewhere.found
+        if f["set"] == coordinator.number
+    ]
 
 
 def _ac_pv_view(report: Any) -> dict[str, Any]:

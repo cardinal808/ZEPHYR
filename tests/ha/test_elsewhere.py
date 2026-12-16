@@ -236,3 +236,95 @@ async def test_the_readers_power_off_at_the_start_is_rewritten_not_a_second_cont
     rewrites = [e for e in control.log if e.get("event") == "restart_rewrite"]
     assert rewrites and rewrites[0]["why"] == "reader_power_off"
     assert not control.shadow
+
+
+async def test_a_confirmed_reader_allows_live_and_a_second_controller_drops_it(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client
+) -> None:
+    # OPDRACHT-andere-integratie-alleen-lezen §3.1/§3.2: another integration the user confirms as
+    # reader, per integration for all its sets.
+    entry = await _install_with_p1(hass, fake_sets)
+    coordinator = next(iter(entry.runtime_data.coordinators.values()))
+    other = MockConfigEntry(domain="other_zendure", title="Other")
+    other.add_to_hass(hass)
+    dr.async_get(hass).async_get_or_create(config_entry_id=other.entry_id, identifiers={("other_zendure", coordinator.serial)})
+    elsewhere = entry.runtime_data.elsewhere
+    assert elsewhere is not None
+    elsewhere.check()
+    control = entry.runtime_data.control
+    assert "set 1 is also in other_zendure" in control.live_blockers()
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": "zephyr/elsewhere"})
+    assert (await client.receive_json())["result"] == {
+        "integrations": [{"integration": "other_zendure", "title": "other_zendure", "sets": [1], "read_only": False, "acked": False}]
+    }
+    await client.send_json({"id": 2, "type": "zephyr/elsewhere/ack", "integration": "nope", "read_only": True})
+    assert not (await client.receive_json())["success"]
+    await client.send_json({"id": 3, "type": "zephyr/elsewhere/ack", "integration": "other_zendure", "read_only": True})
+    reply = await client.receive_json()
+    assert reply["success"]
+    assert reply["result"]["integrations"][0] == {
+        "integration": "other_zendure",
+        "title": "other_zendure",
+        "sets": [1],
+        "read_only": True,
+        "acked": True,
+    }
+    assert "set 1 is also in other_zendure" not in control.live_blockers()
+    assert elsewhere.readers(1)
+    # A second controller after all (live): the confirmation lapses, the integration blocks again.
+    for _ in range(3):
+        await _p1(hass, freezer, 300)
+    await _switch(hass, True)
+    assert not control.shadow
+    await control._stop_for_second_controller()
+    assert elsewhere.acked == set()
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, "second_controller")
+    assert issue is not None and issue.translation_key == "second_controller_ack"
+    assert issue.translation_placeholders == {"integrations": "other_zendure"}
+    assert "set 1 is also in other_zendure" in control.live_blockers()
+
+
+async def test_withdrawing_while_live_goes_back_to_shadow(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
+    entry = await _install_with_p1(hass, fake_sets)
+    coordinator = next(iter(entry.runtime_data.coordinators.values()))
+    other = MockConfigEntry(domain="other_zendure", title="Other")
+    other.add_to_hass(hass)
+    dr.async_get(hass).async_get_or_create(config_entry_id=other.entry_id, identifiers={("other_zendure", coordinator.serial)})
+    elsewhere = entry.runtime_data.elsewhere
+    assert elsewhere is not None
+    elsewhere.check()
+    assert elsewhere.ack("other_zendure", True)
+    for _ in range(3):
+        await _p1(hass, freezer, 300)
+    await _switch(hass, True)
+    control = entry.runtime_data.control
+    assert not control.shadow
+    assert elsewhere.ack("other_zendure", False)
+    await hass.async_block_till_done()
+    assert control.shadow
+
+
+async def test_the_repair_confirms_the_integration_reads_only(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    from custom_components.zephyr.repairs import async_create_fix_flow
+
+    entry = await _install_with_p1(hass, fake_sets)
+    for _ in range(3):
+        await _p1(hass, freezer, 300)
+    await _switch(hass, True)
+    serial = next(iter(entry.runtime_data.coordinators.values())).serial
+    _other_device(hass, identifiers={("zendure_ha", "abc")}, serial_number=serial)
+    await _ten_minutes(hass, freezer)
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_ID)
+    assert issue is not None and issue.is_fixable and issue.data == {"integrations": "zendure_ha", "sets": "1"}
+    flow = await async_create_fix_flow(hass, ISSUE_ID, issue.data)
+    flow.hass = hass
+    form = await flow.async_step_init()
+    assert form["step_id"] == "confirm"
+    done = await flow.async_step_confirm({})
+    assert done["type"] == "create_entry"
+    elsewhere = entry.runtime_data.elsewhere
+    assert elsewhere is not None and elsewhere.acked == {"zendure_ha"}
+    assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_ID) is None
