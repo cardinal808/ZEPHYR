@@ -50,7 +50,9 @@
     "curtail_sets": "Zendure-set",
     "curtail_no_export": "levert niet terug",
     "curtail_off": "uit",
-    "curtail_pct": "op {pct} %"
+    "curtail_pct": "op {pct} %",
+    "curtail_off_zephyr": "uit (door ZEPHYR)",
+    "curtail_starting": "start weer op…"
   },
   "battery": {
     "title": "Accu",
@@ -1114,7 +1116,7 @@
       },
       "curtail_switch_off": {
         "label": "Omvormers mogen uit",
-        "help": "Aan: kan de grootste omvormer het overschot niet meer wegregelen, dan zet ZEPHYR de kleinste omvormers één voor één uit, en weer aan zodra het huis stroom van het net haalt. Uit: ZEPHYR begrenst alleen.",
+        "help": "Is er bij een negatieve prijs nog overschot terwijl de omvormers op hun laagste stand staan, dan zet ZEPHYR ze één voor één uit (met hun schakelaar, als je die gekozen hebt), de grootste als laatste. Na het weer aanzetten duurt het een paar minuten voordat een omvormer weer levert.",
         "more": "Of je 1 of 4 omvormers hebt maakt niet uit: dit is één knop voor allemaal. Minimaal 5 minuten tussen twee wissels per omvormer."
       },
       "ha_notifications": {
@@ -1403,8 +1405,13 @@
         "not_number": "Kies een getal-entiteit (number.…).",
         "not_switch": "Kies een schakelaar (switch.…).",
         "not_found": "Deze entiteit bestaat niet in HA.",
-        "bad_number": "Vul een vermogen in W in."
-      }
+        "bad_number": "Vul een vermogen in W in.",
+        "bad_min": "Vul 0 tot 2.000 W in."
+      },
+      "switch": "Aan/uit-schakelaar (optioneel)",
+      "switch_hint": "Levert je omvormer op 0 % nog vermogen? Kies dan ook de schakelaar. ZEPHYR begrenst eerst, en zet hem pas uit als er bij een negatieve prijs nog overschot is.",
+      "min": "Vermogen op 0 %",
+      "min_hint": "Wat de omvormer op 0 % nog levert, bijvoorbeeld 190 W. ZEPHYR zet hem pas weer aan als je huis meer dan dit van het net haalt, zodat hij niet steeds aan en uit gaat."
     },
     "appl_name": "Naam",
     "appl_name_hint": "Nog zonder eigen naam ({id}). Pas aan en sla op.",

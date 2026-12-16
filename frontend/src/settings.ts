@@ -17,6 +17,7 @@ import {
   invertersChanged,
   newInverter,
   toInverterDrafts,
+  switchSupported,
 } from "./curtail-inverters";
 import "./elsewhere";
 import type { ElsewhereView } from "./elsewhere";
@@ -3122,7 +3123,8 @@ export class ZephyrSettings extends LitElement {
       j === i ? { ...d, ...patch } : d,
     );
     const keys = Object.keys(patch).map(
-      (k) => `${i}.${k === "rated" ? "rated_w" : k}`,
+      (k) =>
+        `${i}.${k === "rated" ? "rated_w" : k === "sw" ? "switch_entity" : k === "min" ? "min_w" : k}`,
     );
     this.invErrors = Object.fromEntries(
       Object.entries(this.invErrors).filter(([k]) => !keys.includes(k)),
@@ -3139,7 +3141,10 @@ export class ZephyrSettings extends LitElement {
     try {
       const r = (await this.houseCall({
         type: "zephyr/curtail/inverters/update",
-        inverters: inverterPayload(list),
+        inverters: inverterPayload(
+          list,
+          switchSupported(this.view?.curtail_inverters ?? []),
+        ),
       })) as { ok: boolean; errors?: Record<string, string>; reload?: boolean };
       if (!r.ok) {
         this.invErrors = r.errors ?? {};
@@ -3162,9 +3167,9 @@ export class ZephyrSettings extends LitElement {
     }
   }
 
-  private invField(i: number, kind: InverterKind): SettingField {
+  private invField(i: number, kind: InverterKind, sw = false): SettingField {
     return {
-      key: `inv.${i}.entity`,
+      key: sw ? `inv.${i}.switch` : `inv.${i}.entity`,
       kind: "entity",
       default: null,
       unit: null,
@@ -3176,7 +3181,7 @@ export class ZephyrSettings extends LitElement {
       optional: false,
       reload: true,
       tariff: false,
-      domain: kind === "limit" ? "number" : "switch",
+      domain: kind === "limit" && !sw ? "number" : "switch",
       multiple: false,
       value: null,
       modified: false,
@@ -3311,8 +3316,74 @@ export class ZephyrSettings extends LitElement {
                   ${errLine("rated_w")}
                 </div>`
         }
+        ${d.kind === "limit" && switchSupported(this.view?.curtail_inverters ?? []) ? this.renderInverterSwitch(d, i, off, errLine) : nothing}
       </div>
     </div>`;
+  }
+
+  /** OPDRACHT-ui-omvormer-schakelaar-en-minimum: a switch next to the limit, and the power at 0 %. */
+  private renderInverterSwitch(
+    d: InverterDraft,
+    i: number,
+    off: boolean,
+    errLine: (k: string) => TemplateResult | typeof nothing,
+  ): TemplateResult {
+    const f = this.invField(i, d.kind, true);
+    const id = `inv-${i}-switch`;
+    const current = d.sw
+      ? (this.choices(f).find((c) => c.id === d.sw) ?? {
+          id: d.sw,
+          name: this.friendlyName(d.sw) ?? d.sw,
+        })
+      : null;
+    return html`<label for=${id}>${this.tr("settings.inverters.switch")}</label>
+      <div class="afield">
+        <span class="entityrow">
+          ${this.picker(
+            f,
+            id,
+            current ? choiceLabel(current) : "",
+            off,
+            (entityId, raw) => {
+              if (entityId) this.setInv(i, { sw: entityId });
+              else if (!raw.trim()) this.setInv(i, { sw: "", min: "" });
+              else
+                this.invErrors = {
+                  ...this.invErrors,
+                  [`${i}.switch_entity`]: "not_found",
+                };
+            },
+          )}
+        </span>
+        ${errLine("switch_entity")}
+        <span class="hint">${this.tr("settings.inverters.switch_hint")}</span>
+      </div>
+      ${
+        d.sw
+          ? html`<label for=${`inv-${i}-min`}
+                >${this.tr("settings.inverters.min")}</label
+              >
+              <div class="afield">
+                <span class="entityrow">
+                  <input
+                    id=${`inv-${i}-min`}
+                    class="num"
+                    type="text"
+                    inputmode="numeric"
+                    .value=${d.min}
+                    placeholder="0"
+                    ?disabled=${off}
+                    @input=${(e: Event) => this.setInv(i, { min: (e.target as HTMLInputElement).value })}
+                  />
+                  <span class="unit">W</span>
+                </span>
+                ${errLine("min_w")}
+                <span class="hint"
+                  >${this.tr("settings.inverters.min_hint")}</span
+                >
+              </div>`
+          : nothing
+      }`;
   }
 
   /** Instellingen → Planner → Afknijpen: the sets' own panels, the inverter list and *Omvormers mogen uit*. */
