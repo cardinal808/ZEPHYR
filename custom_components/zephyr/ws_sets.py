@@ -264,6 +264,8 @@ def _planner_efficiency(runtime: Any, key: str) -> dict[str, Any] | None:
     counter = runtime.energy.counters.sets.get(key) if runtime.energy is not None else None
     if counter is not None:
         view["outside_bands_kwh"] = outside_bands(counter)
+    # OPDRACHT-rendement-nieuwe-set §3.5: what the meter choice used and why (null without a meter).
+    view["meter_basis"] = runtime.set_meters.basis_of(key) if runtime.set_meters is not None else None
     return view
 
 

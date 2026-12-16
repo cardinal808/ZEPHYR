@@ -392,7 +392,72 @@ def history_result(hours: list[MeterHour], month_of: Any) -> dict[str, Any]:
         "standby_w": None if standby is None else round(standby),
         "months": [{"month": m, "efficiency": round(v[1] / v[0], 3)} for m, v in sorted(months.items()) if v[0] > 0],
         "efficiency_ex_standby": ex,
+        "in_kwh": round(in_kwh, 3),
     }
+
+
+LIVE_MIN_KWH: Final = 10.0
+LIVE_MIN_CYCLES: Final = 2.0
+"""OPDRACHT-rendement-nieuwe-set §3.1: the live meter efficiency counts from this much energy in
+(and at least this many times the capacity) in its window."""
+LIVE_MAX_STORED: Final = 0.25
+"""… and when what stayed in the battery (ΔSoC × capacity) is at most this share of the energy in."""
+PLAUSIBLE: Final = (0.70, 0.97)
+"""§3.3: a round trip outside this from little data (fewer than ``PLAUSIBLE_CYCLES``) is not used."""
+PLAUSIBLE_CYCLES: Final = 3.0
+
+
+def choose_efficiency(live: dict[str, Any], history: dict[str, Any], capacity_kwh: float) -> dict[str, Any]:
+    """§3.1–3.3: the round trip (without stand-by) and stand-by the planner takes for one set from its
+    meter: the live week only with enough energy through it, the history when done; both: weighted
+    by their energy. ``efficiency`` None when neither counts. ``why`` says what was used and why not."""
+    why: dict[str, str] = {}
+    candidates: list[tuple[float, float, float | None, str]] = []  # (efficiency, kWh, stand-by, name)
+    live_eff = live.get("efficiency_meter_ex_standby") or live.get("efficiency_meter")
+    live_in = float(live.get("meter_in_kwh") or 0.0)
+    stored = abs(float(live.get("stored_kwh") or 0.0))
+    if live_eff is None or (live.get("efficiency_meter_days") or 0) < LIVE_MIN_DAYS:
+        why["live"] = "too_few_days"
+    elif live_in < max(LIVE_MIN_KWH, LIVE_MIN_CYCLES * capacity_kwh):
+        why["live"] = "too_little_energy"
+    elif stored > LIVE_MAX_STORED * live_in:
+        why["live"] = "soc_change"
+    elif not _plausible(float(live_eff), live_in, capacity_kwh):
+        why["live"] = "implausible"
+    else:
+        why["live"] = "used"
+        candidates.append((float(live_eff), live_in, live.get("standby_w"), "meter"))
+    if history.get("in_use") and history.get("state") == "done":
+        eff = float(history.get("efficiency_ex_standby") or history["efficiency"])
+        hist_in = float(history.get("in_kwh") or 0.0)
+        if hist_in and not _plausible(eff, hist_in, capacity_kwh):
+            why["history"] = "implausible"
+        else:
+            why["history"] = "used"
+            # A history from before this field: its periods stand for at least as much as the live week.
+            candidates.append((eff, hist_in or live_in or 1.0, history.get("standby_w"), "history"))
+    else:
+        why["history"] = "none"
+    if not candidates:
+        return {"efficiency": None, "standby_w": None, "source": "set", "why": why, "live_in_kwh": round(live_in, 2)}
+    weight = sum(c[1] for c in candidates)
+    efficiency = sum(c[0] * c[1] for c in candidates) / weight
+    standby = next((c[2] for c in sorted(candidates, key=lambda c: -c[1]) if c[2] is not None), None)
+    names = [c[3] for c in candidates]
+    source = names[0] if len(names) == 1 else "meter+history"
+    return {
+        "efficiency": round(efficiency, 4),
+        "standby_w": standby,
+        "source": source,
+        "why": why,
+        "live_in_kwh": round(live_in, 2),
+        "history_in_kwh": history.get("in_kwh"),
+    }
+
+
+def _plausible(efficiency: float, in_kwh: float, capacity_kwh: float) -> bool:
+    cycles = in_kwh / capacity_kwh if capacity_kwh > 0 else 0.0
+    return cycles >= PLAUSIBLE_CYCLES or PLAUSIBLE[0] <= efficiency <= PLAUSIBLE[1]
 
 
 def _ratio(part: list[MeterHour]) -> float:
