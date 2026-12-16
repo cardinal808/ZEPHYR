@@ -858,212 +858,200 @@ class ZephyrOptionsFlow(OptionsFlow):
         phases = options.get(CONF_GRID_PHASES) or (
             GRID_PHASES_THREE if any(options.get(k) for k in (*CONF_P1_PHASE, *CONF_P1_PHASE_EXPORT)) else GRID_PHASES_ONE
         )
-        schema = vol.Schema(
-            {
-                vol.Required(CONF_P1_SOURCE, default=source): selector.SelectSelector(
-                    selector.SelectSelectorConfig(options=[P1_SOURCE_SINGLE, P1_SOURCE_PAIR], translation_key="p1_source")
-                ),
-                vol.Required(CONF_GRID_PHASES, default=phases): selector.SelectSelector(
-                    selector.SelectSelectorConfig(options=[GRID_PHASES_ONE, GRID_PHASES_THREE], translation_key="grid_phases")
-                ),
-                vol.Optional(CONF_P1_ENTITY, description={"suggested_value": single}): _power_sensor(),
-                vol.Optional(CONF_P1_IMPORT, description={"suggested_value": options.get(CONF_P1_IMPORT) or pair_import}): _power_sensor(),
-                vol.Optional(CONF_P1_EXPORT, description={"suggested_value": options.get(CONF_P1_EXPORT) or pair_export}): _power_sensor(),
-                **phase_fields,
-                vol.Required(CONF_TARGET_GRID_DELIVER, default=options.get(CONF_TARGET_GRID_DELIVER, defaults.target_grid_deliver)): _box(
-                    -200, 200, 1, "W"
-                ),
-                vol.Required(CONF_TARGET_GRID_CHARGE, default=options.get(CONF_TARGET_GRID_CHARGE, defaults.target_grid_charge)): _box(
-                    -500, 100, 1, "W"
-                ),
-                vol.Optional(
-                    CONF_SOLAR_FORECAST, description={"suggested_value": options.get(CONF_SOLAR_FORECAST) or solar_forecast}
-                ): selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor")),
-                vol.Optional(
-                    CONF_SOLAR_ENERGY,
-                    description={"suggested_value": options.get(CONF_SOLAR_ENERGY) or ([solar_energy] if solar_energy else None)},
-                ): selector.EntitySelector(
-                    selector.EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.ENERGY, multiple=True)
-                ),
-                vol.Optional(CONF_SOLAR_POWER, description={"suggested_value": options.get(CONF_SOLAR_POWER)}): (
-                    selector.EntitySelector(
-                        selector.EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.POWER, multiple=True)
-                    )
-                ),
-                vol.Optional(CONF_SOLAR_SHED, description={"suggested_value": options.get(CONF_SOLAR_SHED)}): (
-                    selector.EntitySelector(
-                        selector.EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.POWER, multiple=True)
-                    )
-                ),
-                vol.Optional(CONF_EXCLUDED_ENERGY, description={"suggested_value": options.get(CONF_EXCLUDED_ENERGY)}): (
-                    selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.ENERGY))
-                ),
-                vol.Optional(CONF_EXCLUDED_CLIMATE, description={"suggested_value": options.get(CONF_EXCLUDED_CLIMATE)}): (
-                    selector.EntitySelector(selector.EntitySelectorConfig(domain="climate"))
-                ),
-                vol.Optional(
-                    CONF_EXCLUDED_MODES, default=options.get(CONF_EXCLUDED_MODES, DEFAULT_EXCLUDED_MODES)
-                ): selector.SelectSelector(
-                    selector.SelectSelectorConfig(options=HVAC_MODE_CHOICES, multiple=True, translation_key="hvac_modes")
-                ),
-                vol.Required(CONF_MIN_SOC, default=options.get(CONF_MIN_SOC, defaults.min_soc)): _percent(5, 50),
-                vol.Required(CONF_MAX_SOC, default=options.get(CONF_MAX_SOC, defaults.max_soc)): _percent(70, 100),
-                **{
-                    vol.Optional(key, description={"suggested_value": options.get(key)}): _box(0, 10000, 10, "W")
-                    for key in (CONF_MAX_CHARGE_POWER, CONF_MAX_DELIVER_POWER)
-                },
-                vol.Optional(CONF_PREFERRED_SET, description={"suggested_value": options.get(CONF_PREFERRED_SET)}): selector.SelectSelector(
-                    selector.SelectSelectorConfig(
-                        options=preferred_set_choices(self.config_entry), mode=selector.SelectSelectorMode.DROPDOWN
-                    )
-                ),
-                vol.Required(CONF_SWAP_KWH, default=options.get(CONF_SWAP_KWH, defaults.swap_kwh)): _box(0, 5, 0.1, "kWh"),
-                vol.Required(CONF_ALL_SETS_ACTIVE, default=options.get(CONF_ALL_SETS_ACTIVE, False)): bool,
-                vol.Required(CONF_EQUAL_POWER, default=options.get(CONF_EQUAL_POWER, False)): bool,
-                vol.Required(CONF_AC_PV_OUTLET, default=options.get(CONF_AC_PV_OUTLET, False)): bool,
-                vol.Required(CONF_HA_NOTIFICATIONS, default=options.get(CONF_HA_NOTIFICATIONS, True)): bool,
-                vol.Required(CONF_UI_LANGUAGE, default=text_language_option(options)): selector.SelectSelector(
-                    selector.SelectSelectorConfig(options=list(UI_LANGUAGES), translation_key="ui_language")
-                ),
-                vol.Required(
-                    CONF_SWITCH_COUNT_THRESHOLD, default=options.get(CONF_SWITCH_COUNT_THRESHOLD, defaults.switch_count_threshold)
-                ): _box(5, 200, 1, "W"),
-                **{
-                    vol.Optional(key, description={"suggested_value": options.get(key)}): _box(20, 300, 5, "W")
-                    for key in (CONF_MIN_POWER_DELIVER, CONF_MIN_POWER_CHARGE)
-                },
-                vol.Required(
-                    CONF_MIN_POWER_RESTART_MARGIN, default=options.get(CONF_MIN_POWER_RESTART_MARGIN, DEFAULT_MIN_POWER_RESTART_MARGIN)
-                ): _box(0, 200, 5, "W"),
-                vol.Required(CONF_SOLAR_START_POWER, default=options.get(CONF_SOLAR_START_POWER, defaults.solar_start_power)): _box(
-                    0, 1000, 10, "W"
-                ),
-                vol.Required(CONF_SOLAR_START_WINDOW, default=options.get(CONF_SOLAR_START_WINDOW, defaults.solar_start_window)): _box(
-                    0, 300, 5, "s"
-                ),
-                vol.Required(CONF_SOLAR_STOP_DELAY, default=options.get(CONF_SOLAR_STOP_DELAY, defaults.solar_stop_delay)): _box(
-                    0, 300, 5, "s"
-                ),
-                vol.Required(CONF_SOLAR_MIN_ON, default=options.get(CONF_SOLAR_MIN_ON, round(defaults.solar_min_on / 60))): _box(
-                    0, 30, 1, "min"
-                ),
-                vol.Optional(CONF_PRICE_ENTITY, description={"suggested_value": price}): selector.EntitySelector(
-                    selector.EntitySelectorConfig(domain="sensor")
-                ),
-                vol.Required(CONF_PRICE_ALL_IN, default=options.get(CONF_PRICE_ALL_IN, False)): bool,
-                vol.Optional(
-                    CONF_TARIFF_COUNTRY, description={"suggested_value": options.get(CONF_TARIFF_COUNTRY)}
-                ): selector.SelectSelector(
-                    selector.SelectSelectorConfig(options=list(TARIFF_COUNTRIES), mode=selector.SelectSelectorMode.LIST)
-                ),
-                vol.Optional(CONF_TARIFF_REGION, description={"suggested_value": options.get(CONF_TARIFF_REGION)}): selector.SelectSelector(
-                    selector.SelectSelectorConfig(options=_region_choices(self.hass.config.language))
-                ),
-                vol.Optional(
-                    CONF_TARIFF_GRID_AREA, description={"suggested_value": options.get(CONF_TARIFF_GRID_AREA)}
-                ): selector.SelectSelector(selector.SelectSelectorConfig(options=areas, mode=selector.SelectSelectorMode.DROPDOWN)),
-                vol.Required(CONF_TARIFF_SUPPLIER, default=supplier): selector.SelectSelector(
-                    selector.SelectSelectorConfig(options=suppliers, mode=selector.SelectSelectorMode.DROPDOWN)
-                ),
-                vol.Required(CONF_PEAK_SHAVING, default=options.get(CONF_PEAK_SHAVING, False)): bool,
-                vol.Optional(CONF_PEAK_TARGET, description={"suggested_value": options.get(CONF_PEAK_TARGET)}): _box(2.5, 25, 0.1, "kW"),
-                vol.Optional(CONF_PEAK_RESERVE, description={"suggested_value": options.get(CONF_PEAK_RESERVE)}): _box(0, 20, 0.1, "kWh"),
-                vol.Optional(
-                    CONF_PEAK_MONTH_ENTITY, description={"suggested_value": options.get(CONF_PEAK_MONTH_ENTITY)}
-                ): selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor", device_class="power")),
-                **{
-                    vol.Optional(key, description={"suggested_value": options.get(key)}): _box(-1, 1, "any", "€/kWh")
-                    for key in (CONF_TARIFF_MARKUP_IMPORT, CONF_TARIFF_MARKUP_EXPORT, CONF_TARIFF_MARKUP_EXPORT_IN_SALDO)
-                },
-                vol.Optional(CONF_TARIFF_SOLAR_BONUS, description={"suggested_value": options.get(CONF_TARIFF_SOLAR_BONUS)}): _box(
-                    0, 100, 0.1, "%"
-                ),
-                vol.Optional(
-                    CONF_TARIFF_CONTRACT_START, description={"suggested_value": options.get(CONF_TARIFF_CONTRACT_START)}
-                ): selector.DateSelector(),
-                vol.Optional(CONF_TARIFF_CERTIFICATES, description={"suggested_value": options.get(CONF_TARIFF_CERTIFICATES)}): _box(
-                    0, 0.2, "any", "€/kWh"
-                ),
-                vol.Optional(CONF_TARIFF_FIXED_SUPPLY, description={"suggested_value": options.get(CONF_TARIFF_FIXED_SUPPLY)}): _box(
-                    0, 2, "any", "€/kWh"
-                ),
-                vol.Optional(
-                    CONF_TARIFF_FIXED_SUPPLY_OFFPEAK, description={"suggested_value": options.get(CONF_TARIFF_FIXED_SUPPLY_OFFPEAK)}
-                ): _box(0, 2, "any", "€/kWh"),
-                vol.Required(CONF_TARIFF_OFFPEAK_FROM, default=options.get(CONF_TARIFF_OFFPEAK_FROM, "23")): selector.SelectSelector(
-                    selector.SelectSelectorConfig(options=list(OFFPEAK_FROM), translation_key="offpeak_from")
-                ),
-                vol.Optional(CONF_TARIFF_FIXED_FEED_IN, description={"suggested_value": options.get(CONF_TARIFF_FIXED_FEED_IN)}): _box(
-                    -1, 2, "any", "€/kWh"
-                ),
-                vol.Optional(
-                    CONF_TARIFF_FIXED_FEED_IN_COST, description={"suggested_value": options.get(CONF_TARIFF_FIXED_FEED_IN_COST)}
-                ): _box(0, 1, "any", "€/kWh"),
-                vol.Optional(CONF_TARIFF_FIXED_MONTH, description={"suggested_value": options.get(CONF_TARIFF_FIXED_MONTH)}): _box(
-                    -200, 500, 0.01, "€"
-                ),
-                vol.Optional(CONF_TARIFF_ADVANCE_MONTH, description={"suggested_value": options.get(CONF_TARIFF_ADVANCE_MONTH)}): _box(
-                    0, 2000, 0.01, "€"
-                ),
-                vol.Optional(
-                    CONF_COST_IMPORT_COUNTERS, description={"suggested_value": options.get(CONF_COST_IMPORT_COUNTERS) or counters_import}
-                ): _energy_sensors(),
-                vol.Optional(
-                    CONF_COST_EXPORT_COUNTERS, description={"suggested_value": options.get(CONF_COST_EXPORT_COUNTERS) or counters_export}
-                ): _energy_sensors(),
-                vol.Required(CONF_PLAN_WEAR_COST, default=options.get(CONF_PLAN_WEAR_COST, DEFAULT_PLAN_WEAR_COST)): _box(
-                    0, 0.5, 0.001, "€/kWh"
-                ),
-                vol.Required(
-                    CONF_PLAN_GRID_CHARGE_COST, default=options.get(CONF_PLAN_GRID_CHARGE_COST, DEFAULT_PLAN_GRID_CHARGE_COST)
-                ): _box(0, 0.5, 0.001, "€/kWh"),
-                vol.Required(
-                    CONF_PLAN_CHARGE_START_COST, default=options.get(CONF_PLAN_CHARGE_START_COST, DEFAULT_PLAN_CHARGE_START_COST)
-                ): _box(0, 1, 0.001, "€"),
-                vol.Required(CONF_PLAN_ALLOW_EXPORT, default=options.get(CONF_PLAN_ALLOW_EXPORT, False)): bool,
-                vol.Required(CONF_PLAN_LOAD_MARGIN, default=options.get(CONF_PLAN_LOAD_MARGIN, 0)): _percent(0, 50),
-                vol.Required(CONF_PLAN_BUFFER, default=options.get(CONF_PLAN_BUFFER, 0)): _percent(0, 50),
-                vol.Required(CONF_PLAN_BUFFER_RELEASE, default=options.get(CONF_PLAN_BUFFER_RELEASE, DEFAULT_PLAN_BUFFER_RELEASE)): vol.All(
-                    vol.Coerce(float), vol.Range(min=0, max=24)
-                ),
-                vol.Required(CONF_CALIBRATION_DAYS, default=options.get(CONF_CALIBRATION_DAYS, 21)): _box(0, 90, 1, "d"),
-                vol.Required(
-                    CONF_PRICE_FORECAST_SOURCE,
-                    default=options.get(CONF_PRICE_FORECAST_SOURCE, source_from_entity(options.get(CONF_PRICE_FORECAST_ENTITY))),
-                ): selector.SelectSelector(
-                    selector.SelectSelectorConfig(options=list(FORECAST_SOURCES), translation_key="price_forecast_source")
-                ),
-                vol.Optional(CONF_PRICE_FORECAST_ENTITY, description={"suggested_value": options.get(CONF_PRICE_FORECAST_ENTITY)}): (
-                    selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor"))
-                ),
-                vol.Required(
-                    CONF_PRICE_FORECAST_MODE, default=options.get(CONF_PRICE_FORECAST_MODE, "indicative")
-                ): selector.SelectSelector(
-                    selector.SelectSelectorConfig(options=["off", "indicative", "use"], translation_key="price_forecast_mode")
-                ),
-                vol.Required(CONF_PRICE_FORECAST_DAYS, default=options.get(CONF_PRICE_FORECAST_DAYS, 1)): _box(0, 2, 1, "d"),
-                vol.Required(CONF_PRICE_FORECAST_VALUE, default=options.get(CONF_PRICE_FORECAST_VALUE, "low")): selector.SelectSelector(
-                    selector.SelectSelectorConfig(options=["low", "mid"], translation_key="price_forecast_value")
-                ),
-                vol.Required(CONF_PRICE_FORECAST_ANCHOR, default=options.get(CONF_PRICE_FORECAST_ANCHOR, False)): bool,
-                vol.Required(CONF_PRICE_FORECAST_EPEX, default=options.get(CONF_PRICE_FORECAST_EPEX, False)): bool,
-                vol.Optional(
-                    CONF_WORKDAY_ENTITY, description={"suggested_value": options.get(CONF_WORKDAY_ENTITY) or suggest_workday(self.hass)}
-                ): (selector.EntitySelector(selector.EntitySelectorConfig(domain="binary_sensor", integration="workday"))),
-                vol.Required(CONF_CURTAIL_MODE, default=options.get(CONF_CURTAIL_MODE, CURTAIL_OFF)): selector.SelectSelector(
-                    selector.SelectSelectorConfig(options=list(CURTAIL_MODES), translation_key="curtail_mode")
-                ),
-                vol.Required(CONF_CURTAIL_SWITCH_OFF, default=options.get(CONF_CURTAIL_SWITCH_OFF, False)): bool,
-                vol.Required(CONF_CURTAIL_IN_SHADOW, default=options.get(CONF_CURTAIL_IN_SHADOW, False)): bool,
-                vol.Required(CONF_HOUSE_TEMPERATURE, default=options.get(CONF_HOUSE_TEMPERATURE, "off")): selector.SelectSelector(
-                    selector.SelectSelectorConfig(options=["off", "heat", "cool", "heat_cool"], translation_key="house_temperature")
-                ),
-                vol.Required(CONF_HOUSE_HEATING_LIMIT, default=options.get(CONF_HOUSE_HEATING_LIMIT, 16.0)): _box(10, 22, 0.5, "°C"),
-                vol.Required(CONF_HOUSE_COOLING_LIMIT, default=options.get(CONF_HOUSE_COOLING_LIMIT, 22.0)): _box(18, 28, 0.5, "°C"),
-                vol.Required(CONF_VACATION_AWAY, default=options.get(CONF_VACATION_AWAY, False)): bool,
-                vol.Required(CONF_LIVE_OFF_AFTER_RESTART, default=options.get(CONF_LIVE_OFF_AFTER_RESTART, False)): bool,
-            }
-        )
+        # A typed variable: mypy 2.5 cannot infer the literal's key type with ``**phase_fields``.
+        fields: dict[Any, Any] = {
+            vol.Required(CONF_P1_SOURCE, default=source): selector.SelectSelector(
+                selector.SelectSelectorConfig(options=[P1_SOURCE_SINGLE, P1_SOURCE_PAIR], translation_key="p1_source")
+            ),
+            vol.Required(CONF_GRID_PHASES, default=phases): selector.SelectSelector(
+                selector.SelectSelectorConfig(options=[GRID_PHASES_ONE, GRID_PHASES_THREE], translation_key="grid_phases")
+            ),
+            vol.Optional(CONF_P1_ENTITY, description={"suggested_value": single}): _power_sensor(),
+            vol.Optional(CONF_P1_IMPORT, description={"suggested_value": options.get(CONF_P1_IMPORT) or pair_import}): _power_sensor(),
+            vol.Optional(CONF_P1_EXPORT, description={"suggested_value": options.get(CONF_P1_EXPORT) or pair_export}): _power_sensor(),
+            **phase_fields,
+            vol.Required(CONF_TARGET_GRID_DELIVER, default=options.get(CONF_TARGET_GRID_DELIVER, defaults.target_grid_deliver)): _box(
+                -200, 200, 1, "W"
+            ),
+            vol.Required(CONF_TARGET_GRID_CHARGE, default=options.get(CONF_TARGET_GRID_CHARGE, defaults.target_grid_charge)): _box(
+                -500, 100, 1, "W"
+            ),
+            vol.Optional(
+                CONF_SOLAR_FORECAST, description={"suggested_value": options.get(CONF_SOLAR_FORECAST) or solar_forecast}
+            ): selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor")),
+            vol.Optional(
+                CONF_SOLAR_ENERGY,
+                description={"suggested_value": options.get(CONF_SOLAR_ENERGY) or ([solar_energy] if solar_energy else None)},
+            ): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.ENERGY, multiple=True)
+            ),
+            vol.Optional(CONF_SOLAR_POWER, description={"suggested_value": options.get(CONF_SOLAR_POWER)}): (
+                selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.POWER, multiple=True))
+            ),
+            vol.Optional(CONF_SOLAR_SHED, description={"suggested_value": options.get(CONF_SOLAR_SHED)}): (
+                selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.POWER, multiple=True))
+            ),
+            vol.Optional(CONF_EXCLUDED_ENERGY, description={"suggested_value": options.get(CONF_EXCLUDED_ENERGY)}): (
+                selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.ENERGY))
+            ),
+            vol.Optional(CONF_EXCLUDED_CLIMATE, description={"suggested_value": options.get(CONF_EXCLUDED_CLIMATE)}): (
+                selector.EntitySelector(selector.EntitySelectorConfig(domain="climate"))
+            ),
+            vol.Optional(CONF_EXCLUDED_MODES, default=options.get(CONF_EXCLUDED_MODES, DEFAULT_EXCLUDED_MODES)): selector.SelectSelector(
+                selector.SelectSelectorConfig(options=HVAC_MODE_CHOICES, multiple=True, translation_key="hvac_modes")
+            ),
+            vol.Required(CONF_MIN_SOC, default=options.get(CONF_MIN_SOC, defaults.min_soc)): _percent(5, 50),
+            vol.Required(CONF_MAX_SOC, default=options.get(CONF_MAX_SOC, defaults.max_soc)): _percent(70, 100),
+            **{
+                vol.Optional(key, description={"suggested_value": options.get(key)}): _box(0, 10000, 10, "W")
+                for key in (CONF_MAX_CHARGE_POWER, CONF_MAX_DELIVER_POWER)
+            },
+            vol.Optional(CONF_PREFERRED_SET, description={"suggested_value": options.get(CONF_PREFERRED_SET)}): selector.SelectSelector(
+                selector.SelectSelectorConfig(options=preferred_set_choices(self.config_entry), mode=selector.SelectSelectorMode.DROPDOWN)
+            ),
+            vol.Required(CONF_SWAP_KWH, default=options.get(CONF_SWAP_KWH, defaults.swap_kwh)): _box(0, 5, 0.1, "kWh"),
+            vol.Required(CONF_ALL_SETS_ACTIVE, default=options.get(CONF_ALL_SETS_ACTIVE, False)): bool,
+            vol.Required(CONF_EQUAL_POWER, default=options.get(CONF_EQUAL_POWER, False)): bool,
+            vol.Required(CONF_AC_PV_OUTLET, default=options.get(CONF_AC_PV_OUTLET, False)): bool,
+            vol.Required(CONF_HA_NOTIFICATIONS, default=options.get(CONF_HA_NOTIFICATIONS, True)): bool,
+            vol.Required(CONF_UI_LANGUAGE, default=text_language_option(options)): selector.SelectSelector(
+                selector.SelectSelectorConfig(options=list(UI_LANGUAGES), translation_key="ui_language")
+            ),
+            vol.Required(
+                CONF_SWITCH_COUNT_THRESHOLD, default=options.get(CONF_SWITCH_COUNT_THRESHOLD, defaults.switch_count_threshold)
+            ): _box(5, 200, 1, "W"),
+            **{
+                vol.Optional(key, description={"suggested_value": options.get(key)}): _box(20, 300, 5, "W")
+                for key in (CONF_MIN_POWER_DELIVER, CONF_MIN_POWER_CHARGE)
+            },
+            vol.Required(
+                CONF_MIN_POWER_RESTART_MARGIN, default=options.get(CONF_MIN_POWER_RESTART_MARGIN, DEFAULT_MIN_POWER_RESTART_MARGIN)
+            ): _box(0, 200, 5, "W"),
+            vol.Required(CONF_SOLAR_START_POWER, default=options.get(CONF_SOLAR_START_POWER, defaults.solar_start_power)): _box(
+                0, 1000, 10, "W"
+            ),
+            vol.Required(CONF_SOLAR_START_WINDOW, default=options.get(CONF_SOLAR_START_WINDOW, defaults.solar_start_window)): _box(
+                0, 300, 5, "s"
+            ),
+            vol.Required(CONF_SOLAR_STOP_DELAY, default=options.get(CONF_SOLAR_STOP_DELAY, defaults.solar_stop_delay)): _box(
+                0, 300, 5, "s"
+            ),
+            vol.Required(CONF_SOLAR_MIN_ON, default=options.get(CONF_SOLAR_MIN_ON, round(defaults.solar_min_on / 60))): _box(
+                0, 30, 1, "min"
+            ),
+            vol.Optional(CONF_PRICE_ENTITY, description={"suggested_value": price}): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain="sensor")
+            ),
+            vol.Required(CONF_PRICE_ALL_IN, default=options.get(CONF_PRICE_ALL_IN, False)): bool,
+            vol.Optional(CONF_TARIFF_COUNTRY, description={"suggested_value": options.get(CONF_TARIFF_COUNTRY)}): selector.SelectSelector(
+                selector.SelectSelectorConfig(options=list(TARIFF_COUNTRIES), mode=selector.SelectSelectorMode.LIST)
+            ),
+            vol.Optional(CONF_TARIFF_REGION, description={"suggested_value": options.get(CONF_TARIFF_REGION)}): selector.SelectSelector(
+                selector.SelectSelectorConfig(options=_region_choices(self.hass.config.language))
+            ),
+            vol.Optional(
+                CONF_TARIFF_GRID_AREA, description={"suggested_value": options.get(CONF_TARIFF_GRID_AREA)}
+            ): selector.SelectSelector(selector.SelectSelectorConfig(options=areas, mode=selector.SelectSelectorMode.DROPDOWN)),
+            vol.Required(CONF_TARIFF_SUPPLIER, default=supplier): selector.SelectSelector(
+                selector.SelectSelectorConfig(options=suppliers, mode=selector.SelectSelectorMode.DROPDOWN)
+            ),
+            vol.Required(CONF_PEAK_SHAVING, default=options.get(CONF_PEAK_SHAVING, False)): bool,
+            vol.Optional(CONF_PEAK_TARGET, description={"suggested_value": options.get(CONF_PEAK_TARGET)}): _box(2.5, 25, 0.1, "kW"),
+            vol.Optional(CONF_PEAK_RESERVE, description={"suggested_value": options.get(CONF_PEAK_RESERVE)}): _box(0, 20, 0.1, "kWh"),
+            vol.Optional(
+                CONF_PEAK_MONTH_ENTITY, description={"suggested_value": options.get(CONF_PEAK_MONTH_ENTITY)}
+            ): selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor", device_class="power")),
+            **{
+                vol.Optional(key, description={"suggested_value": options.get(key)}): _box(-1, 1, "any", "€/kWh")
+                for key in (CONF_TARIFF_MARKUP_IMPORT, CONF_TARIFF_MARKUP_EXPORT, CONF_TARIFF_MARKUP_EXPORT_IN_SALDO)
+            },
+            vol.Optional(CONF_TARIFF_SOLAR_BONUS, description={"suggested_value": options.get(CONF_TARIFF_SOLAR_BONUS)}): _box(
+                0, 100, 0.1, "%"
+            ),
+            vol.Optional(
+                CONF_TARIFF_CONTRACT_START, description={"suggested_value": options.get(CONF_TARIFF_CONTRACT_START)}
+            ): selector.DateSelector(),
+            vol.Optional(CONF_TARIFF_CERTIFICATES, description={"suggested_value": options.get(CONF_TARIFF_CERTIFICATES)}): _box(
+                0, 0.2, "any", "€/kWh"
+            ),
+            vol.Optional(CONF_TARIFF_FIXED_SUPPLY, description={"suggested_value": options.get(CONF_TARIFF_FIXED_SUPPLY)}): _box(
+                0, 2, "any", "€/kWh"
+            ),
+            vol.Optional(
+                CONF_TARIFF_FIXED_SUPPLY_OFFPEAK, description={"suggested_value": options.get(CONF_TARIFF_FIXED_SUPPLY_OFFPEAK)}
+            ): _box(0, 2, "any", "€/kWh"),
+            vol.Required(CONF_TARIFF_OFFPEAK_FROM, default=options.get(CONF_TARIFF_OFFPEAK_FROM, "23")): selector.SelectSelector(
+                selector.SelectSelectorConfig(options=list(OFFPEAK_FROM), translation_key="offpeak_from")
+            ),
+            vol.Optional(CONF_TARIFF_FIXED_FEED_IN, description={"suggested_value": options.get(CONF_TARIFF_FIXED_FEED_IN)}): _box(
+                -1, 2, "any", "€/kWh"
+            ),
+            vol.Optional(
+                CONF_TARIFF_FIXED_FEED_IN_COST, description={"suggested_value": options.get(CONF_TARIFF_FIXED_FEED_IN_COST)}
+            ): _box(0, 1, "any", "€/kWh"),
+            vol.Optional(CONF_TARIFF_FIXED_MONTH, description={"suggested_value": options.get(CONF_TARIFF_FIXED_MONTH)}): _box(
+                -200, 500, 0.01, "€"
+            ),
+            vol.Optional(CONF_TARIFF_ADVANCE_MONTH, description={"suggested_value": options.get(CONF_TARIFF_ADVANCE_MONTH)}): _box(
+                0, 2000, 0.01, "€"
+            ),
+            vol.Optional(
+                CONF_COST_IMPORT_COUNTERS, description={"suggested_value": options.get(CONF_COST_IMPORT_COUNTERS) or counters_import}
+            ): _energy_sensors(),
+            vol.Optional(
+                CONF_COST_EXPORT_COUNTERS, description={"suggested_value": options.get(CONF_COST_EXPORT_COUNTERS) or counters_export}
+            ): _energy_sensors(),
+            vol.Required(CONF_PLAN_WEAR_COST, default=options.get(CONF_PLAN_WEAR_COST, DEFAULT_PLAN_WEAR_COST)): _box(
+                0, 0.5, 0.001, "€/kWh"
+            ),
+            vol.Required(CONF_PLAN_GRID_CHARGE_COST, default=options.get(CONF_PLAN_GRID_CHARGE_COST, DEFAULT_PLAN_GRID_CHARGE_COST)): _box(
+                0, 0.5, 0.001, "€/kWh"
+            ),
+            vol.Required(
+                CONF_PLAN_CHARGE_START_COST, default=options.get(CONF_PLAN_CHARGE_START_COST, DEFAULT_PLAN_CHARGE_START_COST)
+            ): _box(0, 1, 0.001, "€"),
+            vol.Required(CONF_PLAN_ALLOW_EXPORT, default=options.get(CONF_PLAN_ALLOW_EXPORT, False)): bool,
+            vol.Required(CONF_PLAN_LOAD_MARGIN, default=options.get(CONF_PLAN_LOAD_MARGIN, 0)): _percent(0, 50),
+            vol.Required(CONF_PLAN_BUFFER, default=options.get(CONF_PLAN_BUFFER, 0)): _percent(0, 50),
+            vol.Required(CONF_PLAN_BUFFER_RELEASE, default=options.get(CONF_PLAN_BUFFER_RELEASE, DEFAULT_PLAN_BUFFER_RELEASE)): vol.All(
+                vol.Coerce(float), vol.Range(min=0, max=24)
+            ),
+            vol.Required(CONF_CALIBRATION_DAYS, default=options.get(CONF_CALIBRATION_DAYS, 21)): _box(0, 90, 1, "d"),
+            vol.Required(
+                CONF_PRICE_FORECAST_SOURCE,
+                default=options.get(CONF_PRICE_FORECAST_SOURCE, source_from_entity(options.get(CONF_PRICE_FORECAST_ENTITY))),
+            ): selector.SelectSelector(
+                selector.SelectSelectorConfig(options=list(FORECAST_SOURCES), translation_key="price_forecast_source")
+            ),
+            vol.Optional(CONF_PRICE_FORECAST_ENTITY, description={"suggested_value": options.get(CONF_PRICE_FORECAST_ENTITY)}): (
+                selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor"))
+            ),
+            vol.Required(CONF_PRICE_FORECAST_MODE, default=options.get(CONF_PRICE_FORECAST_MODE, "indicative")): selector.SelectSelector(
+                selector.SelectSelectorConfig(options=["off", "indicative", "use"], translation_key="price_forecast_mode")
+            ),
+            vol.Required(CONF_PRICE_FORECAST_DAYS, default=options.get(CONF_PRICE_FORECAST_DAYS, 1)): _box(0, 2, 1, "d"),
+            vol.Required(CONF_PRICE_FORECAST_VALUE, default=options.get(CONF_PRICE_FORECAST_VALUE, "low")): selector.SelectSelector(
+                selector.SelectSelectorConfig(options=["low", "mid"], translation_key="price_forecast_value")
+            ),
+            vol.Required(CONF_PRICE_FORECAST_ANCHOR, default=options.get(CONF_PRICE_FORECAST_ANCHOR, False)): bool,
+            vol.Required(CONF_PRICE_FORECAST_EPEX, default=options.get(CONF_PRICE_FORECAST_EPEX, False)): bool,
+            vol.Optional(
+                CONF_WORKDAY_ENTITY, description={"suggested_value": options.get(CONF_WORKDAY_ENTITY) or suggest_workday(self.hass)}
+            ): (selector.EntitySelector(selector.EntitySelectorConfig(domain="binary_sensor", integration="workday"))),
+            vol.Required(CONF_CURTAIL_MODE, default=options.get(CONF_CURTAIL_MODE, CURTAIL_OFF)): selector.SelectSelector(
+                selector.SelectSelectorConfig(options=list(CURTAIL_MODES), translation_key="curtail_mode")
+            ),
+            vol.Required(CONF_CURTAIL_SWITCH_OFF, default=options.get(CONF_CURTAIL_SWITCH_OFF, False)): bool,
+            vol.Required(CONF_CURTAIL_IN_SHADOW, default=options.get(CONF_CURTAIL_IN_SHADOW, False)): bool,
+            vol.Required(CONF_HOUSE_TEMPERATURE, default=options.get(CONF_HOUSE_TEMPERATURE, "off")): selector.SelectSelector(
+                selector.SelectSelectorConfig(options=["off", "heat", "cool", "heat_cool"], translation_key="house_temperature")
+            ),
+            vol.Required(CONF_HOUSE_HEATING_LIMIT, default=options.get(CONF_HOUSE_HEATING_LIMIT, 16.0)): _box(10, 22, 0.5, "°C"),
+            vol.Required(CONF_HOUSE_COOLING_LIMIT, default=options.get(CONF_HOUSE_COOLING_LIMIT, 22.0)): _box(18, 28, 0.5, "°C"),
+            vol.Required(CONF_VACATION_AWAY, default=options.get(CONF_VACATION_AWAY, False)): bool,
+            vol.Required(CONF_LIVE_OFF_AFTER_RESTART, default=options.get(CONF_LIVE_OFF_AFTER_RESTART, False)): bool,
+        }
+        schema = vol.Schema(fields)
         return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
 
 

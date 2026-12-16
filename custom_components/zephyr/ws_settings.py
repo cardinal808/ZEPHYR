@@ -585,7 +585,8 @@ def apply_aircos(hass: HomeAssistant, entry: ZephyrConfigEntry, aircos: list[dic
             if hass.states.get(extra_entity) is None:
                 errors[f"{index}.energy_entities.{n + 1}"] = "not_found"
         for key in ("energy_entity", "power_entity", "voltage_entity", "climate_entity", "outdoor_entity"):
-            if item[key] and hass.states.get(item[key]) is None:
+            value = item[key]
+            if value and hass.states.get(str(value)) is None:
                 errors[f"{index}.{key}"] = "not_found"
         if item["climate_entity"] and not item["climate_entity"].startswith("climate."):
             errors[f"{index}.climate_entity"] = "not_climate"
