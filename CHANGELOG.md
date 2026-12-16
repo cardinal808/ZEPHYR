@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.8.636 — Settings: clearing a choice of a consumer works, a reservation per set keeps its watts, and the new cost per charge start applies
+- Turning off *Not before*, *After the washer* or the place of a consumer is saved; before, the old value came back.
+- A reservation *per set* is sent in watts per set: 800 W stays 800 W (it became 805 W through amperes).
+- The cost per charge start of €0.02, stored by the Home Assistant options window as the old default, is removed once, so the new default of €0.01 applies. An own other value stays.
+
 ### 0.8.635 — A consumer at stand-by is not kept out of the battery, and a full battery passing a little solar is no longer "no set"
 - A consumer that may not be fed from the battery counts only from 20 W. A Quooker at stand-by (1 W) no longer switches the logbook between "outside the battery" and not every few seconds.
 - A full battery that passes even a little solar straight to the house (`pass` 2) now says "solar straight to the house" instead of "No set available", and *Plan versus reality* no longer counts it as not carried out.
