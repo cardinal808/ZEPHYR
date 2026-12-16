@@ -393,7 +393,11 @@ class ExcludedLoads:
         total = 0.0
         for group in self._per_unit():
             if any(load.active() for load in group):
-                total += max(load.used_power(now) for load in group)
+                used = max(load.used_power(now) for load in group)
+                # OPDRACHT-quooker-1w-en-pass2-geen-set §3.1: a stand-by (a Quooker at 1 W) is no
+                # load to keep out of the battery: below ``RUNNING_W`` it counts as 0.
+                if used >= RUNNING_W:
+                    total += used
         return total
 
     def active(self) -> bool:

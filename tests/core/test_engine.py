@@ -841,3 +841,19 @@ def test_a_day_at_rest_recharges_only_a_few_times() -> None:
         charging = now_charging
         soc += (300 * 0.9 if charging else -35) * 10 / 3600 / 2900 * 100
     assert starts <= 12
+
+
+def test_a_full_battery_passing_a_little_solar_is_solar_to_the_house() -> None:
+    """OPDRACHT-quooker-1w-en-pass2-geen-set §3.4: ``pass`` 2 at 100 % with 22 W of solar was "no
+    set"; a full battery passes any solar straight to the house."""
+    import dataclasses
+
+    from zephyr_core.engine import bypass_kind
+
+    r = _at_soc(100).report
+    assert r is not None
+    full = dataclasses.replace(r, soc=100.0, max_soc=100.0, solar_power=22.0, bypass=True)
+    assert bypass_kind(full) == "solar"
+    assert bypass_kind(dataclasses.replace(full, solar_power=0.0)) == "other"
+    assert bypass_kind(dataclasses.replace(full, soc=60.0, soc_limit_charge_stopped=False)) == "other"
+    assert bypass_kind(dataclasses.replace(full, stale_power=True)) == "other"

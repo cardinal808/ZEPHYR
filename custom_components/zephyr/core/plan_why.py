@@ -61,7 +61,7 @@ def explain(outcome: PlanOutcome, settings: PlannerSettings, tz: tzinfo, indicat
         return
     eta_in, eta_out = max(bat.eta_in, 0.5), max(bat.eta_out, 0.5)
     usable = bat.capacity_kwh * max(bat.max_soc - bat.min_soc, 0.0) / 100
-    reserve = bat.reserve_kwh
+    reserve = bat.planned_reserve_kwh
     slots, steps, actions = outcome.slots, outcome.plan.steps, outcome.plan.actions
     index = _block_index(outcome)
 

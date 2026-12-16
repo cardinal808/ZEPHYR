@@ -416,6 +416,11 @@ def bypass_kind(r: SetReport) -> str:
     """What a set in bypass does: solar straight to the house, passing to its off-grid socket, or else."""
     if not r.stale_power and (r.solar_power >= BYPASS_SOLAR_W or (r.ac_pv_power or 0.0) >= BYPASS_SOLAR_W):
         return "solar"
+    full = r.soc_limit_charge_stopped or (r.max_soc is not None and r.soc >= r.max_soc - 1)
+    if full and not r.stale_power and (r.solar_power > 0 or (r.ac_pv_power or 0.0) > 0):
+        # OPDRACHT-quooker-1w-en-pass2-geen-set §3.4: a full battery passes any solar straight to
+        # the house (``pass`` 2 with 21–65 W at 100 % was "no set").
+        return "solar"
     if r.grid_off_mode is not None and r.grid_off_mode != 2:
         # §3.2 (14-12): the socket on is enough; a small device at rest used only ±11 W.
         return "offgrid"
