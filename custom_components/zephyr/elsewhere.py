@@ -184,6 +184,9 @@ class Elsewhere:
         self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry_id}.elsewhere")
         self.read_only_notified: set[str] = set()
         """Hashes of the sets whose first live start next to a reading Zendure integration was notified."""
+        self.acked: dict[str, set[str]] = {}
+        """OPDRACHT-andere-integratie-alleen-lezen §3.1: per integration (domain) the sets (hashes) the
+        user confirmed it only reads; it counts as a reader then, not as a blocker."""
         self._loaded = False
 
     async def async_load(self) -> None:
@@ -191,7 +194,48 @@ class Elsewhere:
         notified = data.get("read_only_notified")
         if isinstance(notified, list):
             self.read_only_notified |= {str(x) for x in notified}
+        acked = data.get("acked")
+        if isinstance(acked, dict):
+            self.acked = {str(d): {str(x) for x in v} for d, v in acked.items() if isinstance(v, list)}
         self._loaded = True
+
+    def _save(self) -> None:
+        self.hass.async_create_task(
+            self._store.async_save(
+                {"read_only_notified": sorted(self.read_only_notified), "acked": {d: sorted(v) for d, v in self.acked.items() if v}}
+            ),
+            "zephyr: elsewhere",
+        )
+
+    def _hash_of(self, number: int) -> str | None:
+        serial = next((c.serial for c in self.runtime.coordinators.values() if c.number == number), None)
+        return None if serial is None else _serial_hash(serial)
+
+    @callback
+    def ack(self, number: int, integration: str, read_only: bool) -> bool:
+        """§3.1: the user confirms (or withdraws) that ``integration`` only reads set ``number``."""
+        mark = self._hash_of(number)
+        if mark is None:
+            return False
+        marks = self.acked.setdefault(integration, set())
+        if read_only:
+            marks.add(mark)
+        else:
+            marks.discard(mark)
+        self._save()
+        self.check()
+        return True
+
+    @callback
+    def revoke_acks(self) -> bool:
+        """§3.2: a second controller wrote while confirmed readers were there: the confirmations
+        lapse (to be given again). True when there were any."""
+        if not any(self.acked.values()):
+            return False
+        self.acked = {}
+        self._save()
+        self.check()
+        return True
 
     @property
     def blockers(self) -> list[dict[str, Any]]:
@@ -211,6 +255,10 @@ class Elsewhere:
         except Exception:
             LOGGER.exception("Looking for ZEPHYR's sets in other integrations failed")
             self.found = []
+        for item in self.found:
+            # §3.1: confirmed by the user as only reading: a reader, not a blocker.
+            if not item.get("read_only") and self._hash_of(item["set"]) in self.acked.get(item["integration"], set()):
+                item["read_only"] = item["acked"] = True
         self._watch_operation()
         control = self.runtime.control
         live = control is not None and not control.shadow
@@ -257,11 +305,31 @@ class Elsewhere:
             return
         self.read_only_notified |= {_serial_hash(serials[n]) for n in new}
         # Saved now (not delayed): a reload right after must not notify again.
-        self.hass.async_create_task(self._store.async_save({"read_only_notified": sorted(self.read_only_notified)}), "zephyr: elsewhere")
+        self._save()
         control = self.runtime.control
         if control is not None and not control.ha_notifications:
             return
         sets = ", ".join(str(n) for n in new)
+        confirmed = sorted({f["integration"] for f in readers if f.get("acked") and f["set"] in new})
+        if confirmed:
+            # §3.4: a reader the user confirmed (another integration than the Zendure one).
+            names = ", ".join(confirmed)
+            if control is not None and text_language(self.hass, control.entry.options).startswith("nl"):
+                title, text = (
+                    "ZEPHYR: live naast een integratie die alleen leest",
+                    f"Set {sets} staat ook in {names}. Je hebt bevestigd dat die alleen leest; ZEPHYR stuurt. "
+                    "Schrijft die integratie toch naar de set, dan gaat ZEPHYR terug naar de schaduwmodus en vervalt "
+                    "de bevestiging. Deze melding komt één keer.",
+                )
+            else:
+                title, text = (
+                    "ZEPHYR: live next to an integration that only reads",
+                    f"Set {sets} is also in {names}. You confirmed it only reads; ZEPHYR controls. If that integration "
+                    "writes to the set after all, ZEPHYR goes back to shadow mode and the confirmation lapses. "
+                    "This notification comes once.",
+                )
+            persistent_notification.async_create(self.hass, text, title=title, notification_id=NOTIFY_ID)
+            return
         if control is not None and text_language(self.hass, control.entry.options).startswith("nl"):
             title = "ZEPHYR: live naast de Zendure-integratie (alleen lezen)"
             text = (

@@ -236,3 +236,41 @@ async def test_the_readers_power_off_at_the_start_is_rewritten_not_a_second_cont
     rewrites = [e for e in control.log if e.get("event") == "restart_rewrite"]
     assert rewrites and rewrites[0]["why"] == "reader_power_off"
     assert not control.shadow
+
+
+async def test_a_confirmed_reader_allows_live_and_a_second_controller_drops_it(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client
+) -> None:
+    # OPDRACHT-andere-integratie-alleen-lezen §3.1/§3.2: another integration the user confirms as reader.
+    entry = await _install_with_p1(hass, fake_sets)
+    coordinator = next(iter(entry.runtime_data.coordinators.values()))
+    other = MockConfigEntry(domain="other_zendure", title="Other")
+    other.add_to_hass(hass)
+    dr.async_get(hass).async_get_or_create(config_entry_id=other.entry_id, identifiers={("other_zendure", coordinator.serial)})
+    elsewhere = entry.runtime_data.elsewhere
+    assert elsewhere is not None
+    elsewhere.check()
+    control = entry.runtime_data.control
+    assert "set 1 is also in other_zendure" in control.live_blockers()
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": "zephyr/elsewhere/ack", "set_id": "nope", "integration": "other_zendure", "read_only": True})
+    assert not (await client.receive_json())["success"]
+    key = next(iter(entry.runtime_data.coordinators))
+    await client.send_json({"id": 2, "type": "zephyr/elsewhere/ack", "set_id": key, "integration": "other_zendure", "read_only": True})
+    reply = await client.receive_json()
+    assert reply["success"]
+    assert reply["result"]["elsewhere"] == [{"integration": "other_zendure", "read_only": True, "acked": True}]
+    assert "set 1 is also in other_zendure" not in control.live_blockers()
+    assert elsewhere.readers(1)
+    assert coordinator.serial not in str(elsewhere.acked)
+    # A second controller after all (live): the confirmation lapses, the integration blocks again.
+    for _ in range(3):
+        await _p1(hass, freezer, 300)
+    await _switch(hass, True)
+    assert not control.shadow
+    await control._stop_for_second_controller()
+    assert elsewhere.acked == {}
+    assert "set 1 is also in other_zendure" in control.live_blockers()
+    # Withdraw works too (and is harmless without a confirmation).
+    await client.send_json({"id": 3, "type": "zephyr/elsewhere/ack", "set_id": key, "integration": "other_zendure", "read_only": False})
+    assert (await client.receive_json())["success"]

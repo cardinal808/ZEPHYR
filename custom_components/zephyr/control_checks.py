@@ -427,6 +427,10 @@ class LiveChecksMixin(ControlBase):
         # Once 0 W, as when switching off by hand: the set must not stay at ZEPHYR's last power.
         await self._all_to_zero()
         self._log_event("second_controller")
+        elsewhere = self.runtime.elsewhere
+        if elsewhere is not None and elsewhere.revoke_acks():
+            # OPDRACHT-andere-integratie-alleen-lezen §3.2: a confirmed reader may have written.
+            self._log_event("elsewhere_ack_revoked")
         ir.async_create_issue(
             self.hass, DOMAIN, "second_controller", is_fixable=False, severity=ir.IssueSeverity.ERROR, translation_key="second_controller"
         )
