@@ -18,6 +18,8 @@ import {
   newInverter,
   toInverterDrafts,
 } from "./curtail-inverters";
+import "./elsewhere";
+import type { ElsewhereView } from "./elsewhere";
 import { element } from "./define";
 import { PLAN72_KEY, plan72On } from "./prices-plan";
 import { DAYPARTS, type AppliancesView } from "./appliances";
@@ -736,6 +738,13 @@ export class ZephyrSettings extends LitElement {
   @property({ attribute: false }) openGroup: string | null = null;
   /** The sets, for the block *Sets* in Accu en grenzen (OPDRACHT-ui-sets-naam-fase §2). */
   @property({ attribute: false }) sets?: SetsView;
+  /** OPDRACHT-ui-integratie-leest-alleen: block *Ook in andere integraties* under the sets. */
+  @property({ attribute: false }) elsewhere?: ElsewhereView;
+  @property({ attribute: false }) ackElsewhere?: (
+    integration: string,
+    readOnly: boolean,
+  ) => Promise<void>;
+  @property({ type: Boolean }) live = false;
   @property({ attribute: false }) saveSets?: (
     sets: { id: string; name: string | null; phase: Phase | null }[],
   ) => Promise<void>;
@@ -2615,69 +2624,76 @@ export class ZephyrSettings extends LitElement {
     const packs = (n: number) =>
       this.tr(n === 1 ? "sets.packs_1" : "sets.packs_n", { n });
     return html`<section class="setsblk" aria-labelledby="sb-title">
-      <div class="sbh">
-        <b id="sb-title"
-          >${this.tr(many ? "settings.sets_many" : "settings.sets_one")}</b
-        >
-        <span>${this.tr("settings.sets_sub")}</span>
-      </div>
-      <ul>
-        ${sets.map((s) => {
-          const short = shortSerial(s.serial);
-          const p = s.phase ?? "?";
-          return html`<li class=${s.online ? "" : "off"}>
-            <span class="sn">${setLabel(s, this.uiLang)}</span>
-            <span class="sm"
-              >${s.model}${short ? ` · ${short}` : ""}${!many && s.packs.length ? ` · ${packs(s.packs.length)}` : ""}${
-                !many && s.capacity_kwh
-                  ? ` · ${new Intl.NumberFormat(this.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(s.capacity_kwh)} kWh`
-                  : ""
-              }${s.online ? "" : ` · ${this.tr("sets.status.offline").toLowerCase()}`}</span
-            >
-            <span class="ph ${p === "?" ? "unk" : p}"
-              >${p === "?" ? this.tr("sets.phase_unknown") : p}</span
-            >
-            ${
-              canEdit && this.saveSets
-                ? html`<button
-                    type="button"
-                    class="pen"
-                    aria-label=${this.tr("sets.edit_aria", { name: setLabel(s, this.uiLang) })}
-                    @click=${() => (this.editingSet = s.id)}
-                  >
-                    ✎
-                  </button>`
-                : nothing
-            }
-          </li>`;
-        })}
-      </ul>
-      ${
-        unknown.length
-          ? html`<p class="warnl">
-              ${this.tr("settings.sets_unknown", {
-                sets: unknown.map((s) => setLabel(s, this.uiLang)).join(", "),
-              })}
-            </p>`
-          : nothing
-      }
-      ${
-        editing
-          ? html`<zephyr-set-edit
-              .set=${editing}
-              .others=${sets.filter((x) => x.id !== editing.id)}
-              .uiLang=${this.uiLang}
-              .locale=${this.locale}
-              .save=${this.saveSets}
-              .reload=${this.reloadSets}
-              .states=${this.states}
-              .meterHistory=${this.meterHistory}
-              .general=${this.generalSoc()}
-              @close=${() => (this.editingSet = null)}
-            ></zephyr-set-edit>`
-          : nothing
-      }
-    </section>`;
+        <div class="sbh">
+          <b id="sb-title"
+            >${this.tr(many ? "settings.sets_many" : "settings.sets_one")}</b
+          >
+          <span>${this.tr("settings.sets_sub")}</span>
+        </div>
+        <ul>
+          ${sets.map((s) => {
+            const short = shortSerial(s.serial);
+            const p = s.phase ?? "?";
+            return html`<li class=${s.online ? "" : "off"}>
+              <span class="sn">${setLabel(s, this.uiLang)}</span>
+              <span class="sm"
+                >${s.model}${short ? ` · ${short}` : ""}${!many && s.packs.length ? ` · ${packs(s.packs.length)}` : ""}${
+                  !many && s.capacity_kwh
+                    ? ` · ${new Intl.NumberFormat(this.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(s.capacity_kwh)} kWh`
+                    : ""
+                }${s.online ? "" : ` · ${this.tr("sets.status.offline").toLowerCase()}`}</span
+              >
+              <span class="ph ${p === "?" ? "unk" : p}"
+                >${p === "?" ? this.tr("sets.phase_unknown") : p}</span
+              >
+              ${
+                canEdit && this.saveSets
+                  ? html`<button
+                      type="button"
+                      class="pen"
+                      aria-label=${this.tr("sets.edit_aria", { name: setLabel(s, this.uiLang) })}
+                      @click=${() => (this.editingSet = s.id)}
+                    >
+                      ✎
+                    </button>`
+                  : nothing
+              }
+            </li>`;
+          })}
+        </ul>
+        ${
+          unknown.length
+            ? html`<p class="warnl">
+                ${this.tr("settings.sets_unknown", {
+                  sets: unknown.map((s) => setLabel(s, this.uiLang)).join(", "),
+                })}
+              </p>`
+            : nothing
+        }
+        ${
+          editing
+            ? html`<zephyr-set-edit
+                .set=${editing}
+                .others=${sets.filter((x) => x.id !== editing.id)}
+                .uiLang=${this.uiLang}
+                .locale=${this.locale}
+                .save=${this.saveSets}
+                .reload=${this.reloadSets}
+                .states=${this.states}
+                .meterHistory=${this.meterHistory}
+                .general=${this.generalSoc()}
+                @close=${() => (this.editingSet = null)}
+              ></zephyr-set-edit>`
+            : nothing
+        }
+      </section>
+      <zephyr-elsewhere
+        .view=${this.elsewhere}
+        .uiLang=${this.uiLang}
+        .locale=${this.locale}
+        .ack=${canEdit ? this.ackElsewhere : undefined}
+        ?live=${this.live}
+      ></zephyr-elsewhere> `;
   }
 
   private renderVacation(v: VacationView, canEdit: boolean): TemplateResult {
