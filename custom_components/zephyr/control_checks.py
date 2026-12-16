@@ -183,17 +183,31 @@ class LiveChecksMixin(ControlBase):
             catching_up = mismatch and _matches_earlier(
                 report.input_limit, report.output_limit, writer.own_limits(), now, self.EARLIER_COMMAND_FOR
             )
+            newest = writer.newest_uncertain()
+            shows_newest = (
+                mismatch
+                and newest is not None
+                and abs(report.input_limit - newest[1]) <= LIMIT_TOLERANCE_W
+                and abs(report.output_limit - newest[2]) <= LIMIT_TOLERANCE_W
+            )
             if (
-                catching_up
-                and not _matches_earlier(report.input_limit, report.output_limit, writer.recent, now, self.EARLIER_COMMAND_FOR)
-                and self._uncertain_seen.get(key) != report.timestamp
-            ):
+                (
+                    catching_up
+                    and not _matches_earlier(report.input_limit, report.output_limit, writer.recent, now, self.EARLIER_COMMAND_FOR)
+                )
+                or shows_newest
+            ) and self._uncertain_seen.get(key) != report.timestamp:
                 # Issue #585: the report shows a command that got no answer: the set carried it out.
                 self._uncertain_seen[key] = report.timestamp
                 writer.stats.uncertain_matches.append(now)
                 self._log_event(
                     "uncertain_applied", set=self.runtime.coordinators[key].number, reported=[report.input_limit, report.output_limit]
                 )
+            if shows_newest and newest is not None and writer.adopt_uncertain(newest[1], newest[2]):
+                # OPDRACHT-tweede-regelaar-na-wifi-herstel §6: the set carried out ZEPHYR's last
+                # command, whatever its age: it is the command now, not a second controller.
+                self._checked_report[key] = report.timestamp
+                continue
             uncertain_at = writer.uncertain_at()
             if mismatch and not catching_up and uncertain_at is not None and now - uncertain_at < self.UNCERTAIN_HOLD:
                 # Issue #585: right after a command without an answer ZEPHYR sends it once more; the

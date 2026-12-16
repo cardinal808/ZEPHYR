@@ -103,6 +103,8 @@ class SetWriter:
         self.uncertain: deque[tuple[float, int, int]] = deque(maxlen=6)
         """Issue #585: limits written without an answer (monotonic time, in, out). The set may
         have carried them out; a report showing one is ZEPHYR's own, like ``recent``."""
+        self._uncertain_props: dict[float, dict[str, int]] = {}
+        """The whole uncertain commands by their time (acMode too), for ``adopt_uncertain``."""
         self._retry: Callable[[], None] | None = None
         self.may_retry: Callable[[], bool] = lambda: True
         """Whether a retry may still be sent (control sets it: only while live)."""
@@ -116,6 +118,36 @@ class SetWriter:
     def own_limits(self) -> list[tuple[float, int, int]]:
         """ZEPHYR's own recent limit commands: the confirmed ones and the uncertain ones."""
         return [*self.recent, *self.uncertain]
+
+    def newest_uncertain(self) -> tuple[float, int, int] | None:
+        """The last limits written without an answer, if newer than the last confirmed ones."""
+        if not self.uncertain:
+            return None
+        newest = self.uncertain[-1]
+        return newest if self.limits_at is None or newest[0] > self.limits_at else None
+
+    def adopt_uncertain(self, input_limit: int, output_limit: int) -> bool:
+        """OPDRACHT-tweede-regelaar-na-wifi-herstel §6: the set shows an uncertain own command, so
+        it carried it out: from now on it is the last command (``last_limits``, ``limits_at``, its
+        acMode), as if the answer had come. Only a command newer than the last confirmed one."""
+        match = next(
+            (u for u in reversed(self.uncertain) if (u[1], u[2]) == (input_limit, output_limit)),
+            None,
+        )
+        if match is None or (self.limits_at is not None and match[0] <= self.limits_at):
+            return False
+        at = match[0]
+        props = self._uncertain_props.get(at, {"inputLimit": input_limit, "outputLimit": output_limit})
+        self.last_limits = dict(props)
+        self.limits_at = at
+        self.limits_before = None
+        self.recent.append((at, input_limit, output_limit))
+        if "acMode" in props:
+            self.last_ac_mode, self.ac_mode_at = props["acMode"], at
+        self.uncertain = deque((u for u in self.uncertain if u[0] > at), maxlen=self.uncertain.maxlen)
+        self._uncertain_props = {t: p for t, p in self._uncertain_props.items() if t > at}
+        self._cancel_retry()  # done: no need to send it once more
+        return True
 
     def uncertain_at(self) -> float | None:
         """When the last uncertain limit command was sent, or None."""
@@ -199,6 +231,9 @@ class SetWriter:
                 at = time.monotonic()
                 self.stats.timeouts.append(at)
                 self.uncertain.append((at, props["inputLimit"], props["outputLimit"]))
+                kept = {u[0] for u in self.uncertain}
+                self._uncertain_props = {t: p for t, p in self._uncertain_props.items() if t in kept}
+                self._uncertain_props[at] = dict(props)
                 if not retry:
                     self._schedule_retry(props)
             ok = False
