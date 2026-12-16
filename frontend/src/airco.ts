@@ -221,3 +221,24 @@ export function aircoLine(
   }
   return null;
 }
+
+/**
+ * What the large consumers outside the battery are called in running text (OPDRACHT-profiel-
+ * uitschieter-en-label-airco §3): the kind when there is one kind (*warmtepomp*, *Quooker*), else
+ * *grote verbruikers*. ``capital`` for the start of a label.
+ */
+export function largeLabel(
+  items: { kind?: string }[] | null | undefined,
+  lang: Lang,
+  capital = false,
+): string {
+  const kinds = new Set((items ?? []).map((i) => i.kind ?? "airco"));
+  const [only] = [...kinds];
+  if (kinds.size === 1 && only !== "other") {
+    const k = kindText(only, lang);
+    return capital || only === "quooker"
+      ? k
+      : k.charAt(0).toLowerCase() + k.slice(1);
+  }
+  return t(lang, capital ? "aircos.large_cap" : "aircos.large");
+}

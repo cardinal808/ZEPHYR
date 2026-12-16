@@ -1,5 +1,5 @@
 // Screen "Diagnose" (SPEC-ui §4.5, UI-8): download, cost export, counters, recent events.
-import { kindText } from "./airco";
+import { kindText, largeLabel, type ExcludedItem } from "./airco";
 import "./elsewhere";
 import type { ElsewhereView } from "./elsewhere";
 import { element } from "./define";
@@ -107,6 +107,8 @@ export class ZephyrDiagnostics extends LitElement {
   @property({ attribute: false }) appliances?: AppliancesView;
   /** Other integrations with ZEPHYR's sets (text only). */
   @property({ attribute: false }) elsewhere?: ElsewhereView;
+  /** The large consumers outside the battery, for their name in the profile. */
+  @property({ attribute: false }) largeItems?: ExcludedItem[];
   /** OPDRACHT-prijsverwachting §2.6: the quality of the price forecast per source. */
   @property({ attribute: false }) forecast?: ForecastPanelView;
   /** The forecast the plan uses now: when it was made and the alignment (moved here from the plan). */
@@ -1952,7 +1954,7 @@ export class ZephyrDiagnostics extends LitElement {
               ${this.tr(`diag.profile_empty_${this.dayKind}`, { mean: nf(p.mean, 2) })}
             </p>`
           : html`<p class="sum">
-                ${this.tr("diag.profile_total", { kwh: nf(st.total) })}${hasAirco ? html` · ${this.tr("diag.profile_airco", { kwh: nf(st.aircoTotal) })}` : nothing}
+                ${this.tr("diag.profile_total", { kwh: nf(st.total) })}${hasAirco ? html` · ${this.tr("diag.profile_airco", { kwh: nf(st.aircoTotal), what: largeLabel(this.largeItems, this.uiLang) })}` : nothing}
               </p>
               <div
                 class="pchart"
@@ -1967,7 +1969,7 @@ export class ZephyrDiagnostics extends LitElement {
                     const a = d.airco[i] ?? 0;
                     return html`<div
                       class=${d.counts[i] >= d.min_count ? "pcol" : "pcol none"}
-                      title=${this.tr("diag.profile_hour", { hour: i, house: nf(h, 2), airco: nf(a, 2), n: d.counts[i] })}
+                      title=${this.tr("diag.profile_hour", { hour: i, house: nf(h, 2), airco: nf(a, 2), n: d.counts[i], what: largeLabel(this.largeItems, this.uiLang) })}
                     >
                       ${a > 0 ? html`<i class="air" style="height:${(a / st.top) * 100}%"></i>` : nothing}
                       <i
@@ -1984,9 +1986,9 @@ export class ZephyrDiagnostics extends LitElement {
               <div class="plegend">
                 <span
                   ><i class="sw house"></i
-                  >${this.tr("diag.profile_house")}</span
+                  >${this.tr("diag.profile_house", { what: largeLabel(this.largeItems, this.uiLang) })}</span
                 >
-                ${hasAirco ? html`<span><i class="sw air"></i>${this.tr("diag.profile_airco_legend")}</span>` : nothing}
+                ${hasAirco ? html`<span><i class="sw air"></i>${this.tr("diag.profile_airco_legend", { What: largeLabel(this.largeItems, this.uiLang, true) })}</span>` : nothing}
                 <span
                   ><i class="sw house faint"></i
                   >${this.tr("diag.profile_learned", { n: st.learned, mean: nf(p.mean, 2) })}</span

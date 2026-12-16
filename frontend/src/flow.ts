@@ -1,3 +1,4 @@
+import { largeLabel } from "./airco";
 // Screen "Stroom" (SPEC-ui §1, M6 part 2): power flow between solar, grid, house and battery, now.
 import { element } from "./define";
 import { LitElement, css, html, nothing, svg, type TemplateResult } from "lit";
@@ -230,7 +231,21 @@ export class ZephyrFlow extends LitElement {
           Math.abs(f.grid) < 30 ? this.tr("flow.balanced") : "",
           Math.abs(f.grid) >= 30,
         )}
-        ${this.node("house", this.tr("flow.house"), watts(f.house, this.locale), f.airco >= 10 ? this.tr("flow.airco", { w: watts(f.airco, this.locale) }) : "", true)}
+        ${this.node(
+          "house",
+          this.tr("flow.house"),
+          watts(f.house, this.locale),
+          f.airco >= 10
+            ? this.tr("flow.airco", {
+                w: watts(f.airco, this.locale),
+                what: largeLabel(
+                  now.excluded?.items?.filter((i) => i.active),
+                  this.uiLang,
+                ),
+              })
+            : "",
+          true,
+        )}
         ${this.node(
           "battery",
           this.tr(
