@@ -150,7 +150,7 @@
     "tip_airco": "Niet uit de accu {kwh}",
     "legend_solar_over": "Zon over (accu kan laden)",
     "spread": "prijsverschil {value}",
-    "spread_title": "Hoeveel duurder het duurste kwartier is dan het gemiddelde van de dag. Ruwe maat voor wat leveren op de duurste momenten oplevert, vóór verlies (± 14 %) en slijtage. Bij een gemiddelde rond nul of negatief: het verschil in euro.",
+    "spread_title": "Hoeveel hoger de prijs in het duurste kwartier is dan het daggemiddelde. Ruwe maat voor wat leveren op de duurste momenten oplevert, vóór verlies (± 14 %) en slijtage. Bij een gemiddelde rond nul of negatief: het verschil in euro.",
     "tip_appliances": "Apparaten: {kwh}",
     "runs_label": "Geplande apparaten",
     "curtail_mark": "Zonne-overschot wordt afgeknepen",
@@ -172,7 +172,7 @@
     "fc_label": "Verwacht",
     "fc_stats": "gem. {avg} · laagst {lowat} · hoogst {at}",
     "fc_info": "alleen ter info",
-    "legend_price_bands": "Prijs: goedkoop · normaal · duur",
+    "legend_price_bands": "Prijs: laag · normaal · hoog",
     "fc_info_label": "Wat de verwachting in de grafiek betekent",
     "fc_info_bar_low": "Staaf: de prijs waarmee de planner rekent, de lage kant van de verwachting.",
     "fc_info_bar_mid": "Staaf: de prijs waarmee de planner rekent, de middelste verwachting.",
@@ -279,7 +279,7 @@
       "empty_from": "Vanaf {time} leeg",
       "avg": "gem. {price}",
       "no_grid_charge_title": "Geen laden uit het net",
-      "no_grid_charge": "Laden uit het net loont niet: het verschil tussen goedkoop en duur is te klein voor het verlies bij laden en leveren en de kosten.",
+      "no_grid_charge": "Laden uit het net loont niet: het verschil tussen de lage en de hoge prijzen is te klein voor het verlies bij laden en leveren en de kosten.",
       "saving_today": "Verwacht voor de rest van vandaag: {cost} stroomkosten, zonder accu {without} · besparing ± {saving}",
       "saving_day": "Verwacht {day}: {cost} stroomkosten, zonder accu {without} · besparing ± {saving}",
       "buffer_used_title": "Buffer gebruikt vanaf {time}",
@@ -853,7 +853,7 @@
       "price_forecast_anchor": {
         "label": "Aansluiten op bekende prijzen",
         "help": "Verwachting naar het niveau van de laatste echte prijzen.",
-        "more": "Een verwachting van gisteren kan een dag te duur of te goedkoop zijn. ZEPHYR meet het verschil tussen de laatste 6 uur echte prijzen en wat de verwachting voor die uren zei, en schuift de verwachting daarmee op: het volle verschil bij het eerste onbekende kwartier, na 24 uur niets meer. Zo maakt de prijs om middernacht geen sprong. Uit: ZEPHYR meet alleen of het zou helpen (diagnose: mean_error_anchored)."
+        "more": "Een verwachting van gisteren kan een dag te hoog of te laag zitten. ZEPHYR meet het verschil tussen de laatste 6 uur echte prijzen en wat de verwachting voor die uren zei, en schuift de verwachting daarmee op: het volle verschil bij het eerste onbekende kwartier, na 24 uur niets meer. Zo maakt de prijs om middernacht geen sprong. Uit: ZEPHYR meet alleen of het zou helpen (diagnose: mean_error_anchored)."
       },
       "price_forecast_epex": {
         "label": "EpexPredictor meten",
@@ -1684,7 +1684,7 @@
       "delivering": "leveren",
       "charging_solar": "zon laden",
       "charging_solar_skipped": "zon te weinig",
-      "not_expensive": "niet duur",
+      "not_expensive": "prijs niet hoog",
       "no_prices": "geen prijzen",
       "recharge_min": "bijladen",
       "fast_charge": "snel laden",
@@ -2447,7 +2447,7 @@
       "summary": "Samenvatting boven de grafiek",
       "legend": "Legenda",
       "colors": "Kleuren van de balken",
-      "colors_price": "Prijs (goedkoop, normaal, duur)",
+      "colors_price": "Prijs (laag, normaal, hoog)",
       "colors_action": "Geplande actie",
       "colors_mono": "Eén kleur",
       "compact": "Compact (alleen de grafiek, zonder labels, prijzen, samenvatting, legenda en SOC-lijn)"

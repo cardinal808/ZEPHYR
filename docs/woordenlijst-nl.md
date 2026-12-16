@@ -38,6 +38,7 @@ De tabel hieronder is ook de invoer voor een test: de kolom **Patroon** (een reg
 | Dynamische planning | Dynamische Forecasting | `Dynamische Forecasting` | *Dynamische planning* (state-sleutel `dynamic_forecasting` blijft) |
 | melding op GitHub | issue op GitHub | `\bissue op GitHub` | *een melding op GitHub (issue)* |
 | binaire sensor | binary sensor | `binary sensor` | *een binaire sensor* |
+| hoge / lage prijs (prijs, tarief); dure / goedkope stroom (product) | goedkope / dure prijs | `[Gg]oedkope prijs\|\b[Dd]ure prijs\|[Pp]rijs is (duur\|goedkoop)\|[Pp]rijs:? \(?goedkoop` | *lage prijs*, *stroom is goedkoop*, *het goedkoopste kwartier* |
 
 ## Laten staan
 - *live*: klein in lopende tekst, *Live* aan het begin van een zin of label.
