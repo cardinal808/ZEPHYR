@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, Any, Final
 from homeassistant.const import SERVICE_TURN_OFF, SERVICE_TURN_ON
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.event import async_call_later, async_track_time_change
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.sun import is_up
 from homeassistant.util import dt as dt_util
 
@@ -35,6 +36,7 @@ from .const import (
     CURTAIL_EXTERNAL,
     CURTAIL_OFF,
     CURTAIL_ZEPHYR,
+    DOMAIN,
     LOGGER,
 )
 from .core.curtail_inverters import (
@@ -53,6 +55,10 @@ from .prices import price_state
 
 if TYPE_CHECKING:
     from . import ZephyrRuntime
+
+STORAGE_VERSION: Final = 1
+EVENT_SWITCH_LIMIT: Final = f"{DOMAIN}_inverter_switch_limit"
+"""Fired once when an inverter reaches its switch changes an hour (OPDRACHT-omvormer-begrenzing-plus-aan-uit §5.3)."""
 
 
 def planner_curtails(options: Mapping[str, Any]) -> bool:
@@ -79,7 +85,7 @@ def supplier_curtails(options: Mapping[str, Any]) -> bool:
 class CurtailManager:
     """Decides per quarter whether export is blocked, and drives the inverters."""
 
-    def __init__(self, hass: HomeAssistant, options: Mapping[str, Any], runtime: ZephyrRuntime) -> None:
+    def __init__(self, hass: HomeAssistant, options: Mapping[str, Any], runtime: ZephyrRuntime, entry_id: str | None = None) -> None:
         self.hass = hass
         self.runtime = runtime
         self.mode: str = options.get(CONF_CURTAIL_MODE, CURTAIL_OFF)
@@ -101,6 +107,13 @@ class CurtailManager:
         self._synced = False
         self._units_synced = False
         self.last_error: str | None = None
+        self.switched_off: dict[str, str] = {}
+        """Per inverter id: the switch ZEPHYR turned off itself (kept over a restart, §5.4). A switch
+        the user turned off is not in it and is left alone."""
+        self._store: Store[dict[str, Any]] | None = (
+            Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}.curtail_switched") if entry_id else None
+        )
+        self._limited_seen: set[str] = set()
 
     # The panel and the tests of before: the regulator's limit.
     @property
@@ -121,17 +134,56 @@ class CurtailManager:
         """For the engine: block / allow ``gridReverse``; None = ZEPHYR leaves it alone."""
         return self.negative if self.mode == CURTAIL_ZEPHYR else None
 
-    async def async_start(self) -> Callable[[], None]:
+    async def async_start(self) -> Callable[[], Any]:
+        await self._load_switched()
         unsub = async_track_time_change(self.hass, self._on_quarter, minute=[0, 15, 30, 45], second=5)
         cancel = async_call_later(self.hass, 10, self._on_quarter)
         unsub_limit = async_track_time_change(self.hass, self._on_limit_tick, second=list(range(0, 60, 10)))
 
-        def stop() -> None:
+        async def stop() -> None:
             unsub()
             cancel()
             unsub_limit()
+            await self.async_switch_all_on()  # §5.4: never left off by an unload or reload
 
         return stop
+
+    async def _load_switched(self) -> None:
+        """What ZEPHYR switched off before a restart: off again in the shedder, so it goes on as soon
+        as curtailing is not needed (§5.4)."""
+        if self._store is None:
+            return
+        data = await self._store.async_load() or {}
+        ids = {i.id: i for i in self.inverters}
+        for inverter_id, entity in (data.get("off") or {}).items():
+            inverter = ids.get(inverter_id)
+            if inverter is None or entity not in (inverter.switch_entity, inverter.entity if inverter.kind == SWITCH else None):
+                continue
+            self.switched_off[inverter_id] = entity
+            if inverter_id not in self.shedder.off:
+                self.shedder.off.append(inverter_id)
+            if inverter.kind == SWITCH:
+                self.written[inverter_id] = False
+
+    def _save_switched(self) -> None:
+        if self._store is not None:
+            self._store.async_delay_save(lambda: {"off": dict(self.switched_off)}, 1)
+
+    async def async_switch_all_on(self) -> None:
+        """Every switch ZEPHYR turned off itself, on again."""
+        ids = {i.id: i for i in self.inverters}
+        for inverter_id in list(self.switched_off):
+            inverter = ids.get(inverter_id)
+            if inverter is None:
+                self.switched_off.pop(inverter_id, None)
+            elif inverter.switch_entity:
+                await self._power_switch(inverter, on=True)
+            else:
+                await self._switch(inverter, on=True)
+            if inverter_id in self.shedder.off:
+                self.shedder.off.remove(inverter_id)
+        if self._store is not None:
+            await self._store.async_save({"off": dict(self.switched_off)})
 
     @callback
     def _on_quarter(self, _now: datetime | None = None) -> None:
@@ -219,7 +271,7 @@ class CurtailManager:
         regulator = self.regulator
         current = self._number(regulator.entity) if regulator is not None else None
         # 1. The regulator: finely on the grid meter.
-        if regulator is not None and regulator.rated_w:
+        if regulator is not None and regulator.rated_w and regulator.id not in self.shedder.off:
             await self._regulate(regulator, current, solar, grid)
         # 2. The units: off one by one when the regulator cannot take more (OPDRACHT §2).
         percent = self.wanted.get(regulator.id) if regulator is not None else None
@@ -232,14 +284,25 @@ class CurtailManager:
             percent if isinstance(percent, (int, float)) else current,
             regulator is not None,
             self._estimates(solar),
+            regulator,
         )
-        by_id = {i.id: i for i in self.units}
+        for inverter_id in self.shedder.limited - self._limited_seen:
+            LOGGER.warning(
+                "Curtail: inverter %s switched %s times this hour; it stays as it is",
+                inverter_id,
+                len(self.shedder.switches.get(inverter_id, [])),
+            )
+            self.hass.bus.async_fire(EVENT_SWITCH_LIMIT, {"inverter": inverter_id})
+        self._limited_seen = set(self.shedder.limited)
+        by_id = {i.id: i for i in self.units} | ({regulator.id: regulator} if regulator is not None else {})
         for unit_id, on in changes:
             unit = by_id.get(unit_id)
             if unit is None:
                 continue
             self.wanted[unit.id] = on
-            if unit.kind == SWITCH:
+            if unit.switch_entity:
+                await self._power_switch(unit, on=on)
+            elif unit.kind == SWITCH:
                 await self._switch(unit, on=on)
             else:
                 await self._write_number(unit, 100 if on else 0, own_undo=on)
@@ -337,6 +400,40 @@ class CurtailManager:
             self.written[inverter.id] = on
         else:
             self.written.pop(inverter.id, None)
+        if inverter.kind == SWITCH:
+            self._note_switched(inverter, inverter.entity, off=curtailing)
+
+    def _note_switched(self, inverter: Inverter, entity: str, off: bool) -> None:
+        if off:
+            self.switched_off[inverter.id] = entity
+        else:
+            self.switched_off.pop(inverter.id, None)
+        self._save_switched()
+
+    async def _power_switch(self, inverter: Inverter, on: bool) -> None:
+        """A limit inverter's own on/off switch (§3.2): off only when ZEPHYR may write; on only when
+        ZEPHYR turned it off itself."""
+        entity = inverter.switch_entity
+        if entity is None:
+            return
+        if on and inverter.id not in self.switched_off:
+            return
+        if not on and not self.may_write:
+            return
+        state = self.hass.states.get(entity)
+        current = None if state is None else state.state == "on"
+        if current is not on:
+            try:
+                await self.hass.services.async_call(
+                    "switch", SERVICE_TURN_ON if on else SERVICE_TURN_OFF, {"entity_id": entity}, blocking=True
+                )
+            except Exception as err:
+                self.last_error = f"{inverter.id}: {type(err).__name__}: {err}"
+                LOGGER.warning("Curtail switch %s: %s", entity, err)
+                return
+            self.written_at[inverter.id] = dt_util.utcnow().isoformat(timespec="seconds")
+            self.last_error = None
+        self._note_switched(inverter, entity, off=not on)
 
     def view(self) -> dict[str, Any]:
         """For the panel (SPEC-ui-planner §4.3): is ZEPHYR curtailing now, and how, per inverter."""
@@ -374,6 +471,10 @@ class CurtailManager:
             "curtailed": bool(curtailed),
             "percent": percent,
             "off": inverter.id in self.shedder.off,
+            "has_switch": inverter.switch_entity is not None,
+            "min_w": inverter.min_w,
+            "off_by_zephyr": inverter.id in self.switched_off,
+            "starting": self.shedder.starting(inverter.id, time.monotonic()),
         }
 
     def diagnostics(self) -> dict[str, Any]:
@@ -383,6 +484,13 @@ class CurtailManager:
                 {
                     **i.as_dict(),
                     "entity": None,  # B18: no entity names in the diagnostics
+                    "switch_entity": None,
+                    "has_switch": i.switch_entity is not None,
+                    "off_by_zephyr": i.id in self.switched_off,
+                    "off_s": None if (since := self.shedder.off_since.get(i.id)) is None else round(time.monotonic() - since),
+                    "starting_s": max(round(self.shedder.starting_until.get(i.id, 0.0) - time.monotonic()), 0) or None,
+                    "switches_last_hour": self.shedder.switches_last_hour(i.id, time.monotonic()),
+                    "switch_limit": i.id in self.shedder.limited,
                     "role": self._inverter_view(i, self.negative)["role"],
                     "wanted": self.wanted.get(i.id),
                     "written": self.written.get(i.id),

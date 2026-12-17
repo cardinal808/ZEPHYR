@@ -733,6 +733,8 @@ def _curtail_inverters_view(entry: ZephyrConfigEntry) -> list[dict[str, Any]]:
                 vol.Required("kind"): vol.In(["limit", "switch", "export_limit"]),
                 vol.Required("entity"): str,
                 vol.Optional("rated_w"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=100000))),
+                vol.Optional("switch_entity"): vol.Any(None, str),
+                vol.Optional("min_w"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=2000))),
             }
         ],
     }
@@ -770,7 +772,18 @@ def ws_curtail_inverters_update(hass: HomeAssistant, connection: ActiveConnectio
         rated = raw.get("rated_w") or None
         if raw["kind"] == "limit" and not rated:
             errors[f"{index}.rated_w"] = "required"  # a % needs the rated power
-        items.append({"id": ident, "name": raw.get("name", ""), "kind": raw["kind"], "entity": entity, "rated_w": rated})
+        item = {"id": ident, "name": raw.get("name", ""), "kind": raw["kind"], "entity": entity, "rated_w": rated}
+        # OPDRACHT-omvormer-begrenzing-plus-aan-uit §3.1: a limit may have its on/off switch too.
+        switch = raw.get("switch_entity") or None
+        if switch is not None and raw["kind"] == "limit":
+            if not switch.startswith("switch."):
+                errors[f"{index}.switch_entity"] = "not_switch"
+            elif hass.states.get(switch) is None:
+                errors[f"{index}.switch_entity"] = "not_found"
+            item["switch_entity"] = switch
+            if raw.get("min_w"):
+                item["min_w"] = raw["min_w"]
+        items.append(item)
     if errors:
         connection.send_result(msg["id"], {"ok": False, "errors": errors})
         return
