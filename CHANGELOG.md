@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### 0.8.640 — Diagnostics: the health of each battery pack on newer firmware
+- Newer firmware (seen on the Mix) reports per pack its capacity, efficiency, cycles and self-discharge. The diagnostics show these per pack (without serial numbers), and list fields of a pack that ZEPHYR does not know yet.
+
+### 0.8.639 — Solar forecast: Helios Forecast is read, an unreadable sensor falls back, and no solar at night
+- A forecast sensor of Helios Forecast is read (its `forecast` attribute), next to Solcast.
+- When the chosen forecast sensor cannot be read, ZEPHYR uses the forecast that its integration gives Home Assistant, else the one of the Energy dashboard, instead of yesterday's solar. A repair says which one.
+- An inverter showing a few watts at night (below 15 W) no longer counts as solar.
+
+### 0.8.638 — A set taken over without a command is checked too
+- When ZEPHYR went live with a set that stood still, it wrote nothing and then did not check that set at all. A set that restarted afterwards and charged at its own old limit was left alone until the next restart of Home Assistant. The state taken over now counts as ZEPHYR's last command, so such a set gets ZEPHYR's own command back within a minute.
+
 ### 0.8.637 — The options window of Home Assistant no longer stores the defaults it shows
 - Saving the options window used to store every default it showed, so a later new default (like the cost per charge start) did not reach whoever had saved it once. A setting that was not stored and is left at its default now stays unstored. A value you changed, or had stored before, stays.
 
