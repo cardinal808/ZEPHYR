@@ -43,6 +43,8 @@ if TYPE_CHECKING:
     from .coordinator import SetCoordinator
 
 ISSUE_ID: Final = "set_elsewhere"
+ISSUE_LIVE_WAITS: Final = "live_waits_elsewhere"
+"""Live was on before a restart and waits for another integration to be confirmed as only reading."""
 ISSUE_READ_ONLY: Final = "set_elsewhere_read_only"
 """Live next to the Zendure integration that only reads: a warning not to change set settings there."""
 CHECK_EVERY: Final = timedelta(minutes=10)

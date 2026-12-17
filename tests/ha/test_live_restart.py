@@ -248,3 +248,33 @@ async def test_migration_drops_the_price_window(hass: HomeAssistant) -> None:
         "min_soc": 15,
         "price_forecast_source": "off",
     }
+
+
+async def test_live_waiting_for_another_integration_asks_in_a_repair(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """SPOED-paneel-loopt-vast (17-12): live was on before the restart, but the sets are also in
+    another integration that is not confirmed as only reading. A repair asks it, also without the
+    panel; confirming there lets ZEPHYR go live by itself."""
+    from homeassistant.helpers import device_registry as dr
+
+    from custom_components.zephyr.repairs import async_create_fix_flow
+
+    entry = await _install_with_p1(hass, fake_sets)
+    coordinator = next(iter(entry.runtime_data.coordinators.values()))
+    other = MockConfigEntry(domain="zenmaster", title="ZenMaster")
+    other.add_to_hass(hass)
+    dr.async_get(hass).async_get_or_create(config_entry_id=other.entry_id, identifiers={("zenmaster", coordinator.serial)})
+    await _restart(hass, entry)
+    await _run(hass, freezer, 30)
+    control = entry.runtime_data.control
+    assert control.shadow and control.wanted_live
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, "live_waits_elsewhere")
+    assert issue is not None and issue.is_fixable and issue.data == {"integrations": "zenmaster", "sets": "1"}
+    flow = await async_create_fix_flow(hass, "live_waits_elsewhere", issue.data)
+    flow.hass = hass
+    await flow.async_step_init()
+    await flow.async_step_confirm({})
+    await _run(hass, freezer, 60)
+    assert not control.shadow
+    assert ir.async_get(hass).async_get_issue(DOMAIN, "live_waits_elsewhere") is None

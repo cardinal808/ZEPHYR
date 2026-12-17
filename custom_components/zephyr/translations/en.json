@@ -665,6 +665,17 @@
     "solar_forecast_unreadable_none": {
       "title": "Solar forecast: sensor cannot be read",
       "description": "ZEPHYR cannot read the forecast of {entity}, and there is no other solar forecast. The planner now uses yesterday's solar. Choose a Solcast or Helios Forecast sensor under Sources → Solar, or set a solar forecast in the Energy dashboard."
+    },
+    "live_waits_elsewhere": {
+      "title": "ZEPHYR waits for {integrations} to control live",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Does {integrations} only read?",
+            "description": "Live control was on before the restart, but set {sets} is also in {integrations}. Until it is confirmed that this integration only reads, ZEPHYR stays in shadow mode.\n\nOnly confirm this if {integrations} does not control the sets, for example because it is on standby. ZEPHYR then goes live by itself. ZEPHYR keeps watching: if that integration sends anything to a set after all, ZEPHYR goes back to shadow mode and this confirmation lapses.\n\nDo not want live? Switch live control off in ZEPHYR; this notice then disappears."
+          }
+        }
+      }
     }
   },
   "options": {
