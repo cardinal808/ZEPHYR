@@ -251,6 +251,49 @@ export function dominant(
   return best;
 }
 
+/**
+ * OPDRACHT-SPOED-paneel-chrome-cpu-geheugen-loopt-op: stops a measure loop. A new position is
+ * refused when it is the one from two steps back (A → B → A: two positions that keep swapping),
+ * and when more than `perSecond` positions came in the last second. Once stopped, the picture
+ * keeps its last position until `resetAfter` ms passed without a refusal; one warning only.
+ */
+export class MeasureGuard {
+  private history: string[] = [];
+  private times: number[] = [];
+  private stoppedAt: number | null = null;
+  private warned = false;
+
+  constructor(
+    private readonly perSecond = 10,
+    private readonly resetAfter = 5000,
+  ) {}
+
+  allow(position: string, now: number): boolean {
+    if (this.stoppedAt !== null && now - this.stoppedAt < this.resetAfter) {
+      this.stoppedAt = now;
+      return false;
+    }
+    this.stoppedAt = null;
+    this.times = this.times.filter((t) => now - t < 1000);
+    const swapping =
+      this.history.length >= 2 &&
+      this.history[this.history.length - 2] === position;
+    if (swapping || this.times.length >= this.perSecond) {
+      this.stoppedAt = now;
+      if (!this.warned) {
+        this.warned = true;
+        console.warn(
+          "ZEPHYR: the house picture kept moving; it keeps its last layout",
+        );
+      }
+      return false;
+    }
+    this.times.push(now);
+    this.history = [...this.history.slice(-1), position];
+    return true;
+  }
+}
+
 /** The flows now in words, per source: "Zon 3,2 kW → huis 0,6 kW · accu 2,4 kW". */
 export function flowParts(
   paths: Record<string, number>,
@@ -675,20 +718,38 @@ export class ZephyrHouse extends LitElement {
     top?: Record<string, number>;
   } = { y: {} };
   private resize?: ResizeObserver;
+  private measureFrame = 0;
+  /** OPDRACHT-SPOED-paneel-chrome: guards the measure → render → measure cycle. */
+  private readonly measureGuard = new MeasureGuard();
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this.resize = new ResizeObserver(() => this.measure());
+    this.resize = new ResizeObserver(() => this.scheduleMeasure());
     this.resize.observe(this);
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.resize?.disconnect();
+    if (this.measureFrame) cancelAnimationFrame(this.measureFrame);
+    this.measureFrame = 0;
   }
 
   protected override updated(): void {
-    this.measure();
+    this.scheduleMeasure();
+  }
+
+  /**
+   * Measure in the next frame, at most once per frame. Measuring straight in `updated()` set a
+   * state that gave the next update in the same task: two positions that alternate (rounding at
+   * a zoom or screen scale in Chrome) never let the browser go (17-12, page not responding).
+   */
+  private scheduleMeasure(): void {
+    if (this.measureFrame) return;
+    this.measureFrame = requestAnimationFrame(() => {
+      this.measureFrame = 0;
+      this.measure();
+    });
   }
 
   /** Reads where the stacked boxes are; sets `measured` only when something moved (no loop). */
@@ -738,7 +799,11 @@ export class ZephyrHouse extends LitElement {
       Object.keys(top).some(
         (k) => Math.abs(top[k] - (old.top?.[k] ?? -99)) > 2,
       );
-    if (moved) this.measured = next;
+    if (
+      moved &&
+      this.measureGuard.allow(JSON.stringify(next), performance.now())
+    )
+      this.measured = next;
   }
 
   /** Colour of the main line: the source that supplies the most now (with a margin). */
