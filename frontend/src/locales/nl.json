@@ -570,7 +570,11 @@
     "days_tile_eff_meter": "meter; set {set}",
     "days_tile_price": "Laden uit net",
     "days_tile_price_sub": "gem. per kWh",
-    "planner_eta_one": "Planner rekent met: laden {in} %, leveren {out} % (heen en terug {rte} %), over 1 dag"
+    "planner_eta_one": "Planner rekent met: laden {in} %, leveren {out} % (heen en terug {rte} %), over 1 dag",
+    "eff_power_off": "Geen rendement (set) en stand-by: de vermogenssensor van deze set staat uit.",
+    "eff_power_open": "Sensor openen",
+    "eff_power_wait": "Geen rendement (set) en stand-by: nog te weinig gegevens van de vermogenssensor.",
+    "eff_power_missing": "Geen rendement (set) en stand-by: deze set heeft geen vermogenssensor."
   },
   "settings": {
     "title": "Instellingen",
