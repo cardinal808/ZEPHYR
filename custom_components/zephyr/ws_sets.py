@@ -517,7 +517,21 @@ async def ws_battery_days(hass: HomeAssistant, connection: ActiveConnection, msg
         result["week"]["meter_sets"] = week["meter_sets"]
         if len(week["sets"]) > 1 or week["meter_sets"]:
             result["sets"] = [
-                {k: s[k] for k in ("id", "number", "name", "efficiency", "efficiency_meter", "efficiency_meter_days", "standby_w")}
+                {
+                    k: s[k]
+                    for k in (
+                        "id",
+                        "number",
+                        "name",
+                        "efficiency",
+                        "efficiency_meter",
+                        "efficiency_meter_days",
+                        "standby_w",
+                        "power_sensor",
+                        "power_entity",
+                        "power_hours",
+                    )
+                }
                 for s in week["sets"].values()
             ]
     connection.send_result(msg["id"], result)

@@ -7,6 +7,7 @@ from datetime import timedelta
 
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
@@ -108,6 +109,14 @@ async def test_the_meter_efficiency_on_the_battery_screen(
     assert result["week"]["efficiency_meter"] == round(8.4 / 10.12, 3)
     one = result["sets"][0]
     assert one["efficiency_meter"] == round(8.4 / 10.12, 3) and one["standby_w"] == 12
+    # OPDRACHT-set1-vermogenssensor-uit §2/§4: with one set its power sensor is off by ZEPHYR.
+    assert one["power_sensor"] == "off" and one["power_entity"] == power and one["power_hours"] == 30
+    er.async_get(hass).async_update_entity(power, disabled_by=None)
+    rows.pop(power)
+    with patch.object(type(meters), "_hourly", return_value=rows):
+        await client.send_json_auto_id({"type": "zephyr/battery_days"})
+        one = (await client.receive_json())["result"]["sets"][0]
+    assert one["power_sensor"] == "no_statistics" and one["power_hours"] == 0
 
 
 async def test_the_efficiency_from_the_history_is_shown_first_and_used_after_the_button(

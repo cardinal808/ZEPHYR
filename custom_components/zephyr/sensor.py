@@ -25,11 +25,12 @@ from homeassistant.const import (
     UnitOfTemperature,
 )
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
 from . import ZephyrConfigEntry, ZephyrRuntime
-from .const import CONF_SET_CYCLES_BEFORE
+from .const import CONF_SET_CYCLES_BEFORE, DOMAIN, LOGGER
 from .control import ZephyrControl
 from .coordinator import SetCoordinator, SetData
 from .core.cycles import Cycles, set_cycles, total_cycles
@@ -274,6 +275,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrConfigEntry, async
                 config_subentry_id=appliance.id,
             )
     single = len(runtime.coordinators) == 1
+    if not single:
+        _enable_per_set_power(hass, runtime)
     for subentry_id, coordinator in runtime.coordinators.items():
         if energy is not None:
             report = coordinator.data.report if coordinator.data is not None else None
@@ -391,6 +394,25 @@ POWER_KEYS = frozenset(
 """Recorder §2.3: these write a new state only by the rules of ``PowerThrottle``."""
 PER_SET_SINGLE_OFF = frozenset({"power", "charge_power", "discharge_power", "setpoint"})
 """Recorder §2.5: with one set these duplicate the total: diagnostic and off by default."""
+
+
+def _enable_per_set_power(hass: HomeAssistant, runtime: Any) -> list[str]:
+    """OPDRACHT-set1-vermogenssensor-uit: with one set ZEPHYR turned the set's power sensors off
+    (§2.5); a second set came later, so the first set's stay off and its *RTE (set)* and standby
+    have no statistics. With two or more sets: on again, but only those ZEPHYR turned off itself
+    (``disabled_by`` integration), never one the user turned off. HA reloads the entry for them."""
+    registry = er.async_get(hass)
+    enabled: list[str] = []
+    for coordinator in runtime.coordinators.values():
+        for key in PER_SET_SINGLE_OFF:
+            entity_id = registry.async_get_entity_id("sensor", DOMAIN, f"{coordinator.serial}_{key}")
+            entry = registry.async_get(entity_id) if entity_id else None
+            if entry is not None and entry.disabled_by is er.RegistryEntryDisabler.INTEGRATION:
+                registry.async_update_entity(entry.entity_id, disabled_by=None)
+                enabled.append(entry.entity_id)
+    if enabled:
+        LOGGER.info("More than one set: the per-set power sensors turned on again (%s)", len(enabled))
+    return enabled
 
 
 class ZephyrSetSensor(ZephyrSetEntity, SensorEntity):
