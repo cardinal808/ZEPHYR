@@ -174,12 +174,12 @@ DELIBERATE_CHARGE = frozenset({ReasonCode.FAST_CHARGE, ReasonCode.RECHARGE_MIN, 
 
 
 REASON_TEXT: dict[ReasonCode, tuple[str, str]] = {
-    ReasonCode.STANDBY_MODE: ("Standby mode.", "Modus Standby."),
+    ReasonCode.STANDBY_MODE: ("Standby mode.", "Modus Stand-by."),
     ReasonCode.P1_MISSING: (
         "No grid reading yet: choose the grid meter in the ZEPHYR options.",
         "Nog geen netmeting: kies de netmeter bij de opties van ZEPHYR.",
     ),
-    ReasonCode.P1_LOST: ("No grid reading for {age} s: sets in standby.", "Geen netmeting sinds {age} s: sets in standby."),
+    ReasonCode.P1_LOST: ("No grid reading for {age} s: sets in standby.", "Geen netmeting sinds {age} s: sets in stand-by."),
     ReasonCode.P1_STALE: ("No fresh grid reading ({age} s): battery at 0 W.", "Geen verse netmeting ({age} s): accu op 0 W."),
     ReasonCode.P1_PROBE: (
         "Grid meter silent in balance ({age} s): a step of {step} W to see if the meter answers.",
@@ -212,7 +212,7 @@ REASON_TEXT: dict[ReasonCode, tuple[str, str]] = {
         "Waiting before switching between charging and delivering.",
         "Wacht even voor de wissel tussen laden en leveren.",
     ),
-    ReasonCode.FAST_CHARGE: ("Fast charging to {soc} %.", "Snel opladen tot {soc} %."),
+    ReasonCode.FAST_CHARGE: ("Fast charging to {soc} %.", "Snel laden tot {soc} %."),
     ReasonCode.FAST_DISCHARGE: ("Fast discharging to {soc} %.", "Snel ontladen tot {soc} %."),
     ReasonCode.BONUS_NO_EXPORT: (
         "Solar bonus window: delivering to the house only, not from the battery to the grid.",

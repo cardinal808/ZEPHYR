@@ -256,7 +256,7 @@
           "plan_hold": "Plan: vasthouden",
           "plan_hold_export": "Plan: vasthouden, zon naar het net",
           "plan_buffer_hold": "Plan: houdt de buffer vast",
-          "plan_export": "Plan: leveren aan het net",
+          "plan_export": "Plan: terugleveren",
           "pulsing_load": "Pulserende belasting: basislast",
           "keep_awake": "Wakker houden op minimum",
           "peak_shaving": "Kwartierpiek afgevlakt",
@@ -449,9 +449,9 @@
         "state": {
           "standby": "Stand-by",
           "zero_meter": "Nul op de meter",
-          "fast_charge": "Snel opladen",
+          "fast_charge": "Snel laden",
           "fast_discharge": "Snel ontladen",
-          "dynamic_forecasting": "Dynamische Forecasting"
+          "dynamic_forecasting": "Dynamische planning"
         }
       }
     },
@@ -500,10 +500,10 @@
     },
     "number": {
       "target_grid_deliver": {
-        "name": "Doel net bij leveren"
+        "name": "Doelwaarde net bij leveren"
       },
       "target_grid_charge": {
-        "name": "Doel net bij laden"
+        "name": "Doelwaarde net bij laden"
       },
       "max_charge_power": {
         "name": "Max. laadvermogen (totaal)"
@@ -529,7 +529,7 @@
     },
     "unknown_pack": {
       "title": "Accu van set {number} niet herkend",
-      "description": "ZEPHYR herkent deze accu('s) niet: {packs}. De capaciteit van set {number} is daardoor te laag. Vul de totale capaciteit in via ZEPHYR → Set {number} → Configureren. Wil je helpen? Meld het model en de regel hierboven in een issue op GitHub, dan voegen we de accu toe."
+      "description": "ZEPHYR herkent deze accu('s) niet: {packs}. De capaciteit van set {number} is daardoor te laag. Vul de totale capaciteit in via ZEPHYR → Set {number} → Configureren. Wil je helpen? Meld het model en de regel hierboven in een melding op GitHub (issue), dan voegen we de accu toe."
     },
     "p1_missing": {
       "title": "Geen netmeter gekozen",
@@ -541,11 +541,11 @@
     },
     "second_controller": {
       "title": "Een ander systeem stuurt de accu",
-      "description": "De set meldde twee keer binnen 5 minuten grenzen die ZEPHYR niet heeft geschreven. ZEPHYR is gestopt met schrijven en staat weer in de schaduwmodus. Zet je oude aansturing (Gielz, automations, de Zendure-app) uit en zet daarna \"ZEPHYR stuurt de accu\" weer aan."
+      "description": "De set meldde twee keer binnen 5 minuten grenzen die ZEPHYR niet heeft geschreven. ZEPHYR is gestopt met schrijven en staat weer in de schaduwmodus. Zet je oude aansturing (Gielz, automatiseringen, de Zendure-app) uit en zet daarna \"ZEPHYR stuurt de accu\" weer aan."
     },
     "price_format": {
       "title": "Prijzen van {entity} niet leesbaar",
-      "description": "De prijssensor {entity} heeft een waarde, maar ZEPHYR vindt in de attributen geen prijzen per tijdvak (raw_today / raw_tomorrow met start, end en value). De planner houdt Nul op de meter aan tot hij prijzen kan lezen. Kies een Nord Pool-sensor bij de opties van ZEPHYR, of meld het formaat in een issue op GitHub."
+      "description": "De prijssensor {entity} heeft een waarde, maar ZEPHYR vindt in de attributen geen prijzen per tijdvak (raw_today / raw_tomorrow met start, end en value). De planner houdt Nul op de meter aan tot hij prijzen kan lezen. Kies een Nord Pool-sensor bij de opties van ZEPHYR, of meld het formaat in een melding op GitHub (issue)."
     },
     "live_not_resumed": {
       "title": "ZEPHYR heeft live sturen niet hervat",
@@ -597,7 +597,7 @@
     },
     "smartmode_reverted": {
       "title": "Set {number} valt steeds terug uit de sturing van ZEPHYR",
-      "description": "Set {number} viel het afgelopen uur {count} keer terug op eigen sturing (smartMode 0). Elke keer moet ZEPHYR zijn opdracht opnieuw schrijven. Gebruikelijke oorzaken: de set herstart (stroom, wifi, firmware-update), de Zendure-app, of een ander systeem (Gielz, een proxy, een automation) schrijft naar de set. Is het een ander systeem: zet dat uit. Deze melding verdwijnt na een uur zonder terugval."
+      "description": "Set {number} viel het afgelopen uur {count} keer terug op eigen sturing (smartMode 0). Elke keer moet ZEPHYR zijn opdracht opnieuw schrijven. Gebruikelijke oorzaken: de set herstart (stroom, wifi, firmware-update), de Zendure-app, of een ander systeem (Gielz, een proxy, een automatisering) schrijft naar de set. Is het een ander systeem: zet dat uit. Deze melding verdwijnt na een uur zonder terugval."
     },
     "set_elsewhere": {
       "title": "Een set van ZEPHYR zit ook in een andere integratie",
@@ -628,7 +628,7 @@
     },
     "tariff_fixed_fee_missing": {
       "title": "Vaste vergoeding van {supplier} onbekend",
-      "description": "De vaste kosten per maand tellen nu alleen databeheer. Vul Vast per maand in onder Instellingen → Tarieven (je vindt de vaste vergoeding op de tariefkaart)."
+      "description": "De vaste kosten per maand tellen nu alleen databeheer. Vul Vaste kosten per maand in onder Instellingen → Tarieven (je vindt de vaste vergoeding op de tariefkaart)."
     },
     "tariff_supplier_values_missing": {
       "title": "De bedragen van {supplier} volgen nog",
@@ -671,16 +671,16 @@
       "description": "De set meldde twee keer binnen 5 minuten grenzen die ZEPHYR niet heeft geschreven. ZEPHYR is gestopt met schrijven en staat weer in de schaduwmodus. De bevestiging dat {integrations} alleen leest is vervallen. Weet je zeker dat die niet stuurt, bevestig het dan opnieuw. Zet anders je oude aansturing uit en zet daarna \"ZEPHYR stuurt de accu\" weer aan."
     },
     "solar_forecast_unreadable_integration": {
-      "title": "Zonverwachting: sensor niet te lezen",
-      "description": "ZEPHYR kan de verwachting van {entity} niet lezen. Het gebruikt nu de zonverwachting die de integratie {used} aan Home Assistant geeft."
+      "title": "Zonneverwachting: sensor niet te lezen",
+      "description": "ZEPHYR kan de verwachting van {entity} niet lezen. Het gebruikt nu de zonneverwachting die de integratie {used} aan Home Assistant geeft."
     },
     "solar_forecast_unreadable_energy": {
-      "title": "Zonverwachting: sensor niet te lezen",
-      "description": "ZEPHYR kan de verwachting van {entity} niet lezen. Het gebruikt nu de zonverwachting uit het Energie-dashboard ({used}). Kies bij Bronnen → Zon een sensor van Solcast of Helios Forecast, of laat het veld leeg."
+      "title": "Zonneverwachting: sensor niet te lezen",
+      "description": "ZEPHYR kan de verwachting van {entity} niet lezen. Het gebruikt nu de zonneverwachting uit het Energie-dashboard ({used}). Kies bij Bronnen → Zon een sensor van Solcast of Helios Forecast, of laat het veld leeg."
     },
     "solar_forecast_unreadable_none": {
-      "title": "Zonverwachting: sensor niet te lezen",
-      "description": "ZEPHYR kan de verwachting van {entity} niet lezen, en er is geen andere zonverwachting. De planner rekent nu met de zon van gisteren. Kies bij Bronnen → Zon een sensor van Solcast of Helios Forecast, of zet een zonverwachting in het Energie-dashboard."
+      "title": "Zonneverwachting: sensor niet te lezen",
+      "description": "ZEPHYR kan de verwachting van {entity} niet lezen, en er is geen andere zonneverwachting. De planner rekent nu met de zon van gisteren. Kies bij Bronnen → Zon een sensor van Solcast of Helios Forecast, of zet een zonneverwachting in het Energie-dashboard."
     },
     "live_waits_elsewhere": {
       "title": "ZEPHYR wacht met live sturen op {integrations}",
@@ -708,7 +708,7 @@
           "p1_entity": "Netmeter (vermogen)",
           "p1_import_entity": "Netmeter afname (vermogen)",
           "p1_export_entity": "Netmeter teruglevering (vermogen)",
-          "solar_forecast_entity": "Zonverwachting voor morgen",
+          "solar_forecast_entity": "Zonneverwachting voor morgen",
           "solar_energy_entities": "Tellers zonne-opbrengst",
           "solar_power_entities": "Zonnepanelen: vermogenssensoren",
           "solar_shed_entities": "Zonnepanelen: omvormers op de schuur",
@@ -725,7 +725,7 @@
           "tariff_supplier": "Energieleverancier",
           "plan_wear_cost": "Planner: slijtagekosten",
           "plan_grid_charge_cost": "Planner: drempel netladen",
-          "plan_charge_start_cost": "Planner: kost per laadstart",
+          "plan_charge_start_cost": "Planner: kosten per laadstart",
           "plan_allow_export": "Planner: overschot slim terugleveren",
           "plan_load_margin": "Planner: laadmarge",
           "plan_buffer": "Planner: buffer boven het minimum",
@@ -753,8 +753,8 @@
           "tariff_contract_start": "Startdatum contract (ZonneBonus per leveringsjaar)",
           "tariff_certificates_kwh": "Certificaten groene stroom en WKK (€/kWh)",
           "grid_phases": "Netaansluiting",
-          "target_grid_deliver": "Doel net bij leveren",
-          "target_grid_charge": "Doel net bij laden",
+          "target_grid_deliver": "Doelwaarde net bij leveren",
+          "target_grid_charge": "Doelwaarde net bij laden",
           "max_charge_power": "Max. laadvermogen (totaal)",
           "max_deliver_power": "Max. leververmogen (totaal)",
           "swap_kwh": "Wisselen tussen sets bij (kWh)",
@@ -810,12 +810,12 @@
           "p1_source": "Twee sensoren zien elk telegram van de meter, ook als de waarde gelijk blijft. Beter dan een samengestelde sjabloon-sensor, die alleen wijzigingen meldt.",
           "p1_import_entity": "Vermogen uit het net, bijvoorbeeld …_power_consumption.",
           "p1_export_entity": "Vermogen naar het net, bijvoorbeeld …_power_production.",
-          "solar_forecast_entity": "Optioneel. Een verwachtingssensor met detail per half uur (Solcast: kies één sensor, vandaag of morgen; ZEPHYR vindt de andere dagen zelf). Leeg: ZEPHYR neemt de zonverwachting uit het Energie-dashboard (Forecast.Solar, Solcast, Open-Meteo en andere). ZEPHYR slaat elke avond om 23:00 de verwachting voor morgen op, als meetlat voor de planner later.",
+          "solar_forecast_entity": "Optioneel. Een verwachtingssensor met detail per half uur (Solcast: kies één sensor, vandaag of morgen; ZEPHYR vindt de andere dagen zelf). Leeg: ZEPHYR neemt de zonneverwachting uit het Energie-dashboard (Forecast.Solar, Solcast, Open-Meteo en andere). ZEPHYR slaat elke avond om 23:00 de verwachting voor morgen op, als meetlat voor de planner later.",
           "solar_energy_entities": "Optioneel. Oplopende kWh-tellers van je omvormers (bijvoorbeeld de energieteller van de omvormer); meerdere worden opgeteld. Worden elk uur gelezen om met de verwachting te vergelijken.",
           "solar_power_entities": "Optioneel. Vermogen (W) van omvormers die niet aan een Zendure-set hangen, bijvoorbeeld SolarEdge. Meerdere worden opgeteld. Niet de PV van de Zendure-set zelf: die leest ZEPHYR al uit de set. Zonder sensor schat ZEPHYR het vermogen uit de teller zonne-opbrengst.",
           "solar_shed_entities": "Optioneel. Van de vermogenssensoren hierboven de omvormers waarvan de panelen op de schuur liggen; de rest ligt op het dak (huisplaatje).",
           "live_off_after_restart": "Uit (standaard): na een herstart komt live sturen vanzelf terug zodra de netmeter meldt en de sets online zijn (als het aan stond). Aan: het blijft uit en je zet het zelf weer aan.",
-          "price_entity": "Optioneel. Een prijssensor: de Nord Pool-integratie van Marketplace met de prijzen in de attributen, de huidige prijs van de Nord Pool-integratie van HA zelf, of de ENTSO-E-integratie van Marketplace (Average electricity price, kaal) voor de planner (Dynamische Forecasting) en de kostenlog. Nul op de meter kijkt niet naar prijzen: die levert wat de accu heeft en laadt alleen uit zonne-overschot.",
+          "price_entity": "Optioneel. Een prijssensor: de Nord Pool-integratie van Marketplace met de prijzen in de attributen, de huidige prijs van de Nord Pool-integratie van HA zelf, of de ENTSO-E-integratie van Marketplace (Average electricity price, kaal) voor de planner (Dynamische planning) en de kostenlog. Nul op de meter kijkt niet naar prijzen: die levert wat de accu heeft en laadt alleen uit zonne-overschot.",
           "tariff_markup_import": "Komt bij de marktprijs voor elke kWh die je afneemt. Leeg: de waarde van je leverancier uit de centrale tarieventabel. Bij Eigen tarieven: leeg = 0.",
           "tariff_markup_export": "Komt bij de marktprijs voor elke kWh die je teruglevert buiten de saldering; negatief = kosten. Leeg: de waarde uit de tabel.",
           "tariff_fixed_month": "Optioneel: vastrecht + netbeheer − vermindering energiebelasting. Alleen naast de totalen getoond, om met de jaarafrekening te vergelijken.",
@@ -831,7 +831,7 @@
           "plan_buffer": "De planner plant nooit onder de minimale laadtoestand plus deze buffer; de regelaar mag hem gebruiken als het huis meer verbruikt dan verwacht. 0 = uit.",
           "plan_buffer_release": "Het plan mag de buffer gebruiken als er binnen zoveel uur goedkoop genoeg bijgeladen kan worden; daarna laadt het hem weer bij. 0 = nooit.",
           "vacation_when_away": "Zet de vakantie vanzelf aan als er 24 uur niemand thuis is geweest (zone.home = 0), en weer uit zodra er iemand terug is. Tijdens vakantie rekent de planner met het sluimerverbruik, telt de airco als uit en leert hij die uren apart van het gewone profiel.",
-          "workday_entity": "Optioneel. De binary sensor van de integratie Workday. Feestdagen tellen dan als weekenddag in het verbruiksprofiel (leren en plannen). Zonder: maandag t/m vrijdag zijn werkdagen.",
+          "workday_entity": "Optioneel. De binaire sensor van de integratie Workday. Feestdagen tellen dan als weekenddag in het verbruiksprofiel (leren en plannen). Zonder: maandag t/m vrijdag zijn werkdagen.",
           "curtail_negative": "Wat er met zonne-overschot gebeurt als de terugleverprijs onder nul is. Uit: het gaat het net op en kost geld, de planner maakt eerst ruimte in de accu. Ander systeem: een omvormerbegrenzer knijpt zelf af. ZEPHYR: ZEPHYR blokkeert teruglevering van de eigen panelen van de sets en knijpt de omvormer af: met de schakelaar of met de vermogensbegrenzing hieronder (één van beide).",
           "curtail_in_shadow": "Uit: in schaduwmodus schrijft ZEPHYR niets naar de omvormer, het afknijpen wordt alleen berekend.",
           "calibration_days": "Haalt de accu zoveel dagen geen 100 %, dan laadt de planner hem op het goedkoopste moment vol (de bovengrens gaat tijdelijk naar 100 %) en levert hij niet tot de set zichzelf heeft gekalibreerd (max. 2 uur). Vanaf de helft van deze dagen laadt hij al vol als dat goedkoop kan. 0 = uit.",
@@ -1067,7 +1067,7 @@
       "message": "Er loopt al een test."
     },
     "small_power_flash": {
-      "message": "Te veel flash-schrijfacties het afgelopen uur; probeer later."
+      "message": "Te veel schrijfacties naar het flashgeheugen het afgelopen uur; probeer het later opnieuw."
     },
     "small_power_no_sets": {
       "message": "Geen set online."
