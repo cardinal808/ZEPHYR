@@ -1980,7 +1980,7 @@
     "devices_less": "Minder tonen",
     "airco_not_battery_many": "Niet uit de accu",
     "incomplete": "onvolledig",
-    "incomplete_tip": "Een deel van vandaag is van vóór de meting van het airco-verbruik; dit getal is dus te laag.",
+    "incomplete_tip": "Een deel van vandaag is van vóór de meting van dit verbruik; dit getal is dus te laag.",
     "airco_blocked_at": "geblokkeerd bij: {modes}",
     "idle_small": "Stil door kleine vraag (24 u)",
     "idle_small_v": "{d}, {kwh} van het net, {n}×",
