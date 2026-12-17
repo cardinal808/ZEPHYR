@@ -293,15 +293,35 @@ async def test_slow_start_is_not_a_second_controller(hass: HomeAssistant, fake_s
     assert next(iter(diag["control"]["live"]["writes"].values()))["smartmode_reverted_24h"] == 0
 
 
-async def test_set_that_never_applies_counts_as_second_controller(
+async def test_a_set_that_never_applies_is_no_second_controller(
     hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
 ) -> None:
+    """OPDRACHT-niet-uitgevoerd-commando: the set takes the command but keeps its old values and
+    does nothing. Before, that was a second controller and the whole night in shadow mode. Now
+    ZEPHYR sends it once more, stays live, and a repair says the set does not carry it out."""
+    from homeassistant.helpers import issue_registry as ir
+
     await _install_with_p1(hass, fake_sets, "standby")
     for _ in range(3):
         await _p1(hass, freezer, 750)
     await _switch(hass, True)
     await _slow_start(hass, fake_sets, freezer, 45)
-    assert hass.states.get("switch.zephyr_control").state == "off"
+    assert hass.states.get("switch.zephyr_control").state == "on"
+    control = hass.config_entries.async_entries(DOMAIN)[0].runtime_data.control
+    stages = [e["stage"] for e in control.log if e.get("event") == "not_applied"]
+    assert stages[:2] == ["resend", "no_response"], stages
+    assert not [e for e in control.log if e.get("event") == "foreign_report"]
+    key = next(iter(control.writers))
+    assert ir.async_get(hass).async_get_issue(DOMAIN, f"set_not_applying_{key}") is not None
+    # It carries out a command after all: the repair goes.
+    sent = control.writers[key].last_limits
+    assert sent is not None
+    answer = fake_sets.answers["10.0.0.10"]
+    answer["properties"].update({"outputLimit": sent["outputLimit"], "inputLimit": sent["inputLimit"], "smartMode": 1})
+    for _ in range(5):
+        answer["timestamp"] += 1
+        await _p1(hass, freezer, 750)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, f"set_not_applying_{key}") is None
 
 
 async def test_second_controller_stops_live(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:

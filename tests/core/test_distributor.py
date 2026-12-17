@@ -503,3 +503,16 @@ def test_the_more_efficient_set_first_at_equal_soc() -> None:
     dist = Distributor()
     dist.step(0.0, -300, sets)
     assert dist.active[0] == "a"
+
+
+def test_a_set_that_does_not_carry_out_its_command_is_left_out() -> None:
+    """OPDRACHT-niet-uitgevoerd-commando §1: the integration reports that set a took the command
+    but changed nothing, also after it was sent again: like a failed start, b takes over."""
+    sets = [Model("a", 1, 70.0), Model("b", 2, 60.0)]
+    dist, out = simulate(sets, lambda t: -500, 30)
+    first = next(k for k, v in out[-1].items() if v)
+    dist.not_responding(first, 30.0)
+    assert dist.blocked(first, 31.0) and dist.counts["failed_starts"] == 1
+    _, out = simulate(sets, lambda t: -500, 20, dist=dist, start=30.0)
+    other = "b" if first == "a" else "a"
+    assert out[-1][first] == 0 and out[-1][other] == -500

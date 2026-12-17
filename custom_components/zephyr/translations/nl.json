@@ -676,6 +676,10 @@
           }
         }
       }
+    },
+    "set_not_applying": {
+      "title": "Set {number} voert het commando niet uit",
+      "description": "Set {number} nam het commando van ZEPHYR aan, maar veranderde niets, ook niet nadat ZEPHYR het opnieuw stuurde. Dit is geen tweede regelaar: ZEPHYR blijft sturen. Met meer sets laat ZEPHYR deze set even rusten en nemen de andere het over.\n\nGebeurt dit vaker, kijk dan of de set bereikbaar is en niet in een eigen stand staat (de Zendure-app, een update). Deze melding verdwijnt zodra de set een commando weer uitvoert."
     }
   },
   "options": {

@@ -676,6 +676,10 @@
           }
         }
       }
+    },
+    "set_not_applying": {
+      "title": "Set {number} does not carry out the command",
+      "description": "Set {number} accepted ZEPHYR's command but changed nothing, also after ZEPHYR sent it again. This is not a second controller: ZEPHYR keeps controlling. With more sets ZEPHYR leaves this set out for a while and the others take over.\n\nIf this happens more often, check that the set can be reached and is not in a mode of its own (the Zendure app, an update). This message goes away as soon as the set carries out a command again."
     }
   },
   "options": {
