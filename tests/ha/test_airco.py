@@ -211,7 +211,9 @@ async def test_more_air_conditioners_from_the_panel(
     reply = (await client.receive_json())["result"]
     assert reply["ok"] and reply["aircos"] == ["airco", "airco_2"]
     await hass.async_block_till_done()
-    assert entry.options["excluded_energy_entity"] == ENERGY and entry.options["excluded_climate_entity"] == CLIMATE
+    # Audit 5.6: airco 1 lives in the first consumer only; no loose options.
+    assert "excluded_energy_entity" not in entry.options and "excluded_climate_entity" not in entry.options
+    assert (consumer_items(entry)[0]["energy_entity"], consumer_items(entry)[0]["climate_entity"]) == (ENERGY, CLIMATE)
 
     control = entry.runtime_data.control
     assert [a.id for a in control.aircos] == ["airco", "airco_2"]
@@ -396,17 +398,33 @@ async def test_modes_per_airco(hass: HomeAssistant, fake_sets: FakeSets, hass_ws
     assert [a["excluded_modes"] for a in consumer_items(entry)] == [["cool"], ["heat"]]
 
 
-async def test_the_shared_modes_may_be_empty(hass: HomeAssistant, fake_sets: FakeSets, hass_ws_client: WebSocketGenerator) -> None:
+async def test_the_loose_air_conditioner_settings_are_gone(
+    hass: HomeAssistant, fake_sets: FakeSets, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Audit 5.6: airco 1's counter, climate entity and the shared modes are no settings any more."""
     _energy(hass, 100.0)
     entry = await _install_with_p1(hass, fake_sets)
     client = await hass_ws_client(hass)
     changes = {"excluded_energy_entity": ENERGY, "excluded_hvac_modes": []}
     await client.send_json_auto_id({"type": "zephyr/settings/set", "changes": changes})
     reply = await client.receive_json()
-    assert reply["success"], reply
-    assert not (reply["result"].get("errors") or {}).get("excluded_hvac_modes"), reply
-    await hass.async_block_till_done()
-    assert entry.options.get("excluded_hvac_modes") == []
+    assert reply["result"] == {"ok": False, "errors": {"excluded_energy_entity": "unknown_key", "excluded_hvac_modes": "unknown_key"}}
+    assert "excluded_energy_entity" not in entry.options
+
+
+async def test_the_loose_options_of_an_older_installation_move_into_the_first_consumer(hass: HomeAssistant, fake_sets: FakeSets) -> None:
+    """Audit 5.6: at the start the loose options go; the first consumer keeps the counter, the
+    climate entity and the shared modes it used."""
+    _energy(hass, 100.0)
+    _climate(hass, "cool", "cooling")
+    entry = await _install_with_p1(hass, fake_sets)
+    await _loose(hass, entry, excluded_energy_entity=ENERGY, excluded_climate_entity=CLIMATE, excluded_hvac_modes=["cool"])
+    entry = hass.config_entries.async_get_entry(entry.entry_id)
+    assert not {"excluded_energy_entity", "excluded_climate_entity", "excluded_hvac_modes", "consumers_loose_seen"} & set(entry.options)
+    first = consumer_items(entry)[0]
+    assert (first["energy_entity"], first["climate_entity"], first["excluded_modes"]) == (ENERGY, CLIMATE, ["cool"])
+    control = entry.runtime_data.control
+    assert control.excluded is not None and control.excluded.active()  # cooling is kept off the battery
 
 
 async def test_shared_meter_without_modes_still_counts_once(

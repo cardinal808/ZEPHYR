@@ -28,9 +28,6 @@ from .const import (
     CONF_CURTAIL_MODE,
     CONF_CURTAIL_SWITCH_OFF,
     CONF_EQUAL_POWER,
-    CONF_EXCLUDED_CLIMATE,
-    CONF_EXCLUDED_ENERGY,
-    CONF_EXCLUDED_MODES,
     CONF_FUSE_MARGIN,
     CONF_GRID_PHASES,
     CONF_GROUP_CURRENT,
@@ -113,7 +110,6 @@ from .const import (
     CURTAIL_MODES,
     CURTAIL_OFF,
     CURTAIL_ZEPHYR,
-    DEFAULT_EXCLUDED_MODES,
     DEFAULT_MIN_POWER_RESTART_MARGIN,
     DEFAULT_PLAN_CHARGE_START_COST,
     DEFAULT_PLAN_GRID_CHARGE_COST,
@@ -121,7 +117,6 @@ from .const import (
     FORECAST_SOURCES,
     GRID_PHASES_ONE,
     GRID_PHASES_THREE,
-    HVAC_MODE_CHOICES,
     OFFPEAK_FROM,
     P1_SOURCE_PAIR,
     P1_SOURCE_SINGLE,
@@ -194,7 +189,6 @@ _P1_SINGLE: Final = (CONF_P1_SOURCE, (P1_SOURCE_SINGLE,))
 _P1_PAIR: Final = (CONF_P1_SOURCE, (P1_SOURCE_PAIR,))
 _THREE_PHASES: Final = (CONF_GRID_PHASES, (GRID_PHASES_THREE,))
 _ZEPHYR_CURTAILS: Final = (CONF_CURTAIL_MODE, (CURTAIL_ZEPHYR,))
-_HAS_COUNTER: Final = (CONF_EXCLUDED_ENERGY, ("*",))
 _HAS_FORECAST: Final = (CONF_PRICE_FORECAST_SOURCE, ("sensor", "dyntarnl", "epex"))
 _FORECAST_SENSOR: Final = (CONF_PRICE_FORECAST_SOURCE, ("sensor",))
 _FIXED: Final = (CONF_TARIFF_SUPPLIER, (TARIFF_FIXED,))
@@ -316,25 +310,10 @@ FIELDS: Final[tuple[Field, ...]] = (
     Field(CONF_SOLAR_START_WINDOW, "sources", "number", _S.solar_start_window, "s", 0, 300, 5, section="solar"),
     Field(CONF_SOLAR_STOP_DELAY, "sources", "number", _S.solar_stop_delay, "s", 0, 300, 5, section="solar"),
     Field(CONF_SOLAR_MIN_ON, "sources", "number", round(_S.solar_min_on / 60), "min", 0, 30, 1, section="solar"),
-    Field(CONF_EXCLUDED_ENERGY, "corrections", "entity", device_class="energy", optional=True, reload=True),
-    Field(CONF_EXCLUDED_CLIMATE, "corrections", "entity", optional=True, reload=True, domain="climate", show_if=_HAS_COUNTER),
     # IDEE-huis-op-buitentemperatuur-zonder-meter: the house itself against the outdoor temperature.
     Field(CONF_HOUSE_TEMPERATURE, "corrections", "select", "off", options=HOUSE_TEMPERATURE_MODES, reload=True),
     Field(CONF_HOUSE_HEATING_LIMIT, "corrections", "number", 16.0, "°C", 10, 22, 0.5, reload=True, show_if=_HOUSE_HEATS),
     Field(CONF_HOUSE_COOLING_LIMIT, "corrections", "number", 22.0, "°C", 18, 28, 0.5, reload=True, show_if=_HOUSE_COOLS),
-    Field(
-        CONF_EXCLUDED_MODES,
-        "corrections",
-        "select",
-        tuple(DEFAULT_EXCLUDED_MODES),
-        options=tuple(HVAC_MODE_CHOICES),
-        reload=True,
-        multiple=True,
-        show_if=_HAS_COUNTER,
-        # OPDRACHT-airco-standen: now per air conditioner; this shared list is only the starting
-        # point of air conditioners from before, and may be empty (always from the battery).
-        may_be_empty=True,
-    ),
     Field(CONF_COST_IMPORT_COUNTERS, "sources", "entities", device_class="energy", optional=True, reload=True, section="counters"),
     Field(CONF_COST_EXPORT_COUNTERS, "sources", "entities", device_class="energy", optional=True, reload=True, section="counters"),
     # OPDRACHT-tarieven-land-netgebied: country first (filters the suppliers); in Belgium region and grid area.

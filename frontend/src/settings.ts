@@ -1892,15 +1892,6 @@ export class ZephyrSettings extends LitElement {
         !!cur?.readable && (cur.status === "vat" || cur.status === "markup")
       );
     }
-    // The list of air conditioners replaces the counter and climate fields of airco 1 (OPDRACHT-meerdere-aircos §6).
-    if (
-      (this.view?.aircos || this.consumers) &&
-      (f.key === "excluded_energy_entity" ||
-        f.key === "excluded_climate_entity" ||
-        // OPDRACHT-airco-standen: the modes are chosen per airco now.
-        f.key === "excluded_hvac_modes")
-    )
-      return false;
     // A fixed or variable contract (0.8.179): no margins on the market price.
     if (f.tariff && this.supplier() === "fixed") return false;
     // After saldering (1-1-2027) the markup within it no longer applies (OPDRACHT-ui-tarieven-tabel).

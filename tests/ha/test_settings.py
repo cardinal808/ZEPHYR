@@ -42,9 +42,7 @@ async def test_same_keys_and_ranges_as_the_options_flow(hass: HomeAssistant, fak
     result = await hass.config_entries.options.async_init(entry.entry_id)
     schema = result["data_schema"].schema
     flow: dict[str, Any] = {str(key): value for key, value in schema.items()}
-    # Airco 1's loose options: in the panel's schema (hidden) for older installations, no longer in
-    # the options window (REVIEW-airco-als-verzamelnaam B).
-    assert set(flow) == set(BY_KEY) - {"excluded_energy_entity", "excluded_climate_entity", "excluded_hvac_modes"}
+    assert set(flow) == set(BY_KEY)
     for key, sel in flow.items():
         field = BY_KEY[key]
         if isinstance(sel, selector.NumberSelector):
@@ -141,12 +139,9 @@ BASE = {"p1_entity": P1}
         ({"min_soc": None}, ("min_soc", "required")),
         ({"plan_allow_export": "ja"}, ("plan_allow_export", "not_a_bool")),
         ({"p1_source": "three"}, ("p1_source", "unknown_choice")),
-        ({"excluded_hvac_modes": ["warm"]}, ("excluded_hvac_modes", "unknown_choice")),
-        ({"excluded_hvac_modes": ["heat", "boil"]}, ("excluded_hvac_modes", "unknown_choice")),
         ({"tariff_supplier": "nobody"}, ("tariff_supplier", "unknown_choice")),
         ({"p1_entity": "switch.p1"}, ("p1_entity", "not_an_entity")),
         ({"p1_entity": "sensor.gone"}, ("p1_entity", "entity_missing")),
-        ({"excluded_climate_entity": "sensor.living"}, ("excluded_climate_entity", "not_an_entity")),
         ({"nonsense": 1}, ("nonsense", "unknown_key")),
         ({"p1_entity": None}, ("base", "p1_missing")),
         ({"p1_source": "import_export", "p1_import_entity": "sensor.in"}, ("base", "p1_pair_incomplete")),
@@ -162,15 +157,26 @@ def test_apply_changes_rejects(changes: dict[str, Any], error: tuple[str, str]) 
 def test_apply_changes_stores_like_the_options_flow() -> None:
     result = apply_changes(
         {**BASE, "tariff_fixed_month": 0.1, "plan_buffer": 10},
-        {"min_soc": "15", "plan_wear_cost": 0.021, "tariff_fixed_month": None, "excluded_hvac_modes": ["cool", "heat", "heat"]},
+        {"min_soc": "15", "plan_wear_cost": 0.021, "tariff_fixed_month": None},
         reset=["plan_buffer"],
     )
     assert result.errors == {}
-    assert result.options == {**BASE, "min_soc": 15.0, "plan_wear_cost": 0.021, "excluded_hvac_modes": ["heat", "cool"]}
-    assert set(result.changed) == {"min_soc", "plan_wear_cost", "tariff_fixed_month", "plan_buffer", "excluded_hvac_modes"}
-    assert result.reload is True  # the air-conditioner modes are a source setting
+    assert result.options == {**BASE, "min_soc": 15.0, "plan_wear_cost": 0.021}
+    assert set(result.changed) == {"min_soc", "plan_wear_cost", "tariff_fixed_month", "plan_buffer"}
     assert apply_changes(BASE, {"min_soc": 15}).reload is False
     assert apply_changes(BASE, {"p1_entity": P1}).changed == ()
+
+
+def test_a_multiple_select_keeps_the_order_of_its_options() -> None:
+    """A select with more choices (no field of the schema uses it since audit 5.6, the check stays)."""
+    from custom_components.zephyr.settings_schema import Field, _check
+
+    field = Field("modes", "corrections", "select", (), options=("heat", "cool", "dry"), multiple=True, may_be_empty=True)
+    ok = lambda _e: True  # noqa: E731
+    assert _check(field, ["cool", "heat", "heat"], (), ok) == (["heat", "cool"], None)
+    assert _check(field, [], (), ok) == ([], None)
+    assert _check(field, ["warm"], (), ok) == (None, "unknown_choice")
+    assert _check(field, ["heat", "boil"], (), ok) == (None, "unknown_choice")
 
 
 def _example(hass: HomeAssistant, key: str, suppliers: list[str]) -> dict[str, Any]:
@@ -207,8 +213,6 @@ def _example(hass: HomeAssistant, key: str, suppliers: list[str]) -> dict[str, A
     if field.domain == "switch":
         hass.states.async_set("switch.export_limit", "off")
         return {key: "switch.export_limit"}
-    if key == "excluded_climate_entity":
-        return {key: "climate.living", "excluded_energy_entity": "sensor.counter"}
     if field.kind == "entities":
         return {key: ["sensor.p1_in" if field.device_class == "power" else "sensor.counter"]}
     return {key: "sensor.p1_in" if field.device_class == "power" else "sensor.counter"}
@@ -299,33 +303,6 @@ async def test_settings_set_only_for_administrators(
     assert msg["success"] is False and msg["error"]["code"] == "unauthorized"
 
 
-async def test_air_conditioner_status_next_to_the_fields(
-    hass: HomeAssistant, fake_sets: FakeSets, hass_ws_client: WebSocketGenerator
-) -> None:
-    entry = await _install_with_p1(hass, fake_sets)
-    hass.states.async_set("sensor.counter", "12.5", {"device_class": "energy", "unit_of_measurement": "kWh"})
-    hass.states.async_set("climate.living", "heat", {"hvac_action": "heating"})
-    client = await hass_ws_client(hass)
-    await client.send_json_auto_id(
-        {
-            "type": "zephyr/settings/set",
-            "changes": {"excluded_energy_entity": "sensor.counter", "excluded_climate_entity": "climate.living"},
-        }
-    )
-    assert (await client.receive_json())["result"]["reload"] is True
-    await hass.async_block_till_done()
-    assert entry.runtime_data.control is not None and entry.runtime_data.control.excluded is not None
-    await client.send_json_auto_id({"type": "zephyr/settings/get"})
-    fields = {f["key"]: f for g in (await client.receive_json())["result"]["groups"] for f in g["fields"]}
-    assert fields["excluded_climate_entity"]["status"] == {"state": "ok", "mode": "heat", "action": "heating"}
-    assert fields["excluded_energy_entity"]["status"] == {"state": "ok", "no_step": True}
-    assert fields["excluded_hvac_modes"]["multiple"] is True
-    hass.states.async_set("climate.living", "unavailable")
-    await client.send_json_auto_id({"type": "zephyr/settings/get"})
-    fields = {f["key"]: f for g in (await client.receive_json())["result"]["groups"] for f in g["fields"]}
-    assert fields["excluded_climate_entity"]["status"] == {"state": "unavailable"}
-
-
 def test_show_if_points_at_real_fields_and_choices() -> None:
     """Every condition names an existing field and one of its choices ("*" = an entity filled in)."""
     from custom_components.zephyr.settings_schema import BY_KEY, FIELDS
@@ -337,8 +314,6 @@ def test_show_if_points_at_real_fields_and_choices() -> None:
         "p1_export_entity",
         "curtail_switch_off",
         "curtail_in_shadow",
-        "excluded_climate_entity",
-        "excluded_hvac_modes",
     }
     for field in conditional:
         key, values = field.show_if  # type: ignore[misc]
@@ -350,12 +325,6 @@ def test_show_if_points_at_real_fields_and_choices() -> None:
                 continue
             assert value in other.options if value != "*" else other.kind in ("entity", "entities"), field.key
         assert field.as_dict()["show_if"] == {"key": key, "values": list(values)}
-
-
-def test_climate_without_counter_is_kept_not_refused() -> None:
-    """Hidden in the panel and not used by control.py; the options flow still asks for the counter."""
-    result = apply_changes(BASE, {"excluded_climate_entity": "climate.living"}, entity_ok=lambda e: True)
-    assert result.errors == {}
 
 
 def test_sections_are_complete_and_translated() -> None:

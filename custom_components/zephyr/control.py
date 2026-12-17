@@ -38,7 +38,6 @@ from .const import (
     CONF_EXCLUDED_AIRCOS,
     CONF_EXCLUDED_CLIMATE,
     CONF_EXCLUDED_ENERGY,
-    CONF_EXCLUDED_MODES,
     CONF_FUSE_MARGIN,
     CONF_GRID_PHASES,
     CONF_GROUP_CURRENT,
@@ -381,7 +380,6 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
         """Z8d: per phase what the breaker's current sensors see that is not the sets."""
         """Z8d: per consumer on the sets' breaker its last reading (for the panel)."""
         """Those the battery may not feed (B41); a heat pump that may run from the battery is not here."""
-        modes = options.get(CONF_EXCLUDED_MODES, DEFAULT_EXCLUDED_MODES)
         # OPDRACHT-airco-gedeelde-meter: air conditioners with the same counter (a multi-split) share
         # one load; the meter, the stored factor and the sums count it once.
         self.airco_groups: list[MeterGroup] = meter_groups(self.aircos)
@@ -391,7 +389,9 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
         connection_w = main_fuse(options) * (3 if self.three_phases else 1) * 230.0
         group_loads = {
             g.key: ExcludedLoad(
-                modes,
+                # Audit 5.6: no shared list any more. With a climate entity each member's own modes
+                # decide; without one the load is always kept off the battery (the default shows).
+                () if g.all_have_climate else DEFAULT_EXCLUDED_MODES,
                 has_climate=g.all_have_climate,
                 modes_by_source={a.id: a.excluded_modes for a in g.members if a.climate_entity},
                 max_power=power_limit((a.kind for a in g.members), connection_w),

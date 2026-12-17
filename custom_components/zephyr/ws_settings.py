@@ -16,7 +16,6 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util
 
 from .const import (
-    CONF_EXCLUDED_MODES,
     CONF_PREFERRED_SET,
     CONF_SOLAR_ENERGY,
     DEFAULT_EXCLUDED_MODES,
@@ -106,7 +105,7 @@ def _weather_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, st
 
 def _source_status(hass: HomeAssistant, entry: ZephyrConfigEntry, key: str, value: Any) -> dict[str, Any] | None:
     """How a source is doing, for the line under it (e.g. "every 1 s", "96 quarter prices")."""
-    from .const import CONF_EXCLUDED_CLIMATE, CONF_EXCLUDED_ENERGY, CONF_P1_ENTITY, CONF_P1_EXPORT, CONF_P1_IMPORT, CONF_PRICE_ENTITY
+    from .const import CONF_P1_ENTITY, CONF_P1_EXPORT, CONF_P1_IMPORT, CONF_PRICE_ENTITY
 
     if not value:
         return {"state": "unset"}
@@ -115,17 +114,6 @@ def _source_status(hass: HomeAssistant, entry: ZephyrConfigEntry, key: str, valu
     if missing:
         return {"state": "missing", "entities": missing}
     runtime = entry.runtime_data
-    if key == CONF_EXCLUDED_CLIMATE:
-        climate = hass.states.get(value)
-        assert climate is not None
-        if climate.state in ("unavailable", "unknown"):
-            return {"state": "unavailable"}
-        return {"state": "ok", "mode": climate.state, "action": climate.attributes.get("hvac_action")}
-    if key == CONF_EXCLUDED_ENERGY and runtime.control is not None and runtime.control.excluded is not None:
-        diag = runtime.control.excluded.first.diagnostics(time.monotonic())
-        if not diag["mean_step_interval_s"]:
-            return {"state": "ok", "no_step": True}
-        return {"state": "ok", "step_kwh": diag["last_step_kwh"], "step_interval_s": diag["mean_step_interval_s"]}
     if key in (CONF_P1_ENTITY, CONF_P1_IMPORT, CONF_P1_EXPORT) and runtime.control is not None:
         result = runtime.control.result
         interval = None if result is None else result.p1_interval
@@ -483,7 +471,7 @@ def apply_aircos(
     """Check and store the list of large consumers (also for ``zephyr/consumers/update``). ``check``:
     only these indexes may fail (None: all):
     ``{ok, errors}`` or ``{ok, changed, reload, aircos}``. ``msg`` may carry ``weather_entity``."""
-    from .const import CONF_EXCLUDED_AIRCOS, CONF_EXCLUDED_CLIMATE, CONF_EXCLUDED_ENERGY, CONF_WEATHER_ENTITY
+    from .const import CONF_EXCLUDED_AIRCOS, CONF_WEATHER_ENTITY
     from .core.aircos import FIRST_ID, meter_kind
     from .core.control_loads import BY_CONTROL
 
@@ -530,7 +518,7 @@ def apply_aircos(
                 item["excluded_modes"] = [m for m in HVAC_MODE_CHOICES if m in raw["excluded_modes"]]
             else:
                 # Not sent (older panel): as stored, else the shared list when not fed from the battery.
-                shared = entry.options.get(CONF_EXCLUDED_MODES, DEFAULT_EXCLUDED_MODES)
+                shared = DEFAULT_EXCLUDED_MODES  # audit 5.6
                 item["excluded_modes"] = list(shared) if item["not_from_battery"] else []
             if item["climate_entity"] and "excluded_modes" in raw:
                 item["not_from_battery"] = bool(item["excluded_modes"])  # with a climate the modes are the choice
@@ -600,15 +588,6 @@ def apply_aircos(
             options[CONF_WEATHER_ENTITY] = weather
         else:
             options.pop(CONF_WEATHER_ENTITY, None)
-    if items:
-        options[CONF_EXCLUDED_ENERGY] = items[0]["energy_entity"]
-        if items[0]["climate_entity"]:
-            options[CONF_EXCLUDED_CLIMATE] = items[0]["climate_entity"]
-        else:
-            options.pop(CONF_EXCLUDED_CLIMATE, None)
-    else:
-        options.pop(CONF_EXCLUDED_ENERGY, None)
-        options.pop(CONF_EXCLUDED_CLIMATE, None)
     changed = options != dict(entry.options)
     if changed:
         hass.config_entries.async_update_entry(entry, options=options)
