@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Final
 
-from .aircos import EV, FIRST_ID, KINDS
+from .aircos import FIRST_ID, KINDS, default_not_from_battery
 from .degree_days import DEFAULT_COOLING_LIMIT_C
 
 BY_CONTROL: Final = "zephyr_control"
@@ -127,7 +127,7 @@ def register(
         raise LoadError("load_taken")
     if same_meter is not None and same_meter is not own:
         raise LoadError("meter_taken")  # another load of Control has this counter
-    nfb = req.not_from_battery if req.not_from_battery is not None else req.kind in ("airco", EV)
+    nfb = req.not_from_battery if req.not_from_battery is not None else default_not_from_battery(req.kind)
     item = {
         "id": req.load,
         "name": req.name or (own or {}).get("name") or req.load,

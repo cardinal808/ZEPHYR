@@ -17,6 +17,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.util import dt as dt_util
 
 from .const import CONF_EXCLUDED_AIRCOS, CONF_EXCLUDED_CLIMATE, CONF_EXCLUDED_ENERGY, DOMAIN, LOGGER
+from .core.aircos import default_not_from_battery
 from .core.control_loads import ControlStates, LoadError, LoadRegistration, Registered, register, unregister
 
 EVENT_CONTROL_STATE: Final = "zephyr_control_state"
@@ -83,7 +84,10 @@ def register_load(hass: HomeAssistant, entry: Any, req: LoadRegistration) -> dic
         nfb, has_power, breaker = consumer.not_from_battery, consumer.power_entity is not None, consumer.sets_breaker
     else:
         item = next((i for i in result.items if i.get("id") == result.load), {})
-        nfb, has_power = bool(item.get("not_from_battery", True)), bool(item.get("power_entity"))
+        nfb = (
+            item["not_from_battery"] if isinstance(item.get("not_from_battery"), bool) else default_not_from_battery(str(item.get("kind")))
+        )
+        has_power = bool(item.get("power_entity"))
         breaker = item.get("sets_breaker")
     return {
         "load": result.load,
