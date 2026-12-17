@@ -1979,7 +1979,7 @@
     "devices_less": "Show fewer",
     "airco_not_battery_many": "Not from the battery",
     "incomplete": "incomplete",
-    "incomplete_tip": "Today has quarters from before the air conditioner use was measured; this number is too low.",
+    "incomplete_tip": "Part of today is from before this consumer was measured, so this figure is too low.",
     "airco_blocked_at": "blocked at: {modes}",
     "idle_small": "Quiet by small demand (24 h)",
     "idle_small_v": "{d}, {kwh} from the grid, {n}×",

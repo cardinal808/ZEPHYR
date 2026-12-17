@@ -1274,7 +1274,7 @@ var it = {
 		devices_less: "Show fewer",
 		airco_not_battery_many: "Not from the battery",
 		incomplete: "incomplete",
-		incomplete_tip: "Today has quarters from before the air conditioner use was measured; this number is too low.",
+		incomplete_tip: "Part of today is from before this consumer was measured, so this figure is too low.",
 		airco_blocked_at: "blocked at: {modes}",
 		idle_small: "Quiet by small demand (24 h)",
 		idle_small_v: "{d}, {kwh} from the grid, {n}×",
@@ -2632,7 +2632,7 @@ var it = {
 			devices_less: "Minder tonen",
 			airco_not_battery_many: "Niet uit de accu",
 			incomplete: "onvolledig",
-			incomplete_tip: "Een deel van vandaag is van vóór de meting van het airco-verbruik; dit getal is dus te laag.",
+			incomplete_tip: "Een deel van vandaag is van vóór de meting van dit verbruik; dit getal is dus te laag.",
 			airco_blocked_at: "geblokkeerd bij: {modes}",
 			idle_small: "Stil door kleine vraag (24 u)",
 			idle_small_v: "{d}, {kwh} van het net, {n}×",
@@ -3419,7 +3419,7 @@ function ut(e, t) {
 	return r && lt.has(r) ? P(t, `ws_errors.${r}`, n.translation_placeholders ?? {}) : n.message ?? String(e);
 }
 // src/build.ts
-var dt = "zephyr-build:24d06407d3f7", ft = dt.slice(13);
+var dt = "zephyr-build:eb0250813626", ft = dt.slice(13);
 function pt(e) {
 	return !!e && ft !== "dev" && e !== ft;
 }
