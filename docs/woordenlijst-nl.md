@@ -4,7 +4,7 @@ Eén term per begrip in de Nederlandse teksten van ZEPHYR: het paneel (`frontend
 
 Gebaseerd op de taalsuggesties uit [#434](https://github.com/cardinal808/ZEPHYR/pull/434).
 
-De tabel hieronder is ook de invoer voor een test: de kolom **Patroon** (een reguliere expressie, hoofdlettergevoelig) mag in geen enkele Nederlandse tekst voorkomen. `{placeholders}` tellen niet mee.
+De tabel hieronder is ook de invoer voor twee tests: de kolom **Patroon** (een reguliere expressie, hoofdlettergevoelig) mag in geen enkele Nederlandse tekst voorkomen. `{placeholders}` tellen niet mee. `frontend/test/nl-terms.test.ts` controleert het paneel; `tests/core/test_nl_terms.py` controleert de HA-vertaling en de redenteksten van de engine.
 
 | Term | Niet gebruiken | Patroon | Voorbeeld |
 |---|---|---|---|

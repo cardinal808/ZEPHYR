@@ -12,7 +12,7 @@ Voor wie de Zendure-pakketten van Gielz en/of de Forecasting-fork gebruikte. ZEP
 ## Modus en sturing
 | Oud | ZEPHYR |
 |---|---|
-| `input_select.zendure_2400_ac_modus_selecteren` | `select.zephyr_mode` (Standby, Nul op de meter, Dynamische Forecasting, Snel opladen, Snel ontladen) |
+| `input_select.zendure_2400_ac_modus_selecteren` | `select.zephyr_mode` (Standby, Nul op de meter, Dynamische planning, Snel laden, Snel ontladen) |
 | `sensor.zendure_2400_ac_modus` (status van de set) | `sensor.zephyr_set_1_status` |
 | `sensor.zendure_2400_ac_vermogen_aansturing` | `sensor.zephyr_power` (zelfde teken) |
 | `sensor.zendure_2400_ac_ingesteld_oplaadvermogen`, `…_ingesteld_ontlaadvermogen` | `sensor.zephyr_set_1_setpoint` (+ laden, − leveren); totaal `sensor.zephyr_setpoint` |
