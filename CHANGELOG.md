@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.660 — Recharging below the minimum follows the size of the set
+A set below its minimum now recharges with 15 % of its own maximum charge power, at least 300 W as before: 360 W for a 2400 W set, 570 W for a 3800 W set. Small sets keep 300 W, and the power never goes above what the set can charge.
+
 ### 0.8.659 — Dutch Home Assistant texts follow the word list
 - The Dutch repairs, entity names, options and error messages now use the same terms as the panel: *zonneverwachting*, *Snel laden*, *Doelwaarde net*, *Dynamische planning*, *Vaste kosten per maand*, *automatisering*, *binaire sensor*, *flashgeheugen*, *melding op GitHub*.
 - The plan status for exporting reads *Plan: terugleveren*, like the panel.
