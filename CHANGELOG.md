@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.656 — The panel no longer keeps Chrome busy on a Home Assistant with many sensors
+- Home Assistant hands the panel a new state of all entities on every change of any entity, with many sensors several times a second. The panel redrew itself completely each time, and each redraw cost about 30 ms (Why this plan created a new date formatter per quarter). Together the page stopped responding.
+- The panel now redraws only for changes that matter to it (ZEPHYR's own data, language, theme, user); a change of other entities alone redraws at most every 5 seconds. A redraw costs about 4 ms instead of 30.
+
 ### 0.8.655 — The panel no longer freezes Chrome on the Now tab
 - The house picture measured where its boxes are right after each update and stored that, which gave the next update. When two positions kept alternating (rounding at some zoom levels or screen scales in Chrome), this never stopped: the page did not respond and its memory grew until Chrome gave up.
 - The picture now measures at most once per frame, recognises two positions that keep swapping, and measures at most ten times a second; it then keeps its last layout and writes one warning in the browser console.
