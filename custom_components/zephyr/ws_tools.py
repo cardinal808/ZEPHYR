@@ -17,6 +17,7 @@ from homeassistant.util import dt as dt_util
 
 if TYPE_CHECKING:
     from . import ZephyrConfigEntry
+from .const import DOMAIN
 from .ws_common import _entry
 
 
@@ -74,7 +75,14 @@ def ws_appliances_update(hass: HomeAssistant, connection: ActiveConnection, msg:
         if "name" in item:
             error = name_error(names[item["id"]], [n for k, n in names.items() if k != item["id"]])
             if error is not None:
-                connection.send_error(msg["id"], error, f"Name of appliance {item['id']}: {error}")
+                connection.send_error(
+                    msg["id"],
+                    error,
+                    f"Name of appliance {item['id']}: {error}",
+                    translation_domain=DOMAIN,
+                    translation_key=f"appliance_{error}",
+                    translation_placeholders={"appliance": item["id"], "name": names[item["id"]]},
+                )
                 return
     changed = 0
     for item in msg["appliances"]:

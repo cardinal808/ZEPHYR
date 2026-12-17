@@ -456,9 +456,12 @@ async def test_settings_per_set(hass: HomeAssistant, fake_sets: FakeSets, hass_w
     client = await hass_ws_client(hass)
     # The only set cannot be switched off, and the own minimum must be above the general one.
     await client.send_json_auto_id({"type": "zephyr/sets/update", "sets": [{"id": key, "use": False}]})
-    assert (await client.receive_json())["success"] is False
+    error = (await client.receive_json())["error"]
+    assert error["translation_key"] == "set_one_in_use"  # REVIEW-audit-consistentie A3
     await client.send_json_auto_id({"type": "zephyr/sets/update", "sets": [{"id": key, "min_soc": 5}]})
-    assert (await client.receive_json())["success"] is False
+    error = (await client.receive_json())["error"]
+    assert error["translation_key"] == "set_min_above_general"
+    assert error["translation_placeholders"] == {"set": key, "general": "10"}
     update = {"id": key, "max_charge": 600, "max_deliver": 500, "min_soc": 30, "capacity_kwh": 2.5}
     await client.send_json_auto_id({"type": "zephyr/sets/update", "sets": [update]})
     msg = await client.receive_json()

@@ -542,6 +542,9 @@ async def test_rename_and_remove_an_appliance(
         await client.send_json_auto_id({"type": "zephyr/appliances/update", "appliances": [{"id": dish.id, "name": name}]})
         reply = await client.receive_json()
         assert reply["success"] is False and reply["error"]["code"] == code
+        # REVIEW-audit-consistentie A4: a key the panel can show in the user's language.
+        assert reply["error"]["translation_key"] == f"appliance_{code}"
+        assert reply["error"]["translation_placeholders"]["appliance"] == dish.id
     await client.send_json_auto_id(
         {"type": "zephyr/appliances/update", "appliances": [{"id": dish.id, "name": " Vaatwasser ", "parts": ["evening", "night"]}]}
     )
