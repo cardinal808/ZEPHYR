@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.8.649 — The HA options window no longer has the air conditioner fields
+- *Air conditioner: energy counter*, *climate entity* and *not from the battery when* are gone from the options window of the integration. Large consumers, air conditioners included, are set in the ZEPHYR panel under Consumers: one place for all of them.
+- An installation that still has these options keeps them; nothing changes for it.
+- The diagnostics no longer have `climate_entity_set` for the first air conditioner (it is per consumer in the list).
+
 ### 0.8.648 — A set below its own minimum recharges, the other sets go on delivering
 - A set with its own, higher minimum now recharges below that minimum, not only below the general one. Before, it stood still between the two and ran down to the general minimum.
 - The other sets go on regulating for the house meanwhile. What the recharging set takes from the grid is not delivered by the others, so no energy goes from one set into another.
