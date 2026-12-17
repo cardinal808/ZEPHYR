@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### 0.8.662 — Usable charge with the sets' own limits everywhere
+Learning the efficiency, the automatic peak reserve and the battery days now use the usable charge between each set's own SOC limits, as the planner already did. Before, they used the general limits, which counted too much when a set has its own minimum or maximum. Without own limits nothing changes.
+
+### 0.8.661 — Renaming an appliance no longer restarts ZEPHYR
+Changing only the name of an appliance in the panel now applies at once: the plan, the panel and the device name in Home Assistant follow without a reload. Other changes to an appliance still reload as before.
+
 ### 0.8.660 — Recharging below the minimum follows the size of the set
 A set below its minimum now recharges with 15 % of its own maximum charge power, at least 300 W as before: 360 W for a 2400 W set, 570 W for a 3800 W set. Small sets keep 300 W, and the power never goes above what the set can charge.
 
