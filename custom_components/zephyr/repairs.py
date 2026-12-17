@@ -15,7 +15,7 @@ from homeassistant.components.repairs import RepairsFlow
 from homeassistant.core import HomeAssistant
 
 from .const import DOMAIN
-from .elsewhere import ISSUE_ID
+from .elsewhere import ISSUE_ID, ISSUE_LIVE_WAITS
 
 
 class ReadOnlyFlow(RepairsFlow):
@@ -46,7 +46,7 @@ class ReadOnlyFlow(RepairsFlow):
 
 
 async def async_create_fix_flow(hass: HomeAssistant, issue_id: str, data: dict[str, Any] | None) -> RepairsFlow:
-    if issue_id != ISSUE_ID:
+    if issue_id not in (ISSUE_ID, ISSUE_LIVE_WAITS):
         raise ValueError(f"No fix for {issue_id}")
     data = data or {}
     return ReadOnlyFlow([d for d in str(data.get("integrations") or "").split(",") if d], str(data.get("sets") or ""))

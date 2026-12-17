@@ -665,6 +665,17 @@
     "solar_forecast_unreadable_none": {
       "title": "Zonverwachting: sensor niet te lezen",
       "description": "ZEPHYR kan de verwachting van {entity} niet lezen, en er is geen andere zonverwachting. De planner rekent nu met de zon van gisteren. Kies bij Bronnen → Zon een sensor van Solcast of Helios Forecast, of zet een zonverwachting in het Energie-dashboard."
+    },
+    "live_waits_elsewhere": {
+      "title": "ZEPHYR wacht met live sturen op {integrations}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Leest {integrations} alleen?",
+            "description": "Live sturen stond aan vóór de herstart, maar set {sets} staat ook in {integrations}. Zolang niet bevestigd is dat die integratie alleen leest, blijft ZEPHYR in de schaduwmodus.\n\nBevestig dit alleen als {integrations} niet naar de sets stuurt, bijvoorbeeld omdat het op stand-by staat. Daarna gaat ZEPHYR vanzelf live. ZEPHYR blijft opletten: stuurt die integratie toch iets naar een set, dan gaat ZEPHYR terug naar de schaduwmodus en vervalt deze bevestiging.\n\nWil je niet live? Zet dan in ZEPHYR live sturen uit; deze melding verdwijnt dan."
+          }
+        }
+      }
     }
   },
   "options": {

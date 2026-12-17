@@ -25,6 +25,7 @@ from homeassistant.helpers.restore_state import ExtraStoredData, RestoredExtraDa
 
 from . import ZephyrConfigEntry, ZephyrRuntime
 from .const import CONF_LIVE_OFF_AFTER_RESTART, DOMAIN, LOGGER
+from .elsewhere import ISSUE_LIVE_WAITS, integration_title
 from .entity import ZephyrControlEntity, ZephyrVacationEntity
 from .vacation import VacationManager
 
@@ -88,6 +89,7 @@ class ZephyrControlSwitch(ZephyrControlEntity, SwitchEntity, RestoreEntity):
             self._stop_resume()
             return
         blockers = self._control.live_blockers(fresh=True)
+        self._ask_elsewhere()
         if not blockers:
             try:
                 await self._control.async_set_live(True, reason="resumed")
@@ -96,6 +98,7 @@ class ZephyrControlSwitch(ZephyrControlEntity, SwitchEntity, RestoreEntity):
                 return
             LOGGER.info("Live control resumed after the restart")
             ir.async_delete_issue(self.hass, DOMAIN, "live_not_resumed")
+            ir.async_delete_issue(self.hass, DOMAIN, ISSUE_LIVE_WAITS)
             self._stop_resume()
             self.async_write_ha_state()
             return
@@ -118,11 +121,38 @@ class ZephyrControlSwitch(ZephyrControlEntity, SwitchEntity, RestoreEntity):
             self._resume_unsub = async_track_time_interval(self.hass, self._try_resume, RESUME_SLOW)
 
     @callback
+    def _ask_elsewhere(self) -> None:
+        """SPOED-paneel-loopt-vast (17-12): live was on before the restart and waits for another
+        integration that is not confirmed as only reading. Say so in Home Assistant, with the
+        confirmation as its fix, so it can be solved without the panel."""
+        elsewhere = self._control.runtime.elsewhere
+        blocking = elsewhere.blockers if elsewhere is not None else []
+        if not blocking:
+            ir.async_delete_issue(self.hass, DOMAIN, ISSUE_LIVE_WAITS)
+            return
+        integrations = sorted({f["integration"] for f in blocking})
+        sets = ", ".join(str(n) for n in sorted({f["set"] for f in blocking}))
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            ISSUE_LIVE_WAITS,
+            is_fixable=True,
+            data={"integrations": ",".join(integrations), "sets": sets},
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=ISSUE_LIVE_WAITS,
+            translation_placeholders={
+                "sets": sets,
+                "integrations": ", ".join(integration_title(self.hass, d) for d in integrations),
+            },
+        )
+
+    @callback
     def _stop_resume(self) -> None:
         if self._resume_unsub is not None:
             self._resume_unsub()
             self._resume_unsub = None
         self._resume_since = None
+        ir.async_delete_issue(self.hass, DOMAIN, ISSUE_LIVE_WAITS)  # live again, or not wanted any more
         self._resume_slow = False
 
     @property
