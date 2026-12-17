@@ -8,7 +8,7 @@ from __future__ import annotations
 import time
 from collections.abc import Mapping
 from datetime import timedelta
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 
 import voluptuous as vol
 from homeassistant.components.websocket_api.connection import ActiveConnection
@@ -311,11 +311,17 @@ async def ws_sets_offgrid(hass: HomeAssistant, connection: ActiveConnection, msg
         return
     why = await control.async_set_offgrid(msg["set_id"], msg["mode"])
     if why is not None:
-        connection.send_error(
-            msg["id"], why, "ZEPHYR writes nothing in shadow mode" if why == "shadow" else "This set has no off-grid socket"
-        )
+        connection.send_error(msg["id"], why, OFFGRID_WHY.get(why, why), **_translated(f"offgrid_{why}"))
         return
     connection.send_result(msg["id"], {})
+
+
+OFFGRID_WHY: Final = {
+    "shadow": "ZEPHYR writes nothing in shadow mode",
+    "not_supported": "This set has no off-grid socket",
+    "flash_limit": "The set's flash limit is reached; the socket is not switched",
+    "not_sent": "The set did not take the command",
+}
 
 
 def _translated(key: str, **placeholders: str) -> dict[str, Any]:

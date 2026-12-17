@@ -467,6 +467,22 @@
       },
       "force_charge": {
         "name": "Force charging"
+      },
+      "off_grid_socket": {
+        "name": "Off-grid socket",
+        "state_attributes": {
+          "mode": {
+            "name": "Mode",
+            "state": {
+              "on": "On",
+              "eco": "Eco",
+              "off": "Off"
+            }
+          },
+          "pending": {
+            "name": "Switching"
+          }
+        }
       }
     },
     "datetime": {
@@ -1100,6 +1116,18 @@
     },
     "appliance_name_taken": {
       "message": "The name {name} is already in use."
+    },
+    "offgrid_shadow": {
+      "message": "ZEPHYR writes nothing in shadow mode."
+    },
+    "offgrid_not_supported": {
+      "message": "This set has no off-grid socket, or cannot be reached."
+    },
+    "offgrid_flash_limit": {
+      "message": "The set's flash limit is reached; the socket is not switched. Try again later."
+    },
+    "offgrid_not_sent": {
+      "message": "The set did not take the command; the socket is not switched."
     }
   },
   "services": {

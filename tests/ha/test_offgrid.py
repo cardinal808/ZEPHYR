@@ -112,3 +112,85 @@ async def test_not_an_admin_is_refused(
     await client.send_json_auto_id({"type": "zephyr/sets/offgrid", "set_id": coordinator_key(entry), "mode": "on"})
     reply = await client.receive_json()
     assert reply["success"] is False and reply["error"]["code"] == "unauthorized"
+
+
+# OPDRACHT-offgrid-stopcontact-entiteit: the socket as a switch, for automations.
+SOCKET = "switch.zephyr_set_1_off_grid_socket"
+
+
+async def _service(hass: HomeAssistant, service: str) -> None:
+    await hass.services.async_call("switch", service, {"entity_id": SOCKET}, blocking=True)
+
+
+async def test_the_socket_switch_follows_the_report_and_writes_live(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    await _install_with_p1(hass, fake_sets)
+    assert hass.states.get(SOCKET).state == "off"  # the fixture reports gridOffMode 2
+    assert hass.states.get(SOCKET).attributes["mode"] == "off"
+    await _p1(hass, freezer, 300)
+    await _switch(hass, True)
+    before = len(fake_sets.writes)
+    await _service(hass, "turn_on")
+    assert [w for _, w in fake_sets.writes[before:] if "gridOffMode" in w] == [{"gridOffMode": 0}]
+    # No optimistic state: off until the set reports it, with pending meanwhile.
+    assert hass.states.get(SOCKET).state == "off" and hass.states.get(SOCKET).attributes["pending"] == "on"
+    await _report(hass, fake_sets, freezer, 16, gridOffMode=0)
+    await _report(hass, fake_sets, freezer, 15)
+    assert hass.states.get(SOCKET).state == "on" and hass.states.get(SOCKET).attributes["mode"] == "on"
+    control = hass.config_entries.async_entries(DOMAIN)[0].runtime_data.control
+    assert any(e.get("event") == "offgrid" and e.get("source") == "switch" for e in control.log)
+    # Eco counts as on; "on" again writes nothing (and does not turn eco into normal).
+    await _report(hass, fake_sets, freezer, 5, gridOffMode=1)
+    assert hass.states.get(SOCKET).state == "on" and hass.states.get(SOCKET).attributes["mode"] == "eco"
+    before = len(fake_sets.writes)
+    await _service(hass, "turn_on")
+    assert not [w for _, w in fake_sets.writes[before:] if "gridOffMode" in w]
+    await _service(hass, "turn_off")
+    assert [w for _, w in fake_sets.writes[before:] if "gridOffMode" in w] == [{"gridOffMode": 2}]
+
+
+async def test_the_socket_switch_in_shadow_mode_and_at_the_flash_limit(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    import pytest
+    from homeassistant.exceptions import HomeAssistantError
+
+    await _install_with_p1(hass, fake_sets)
+    with pytest.raises(HomeAssistantError) as err:
+        await _service(hass, "turn_on")
+    assert err.value.translation_key == "offgrid_shadow"
+    assert not [w for _, w in fake_sets.writes if "gridOffMode" in w]
+    assert hass.states.get(SOCKET).state == "off"  # still available, showing the report
+    await _p1(hass, freezer, 300)
+    await _switch(hass, True)
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    entry.runtime_data.control.engine.flash_ok = lambda key, now: False  # type: ignore[method-assign]
+    before = len(fake_sets.writes)
+    with pytest.raises(HomeAssistantError) as err:
+        await _service(hass, "turn_on")
+    assert err.value.translation_key == "offgrid_flash_limit"
+    assert not [w for _, w in fake_sets.writes[before:] if "gridOffMode" in w]
+
+
+async def test_no_socket_switch_without_a_socket_and_unavailable_offline(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    await _install_with_p1(hass, fake_sets)
+    assert hass.states.get(SOCKET).state == "off"
+    answer = fake_sets.answers[HOST]
+    fake_sets.fail(HOST)
+    for _ in range(6):
+        freezer.tick(timedelta(seconds=30))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+    assert hass.states.get(SOCKET).state == "unavailable"
+    # A set that reports no socket: no switch (after a reload only the registry entry is left).
+    assert isinstance(answer, dict)
+    answer["properties"].pop("gridOffMode")
+    fake_sets.answers[HOST] = answer
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    state = hass.states.get(SOCKET)
+    assert state is None or state.attributes.get("restored") is True
