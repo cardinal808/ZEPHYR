@@ -39,7 +39,20 @@ def test_own_maximum_per_set() -> None:
 
 
 def test_own_minimum_soc_counts_as_empty() -> None:
-    """B24: set a at 25 % with its own minimum 30 %: it does not deliver, set b takes over."""
+    """B24: set a at 25 % with its own minimum 30 %: it does not deliver, set b takes over. Since
+    OPDRACHT-bijladen-tot-minimum-pendelt §5.1 set a recharges to its own minimum meanwhile."""
     a = replace(_view("a", 1, 25), own_min_soc=30.0)
     targets = _run([a, _view("b", 2, 60)])
-    assert targets["a"] == 0 and targets["b"] < 0
+    assert targets["a"] > 0 and targets["b"] < 0, targets
+
+
+def test_a_set_recharging_below_its_own_minimum_is_not_fed_by_the_others() -> None:
+    """§5.1 (a): set a takes 300 W from the grid to recharge; set b delivers for the house (1200 W)
+    only, not for set a's recharge as well (no energy from one set into the other)."""
+    data = load_fixture("deliver_760")
+    data["properties"].update(electricLevel=25, outputHomePower=0, packInputPower=300, gridInputPower=300, outputLimit=0, inputLimit=300)
+    a = replace(SetView("a", 1, parse_report(data), True, capacity_kwh=1.92), own_min_soc=30.0)
+    assert a.report is not None and a.report.ac_exchange > 0  # charging
+    targets = _run([a, _view("b", 2, 60)], house=1500.0, seconds=120)
+    assert targets["a"] > 0
+    assert -1300 <= targets["b"] <= -1100, targets

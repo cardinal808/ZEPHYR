@@ -688,6 +688,10 @@ class ZephyrEngine:
         self._now = 0.0
         self._exporting = False
         self._recharge: dict[str, int] = {}
+        self._recharge_partial = False
+        """Some sets recharge below their own minimum while the others go on regulating (§5.1)."""
+        self._recharge_w = 0.0
+        """W those sets take now: kept out of what the others deliver for, like an excluded load."""
         """Scan #14: per set below the minimum SOC its recharge power (only those sets charge)."""
         self.tally_virtual = GridTally()
         self._twin_reset()
@@ -884,7 +888,7 @@ class ZephyrEngine:
             # filter and the controller see the same, and an appliance that steps with the P1
             # gives no step.
             if self._stepped:  # the meter is known from a step
-                self._aligned = self.aligner.update(now, self._excluded_load, value - self._battery_last)
+                self._aligned = self.aligner.update(now, self._excluded_load + self._recharge_w, value - self._battery_last)
             self.grid_filter.update(now, value - self._aligned)
         self._p1_value = value
         self._p1_measured = measured
@@ -936,6 +940,7 @@ class ZephyrEngine:
         self._hold_buffer = max(0.0, hold_buffer) if self._plan in (PlanAction.DELIVER, PlanAction.EXPORT) else 0.0
         self._recharge_hint = recharge_hint if self._plan is not None else None
         self._excluded_load = max(0.0, excluded_load)
+        self._recharge_partial = False
         self._excluded_now = 0.0
         self._stepped = True
         if self._plan is PlanAction.HOLD:
@@ -1088,6 +1093,15 @@ class ZephyrEngine:
         if group is not None and reason.code is ReasonCode.RECHARGE_MIN and self._recharge:
             self.distributor.reset()
             targets.update(self._recharge)
+        elif group is not None and self._recharge_partial and self._recharge and not waiting_for_p1:
+            # §5.1: the recharging sets get their recharge power, the others share the rest.
+            rest = [v for v in group if v.key not in self._recharge]
+            shaving = reason.code in (ReasonCode.PEAK_SHAVING, ReasonCode.PEAK_EXCEEDED)
+            targets.update(self._distribute(now, total, rest, reason, discharge_blocked if shaving else blocked))
+            targets.update(self._recharge)
+            if not any(targets[v.key] for v in rest):
+                # The others hold: the status is the recharge.
+                reason = Reason(ReasonCode.RECHARGE_MIN, {"power": sum(self._recharge.values())})
         elif group is not None and not all_standby and not waiting_for_p1:
             # Peak shaving delivers also when the plan holds (§3): only the real blocks count then.
             shaving = reason.code in (ReasonCode.PEAK_SHAVING, ReasonCode.PEAK_EXCEEDED)
@@ -1854,9 +1868,9 @@ class ZephyrEngine:
         if r is None:
             return False
         state = self._sets[view.key]
-        # The general minimum: recharging one set (below its own, higher minimum) would stop the
-        # other sets delivering for the whole recharge (B24); open in OPDRACHT-bijladen-tot-minimum-pendelt.
-        floor = self.settings.min_soc
+        # Its own minimum (OPDRACHT-bijladen-tot-minimum-pendelt §5.1): the same as where it counts
+        # as empty, so it does not stand still between the two. The other sets go on regulating.
+        floor = self.own_limits(view)[0]
         now = self._now
         hint = self._recharge_hint
         target = RECHARGE_HYSTERESIS if hint is None else min(max(hint.target, RECHARGE_HYSTERESIS), RECHARGE_MAX)
@@ -1888,20 +1902,29 @@ class ZephyrEngine:
         # Below the minimum (self-consumption in standby): recharge gently, up to the minimum.
         # Scan #14: with several sets only the sets below the minimum, each with the recharge power.
         self._recharge = {}
-        low = [v for v in (self._group or [primary]) if self._recharging(v)]
+        self._recharge_w = 0.0
+        group = self._group or [primary]
+        low = [v for v in group if self._recharging(v)]
         if low and charge > 0:
             for v in low:
                 own, _, _ = self._limits(v, blocked)
                 self._recharge[v.key] = int(min(s.recharge_below_min_power, own)) // 10 * 10
-            power = int(min(sum(self._recharge.values()), charge)) // 10 * 10
-            self.controller.reset(now)
-            return power, Reason(ReasonCode.RECHARGE_MIN, {"power": power})
+            others = [v for v in usable if v.key not in self._recharge]
+            if self._group is None or not others:
+                power = int(min(sum(self._recharge.values()), charge)) // 10 * 10
+                self.controller.reset(now)
+                return power, Reason(ReasonCode.RECHARGE_MIN, {"power": power})
+            # §5.1 (a): only some sets recharge (from the grid); the others go on regulating for the
+            # house, and what the recharging sets take is not theirs to deliver for.
+            self._recharge_partial = True
+            self._recharge_w = sum(max(v.report.ac_exchange, 0.0) for v in low if v.report is not None)
+            usable = others
 
         battery = sum(v.report.ac_exchange for v in usable if v.report is not None)
         self._battery_last = battery
         # B41: the part of the excluded load the battery would deliver for stays on the grid. It is
         # already out of the filtered P1 (lined up with it): ``grid`` is without it.
-        self._aligned = self.aligner.update(now, self._excluded_load, self._p1_value - battery)
+        self._aligned = self.aligner.update(now, self._excluded_load + self._recharge_w, self._p1_value - battery)
         grid = self._controller_grid(now, battery)
         excluded = exclusion_for_controller(self._aligned, self._p1_value, battery)
         self._excluded_now = excluded
