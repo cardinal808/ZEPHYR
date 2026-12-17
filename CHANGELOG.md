@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.667 — Efficiency per set says why a set has no figure
+Under *Efficiency per set*, a set without its own efficiency or stand-by now says why: its power sensor is switched off (with a link that opens the sensor, where it can be switched on), there is too little data yet, or the set has no power sensor.
+
 ### 0.8.666 — Price sources with VAT or in cents can be chosen in the panel
 - A market price sensor with VAT or in cents is no longer grey in *Settings → Sources → Prices*: it can be chosen, with the chip *ZEPHYR takes the VAT off* or *ZEPHYR turns cents into euros*. ZEPHYR already did that conversion since the backend change; the panel did not let you pick such a source.
 - *This source is all-in already* only shows for a source with a markup. For a source with only VAT it would also take off markup and energy tax, which makes the price far too low.
