@@ -36,15 +36,25 @@ export function elsewhereSets(i: ElsewhereItem, lang: Lang): string {
   });
 }
 
+/** "1 en 2"; an old browser without ``Intl.ListFormat`` (or a locale it refuses) gets "1, 2"
+ * instead of an error in the render (SPOED-paneel-loopt-vast). */
+export function listFormat(locale: string, items: string[]): string {
+  try {
+    return new Intl.ListFormat(locale || "en", { type: "conjunction" }).format(
+      items,
+    );
+  } catch {
+    return items.join(", ");
+  }
+}
+
 /** "Set 1 en 2" (in a sentence). */
 export function elsewhereSetsSentence(
   i: ElsewhereItem,
   lang: Lang,
   locale: string,
 ): string {
-  const list = new Intl.ListFormat(locale, {
-    type: "conjunction",
-  }).format(i.sets.map(String));
+  const list = listFormat(locale, i.sets.map(String));
   return t(lang, i.sets.length === 1 ? "elsewhere.Set_1" : "elsewhere.Set_n", {
     sets: list,
   });
@@ -284,6 +294,20 @@ export class ZephyrElsewhereAsk extends LitElement {
     );
   }
 
+  /** A native modal dialog: in the browser's top layer, above all of Home Assistant (a fixed
+   * backdrop in the panel could end up over HA's own buttons without the dialog on top: on a
+   * phone nothing reacted any more, SPOED-paneel-loopt-vast). Escape / Back closes it. */
+  protected override updated(): void {
+    const dlg = this.renderRoot.querySelector("dialog");
+    if (dlg && !dlg.open) {
+      try {
+        dlg.showModal();
+      } catch {
+        dlg.setAttribute("open", ""); // an old browser: shown in place
+      }
+    }
+  }
+
   protected override render(): TemplateResult | typeof nothing {
     const i = this.item;
     if (!i) return nothing;
@@ -294,8 +318,19 @@ export class ZephyrElsewhereAsk extends LitElement {
         sets: elsewhereSetsSentence(i, this.uiLang, this.locale),
         verb: elsewhereVerb(i, this.uiLang),
       });
-    return html`<div class="back" @click=${() => this.fire("cancel")}></div>
-      <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="ea-t">
+    return html`<dialog
+      class="dlg"
+      aria-labelledby="ea-t"
+      @cancel=${(e: Event) => {
+        e.preventDefault();
+        this.fire("cancel");
+      }}
+      @click=${(e: Event) => {
+        // A click on the backdrop (the dialog element itself, outside its content) cancels.
+        if (e.target === e.currentTarget) this.fire("cancel");
+      }}
+    >
+      <div class="body">
         <h3 id="ea-t">${tr("elsewhere.ask_title")}</h3>
         <p>${tr("elsewhere.ask_text")}</p>
         <p>${tr("elsewhere.ask_watch")}</p>
@@ -316,25 +351,15 @@ export class ZephyrElsewhereAsk extends LitElement {
             ${tr("elsewhere.ask_yes")}
           </button>
         </div>
-      </div>`;
+      </div>
+    </dialog>`;
   }
 
   static override styles = css`
-    .back {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.45);
-      z-index: 20;
-    }
     .dlg {
-      position: fixed;
-      z-index: 21;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
       width: min(470px, 92vw);
       box-sizing: border-box;
-      padding: 20px 22px;
+      padding: 0;
       border-radius: 16px;
       background: var(--z-card);
       border: 1px solid var(--z-border);
@@ -342,6 +367,12 @@ export class ZephyrElsewhereAsk extends LitElement {
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
       font-size: 14px;
       text-align: left;
+    }
+    .dlg::backdrop {
+      background: rgba(0, 0, 0, 0.45);
+    }
+    .body {
+      padding: 20px 22px;
     }
     h3 {
       margin: 0 0 10px;
