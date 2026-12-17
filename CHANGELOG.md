@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### 0.8.647 — A market price sensor with VAT or in cents is a valid price source
+- ZEPHYR needs the bare market price. A Nord Pool sensor with VAT, or one in cents, used to give a repair and could not be chosen in the panel.
+- ZEPHYR now recognises such a sensor and turns it bare itself: it takes the VAT off (the VAT of the tariff table, 21 % in the Netherlands) or turns cents into euros. This is kept over a restart and stops when the sensor turns out bare or marked all-in.
+- A sensor with a markup still gives the repair: its amount is not known reliably.
+- The source list marks such a sensor with `converts` (`vat` or `cents`) and recommends it when there is no bare source.
+
 ### 0.8.646 — Saving a consumer is no longer blocked by another one whose sensor is gone
 - When the sensor of one large consumer no longer exists in Home Assistant (renamed or removed), saving any other consumer failed with "Not found: 7.entities.energy". Now only the consumer you save is checked; the others are kept as they were.
 - A sensor that was already stored and has since disappeared no longer blocks saving the whole list in the settings either; a sensor that does not exist and is chosen just now still gives an error on its own field.
