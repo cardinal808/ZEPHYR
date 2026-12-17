@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 
 from conftest import load_fixture
-from zephyr_core.engine import Action, Mode, ReasonCode, SetView, StepResult, ZephyrEngine
+from zephyr_core.engine import Action, Mode, ReasonCode, SetView, StepResult, ZephyrEngine, recharge_power
 from zephyr_core.planner import Action as PlanAction
 from zephyr_core.settings import Settings, SettingsError
 from zephyr_core.zensdk import parse_report
@@ -409,7 +409,16 @@ def test_recharge_starts_just_below_the_minimum(soc: int) -> None:
     e.p1_reported(0, 300)
     r = e.step(0, [_at_soc(soc)])
     assert r.reason.code is ReasonCode.RECHARGE_MIN
-    assert r.setpoint == 300
+    assert r.setpoint == 360  # 15 % of the set's 2400 W (audit 1.5)
+
+
+@pytest.mark.parametrize(
+    ("own_max", "power"),
+    [(2400.0, 360), (3800.0, 570), (1200.0, 300), (200.0, 200), (0.0, 0)],
+)
+def test_the_recharge_power_follows_the_set(own_max: float, power: int) -> None:
+    """Audit 1.5: a share of the set's own maximum, at least the old 300 W, never above the maximum."""
+    assert recharge_power(Settings(), own_max) == power
 
 
 def test_no_recharge_at_the_minimum() -> None:
