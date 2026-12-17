@@ -5,6 +5,7 @@ import {
   elsewhereSets,
   elsewhereState,
   elsewhereStatus,
+  listFormat,
   type ElsewhereItem,
 } from "../src/elsewhere";
 
@@ -56,5 +57,13 @@ describe("another integration with ZEPHYR's sets", () => {
   it("reads the integration from a live blocker", () => {
     expect(blockerIntegration("set 2 is also in zenmaster")).toBe("zenmaster");
     expect(blockerIntegration("set 2 is offline")).toBeNull();
+  });
+});
+
+describe("list format fallback", () => {
+  it("joins with commas when the browser refuses the locale", () => {
+    expect(listFormat("en", ["1", "2"])).toBe("1 and 2");
+    expect(listFormat("not a locale!!", ["1", "2"])).toBe("1, 2");
+    expect(listFormat("", ["1"])).toBe("1");
   });
 });
