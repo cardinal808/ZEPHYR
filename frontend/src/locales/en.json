@@ -570,7 +570,11 @@
     "days_tile_eff_meter": "meter; set {set}",
     "days_tile_price": "Charging from grid",
     "days_tile_price_sub": "avg. per kWh",
-    "planner_eta_one": "The planner counts with: charging {in} %, delivering {out} % (round trip {rte} %), over 1 day"
+    "planner_eta_one": "The planner counts with: charging {in} %, delivering {out} % (round trip {rte} %), over 1 day",
+    "eff_power_off": "No efficiency (set) and stand-by: this set's power sensor is switched off.",
+    "eff_power_open": "Open the sensor",
+    "eff_power_wait": "No efficiency (set) and stand-by: too little data from the power sensor yet.",
+    "eff_power_missing": "No efficiency (set) and stand-by: this set has no power sensor."
   },
   "settings": {
     "title": "Settings",
