@@ -12,7 +12,7 @@ import re
 from collections.abc import Iterator
 from pathlib import Path
 
-from custom_components.zephyr.core.engine import REASON_TEXT
+from zephyr_core.engine import REASON_TEXT
 
 ROOT = Path(__file__).resolve().parents[2]
 WORD_LIST = ROOT / "docs" / "woordenlijst-nl.md"
