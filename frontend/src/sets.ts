@@ -410,6 +410,27 @@ export interface BatteryDaysSet {
   efficiency_meter: number | null;
   efficiency_meter_days?: number | null;
   standby_w: number | null;
+  /** #727: the set's power sensor, which *RTE (set)* and stand-by come from: missing | off |
+   * no_statistics | ok; absent on an older backend. */
+  power_sensor?: "missing" | "off" | "no_statistics" | "ok";
+  power_entity?: string | null;
+  power_hours?: number;
+}
+
+/** OPDRACHT-set1-vermogenssensor-uit §2: why a set shows no *RTE (set)* or stand-by (the text key),
+ * or null when there is nothing to explain. */
+export function powerSensorReason(s: BatteryDaysSet): string | null {
+  if (s.efficiency != null && s.standby_w != null) return null;
+  switch (s.power_sensor) {
+    case "off":
+      return "eff_power_off";
+    case "no_statistics":
+      return "eff_power_wait";
+    case "missing":
+      return "eff_power_missing";
+    default:
+      return null;
+  }
 }
 
 /** Heights (px) of the four parts of each day's bar: charged up, delivered down, on one scale. */
@@ -1575,6 +1596,7 @@ export class ZephyrSets extends LitElement {
                       }`
                 }
               </span>
+              ${this.renderPowerReason(s)}
             </div>`,
         )}
         ${
@@ -1593,6 +1615,37 @@ export class ZephyrSets extends LitElement {
         }
       </div>
     </section>`;
+  }
+
+  /** OPDRACHT-set1-vermogenssensor-uit §2: why *RTE (set)* or stand-by is missing; with a sensor that
+   * is off, a link that opens it in Home Assistant (there it can be switched on). */
+  private renderPowerReason(
+    s: BatteryDaysSet,
+  ): TemplateResult | typeof nothing {
+    const key = powerSensorReason(s);
+    if (!key) return nothing;
+    const entity = s.power_entity;
+    return html`<span class="muted small effwhy">
+      ${this.tr(`sets.${key}`)}
+      ${
+        key === "eff_power_off" && entity
+          ? html`<button
+              type="button"
+              class="linkbtn"
+              @click=${() =>
+                this.dispatchEvent(
+                  new CustomEvent("hass-more-info", {
+                    detail: { entityId: entity },
+                    bubbles: true,
+                    composed: true,
+                  }),
+                )}
+            >
+              ${this.tr("sets.eff_power_open")}
+            </button>`
+          : nothing
+      }
+    </span>`;
   }
 
   /** S4: what the planner counts with, next to the 7-day figure (from the first set that has it). */
@@ -1870,10 +1923,25 @@ export class ZephyrSets extends LitElement {
     }
     .seteff .effrow {
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
-      gap: 12px;
+      gap: 4px 12px;
       padding: 7px 0;
       border-top: 1px solid var(--divider-color, #2b312e);
+    }
+    .seteff .effwhy {
+      flex-basis: 100%;
+      font-size: 0.8rem;
+    }
+    .seteff .effwhy .linkbtn {
+      background: none;
+      border: 0;
+      padding: 0;
+      margin-left: 4px;
+      font: inherit;
+      color: var(--z-accent, #4a8cff);
+      text-decoration: underline;
+      cursor: pointer;
     }
     .seteff .pill {
       margin-left: 6px;
