@@ -360,13 +360,28 @@ export function forecastDays(
 /** "all": every day of the plan, also an estimated day after tomorrow (OPDRACHT-horizon-overmorgen). */
 export type Period = "today" | "tomorrow" | "both" | "all";
 
-export const dayKey = (iso: string, timeZone: string): string =>
-  dateFormat("en-CA", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    timeZone,
-  }).format(new Date(iso));
+const dayKeys = new Map<string, string>();
+
+/**
+ * The local calendar day of a moment ("2026-12-17"). Remembered per moment: one render asks it
+ * for each of up to 288 quarters several times, and formatting a date is slow in Chrome
+ * (OPDRACHT-SPOED-paneel-chrome-cpu-geheugen-loopt-op).
+ */
+export const dayKey = (iso: string, timeZone: string): string => {
+  const key = `${timeZone}|${iso}`;
+  let day = dayKeys.get(key);
+  if (day === undefined) {
+    if (dayKeys.size > 5000) dayKeys.clear();
+    day = dateFormat("en-CA", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      timeZone,
+    }).format(new Date(iso));
+    dayKeys.set(key, day);
+  }
+  return day;
+};
 
 /** Local calendar days present in the view, in order (normally today and tomorrow). */
 export function days(quarters: Quarter[], timeZone: string): string[] {
