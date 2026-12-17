@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### 0.8.659 — Dutch Home Assistant texts follow the word list
+- The Dutch repairs, entity names, options and error messages now use the same terms as the panel: *zonneverwachting*, *Snel laden*, *Doelwaarde net*, *Dynamische planning*, *Vaste kosten per maand*, *automatisering*, *binaire sensor*, *flashgeheugen*, *melding op GitHub*.
+- The plan status for exporting reads *Plan: terugleveren*, like the panel.
+- The Dutch reason texts of the controller say *Stand-by* and *Snel laden*.
+- A new test checks the Home Assistant translation and the reason texts against the word list, as the panel test already did.
+
 ### 0.8.658 — Off-grid socket per set as a switch, for use in automations
 - A set with an off-grid socket gets a switch *Off-grid socket* (`switch.zephyr_set_<n>_off_grid_socket`), for example for a fan on the inverter temperature. It shows what the set reports (eco counts as on, attribute `mode`) and switches the same way as the panel: only live, checked after 15 seconds and sent once more if needed. The README has an example automation.
 - Switching counts towards the set's flash limit. Above it, in shadow mode, or when the set does not take the command, the action gives an error in your language instead of doing nothing.
