@@ -13,6 +13,7 @@ import { property, state } from "lit/decorators.js";
 import { element } from "./define";
 import { percent, signedWatts } from "./format";
 import { t, type Lang } from "./i18n";
+import { wsErrorText } from "./ws-error";
 import {
   energyLine,
   meterChoices,
@@ -382,7 +383,7 @@ export class ZephyrSetEdit extends LitElement {
       await this.reload?.();
       this.close();
     } catch (err) {
-      this.editError = (err as { message?: string })?.message ?? String(err);
+      this.editError = wsErrorText(err, this.uiLang);
     } finally {
       this.busy = false;
     }
@@ -621,7 +622,7 @@ export class ZephyrSetEdit extends LitElement {
       try {
         await this.meterHistory?.(s.id, use);
       } catch (err) {
-        this.editError = (err as { message?: string })?.message ?? String(err);
+        this.editError = wsErrorText(err, this.uiLang);
       } finally {
         this.historyBusy = false;
       }

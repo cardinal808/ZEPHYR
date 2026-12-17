@@ -21,6 +21,7 @@ import {
   watts,
 } from "./format";
 import { t, type Lang } from "./i18n";
+import { wsErrorText } from "./ws-error";
 import { actionFill } from "./theme";
 
 export interface PackDay {
@@ -615,6 +616,8 @@ export class ZephyrSets extends LitElement {
   @property({ attribute: false }) reload?: () => Promise<void>;
   /** With 2 or more sets: the set whose batteries are shown under the cards. */
   @state() private openSet: string | null = null;
+  /** Per set: why the last switch of the off-grid socket was refused (audit A3, #733). */
+  @state() private ogError: Record<string, string> = {};
   @state() private limitTip: string | null = null;
   @state() private editing: string | null = null;
   /** Open the shared edit dialog for a set. */
@@ -1263,7 +1266,14 @@ export class ZephyrSets extends LitElement {
         aria-pressed=${shown === m ? "true" : "false"}
         ?disabled=${busy}
         @click=${() => {
-          if (shown !== m) void this.setOffgrid?.(s.id, m);
+          if (shown === m || !this.setOffgrid) return;
+          this.ogError = { ...this.ogError, [s.id]: "" };
+          this.setOffgrid(s.id, m).catch((err: unknown) => {
+            this.ogError = {
+              ...this.ogError,
+              [s.id]: wsErrorText(err, this.uiLang),
+            };
+          });
         }}
       >
         ${this.tr(`sets.og.${m}`)}
@@ -1292,6 +1302,13 @@ export class ZephyrSets extends LitElement {
             : html`<span class="chip">${this.tr(`sets.og.${og.mode}`)}</span>`
         }
       </div>
+      ${
+        this.ogError[s.id]
+          ? html`<p class="og-note og-warn" role="alert">
+              ${this.ogError[s.id]}
+            </p>`
+          : nothing
+      }
       ${
         og.failed_at && !og.pending
           ? html`<p class="og-note og-warn">

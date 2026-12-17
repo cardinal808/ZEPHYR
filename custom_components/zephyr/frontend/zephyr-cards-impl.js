@@ -617,8 +617,1365 @@ function Ke(e, t, n) {
 	});
 	return r.format(new Date(e)) === r.format(new Date(t));
 }
-// src/i18n.ts
 var qe = {
+	menu: {
+		label: "Main menu",
+		plan: "Plan",
+		sets: "Sets",
+		battery: "Battery",
+		settings: "Settings",
+		diagnostics: "Diagnostics",
+		savings: "Savings",
+		stroom: "Power"
+	},
+	header: {
+		live: "Active",
+		shadow: "Shadow",
+		live_title: "ZEPHYR controls the battery",
+		shadow_title: "Shadow mode: ZEPHYR calculates but does not control"
+	},
+	mode: {
+		standby: "Standby",
+		zero_meter: "Zero on the meter",
+		fast_charge: "Fast charge",
+		fast_discharge: "Fast discharge",
+		dynamic_forecasting: "Dynamic Forecasting"
+	},
+	action: {
+		standby: "Standby",
+		charge: "Charging",
+		deliver: "Delivering",
+		hold: "Holding",
+		hold_export: "Holding, solar to the grid",
+		export: "Exporting",
+		blocked: "Blocked",
+		calibration: "Calibration",
+		empty: "Empty",
+		full: "Full"
+	},
+	now: {
+		title: "Now",
+		waiting: "Waiting for the first measurement…",
+		shadow_note: "What ZEPHYR would do (shadow mode).",
+		p1_import: "Grid · import",
+		p1_export: "Grid · export",
+		p1_zero: "Grid",
+		p1_computed: "Computed",
+		p1_measured: "measured",
+		p1_computed_hint: "Computed: what the meter would show if ZEPHYR were in control. Measured now: {measured}.",
+		curtail_shadow: "Would curtail to {pct} % now (shadow mode: writes nothing).",
+		p1_measured_both: "measured: grid {grid}, battery {battery}",
+		curtail_title: "Curtailed (negative export price)",
+		curtail_sets: "Zendure set",
+		curtail_no_export: "does not export",
+		curtail_off: "off",
+		curtail_pct: "at {pct} %",
+		curtail_off_zephyr: "off (by ZEPHYR)",
+		curtail_starting: "starting up…"
+	},
+	battery: {
+		title: "Battery",
+		of: "{energy} of {capacity}",
+		limits: "Limits {min}–{max} %",
+		buffer: "buffer {value} %",
+		sets: "{online} of {total} sets online",
+		set: "1 set",
+		set_offline: "set offline",
+		unknown: "No data from the set yet",
+		rte: "RTE {value}",
+		rte_title: "Round-trip efficiency: delivered ÷ charged, corrected for the change in SoC, over the last 7 days (or fewer if the cost log is shorter). Same as on the screen Accu.",
+		eta_empty: "Empty in",
+		eta_full: "Full in",
+		eta_hm: "±{h} h {m} min",
+		eta_m: "±{m} min",
+		eta_days: "±{d} days",
+		eta_at: "around {time}",
+		eta_title: "At the power of now, to the lower limit (with buffer) or the upper limit. An estimate: the power changes with use and the plan.",
+		rte_label: "Efficiency",
+		rte_meter_rest: "(meter) · {value} (set)",
+		rte_meter_title: "Meter: what went in and out at the socket, stand-by included. Set: what the set reports itself, with the change in SOC taken into account. The difference is mostly the set's own use at rest.",
+		usable: "Usable {kwh} (above {min} %, after losses)",
+		usable_title: "What the sets can still deliver: the charge above the minimum state of charge, times the delivering efficiency. What comes out at the socket; the buffer counts here."
+	},
+	next: {
+		title: "Next step",
+		in: "in {time}",
+		now: "now",
+		hours: "{h} h {m} min",
+		minutes: "{m} min",
+		at: "{time} · {action}",
+		tomorrow: "tomorrow {time} · {action}",
+		charge: "{kwh} from the grid, {price} on average.",
+		deliver: "{kwh} from the battery; power then costs {price} on average.",
+		export: "{kwh} exported for {price} on average.",
+		hold: "The battery keeps its charge; power then costs {price} on average.",
+		hold_export: "The battery keeps its charge and solar goes to the grid: exporting pays more now than storing; power then costs {price} on average.",
+		indicative: "Indicative: tomorrow's prices are not known yet.",
+		none: "No more changes in the plan.",
+		no_price_source: "Choose a price source in the options to get a plan.",
+		no_prices: "No prices since {time}; ZEPHYR keeps the grid at zero.",
+		price_now: "Power costs {price} now"
+	},
+	status: {
+		loading: "Loading ZEPHYR…",
+		not_loaded: "ZEPHYR is not loaded. Check the integration under Settings → Devices & services.",
+		disconnected: "No connection to Home Assistant. The values below are from {time}.",
+		reloading: "ZEPHYR is reloading…",
+		coming: "This screen comes in a later version of the panel.",
+		panel_stale: "The panel in this browser is not the panel of ZEPHYR {version} (build {panel}, expected {disk}). Restart Home Assistant and reload the page (Ctrl+F5); if that does not help, download ZEPHYR again in the Marketplace.",
+		reload: "Reload"
+	},
+	plan: {
+		title: "Prices and plan",
+		title_today: "today",
+		title_tomorrow: "tomorrow",
+		title_both: "today and tomorrow",
+		period: "Period",
+		today: "Today",
+		tomorrow: "Tomorrow",
+		both: "48 hours",
+		now: "Now · {time}",
+		per_kwh: "per kWh, all-in",
+		unknown: "not known yet",
+		expected_at: "usually around 13:00",
+		known_at: "known since {time}",
+		sun_day: "sun expected {kwh}",
+		sun_today: "sun today {kwh}",
+		sun_rest: "{kwh} still to come",
+		stats: "avg {avg} · lowest {low} · highest {high}",
+		no_prices: "No prices for now. ZEPHYR keeps the grid at zero until prices are back.",
+		reserve: "Saved prices: the price source has no price for now yet.",
+		indicative: "Tomorrow's prices are not known yet. The plan for tomorrow is indicative (today's pattern, striped).",
+		indicative_forecast: "Tomorrow's prices are not known yet. The plan for tomorrow uses the {name} forecast (striped).",
+		no_quarters: "No prices for this period.",
+		now_short: "now",
+		indicative_short: "indicative",
+		tip_buy: "Buy {price}",
+		tip_sell: "Export {price}",
+		tip_soc: "SOC after this quarter {soc}",
+		tip_energy: "Solar {solar} · house {load}",
+		aria: "Prices per quarter; lowest {low} at {low_time}, highest {high} at {high_time}. Arrow keys show a quarter.",
+		legend_price: "Price per quarter",
+		legend_soc: "SOC expected",
+		legend_past: "Lighter = past (what actually happened)",
+		mode_note: "This is what the plan would be. ZEPHYR now follows the mode {mode}.",
+		shadow_note: "ZEPHYR calculates this plan but does not control the battery (shadow mode).",
+		tip_empty: "Battery empty: delivers as soon as there is charge again",
+		legend_empty: "Battery empty (nothing left above minimum and buffer)",
+		legend_soc_past: "SOC measured",
+		actual: "actual",
+		no_record: "Not recorded (HA was off)",
+		tip_soc_past: "SOC after this quarter {soc} (measured)",
+		tip_energy_past: "Solar {solar} · house {load}",
+		legend_solar: "Solar",
+		tip_skip_start_cost: "Not charged: a separate charge start does not pay",
+		tip_airco: "Not from the battery {kwh}",
+		legend_solar_over: "Solar to spare (battery can charge)",
+		spread: "spread {value}",
+		spread_title: "How much higher the price in the most expensive quarter is than the day's mean. A rough measure of what delivering at the most expensive moments earns, before losses (about 14 %) and wear. With a mean around zero or negative: the difference in euro.",
+		tip_appliances: "Appliances: {kwh}",
+		runs_label: "Planned appliances",
+		curtail_mark: "Solar surplus is curtailed",
+		tip_curtail: "Export price {price}: solar surplus {kwh} is curtailed",
+		tip_export_cost: "Exporting costs {euro} (no curtailing set up)",
+		neg_today: "Today {hours} h of negative export price. Curtailing is off; that is expected to cost {euro}.",
+		neg_tomorrow: "Tomorrow {hours} h of negative export price. Curtailing is off; that is expected to cost {euro}.",
+		neg_both: "Today and tomorrow {hours} h of negative export price. Curtailing is off; that is expected to cost {euro}.",
+		neg_link: "Change the setting →",
+		legend_negative: "Negative export price",
+		fc_would: "would {action} now",
+		fc_used: "plan uses it",
+		fc_source: "source: {name}",
+		fc_action_L: "charge",
+		fc_action_H: "hold",
+		fc_action_H0: "hold, solar to the grid",
+		fc_action_N: "deliver",
+		fc_action_X: "export",
+		fc_label: "Forecast",
+		fc_stats: "avg. {avg} · lowest {lowat} · highest {at}",
+		fc_info: "for information only",
+		legend_price_bands: "Price: low · normal · high",
+		fc_info_label: "What the forecast in the chart means",
+		fc_info_bar_low: "Bar: the price the planner uses, the low side of the forecast.",
+		fc_info_bar_mid: "Bar: the price the planner uses, the middle forecast.",
+		fc_info_line: "Dashed line: the middle forecast.",
+		fc_info_band: "Area: the band from low to high. About 8 in 10 prices fall inside it.",
+		fc_info_careful: "The planner is careful and uses the low side of the forecast.",
+		fc_old: "Forecast of {when}: {h} hours old at the first forecast quarter.",
+		fc_anchor: "Adjusted by {d} to the last known prices, fading over 24 hours.",
+		force: "Force charging",
+		force_title: "Fill the battery?",
+		force_more: "Charges the battery full on the cheapest quarters of the known prices, also when it does not pay. Switches off by itself when the battery is full.",
+		force_on: "Charging forced since {time} – until full.",
+		force_stop: "Stop",
+		force_link: "Fill it anyway",
+		force_now: "Charging forced – charging now until full.",
+		force_at: "Charging forced – charges from {time} until full.",
+		force_at_tomorrow: "Charging forced – charges tomorrow from {time} until full.",
+		force_full: "Charging forced – the battery is already full.",
+		force_none: "Charging forced, but the plan has no charging quarter within the known prices.",
+		force_since: "On since {time}",
+		spread2: "spread {diff}",
+		spread2_from: "charging and delivering pays from {be}",
+		spread2_how: "Mean of the {n} most expensive minus the {n} cheapest quarters ({kwh}, what the battery can charge): {high} − {low} = {diff}.",
+		spread2_pays: "Charging from the grid only pays above about {be}: losses, wear and grid charging costs.",
+		spread2_market: "On the bare market price: {pct} %.",
+		spread2_later: "The plan may also keep the charge for a more expensive day.",
+		spread2_gain: "Full battery ({kwh}) charged and delivered: about {eur} gain",
+		spread2_loss: "Full battery ({kwh}) charged and delivered: about {eur} loss",
+		markup_missing: "The markup on purchase is missing ({supplier} does not publish it): the prices below are about 1–3 ct too low.",
+		markup_missing_link: "Fill it in",
+		tip_breaker: "Charging max {kw} (breaker shared with {names})",
+		tip_breaker_plain: "Charging max {kw} (shared breaker)",
+		fc_band_low: "The planner uses the bottom of the band, widened {x}× because the forecast was often off.",
+		fc_band_link: "Value from the band",
+		all: "All",
+		title_all: "all days",
+		tip_sell_bonus: "Export {price} (+{pct} % solar bonus)",
+		legend_bonus: "Solar bonus on export",
+		estimate_pattern: "{date} is an estimate: the pattern of the day before. The plan uses it with a margin; totals and savings leave it out.",
+		estimate_forecast: "{date} is an estimate from the {name} forecast. The plan uses it with a margin; totals and savings leave it out.",
+		forecast_only: "From {date}: only the forecast of {name} (striped, with its band). The plan does not count it yet; the prices come tomorrow around 13:00.",
+		day_after: "Day after tomorrow",
+		day_after_source: "forecast of {name}, not yet known",
+		all72: "72 hours",
+		title_all72: "today to the day after tomorrow",
+		forecast_both: "Tomorrow's prices are not known yet: the plan uses the forecast of {name} for tomorrow (striped). From {date} only the forecast is shown; the plan does not use it yet. The prices come around 13:00."
+	},
+	blocks: {
+		title: "Blocks",
+		none: "No blocks in the plan.",
+		tomorrow: "tomorrow",
+		charge: "{kwh} · avg {price}",
+		deliver: "{kwh} · power avg {price}",
+		hold: "power avg {price}",
+		hold_export: "solar to the grid · power avg {price}",
+		export: "{kwh} · avg {price}",
+		what_charge: "Charging from the grid",
+		what_deliver: "Delivering to the house",
+		what_hold: "Holding",
+		what_export: "Export surplus",
+		indicative: "indicative",
+		title_today: "Blocks today",
+		title_tomorrow: "Blocks tomorrow",
+		title_both: "Blocks, 48 hours",
+		none_tomorrow: "No blocks for tomorrow yet.",
+		solar: "charges ± {kwh} from solar",
+		what_hold_export: "Holding",
+		title_all: "Blocks, all days",
+		what_sun: "Sun covers the house",
+		sun_export: "surplus to the grid · export avg. {price}",
+		sun_hold: "the battery has nothing to deliver"
+	},
+	why: {
+		title: "Why this plan",
+		cheapest: "Cheapest charging: {time} ({price} on average).",
+		peak: "Most expensive moment: {time} ({price}). That is where the battery saves the most.",
+		no_charge: "Charging from the grid is not cheaper than waiting in this period; the battery uses what it has.",
+		indicative: "Tomorrow is still indicative; prices usually come around 13:00 and the plan is then recalculated.",
+		title_today: "Why this plan, today",
+		title_tomorrow: "Why this plan, tomorrow",
+		title_both: "Why this plan",
+		solar: "The sun charges the battery {day}between {from} and {to} (± {kwh}).",
+		b: {
+			cost: "A kWh then costs {cost} in the battery (loss and wear included).",
+			later: "Later it replaces power at {later} on average.",
+			later_gain: "Later it replaces power at {later} on average: saves about {gain}.",
+			limit_full: "At {time} the battery is full ({soc}).",
+			limit_enough: "Up to {soc}: charging more gains nothing later.",
+			earlier_dearer: "Charging earlier costs more: before {time} {price}.",
+			charge_solar: "Solar surplus goes into the battery.",
+			hold_for_later: "The battery charge is worth more later: from {from} {later} on average.",
+			hold_for_later_peak: "The battery charge is worth more later: from {from} {later} on average, peak {peak} at {at}.",
+			hold_wait_cheaper: "The battery is empty; charging waits for {time}, then {price}.",
+			hold_empty: "The battery is empty and charging from the grid does not pay now.",
+			buffer: "The planner keeps a {buffer} buffer for unexpected use (setting Buffer). If use turns out higher, the battery delivers down to {min}.",
+			hold_full: "The battery is full; delivering does not pay now.",
+			hold_no_gain: "Delivering now gains no more than keeping it: the price does not rise later.",
+			hold_calibration: "Calibration: the battery stays full until the set is done.",
+			hold_export: "Solar goes to the grid for {price} per kWh; the battery keeps its charge.",
+			deliver: "Power then costs {later} where the battery delivers, more than the {cost} the charge cost.",
+			deliver_start: "Power then costs {later} on average; the battery delivers what was already in it.",
+			export: "Exporting earns {price} per kWh, more than recharging later costs ({later}).",
+			export_plain: "Exporting earns {price} per kWh.",
+			empty_from: "Empty from {time}",
+			avg: "avg. {price}",
+			no_grid_charge_title: "No charging from the grid",
+			no_grid_charge: "Charging from the grid does not pay: the gap between low and high prices is too small for the loss of charging and delivering and the costs.",
+			saving_today: "Expected for the rest of today: {cost} power cost, without battery {without} · saving about {saving}",
+			saving_day: "Expected {day}: {cost} power cost, without battery {without} · saving about {saving}",
+			buffer_used_title: "Buffer used from {time}",
+			buffer_used: "The battery delivers {kwh} from the buffer ({buffer}): at {time} it recharges cheaper.",
+			buffer_used_no_refill: "The battery delivers {kwh} from the buffer ({buffer}): it recharges cheaper later.",
+			limit_solar: "No further: during the day the sun fills the battery (± {kwh}).",
+			sun_today: "Sun today ± {kwh}",
+			sun_day: "Sun {day} ± {kwh}",
+			sun_to_battery: "{kwh} into the battery",
+			sun_to_house: "{kwh} straight to the house",
+			sun_to_grid: "{kwh} to the grid",
+			sun_no_battery: "{parts}; nothing left for the battery.",
+			room_solar: "Making room for the sun: from {time} the battery would be full and {kwh} of sun would no longer fit (it would go to the grid at {price}).",
+			room_export_solar: "Exporting now earns {now}; later the same sun would earn {then}.",
+			room_gain: "Saves about {gain}.",
+			room_negative: "Making room for negative prices: {from}–{to} charging pays you (lowest {price}), and then {kwh} of room is needed.",
+			room_negative_short: "Making room for negative prices ({from}–{to}, lowest {price}).",
+			skip_start_cost: "{from}–{to} (avg. {price}) not charged on its own: a separate charge start costs {cost} and saves ± {gain}. Charges in the block {block_from}–{block_to}.",
+			room_foot_solar: "The plan makes {kwh} of room for the sun before {time}.",
+			room_foot_negative: "The plan makes {kwh} of room for negative prices before {time}.",
+			no_grid_charge_small: "Charging from the grid would bring at most {eur}; the plan leaves it.",
+			no_grid_charge_pair: "Best pair: charge at {t1} for {p1}, use at {t2} for {p2}.",
+			no_grid_charge_full: "Charging from the grid is not needed: the battery is (nearly) full.",
+			no_grid_charge_covered: "Charging from the grid is not needed: what is in the battery now already covers the dear quarters.",
+			deliver_small: "The battery uses its last charge here ({later}); the gain is small.",
+			deliver_empty: "Empty from {time}; after that the house runs on the grid.",
+			hold_for_forecast: "Holding for {day}: expected {forecast} (± {margin}), {when} could get {known}.",
+			paused_for_excluded: "Expected {kwh} of not-from-battery use {from}–{to}; so the battery does not charge from the grid then.",
+			no_export_bonus: "No export from the battery: inside the window of the solar bonus ({from}–{to}) the terms of {supplier} do not allow it.",
+			no_export_bonus_plain: "No export from the battery: inside the window of the solar bonus ({from}–{to}) your supplier's terms do not allow it.",
+			house_temperature_more_tomorrow: "Colder tomorrow: about {kwh} more use expected.",
+			house_temperature_less_tomorrow: "Milder tomorrow: about {kwh} less use expected.",
+			house_temperature_more_today: "Colder today: about {kwh} more use expected.",
+			house_temperature_less_today: "Milder today: about {kwh} less use expected.",
+			boiler_short: "{name}: only {planned} of the {need} still needed fits before {until}. There are too few hours left, or too little room on the grid connection.",
+			export_best: "Exporting at {at} pays most: {sell} (with +{pct} % solar bonus), more than at {compare_at} ({compare_sell}).",
+			export_best_only: "Exporting at {at}: {sell}, with +{pct} % solar bonus.",
+			sun_export: "The sun covers the house; the battery has nothing to deliver. The surplus goes to the grid for {price} per kWh.",
+			sun_hold: "The sun covers the house; the battery has nothing to deliver.",
+			tiny_demand: "The house asks very little now (±{w} W); delivering brings almost nothing."
+		},
+		title_all: "Why this plan"
+	},
+	sets: /* @__PURE__ */ JSON.parse("{\"none\":\"No set found yet.\",\"summary\":\"Summary\",\"batteries\":\"Batteries\",\"all_online\":\"{n} · all online\",\"some_offline\":\"{n} · not all online\",\"soc_spread\":\"SOC spread\",\"cell_spread_today\":\"Cell spread today\",\"set\":\"Set {n}\",\"packs_n\":\"{n} batteries\",\"power\":\"Power\",\"solar\":\"Solar\",\"inverter\":\"Inverter\",\"last_full\":\"Last 100 %\",\"today\":\"today\",\"unknown\":\"unknown\",\"switches\":\"Switches\",\"switches_n\":\"{n} in 24 h\",\"switches_tip\":\"of which asked by ZEPHYR: {n}\",\"limits\":\"Limits in the set\",\"add\":\"+ Add set\",\"max_sets\":\"At most 6 sets\",\"in_set\":\"Batteries in the set\",\"pack_power_note\":\"Power on the battery side · − = delivering\",\"built_in\":\"Built-in\",\"pack\":\"Battery {n}\",\"unknown_type\":\"unknown type\",\"temp\":\"Temperature\",\"cells\":\"Cells\",\"cell_delta\":\"Cell difference\",\"cell\":{\"good\":\"Good\",\"balancing\":\"Balancing\",\"imbalance\":\"Imbalance\",\"null\":\"–\"},\"cell_note\":\"Cell difference = highest minus lowest cell voltage in the battery (the set reports per 10 mV). In the middle of the charge it says little: the voltage of LiFePO4 is flat there. It is judged when the battery is (nearly) full with a small current (at most 0.1 C): up to 30 mV Good, up to 100 mV Balancing (normal near full; the set works it away), above that Imbalance.\",\"activity_title\":\"What the set did · last 24 hours\",\"no_activity\":\"No quarters in the cost log yet.\",\"status\":{\"offline\":\"Offline\",\"fault\":\"Fault\",\"calibrating\":\"Calibrating\",\"bypass\":\"Bypass\",\"standby\":\"Standby\",\"charging\":\"Charging\",\"discharging\":\"Delivering\",\"full\":\"Full\",\"empty\":\"Empty\",\"unused\":\"Off\"},\"not_judged\":\"judged when full\",\"not_judged_title\":\"The cell difference is judged when the battery is (nearly) full and the current is small.\",\"days_title\":\"What the battery did per day · last 7 days\",\"days_solar\":\"charged from solar\",\"days_grid\":\"charged from grid\",\"days_house\":\"delivered to house\",\"days_export\":\"delivered to grid\",\"days_note\":\"kWh at the battery side of the inverter (AC) · today so far\",\"days_up\":\"charged ↑\",\"days_down\":\"delivered ↓\",\"days_charged\":\"Charged\",\"days_charged_sub\":\"solar + grid\",\"days_delivered\":\"Delivered\",\"days_delivered_sub\":\"house + grid\",\"days_cycles\":\"Cycles\",\"days_soc\":\"SoC\",\"days_soc_sub\":\"lowest – highest\",\"days_week\":\"Week\",\"days_week_charged\":\"charged {kwh} kWh (solar {solar} · grid {grid})\",\"days_week_delivered\":\"delivered {kwh} kWh\",\"days_week_cycles\":\"{n} cycles\",\"days_week_efficiency\":\"efficiency {pct}\",\"days_week_price\":\"from grid avg. {price}/kWh\",\"days_explain\":\"Cycles = delivered ÷ usable capacity ({usable} kWh between the limits). Efficiency = delivered ÷ charged over the week, corrected for the change in SoC. From the cost log, per closed quarter.\",\"days_n\":\"{n} days\",\"edit_aria\":\"Edit {name}\",\"phase_unknown\":\"phase ?\",\"phases\":\"Phases\",\"phase_unknown_note\":\"Phase unknown: ZEPHYR then assumes the worst case.\",\"edit_title\":\"Edit {name}\",\"close\":\"Close\",\"name\":\"Name\",\"phase\":\"Phase\",\"phase_dont_know\":\"Don't know\",\"recognise\":\"Recognise\",\"model\":\"Model\",\"serial\":\"Serial number\",\"copy\":\"copy\",\"copied\":\"copied\",\"ip\":\"IP address\",\"power_now\":\"Power now\",\"live\":\"live\",\"recognise_help\":\"The serial number is on the inverter's rating plate and in the Zendure app. To recognise a set: switch something on and see which set's power changes. The phase is needed to protect the main fuse when charging from the grid.\",\"cancel\":\"Cancel\",\"save\":\"Save\",\"packs_1\":\"1 battery\",\"max_charge\":\"Charge max {w}\",\"max_deliver\":\"Deliver max {w}\",\"model_max\":\"(model: {w})\",\"limits_more\":\"More about the maximum power\",\"limits_lower\":\"The set itself reports {w}. That was probably set in the Zendure app or by another system. ZEPHYR keeps to what the set reports.\",\"blocked_charge\":\"Charging blocked (0 W): the set reports max charge 0 W.\",\"blocked_deliver\":\"Delivering blocked (0 W): the set reports max deliver 0 W.\",\"limit_changed_charge\":\"charge changed at {time} (was {w})\",\"limit_changed_deliver\":\"deliver changed at {time} (was {w})\",\"together\":\"Together\",\"asked\":\"asked {w}\",\"asked_label\":\"Asked\",\"dist_active\":\"active\",\"dist_rest\":\"resting\",\"dist_blocked\":\"Start failed, skipped for a while ({min} min).\",\"start_time\":\"Start time\",\"start_time_v\":\"cold {cold} s, awake {awake} s\",\"og\":{\"title\":\"Off-grid socket\",\"on\":\"On\",\"off\":\"Off\",\"eco\":\"Economic\",\"power_now\":\"{w} now\",\"off_now\":\"Switched off\",\"waiting\":\"Waiting for the set…\",\"failed\":\"The set did not take it and is still {state}. Try again or check the Zendure app.\",\"shadow\":\"Shadow mode: ZEPHYR does not switch the socket.\",\"awake\":\"Delivering power: the set does not go into standby.\"},\"sf\":{\"now_deliver\":\"Delivering {w} kW of {limit} kW, since {since}\",\"now_charge\":\"Charging {w} kW of {limit} kW, since {since}\",\"cause_heat\":\"Probably too warm: {temps}.\",\"cause_low_soc\":\"Battery nearly empty; the set limits itself.\",\"cause_unknown\":\"The set gives no reason.\",\"inv\":\"inverter {c} °C\",\"pack\":\"battery {c} °C\",\"holds\":\"ZEPHYR asks no more than the set reaches.\",\"past_1\":\"Last 24 h once less than asked:\",\"past_n\":\"Last 24 h {n} times less than asked, last:\",\"last\":\"{from}–{until}, avg {mean} of {limit} kW ({cause}).\",\"short_heat\":\"heat\",\"short_low_soc\":\"nearly empty\",\"short_unknown\":\"reason unknown\",\"holds_heat\":\"ZEPHYR asks no more than the set reaches and goes back up as it cools down.\",\"cause_stuck\":\"The set seems stuck: its power does not follow the command. Restart the set: off with the button (6 s), wait 3 minutes, on again.\",\"short_stuck\":\"seems stuck\",\"cause_pack_low\":\"Limited: one battery is nearly empty or full ({min}–{max} %); the set follows that battery. A restart does not help.\",\"cause_pack_imbalance\":\"Limited: the batteries are apart ({min}–{max} %); the set balances them. A restart does not help.\",\"short_pack_low\":\"one battery nearly empty/full\",\"short_pack_imbalance\":\"balancing batteries\",\"cause_near_full\":\"Battery nearly full: the set slows down charging itself. A restart does not help.\",\"short_near_full\":\"nearly full\",\"cause_set_limit\":\"The set does not charge faster than this, likely because of its number of batteries. ZEPHYR learns it and plans with it. A restart does not help.\",\"short_set_limit\":\"the set's own maximum\"},\"cycles_before\":\"Cycles before ZEPHYR\",\"cycles_before_help\":\"ZEPHYR counts from its installation. Fill in what the set already had (e.g. from the Zendure app) if you want to see the total. Another integration may count cycles differently; small differences are normal. Empty = 0.\",\"cycles_before_bad\":\"Enter a number between 0 and 100,000.\",\"cal_short\":\"Calibrating · delivering waits until {until} at the latest\",\"cal_latest\":\"delivering again by {until}\",\"cal_what\":\"The set adjusts its state of charge and does not deliver meanwhile; charging is allowed. Then ZEPHYR delivers by the plan again.\",\"calibrating_packs\":\"While calibrating, a battery may rest or show another state of charge; that is part of it.\",\"cal_stat\":\"Calibration\",\"cal_stat_v\":\"running · until {until} at the latest\",\"calibrating_since\":\"Calibrating since {since}\",\"calibrating_note\":\"The set is correcting its state of charge. Delivering waits until it is done, at the latest until {until}; charging is allowed.\",\"pack_idle\":\"Not taking part\",\"pack_idle_deliver\":\"The set is delivering, but this battery is resting (0 W). If it stays like this while the set delivers less than asked, restart the set.\",\"pack_idle_charge\":\"The set is charging, but this battery is resting (0 W).\",\"pref_first\":\"first\",\"pref_after\":\"after\",\"pref_title\":\"Preferred set: delivers and charges first when one set is enough\",\"rank\":\"Order\",\"rank_v\":\"delivering {deliver} · charging {charge}\",\"group\":\"Circuit\",\"group_by_phase\":\"By phase\",\"group_hint_phase\":\"Are sets on the same phase on different circuits in the fuse box? Give sets on the same circuit the same letter, and sets on another circuit another letter. All on one circuit? Leave it at By phase: sets on the same phase share a 16 A circuit.\",\"group_hint_own\":\"Sets with letter {group} share one circuit; fill in its fuse in Settings (empty: 16 A). Sets on the same phase but another circuit get another letter.\",\"fuse_phase\":\"on {phase}\",\"fuse_group\":\"circuit {group}\",\"fuse_unknown\":\"sets without a phase\",\"fuse_all\":\"all sets together\",\"fuse_capped\":\"{sets}: together at most {w}, {a} A circuit {where}.\",\"fuse_capped_default\":\"{sets}: together at most {w}, {a} A circuit {where} (default; change per set or in Settings).\",\"switches_today_n\":\"{n} today\",\"switches_today_tip\":\"started charging: {charge} · started delivering: {deliver} · asked by ZEPHYR: {own}\",\"days_week_efficiency_meter\":\"efficiency {meter} (meter) · {set} (set)\",\"eff_title\":\"Efficiency per set\",\"eff_note\":\"Last 7 days. Meter: at the socket, stand-by included. Set: what the set reports itself.\",\"eff_both\":\"{meter} (meter) · {set} (set)\",\"eff_no_meter\":\"no meter · {set} (set)\",\"eff_standby\":\"stand-by {w} W\",\"eff_together\":\"Together\",\"eff_together_value\":\"{meter} (meter, {n} sets) · {set} (set)\",\"read_only_elsewhere\":\"Also in Zendure-HA (read only). Do not change settings of the set there. When Operation is no longer Off, ZEPHYR goes back to shadow.\",\"ceiling\":\"Charges up to about {w}\",\"ceiling_learned\":\"(learned)\",\"ceiling_limit\":\"(learned; limit {limit})\",\"ceiling_title\":\"This set charged no faster than about {w}, {n} times on {days} days, also when cool and well below full. Probably because of the number of batteries. ZEPHYR plans with it.\",\"breaker_limiting\":\"Breaker shared with {names} ({w}): sets charge at most {room} per phase.\",\"breaker_calm\":\"Breaker shared with {names} ({w}).\",\"breaker_stale\":\"Meter {name} gives no value: ZEPHYR counts 0 W.\",\"breaker_sensors\":\"other consumers on the circuit\",\"own\":{\"title\":\"Use and limits\",\"use\":\"Use this set\",\"use_on\":\"ZEPHYR drives this set and counts it.\",\"use_off\":\"Off: ZEPHYR does not drive or count this set, for example when you switch it off for the winter. What the set learned is kept.\",\"min_soc\":\"Own minimum\",\"max_soc\":\"Own maximum\",\"max_charge\":\"Charge max.\",\"max_deliver\":\"Deliver max.\",\"capacity_kwh\":\"Capacity\",\"general\":\"general {v} %\",\"as_set\":\"as the set\",\"auto\":\"auto {v}\",\"soc_help\":\"Stricter than the general limit; written to this set when ZEPHYR is live.\",\"firmware_range\":\"The set itself only knows 0–50 % and 70–100 %; ZEPHYR keeps this limit itself.\",\"err_range_min\":\"Between 5 and 90 %.\",\"err_above_general\":\"Above the general minimum ({min} %), or empty.\",\"err_range_max\":\"Between 50 and 100 %.\",\"err_below_general\":\"Below the general maximum ({max} %), or empty.\",\"err_gap\":\"At least 10 % above the minimum.\",\"err_range_w\":\"Between 0 and 10,000 W, or empty.\",\"err_range_kwh\":\"Between 0.1 and 100 kWh, or empty.\"},\"one_off\":\"{n} · 1 set off\",\"some_off\":\"{n} · {off} sets off\",\"acpv\":{\"title\":\"Inverter on the PV-IN AC port\",\"auto_found\":\"Automatic (found)\",\"auto_none\":\"Automatic (not seen)\",\"yes\":\"Yes\",\"no\":\"No\",\"help\":\"Only with an inverter on that port does ZEPHYR warn when the port is closed. Panels on the MPPT inputs do not count here.\"},\"planner_eta\":\"The planner counts with: charging {in} %, delivering {out} % (round trip {rte} %), over {days} days\",\"planner_eta_drain\":\"; self-use at rest {w} W apart\",\"planner_eta_title\":\"The planner counts charging and delivering apart, per power, over the last 14 days, and the self-use at rest apart. The 7-day efficiency above includes that self-use; that is why it is lower.\",\"days_cycles_n\":\"{n} cycles\",\"days_idle\":\"idle\",\"days_tile_charged\":\"solar {solar} · grid {grid}\",\"days_tile_eff\":\"Efficiency\",\"days_tile_eff_meter\":\"meter; set {set}\",\"days_tile_price\":\"Charging from grid\",\"days_tile_price_sub\":\"avg. per kWh\",\"planner_eta_one\":\"The planner counts with: charging {in} %, delivering {out} % (round trip {rte} %), over 1 day\"}"),
+	settings: /* @__PURE__ */ JSON.parse("{\"title\":\"Settings\",\"groups\":{\"general\":\"General\",\"battery\":\"Battery and limits\",\"sources\":\"Sources\",\"tariffs\":\"Tariffs\",\"planner\":\"Planner\",\"corrections\":\"Large consumers\",\"testing\":\"Test phase\",\"vacation\":\"Vacation\",\"house\":\"Appliances\",\"about\":\"About ZEPHYR\",\"consumers\":\"Consumers\",\"experimental\":\"Experimental\"},\"default\":\"standard: {value}\",\"none\":\"empty\",\"yes\":\"on\",\"no\":\"off\",\"more\":\"More about {label}\",\"readonly\":\"Only an administrator can change settings.\",\"reload_note\":\"All changes in this group are saved together. ZEPHYR then restarts briefly.\",\"supplier_note\":\"With a supplier the amounts come from the tariff table ({source}). An empty field follows the table; fill in an amount of your own to override it.\",\"status\":{\"unset\":\"not set\",\"missing\":\"not found: {entities}\",\"ok\":\"working\",\"interval\":\"reports every {s} s\",\"slots\":\"{n} prices in the sensor\",\"unavailable\":\"unavailable\",\"climate\":\"{mode} · {action}\",\"no_step\":\"no measurement yet\",\"steps\":\"a step of {kwh} kWh every {every}\",\"no_prices\":\"This sensor has no prices for today/tomorrow; the planner cannot plan.\",\"supplier_all_in\":\"This is your supplier's all-in price. ZEPHYR needs the bare market price (Nord Pool, ENTSO-E or EnergyZero) and calculates your supplier's price itself. Choose a market source, and your supplier under Tariffs.\"},\"own\":\"Own tariffs\",\"options\":{\"single\":\"One sensor (import − export)\",\"import_export\":\"Two sensors (import and export)\",\"heat\":\"Heating\",\"cool\":\"Cooling\",\"dry\":\"Drying\",\"fan_only\":\"Fan\",\"heat_cool\":\"Heating/cooling\",\"auto\":\"Auto\",\"off\":\"Off\",\"curtail_off\":\"Off (exported, costs money)\",\"curtail_external\":\"Another system curtails\",\"curtail_zephyr\":\"ZEPHYR curtails\",\"indicative\":\"Indicative (show only)\",\"use\":\"Take into account\",\"low\":\"Low (careful)\",\"mid\":\"Middle\",\"1\":\"1 phase\",\"3\":\"3 phases\",\"23\":\"23:00–07:00 (most used)\",\"21\":\"21:00–07:00\",\"NL\":\"Netherlands\",\"BE\":\"Belgium\",\"VL\":\"Flanders\",\"WAL\":\"Wallonia\",\"BRU\":\"Brussels\",\"sensor\":\"Sensor (jeroen.nl)\",\"dyntarnl\":\"DynTarNL\",\"epex\":\"EpexPredictor\",\"ha\":\"As Home Assistant\",\"nl\":\"Nederlands\",\"en\":\"English\"},\"fields\":{\"min_soc\":{\"label\":\"Minimum state of charge\",\"help\":\"Below this the battery stops delivering.\",\"more\":\"Default 10 %, as Zendure advises. Lower gives more usable energy, but the battery may then have trouble charging.\"},\"max_soc\":{\"label\":\"Maximum state of charge\",\"help\":\"Above this the battery stops charging.\",\"more\":\"Default 100 %: the whole battery is usable and the set reaches 100 % regularly by itself, which resets its SOC reading and balances the cells.\"},\"p1_source\":{\"label\":\"Grid measurement\",\"help\":\"One sensor with net power, or import and export separately.\",\"more\":\"The meter of your connection: a P1 dongle (HomeWizard, DSMR), CT clamps (Shelly 3EM, Zendure 3CT) or another kWh meter with power. Choose One sensor if your meter gives one power that goes negative when exporting (usually a P1 dongle such as HomeWizard, or CT clamps). Choose Import and export with two separate sensors (DSMR integration). The more often the meter reports, the better: DSMR 5 reports every second, DSMR 4 every 10 s. If the meter is silent for more than 10 s, ZEPHYR stops safely.\"},\"p1_entity\":{\"label\":\"Grid meter (net)\",\"help\":\"Grid power: + = import, − = export.\",\"more\":\"A power sensor in W or kW, positive when importing. For example Active power of a HomeWizard P1 meter, or Total power of a Shelly 3EM. Not the kWh counter.\"},\"p1_import_entity\":{\"label\":\"Grid meter import\",\"help\":\"Power from the grid.\",\"more\":\"For example Power consumption of the DSMR integration (in kW or W). ZEPHYR uses import − export.\"},\"p1_export_entity\":{\"label\":\"Grid meter export\",\"help\":\"Power to the grid.\",\"more\":\"For example Power production of the DSMR integration. Must belong to the same meter as the import sensor.\"},\"price_entity\":{\"label\":\"Price sensor\",\"help\":\"Choose the bare market price (without VAT and margin): Nord Pool, ENTSO-e or EnergyZero. Your supplier and its margin you choose under Tariffs.\",\"more\":\"For example the Nord Pool integration (Marketplace), HA's own Nord Pool integration, or the ENTSO-e integration (Marketplace; the sensor *Average electricity price*, with VAT 0 and no price template). Area NL, prices per quarter without taxes: ZEPHYR adds markup, tax and VAT itself. Tomorrow's prices arrive around 13:00. Without a price sensor ZEPHYR makes no plan and only keeps the meter at zero.\"},\"solar_forecast_entity\":{\"label\":\"Solar forecast\",\"help\":\"Solcast: pick one sensor (today or tomorrow); ZEPHYR finds the other days itself. With half-hour detail. Empty: the solar forecast of HA's Energy dashboard.\",\"more\":\"Recommended: Solcast (free for home use), most precise per half hour. Pick Forecast today or Forecast tomorrow; ZEPHYR adds the other day itself. Not Forecast remaining today (no half-hour detail). Leaving it empty works with any source in HA's Energy dashboard (Forecast.Solar, Open-Meteo …), per hour. Without a forecast the planner uses yesterday's yield.\"},\"cost_import_counters\":{\"label\":\"Import counters\",\"help\":\"The kWh counters of your smart meter (tariff 1 and 2).\",\"more\":\"Choose both kWh counters of your smart meter: Energy consumption (tarif 1) and (tarif 2). This is more precise than adding up power; for the cost log and savings.\"},\"cost_export_counters\":{\"label\":\"Export counters\",\"help\":\"The kWh counters for export (tariff 1 and 2).\",\"more\":\"Choose both export counters: Energy production (tarif 1) and (tarif 2). For the cost log.\"},\"tariff_supplier\":{\"label\":\"Energy supplier\",\"help\":\"Your supplier from the central tariff table, or own tariffs.\",\"more\":\"If your supplier is in the list, pick it: energy tax, VAT, margins and solar bonus come from the table and follow new tariffs. Every margin below can be overridden. If it is not in the list, pick Own tariffs and fill in your margins.\"},\"tariff_markup_import\":{\"label\":\"Import margin\",\"help\":\"On top of the market price, excl. VAT. Empty = the table.\",\"more\":\"What the supplier charges per kWh on top of the market price, excl. VAT. Empty: your supplier's value from the table (shown with source and date). With own tariffs: empty = 0.\"},\"tariff_markup_export\":{\"label\":\"Export margin\",\"help\":\"Added to the market price (negative = a fee), excl. VAT. Empty = the table.\",\"more\":\"What you get per exported kWh outside net metering on top of the market price, excl. VAT. If your supplier keeps a fee, enter it negative, e.g. −0.02. Empty: the table's value.\"},\"tariff_markup_export_in_saldo\":{\"label\":\"Export margin within net metering\",\"help\":\"Until 2027, excl. VAT. Empty = the table.\",\"more\":\"What you get per exported kWh within net metering on top of the market price, excl. VAT. Usually the import margin (the supplier gives it back). Empty: the table's value, otherwise the import margin.\"},\"tariff_solar_bonus\":{\"label\":\"Solar bonus (%)\",\"help\":\"Your own percentage of your supplier's solar bonus, as on the bill. Empty = the table.\",\"more\":\"Only with a supplier that has a solar bonus (e.g. Frank Energie with Slim Terugleveren: about 15 %, not a fixed percentage). If your bill shows another percentage, fill it in here. Empty: the table's value.\"},\"tariff_contract_start\":{\"label\":\"Contract start date\",\"help\":\"Start of your dynamic contract at this address.\",\"more\":\"Your supplier gives the solar bonus over the first kWh of export per delivery year: 12 months from the start of your dynamic contract at this address. ZEPHYR counts your export from that day and calculates without the bonus once the cap is reached. Empty: ZEPHYR counts the bonus as if the cap has not been reached yet.\"},\"tariff_certificates_kwh\":{\"label\":\"Green power and CHP certificates\",\"help\":\"Your supplier's contribution per kWh, excl. VAT.\",\"more\":\"Flemish suppliers charge a contribution per kWh for green power and CHP certificates, usually around 1.5 c€/kWh (0.015 €/kWh). It is on the tariff card. Empty: the value from the tariff table.\"},\"tariff_fixed_month\":{\"label\":\"Fixed costs per month\",\"help\":\"Supply and network costs minus tax credit.\",\"more\":\"Fixed supply charge + grid operator charge − energy tax reduction, per month including VAT. On your annual bill or tariff sheet. Only for the cost log; does not change the plan.\"},\"tariff_advance_month\":{\"label\":\"Advance payment per month\",\"help\":\"Your monthly advance.\",\"more\":\"The amount you pay your energy supplier in advance every month, including VAT. Savings shows whether this month's bill is expected to come out lower or higher. Empty = no comparison.\"},\"plan_wear_cost\":{\"label\":\"Wear cost\",\"help\":\"Per kWh through the battery.\",\"more\":\"Default € 0.01 per kWh. Together with the cost per charge start this was the cheapest over a year in the backtest, wear included. The full wear is roughly the purchase price divided by what the battery delivers in its life (e.g. € 3,000 / 6,000 cycles / 10 kWh ≈ € 0.05). Higher = the battery only works at larger price differences.\"},\"plan_grid_charge_cost\":{\"label\":\"Grid charging threshold\",\"help\":\"Minimum gain per kWh to charge from the grid.\",\"more\":\"Default € 0.01. Charging from the grid only happens when it earns at least this much per kWh, after losses and wear. Higher = less often charging from the grid for a small gain.\"},\"plan_charge_start_cost\":{\"label\":\"Cost per charge start\",\"help\":\"Per start of charging from the grid.\",\"more\":\"Default € 0.01. Only counts in the planner's choice, not in the costs. A continuous charge block pays it once, separate blocks each again. Higher = fewer scattered charge blocks.\"},\"plan_allow_export\":{\"label\":\"Export surplus smartly\",\"help\":\"ZEPHYR may export power from the battery to the grid when that earns more than it costs later.\",\"more\":\"Two moments. When negative prices are coming, ZEPHYR exports the battery beforehand at the most expensive moments and charges it full during the negative prices. When the battery holds more than needed until the sun takes over (say 50 % while 20 % is enough), it exports the difference, only when the forecast is certain enough. It counts ± 15 % loss and wear. With net metering (until 2027) it rarely pays. Off by default.\"},\"plan_load_margin\":{\"label\":\"Consumption margin\",\"help\":\"Plan with more consumption than learned.\",\"more\":\"Default 0 %; 5–15 % if the battery runs empty too early on busy evenings. The planner then counts on that much more consumption than learned.\"},\"plan_buffer\":{\"label\":\"Buffer\",\"help\":\"Part of the battery the planner keeps free.\",\"more\":\"Default 0 %; e.g. 10 % if you want a reserve for unexpected consumption. The planner does not plan this part; the controller may use it when consumption turns out higher. The planner then refills it when that is cheap.\"},\"plan_buffer_release\":{\"label\":\"Use the buffer when a cheap refill comes within\",\"help\":\"Hours: when the battery can be refilled cheaply within this time, the plan may use the buffer. 0 = never.\",\"more\":\"Default 8 hours. On an expensive evening the battery then also delivers from the buffer, when it can be refilled within this time cheaply enough to pay off (after efficiency, wear and a € 0.05 margin). The plan refills the buffer afterwards. 0 = the buffer always stays.\"},\"live_off_after_restart\":{\"label\":\"Live control off after a restart (test phase)\",\"help\":\"Off (default): after a restart live control comes back on its own as soon as the grid meter reports and the sets are online (if it was on). On: it stays off and you switch it on yourself.\",\"more\":\"Default off: after a restart live control comes back by itself. On only while testing, if you want to check after every restart before ZEPHYR controls the battery again.\"},\"vacation_when_away\":{\"label\":\"Vacation when nobody is home\",\"help\":\"On by itself after 24 hours with nobody home.\",\"more\":\"After 24 hours with nobody home (zone.home = 0) vacation turns on by itself: the planner then counts on low consumption. Off as soon as someone is back. Only works if phones with the HA app share their location.\"},\"workday_entity\":{\"label\":\"Workday sensor\",\"help\":\"Holidays count as weekend days.\",\"more\":\"Install the Workday integration (your country) and choose its sensor. Public holidays then count as weekend days in the consumption profile. Without a sensor Monday to Friday are workdays.\"},\"curtail_negative\":{\"label\":\"Surplus solar at a negative price\",\"help\":\"What happens to surplus solar when the export price is below zero. Off: it is exported and costs money, the planner makes room in the battery first. Another system: an inverter limiter curtails it by itself. ZEPHYR: ZEPHYR blocks export of the sets' own panels and curtails the inverters below.\",\"more\":\"With net metering (until 2027) the export price is rarely negative. Without it, it happens on sunny afternoons in spring and summer. Choose ZEPHYR if your inverter can be limited via HA (e.g. SolarEdge via Modbus), Other system if something else already does it.\"},\"solar_energy_entities\":{\"label\":\"Solar counters\",\"help\":\"Increasing kWh counters of your inverters, summed.\",\"more\":\"The increasing kWh counters of your inverters, e.g. Lifetime energy of SolarEdge; several (an inverter plus micro-inverters) are summed. The same as under Solar panels in the Energy dashboard. Used for the house consumption, the cost log and correcting the solar forecast. When one counter is briefly unknown, ZEPHYR skips that reading.\"},\"solar_power_entities\":{\"label\":\"Solar panel power\",\"help\":\"Power sensors (W) of inverters, added up.\",\"more\":\"Power in W of inverters not connected to a Zendure set, e.g. AC power of SolarEdge; several are added up. Not the PV of the Zendure set itself: ZEPHYR already reads that. Empty: ZEPHYR estimates it from the solar counter (coarser, lags behind).\"},\"curtail_in_shadow\":{\"label\":\"Curtail also in shadow mode\",\"help\":\"Off: in shadow mode ZEPHYR only calculates curtailing and writes nothing to the inverter.\",\"more\":\"Turn on when another system controls the battery and ZEPHYR only curtails the inverter. Outside a negative price ZEPHYR leaves the inverter alone: it only sets its own limit back to 100 %, and switches the switch only when the price turns.\"},\"calibration_days\":{\"label\":\"Calibration after days\",\"help\":\"After this many days without 100 % the planner charges the battery full and lets the set calibrate.\",\"more\":\"Default 21 days; 0 = off. The longer the battery has not been full, the further the packs drift apart. From half of these days the planner looks for a cheap moment or sun to charge to full; on the last day it must.\"},\"price_forecast_entity\":{\"label\":\"Sensor with the price forecast\",\"help\":\"Optional: a sensor of jeroen.nl or DynTarNL, to look past the known prices.\",\"more\":\"Install ha-jeroen-nl (with your own jeroen.nl API key) or DynTarNL (no key), both from the Marketplace, and choose a sensor of that integration here. With a DynTarNL sensor the planner uses DynTarNL's forecast. ZEPHYR itself never fetches anything from jeroen.nl or DynTarNL. Only forecast quarters after the last known price are used; the known prices always lead. With both integrations installed, ZEPHYR keeps track of which forecast was better (Diagnosis).\"},\"price_forecast_source\":{\"label\":\"Price forecast source\",\"help\":\"Where the forecast beyond the known prices comes from: a sensor (jeroen.nl), DynTarNL or EpexPredictor.\",\"more\":\"Sensor: pick a sensor with a forecast below, such as the one of ha-jeroen-nl (with your own API key; NL or EN, the name does not matter). DynTarNL: ZEPHYR asks the DynTarNL integration every hour (no key); no sensor to pick. EpexPredictor: ZEPHYR fetches the free public forecast every 6 hours (nothing to install, no guarantee). The list shows per source how far ahead it looks and, after a few days, how well it forecast for you.\"},\"price_forecast_mode\":{\"label\":\"Use in the plan\",\"help\":\"Indicative: the plan stays the same. Take into account: the planner plans with the forecast.\",\"more\":\"Indicative: the diagnostics compare the plan with and without the forecast. Take into account: the planner also looks at the forecast days (by default: the day after the known prices, so after about 13:00 the day after tomorrow). The level of the forecast can be off, the trend is usually clear; with the value Low the planner stays careful. Blocks on forecast quarters stay indicative and do not count in the totals. The stored forecasts give a backtest after about 6 weeks.\"},\"price_forecast_days\":{\"label\":\"Forecast days\",\"help\":\"How many days past the last known price.\",\"more\":\"Default 1: before about 13:00 the forecast stands in for tomorrow; after that it adds the day after tomorrow. 0 = only store the forecast for the quality figures.\"},\"price_forecast_value\":{\"label\":\"Value from the band\",\"help\":\"Low is careful: no charging on an optimistic guess.\",\"more\":\"jeroen.nl gives an 80 % band (p10–p90). Low uses p10 for buying and export, so the planner does not charge for, or hold energy for, a peak that may not come. Middle uses the expected value. Without a band the expected value applies.\"},\"price_forecast_anchor\":{\"label\":\"Align with known prices\",\"help\":\"The forecast at the level of the last real prices.\",\"more\":\"A forecast from yesterday can be a day too high or too low. ZEPHYR measures the difference between the last 6 hours of real prices and what the forecast said for those hours, and shifts the forecast by it: the full difference at the first unknown quarter, nothing after 24 hours. So there is no step at midnight. Off: ZEPHYR only measures whether it would help (diagnostics: mean_error_anchored).\"},\"price_forecast_epex\":{\"label\":\"Measure EpexPredictor\",\"help\":\"An extra price forecast, measured only.\",\"more\":\"EpexPredictor is an open-source forecast of the EPEX price from weather, wind and sun (github.com/b3nn0/EpexPredictor). On: ZEPHYR asks its free public service every 6 hours and keeps one run a day. Diagnose shows it next to jeroen.nl and DynTarNL, measured on the same quarters. The planner does not use it. After 14 days you see which source works best. The service gives no guarantee and may stop.\"},\"p1_l1_entity\":{\"label\":\"Power phase L1\",\"help\":\"Optional: power on phase L1. With two grid meter sensors, the import on L1.\",\"more\":\"Only for the diagnostics (what the grid does per phase while sets switch) and later to recognise the phase of each set. For example Power consumption phase L1 of the DSMR integration, or Active power L1 of a HomeWizard meter.\"},\"p1_l1_export_entity\":{\"label\":\"Export phase L1\",\"help\":\"Optional: power to the grid on phase L1.\",\"more\":\"Belongs with the import sensor of the same phase, for example Power production phase L1 of the DSMR integration.\"},\"p1_l2_entity\":{\"label\":\"Power phase L2\",\"help\":\"Optional: power on phase L2. With two grid meter sensors, the import on L2.\",\"more\":\"Only for the diagnostics (what the grid does per phase while sets switch) and later to recognise the phase of each set. For example Power consumption phase L1 of the DSMR integration, or Active power L1 of a HomeWizard meter.\"},\"p1_l2_export_entity\":{\"label\":\"Export phase L2\",\"help\":\"Optional: power to the grid on phase L2.\",\"more\":\"Belongs with the import sensor of the same phase, for example Power production phase L1 of the DSMR integration.\"},\"p1_l3_entity\":{\"label\":\"Power phase L3\",\"help\":\"Optional: power on phase L3. With two grid meter sensors, the import on L3.\",\"more\":\"Only for the diagnostics (what the grid does per phase while sets switch) and later to recognise the phase of each set. For example Power consumption phase L1 of the DSMR integration, or Active power L1 of a HomeWizard meter.\"},\"p1_l3_export_entity\":{\"label\":\"Export phase L3\",\"help\":\"Optional: power to the grid on phase L3.\",\"more\":\"Belongs with the import sensor of the same phase, for example Power production phase L1 of the DSMR integration.\"},\"grid_phases\":{\"label\":\"Grid connection\",\"help\":\"How many phases your grid connection has.\",\"more\":\"On the meter or in the meter cupboard: 1×35 A is 1 phase, 3×25 A is 3 phases. With 3 phases you can choose a sensor per phase; ZEPHYR uses them for the diagnostics and later to recognise the phase of each set.\"},\"target_grid_deliver\":{\"label\":\"Grid target while delivering\",\"help\":\"What the battery aims for while it delivers. A small positive number keeps your meter on the import side.\",\"more\":\"Default +5 W. See also the explanation under Grid target.\"},\"target_grid_charge\":{\"label\":\"Grid target while charging\",\"help\":\"What the battery aims for while it charges from solar. Negative = a little export, so no grid power goes into the battery.\",\"more\":\"Default −30 W. Above 0 the battery charges that many watts from the grid.\"},\"max_charge_power\":{\"label\":\"Max charging power (total)\",\"help\":\"All sets together, in W. Empty = automatic: the sum of what the sets report.\",\"more\":\"Handy to stay below a group or main fuse. ZEPHYR shares this total over the sets; each set keeps its own maximum. Also an entity (0 = automatic), so an automation can change it.\"},\"max_deliver_power\":{\"label\":\"Max delivering power (total)\",\"help\":\"All sets together, in W. Empty = automatic: the sum of what the sets report.\",\"more\":\"ZEPHYR shares this total over the sets; each set keeps its own maximum. Also an entity (0 = automatic).\"},\"solar_start_power\":{\"label\":\"Start threshold\",\"help\":\"Average surplus before charging begins.\",\"more\":\"Average surplus over the start window before charging begins. Default 250 W. 0 = start as soon as the surplus is above the minimum power.\"},\"solar_start_window\":{\"label\":\"Start window\",\"help\":\"Over how many seconds the surplus is averaged.\",\"more\":\"Over how many seconds the surplus is averaged. Default 30 s. Longer = calmer, but a later start in a short sunny spell.\"},\"solar_stop_delay\":{\"label\":\"Stop delay\",\"help\":\"How long you import more than 50 W before charging stops.\",\"more\":\"How long you import more than 50 W before charging stops. A short dip puts charging at the minimum instead of off. Default 30 s. 0 = stop at once.\"},\"solar_min_on\":{\"label\":\"Minimum on-time\",\"help\":\"After a start the battery keeps charging at least this long.\",\"more\":\"After a start the battery keeps charging at least this long (at the minimum). Full or a change in the plan does stop it. Default 5 min. 0 = off.\"},\"main_fuse\":{\"label\":\"Main fuse\",\"help\":\"Amps per phase of your main fuse. Empty = by your connection: 35 A on one phase, 25 A on three.\",\"more\":\"On the meter or in the meter cupboard; in the Netherlands usually 1 × 35 A or 3 × 25 A. Only while charging from the grid (plan L or fast charging): ZEPHYR keeps the current per phase below main fuse × margin. If the house stays above it for more than 5 s, the battery charges less; after 60 s of calm it goes back up step by step. ZEPHYR only lowers its own charging; what the house draws itself, it cannot limit.\"},\"fuse_margin\":{\"label\":\"Margin on the fuse\",\"help\":\"How much of the main fuse ZEPHYR may use while charging from the grid.\",\"more\":\"Default 90 %. With 35 A that is 31.5 A, about 7.25 kW on one phase. Only while charging from the grid.\"},\"max_grid_import\":{\"label\":\"Maximum grid import\",\"help\":\"Optional, in W: the total import ZEPHYR does not exceed while charging from the grid. Empty = no limit.\",\"more\":\"While charging from the grid ZEPHYR keeps the total import (house + battery) below this value by charging less. ZEPHYR only lowers its own charging: what the house or a charge point draws itself, it cannot limit. The main fuse is always guarded (empty = 35 A on one phase, 25 A on three, × the margin); the lowest limit counts. With a capacity tariff this keeps the battery from raising your peak; it does not lower the peak. Example: 1 × 35 A ≈ 7,000 W with margin; if your car charges at 7.4 kW, fill in e.g. 7,000 W.\"},\"swap_kwh\":{\"label\":\"Minimum difference to swap\",\"help\":\"A set that is idle takes over only when it holds this many kWh more (delivering) or less (charging), and differs at least 5 percentage points. This avoids swapping all the time: every swap is a start. Not for the preferred set.\",\"more\":\"Example: two sets of 1.92 kWh. Set A delivers at 50 % (0.96 kWh), set B is idle at 72 % (1.38 kWh): 0.42 kWh and 22 points apart, B takes over. At 65 % (0.08 kWh apart) nothing happens yet. With 0.4 kWh, three sets of 1.92 kWh at 200 W night use swap about 3 times a night instead of ~19. 0 = only the 5 points.\"},\"group_fuse\":{\"label\":\"Circuit of the sets\",\"help\":\"Empty: one 16 A circuit per phase (sets on different phases never share a circuit). Filled in without a group per set: all sets together on one circuit of that many A.\",\"more\":\"When you give the sets a group (A–D) under Sets, the sets in the same group share its fuse, and this number is the fuse of each group. Sets with an unknown phase count as one group. Per group the sets together charge and deliver no more than circuit × 230 V × margin (16 A: about 3.7 kW at 100 %).\"},\"group_l1_current_entity\":{\"label\":\"Current L1 of the sets' circuit\",\"help\":\"A current sensor on L1 of the sets' own breaker; what is not the sets lowers what they may charge.\",\"more\":\"The breaker the sets share with, for example, the charge point. ZEPHYR takes the AC power of the sets on that phase off what the sensor measures; the rest is another consumer, and the sets give it room. Sets with an unknown phase are not taken off (careful). Only with *Circuit of the sets* filled in.\"},\"group_l2_current_entity\":{\"label\":\"Current L2 of the sets' circuit\",\"help\":\"A current sensor on L2 of the sets' own breaker; what is not the sets lowers what they may charge.\",\"more\":\"The breaker the sets share with, for example, the charge point. ZEPHYR takes the AC power of the sets on that phase off what the sensor measures; the rest is another consumer, and the sets give it room. Sets with an unknown phase are not taken off (careful). Only with *Circuit of the sets* filled in.\"},\"group_l3_current_entity\":{\"label\":\"Current L3 of the sets' circuit\",\"help\":\"A current sensor on L3 of the sets' own breaker; what is not the sets lowers what they may charge.\",\"more\":\"The breaker the sets share with, for example, the charge point. ZEPHYR takes the AC power of the sets on that phase off what the sensor measures; the rest is another consumer, and the sets give it room. Sets with an unknown phase are not taken off (careful). Only with *Circuit of the sets* filled in.\"},\"p1_l1_current_entity\":{\"label\":\"Current phase L1\",\"help\":\"Optional: the current (A) on phase L1, e.g. Current phase 1 of the HomeWizard P1.\",\"more\":\"The most accurate for guarding the main fuse. Without a current sensor ZEPHYR uses power ÷ voltage.\"},\"p1_l2_current_entity\":{\"label\":\"Current phase L2\",\"help\":\"Optional: the current (A) on phase L2.\",\"more\":\"See Current phase L1.\"},\"p1_l3_current_entity\":{\"label\":\"Current phase L3\",\"help\":\"Optional: the current (A) on phase L3.\",\"more\":\"See Current phase L1.\"},\"p1_l1_voltage_entity\":{\"label\":\"Voltage phase L1\",\"help\":\"Optional: the voltage (V) on phase L1.\",\"more\":\"Without a current sensor ZEPHYR uses power ÷ this voltage; without a voltage 230 V.\"},\"p1_l2_voltage_entity\":{\"label\":\"Voltage phase L2\",\"help\":\"Optional: the voltage (V) on phase L2.\",\"more\":\"See Voltage phase L1.\"},\"p1_l3_voltage_entity\":{\"label\":\"Voltage phase L3\",\"help\":\"Optional: the voltage (V) on phase L3.\",\"more\":\"See Voltage phase L1.\"},\"tariff_fixed_supply\":{\"label\":\"Supply rate (incl. VAT)\",\"help\":\"Per kWh, as on your tariff sheet (normal or single rate), without energy tax.\",\"more\":\"Fill in the amounts per kWh from your contract or tariff sheet. The supply rate is without energy tax; ZEPHYR adds it itself (from the tariff table, including the change of 2027). ZEPHYR takes the VAT out with the rate of that day.\"},\"tariff_fixed_supply_offpeak\":{\"label\":\"Off-peak rate (incl. VAT)\",\"help\":\"Optional: per kWh in off-peak hours. Empty = single rate.\",\"more\":\"Off-peak hours: see the field Off-peak hours.\"},\"tariff_offpeak_from\":{\"label\":\"Off-peak hours\",\"help\":\"When the off-peak rate applies on weekdays; the weekend is always off-peak.\",\"more\":\"Most grid operators: 23:00–07:00. Some suppliers use 21:00–07:00. Public holidays do not count as off-peak.\"},\"tariff_fixed_feed_in\":{\"label\":\"Feed-in compensation\",\"help\":\"What you receive per exported kWh (outside net metering). Empty = not known yet.\",\"more\":\"Without it ZEPHYR counts export outside net metering at € 0 and asks for it. No VAT is added.\"},\"tariff_fixed_feed_in_cost\":{\"label\":\"Export costs (incl. VAT)\",\"help\":\"Optional: costs per exported kWh. Empty = 0.\",\"more\":\"If your supplier charges export costs as a fixed amount per month or per bracket, leave this field empty.\"},\"min_power_deliver\":{\"label\":\"Smallest delivering power\",\"help\":\"Optional, in W: below this the set stops delivering. Empty = the standard of the model.\",\"more\":\"A set delivers stably only above a certain power. Below it ZEPHYR stops the set instead of hovering. The standard comes from the model (2400 AC+: 50 W delivering, 100 W charging; unknown: 100 W). Lower than the floor of the model is refused.\"},\"min_power_charge\":{\"label\":\"Smallest charging power\",\"help\":\"Optional, in W: below this the set stops charging. Empty = the standard of the model.\",\"more\":\"Charging often needs more than delivering before it runs stably. The standard comes from the model (2400 AC+: 100 W). Lower than the floor of the model is refused.\"},\"min_power_restart_margin\":{\"label\":\"Restart margin\",\"help\":\"In W: after a stop the demand must be this much above the smallest power before the set starts again.\",\"more\":\"Prevents switching on and off around the smallest power. With 100 W smallest power and 50 W margin the set starts again at 150 W. 0 = no margin.\"},\"all_sets_active\":{\"label\":\"Let all sets work together\",\"help\":\"Off: one set does the work and the next joins only when it is close to its maximum. On: all sets share the work as soon as there is enough demand to give each set its smallest power.\",\"more\":\"Example with three sets, each with a smallest power of 50 W and a maximum of 800 W. Off: at 500 W one set delivers everything; only around 680 W (85 % of 800 W) does the second start, from cold (about 17 s for an 800 Plus). On: from 150 W all three work (50 W or more each), at 120 W two, below 100 W one. The upside: a peak, such as a kettle, is met at once, without waiting for a set to start. The downside: the sets run at low power more often, with a lower efficiency. With a preferred set or equal power set, this option goes first: all sets work together.\"},\"equal_power\":{\"label\":\"Equal power per set\",\"help\":\"More sets: every working set gets the same power. Equal, but never above a set's maximum: what one set cannot take goes to the other.\",\"more\":\"Normally the share follows each set's capacity and state of charge, so the sets stay level. With equal power each set gets the same; they drift apart until one reaches its limit. Example: 2000 W delivering with an 800 Plus (max 800 W) and a 1600 (max 1600 W): equal would be 1000 + 1000, it becomes 800 + 1200. Without this option the share follows capacity and state of charge (at 1000 W and equal state of charge about 330 W for the 1.92 kWh and 670 W for the 3.84 kWh).\"},\"switch_count_threshold\":{\"label\":\"Switch count threshold\",\"help\":\"In W: from this AC power the set counts as charging or delivering for the switch count.\",\"more\":\"Only for counting, not for control. A new mode counts once it holds 10 s; back to rest does not count. With solar panels on the set, a little sun to the house counts as delivering too: raise the threshold if that counts too often.\"},\"tariff_country\":{\"label\":\"Country\",\"help\":\"The country you live in.\",\"more\":\"ZEPHYR only lists suppliers of this country. Empty: the country of the chosen supplier, else the country of Home Assistant (NL when it is neither NL nor BE).\"},\"tariff_region\":{\"label\":\"Region\",\"help\":\"Flanders, Wallonia or Brussels.\",\"more\":\"In Belgium grid tariffs and levies differ per region. Only Flanders has a capacity tariff for now.\"},\"tariff_grid_area\":{\"label\":\"Grid area\",\"help\":\"Your grid operator area.\",\"more\":\"The grid area sets the network tariffs and, in Flanders, the capacity tariff (€ per kW of your average monthly peak).\"},\"peak_shaving\":{\"label\":\"Shave the quarter peak\",\"help\":\"Keeps your quarter import under the target peak (capacity tariff).\",\"more\":\"Flanders bills the average of your last 12 monthly peaks; a monthly peak is your highest average import over one quarter of an hour, at least 2.5 kW. ZEPHYR counts the running quarter and lets the battery deliver more, or charge less from the grid, as soon as the quarter would end above the target. Charging from the grid always stays under the target. Only in Belgium, Flanders.\"},\"peak_target_kw\":{\"label\":\"Target peak\",\"help\":\"Empty: the month peak so far.\",\"more\":\"Automatic (empty): the highest of 2.5 kW and the peak of this month so far. ZEPHYR then only avoids a new, higher monthly peak. A fixed target (e.g. 3.5 kW) holds the whole month; lower than 2.5 kW brings nothing.\"},\"peak_reserve_kwh\":{\"label\":\"Reserve for peaks\",\"help\":\"Empty: 2 kWh per set.\",\"more\":\"The planner keeps this charge for peaks, on top of the buffer, so there is charge left in the evening to shave a quarter. Automatic (empty): 2 kWh per set, at most 30 % of the usable charge (the backtest on Flemish meter data). 0 = no reserve; the planner then only weighs a new monthly peak in euros.\"},\"peak_month_entity\":{\"label\":\"Month peak of the meter\",\"help\":\"Optional: the meter's peak of this month.\",\"more\":\"A Belgian meter reports the peak of this month (1-0:1.6.0); DSMR and HomeWizard show it as a sensor. ZEPHYR then starts from the meter's peak, also after a restart. Without it ZEPHYR counts the peak itself.\"},\"preferred_set\":{\"label\":\"Preferred set\",\"help\":\"This set does the work when one set is enough: it delivers first and charges first. When it is empty, full or at its maximum, the next one takes over. None = by state of charge (emptiest charges first, fullest delivers first).\",\"more\":\"Above the preferred set's power, the next set joins within a few seconds. The preference goes before the measured efficiency. A set coming back after empty, full or calibrating takes over only with some margin, so the sets do not keep swapping (every swap is a start). Example: 1600 AC+ (preferred) and 800 Plus, 350 W at night: the 1600 delivers alone until it reaches its minimum; then the 800 Plus takes over. 900 W of sun in the day: the 1600 charges alone; above 1600 W the 800 Plus joins within a few seconds.\"},\"price_all_in\":{\"label\":\"This source is already all-in\",\"help\":\"On: the price sensor already includes VAT, energy tax and markup. ZEPHYR converts it back to the market price and counts nothing twice.\",\"more\":\"Only for a Nord Pool or ENTSO-E sensor that already includes VAT or a markup. A bare sensor is better (VAT 0, additional costs 0). With this option ZEPHYR converts the price back with your supplier's tariff table: the import price is then exactly the sensor price. If the markup in your sensor differs from your supplier's, the export price differs slightly. Not for your supplier's own sensor (Tibber, Zonneplan …): choose your supplier under Tariffs.\"},\"solar_shed_entities\":{\"label\":\"Solar panels on the shed\",\"help\":\"The inverters whose panels lie on the shed; the rest lie on the roof.\",\"more\":\"Choose this per inverter in the list Solar power: Roof or Shed. The house picture then shows the power in the right place. Panels on the Zendure set itself are always shown at the shed.\"},\"curtail_switch_off\":{\"label\":\"Inverters may be switched off\",\"help\":\"If there is still a surplus at a negative price while the inverters are at their lowest setting, ZEPHYR switches them off one by one (with their switch, if you chose one), the largest last. After switching on again it takes a few minutes before an inverter delivers again.\",\"more\":\"Whether you have 1 or 4 inverters: this is one knob for all. At least 5 minutes between two changes per inverter.\"},\"ha_notifications\":{\"label\":\"Notifications in Home Assistant\",\"help\":\"On: ZEPHYR puts a notification in HA. Off: only in ZEPHYR.\",\"more\":\"This is about ZEPHYR's notifications in HA's notification list. Repairs (Settings → System → Repairs) always stay: they need you to act. Everything stays visible in the panel.\"},\"ui_language\":{\"label\":\"Language\",\"help\":\"The language in ZEPHYR.\",\"more\":\"As Home Assistant follows the language of your HA profile. Home Assistant translates entity names, the options under Configure and repairs itself; those always follow the language of your profile. Date and number formats stay those of Home Assistant.\"},\"house_temperature\":{\"label\":\"House on the outdoor temperature\",\"help\":\"Learn from the house use how much more it uses on a cold (or hot) day, without a meter on the heat pump.\",\"more\":\"For a heat pump or electric heating without its own energy counter. ZEPHYR compares the house use per day (without the consumers it already counts apart) with the degree days of the outdoor temperature. Only when there is a clear relation (at least 10 days, enough difference in temperature) it corrects the plan with the weather forecast: tomorrow colder than this week means more use. The weather entity is the one of the consumers. Has the heat pump an energy counter of its own? Then use *On outdoor temperature* at that consumer instead: that is more precise.\"},\"house_heating_limit_c\":{\"label\":\"Heating limit of the house\",\"help\":\"Below this outdoor temperature the house heats.\",\"more\":\"Default 16 °C. The degree days count from here: at 6 °C a day has 10 degree days.\"},\"house_cooling_limit_c\":{\"label\":\"Cooling limit of the house\",\"help\":\"Above this outdoor temperature the house cools.\",\"more\":\"Default 22 °C. The cooling degree days count from here.\"},\"ac_pv_outlet\":{\"label\":\"Trial: let the AC solar of a Mix through\",\"help\":\"SolarFlow Mix with an inverter on its PV-IN AC port: never stopped at 0 W while sun is expected (it charges 150 W so the solar can go into the battery), and when full the solar passes through to the house and the grid.\",\"more\":\"Measured: a Mix with both limits at 0 W lets no solar of its AC port through, and when full it caps its own solar at what it delivers. With this trial a stopped Mix charges 150 W while the plan expects sun; when the AC solar then stays below 50 W for 2 minutes, that came from the grid and the trial waits 15 minutes. When full the Mix delivers at least the AC solar of the last minutes (not at a negative price with curtailing on). Everything it does is in the log.\"}},\"restarting\":\"ZEPHYR is restarting with the new settings…\",\"pending\":\"{n} changes not saved yet · ZEPHYR restarts briefly\",\"pending_one\":\"1 change not saved yet · ZEPHYR restarts briefly\",\"cancel\":\"Cancel\",\"save_restart\":\"Save and restart\",\"saving\":\"Saving…\",\"saved\":\"saved\",\"not_saved\":\"not saved\",\"reset\":\"Restore standard\",\"clear\":\"Clear\",\"remove\":\"Remove\",\"choose_entity\":\"Choose or type an entity\",\"actions\":{\"heating\":\"running\",\"cooling\":\"running\",\"drying\":\"running\",\"fan\":\"running\",\"preheating\":\"running\",\"defrosting\":\"defrosting\",\"idle\":\"idle\",\"off\":\"off\"},\"errors\":{\"out_of_range\":\"Outside the limits.\",\"off_step\":\"Does not fit the step size.\",\"draft_refused\":\"Not saved. {fields}\",\"not_a_number\":\"Not a number.\",\"not_a_bool\":\"Invalid value.\",\"not_a_date\":\"Not a valid date.\",\"required\":\"May not be empty.\",\"unknown_choice\":\"Unknown choice.\",\"choose_one\":\"Choose at least one.\",\"below_model_floor\":\"Lower than this model reaches stably.\",\"not_an_entity\":\"This kind of entity does not fit here.\",\"entity_missing\":\"Entity not found.\",\"unknown_key\":\"Unknown setting.\",\"p1_missing\":\"Choose a grid meter.\",\"p1_pair_incomplete\":\"Choose both the import and the export sensor.\",\"p1_pair_same\":\"Import and export must be two different sensors.\",\"excluded_needs_counter\":\"The climate entity only works together with the air conditioner's energy counter. Choose the counter or clear the climate entity.\",\"failed\":\"Saving failed. Please try again.\",\"range\":\"Choose a value from {min} to {max}{unit}.\",\"entity_domain\":\"This field expects a {domain} entity\",\"wrong_country\":\"This supplier is not in the chosen country.\",\"wrong_region\":\"This grid area is not in the chosen region.\",\"supplier_all_in\":\"This is your supplier's all-in price. ZEPHYR needs the bare market price (Nord Pool, ENTSO-E or EnergyZero) and calculates your supplier's price itself. Choose a market source, and your supplier under Tariffs.\"},\"vac_active\":\"On vacation\",\"vac_home\":\"At home\",\"vac_off\":\"The planner uses the normal use.\",\"vac_until\":\"Until {until}. Until then the planner uses the use while away and charges in time for the return.\",\"vac_open\":\"Without an end date; switch it off when you are back.\",\"vac_auto\":\"On by itself since {since}: nobody has been home for 24 hours (option below). Goes off as soon as someone comes home.\",\"vac_until_label\":\"Back on\",\"vac_start\":\"Start vacation\",\"vac_stop\":\"End vacation\",\"vac_help\":\"During a vacation the planner uses the standby use and learns it apart; the normal use profile stays clean. An end date is optional.\",\"house_note\":\"When you usually run your appliances. One tap under Prices and plan lets ZEPHYR pick the cheapest start within this window. Changing the window reloads ZEPHYR briefly.\",\"house_floor_scheme\":\"only with the house picture; kept\",\"house_floor\":\"Floor\",\"save\":\"Save\",\"discard\":\"Cancel\",\"floors\":{\"attic\":\"Attic\",\"first\":\"First floor\",\"ground\":\"Ground floor\",\"shed\":\"Shed\",\"outside\":\"Outside\",\"basement\":\"Basement\"},\"appl_learned\":\"learned from {n} runs\",\"appl_default\":\"standard profile\",\"appl_airco\":\"not from the battery (Large consumers)\",\"appl_from\":\"Not before\",\"appl_until\":\"Done by\",\"appl_parts\":\"Parts of the day\",\"parts\":{\"morning\":\"Morning\",\"afternoon\":\"Afternoon\",\"evening\":\"Evening\",\"night\":\"Night\"},\"part_hours\":{\"morning\":\"6–12 h\",\"afternoon\":\"12–18 h\",\"evening\":\"18–24 h\",\"night\":\"0–6 h\"},\"appl_shown\":\"Show on Power\",\"appl_after\":\"Always after the washing\",\"appl_after_help\":\"plan the dryer along (once, after the last wash) when you plan the washing\",\"sections\":{\"meter\":\"Meter\",\"prices\":\"Prices\",\"solar\":\"Solar\",\"counters\":\"Counters\",\"plan\":\"Plan\",\"curtail\":\"Curtail\",\"solar_charge\":\"Charging from solar\"},\"group_sub\":{\"battery\":\"sets, min, max, calibration\",\"tariffs\":\"supplier, margins, fixed costs\",\"corrections\":\"heat pump, air conditioner, charge point, Quooker\",\"vacation\":\"nobody home\",\"house\":\"appliances, floor\",\"testing\":\"live after restart\",\"about\":\"version, support\",\"general\":\"language, notifications, house\",\"consumers\":\"appliances, air conditioning, charger, water heater\",\"experimental\":\"not finished yet\"},\"sets_one\":\"Set\",\"sets_many\":\"Sets\",\"sets_sub\":\"name and phase\",\"sets_unknown\":\"Phase unknown for {sets}: ZEPHYR then assumes the worst case.\",\"phase_box\":\"Power per phase\",\"phase_box_sub\":\"optional · for the diagnostics and recognising each set's phase\",\"phase_import\":\"Import\",\"phase_export\":\"Export\",\"phase_power\":\"Power\",\"table_from\":\"from the table\",\"table_own\":\"own amount\",\"table_source\":\"source: {source}\",\"table_checked\":\"checked {date}\",\"table_published\":\"published {value} incl. VAT\",\"table_value\":\"table: {value}\",\"table_unpublished\":\"Not published by {supplier}\",\"table_missing_export\":\"Fill in your sell fee (contract confirmation or annual statement). Until then ZEPHYR values export at the bare market price.\",\"table_missing_certificates\":\"Fill in the green power and CHP contribution. {supplier} lists it on the tariff card, usually around 1.5 c€/kWh. Until you do, your import price is a bit low.\",\"table_missing_fee\":\"{supplier} publishes no fixed fee in the table: the fixed costs per month only hold data management. Fill in Fixed per month.\",\"target_box\":\"Grid target\",\"target_box_sub\":\"What the battery aims for. + = import, − = export.\",\"target_dir\":{\"import\":\"{w} W import\",\"export\":\"{w} W export\",\"zero\":\"0 W\"},\"target_crossed\":\"The charge target is above the deliver target. That works, but the battery may switch between charging and delivering more often.\",\"target_more\":{\"t1\":\"Default: delivering +5 W, charging −30 W. That gives the least import and export.\",\"t2\":\"Some meters misbehave when they often switch between import and export. Then pick a positive number for both (e.g. +25 W). The meter stays on the import side. That costs some extra import: at +25 W about 0.025 kWh per hour the battery delivers or charges.\",\"t3\":\"Charge target above 0: the battery then charges that many watts from the grid.\",\"t4\":\"Switching per season can be done with an HA automation on the entities Grid target while delivering and Grid target while charging.\",\"t5\":\"With a negative feed-in price ZEPHYR never exports, not even when the deliver target is negative.\"},\"target_slow\":\"Your meter reports every {s} s (DSMR 4 or older): some of those meters handle switching between import and export badly.\",\"target_fast\":\"Your meter is fast enough; you can set this back to the default.\",\"section_sub\":{\"solar_charge\":\"ZEPHYR only charges from solar once the surplus has been large enough for a while, and only stops once you have been importing for a while. So the battery switches on and off less often: that spares the relay, and a small surplus earns little anyway.\"},\"solar_below_min\":\"Below the minimum power ({w} W) the battery still starts only at the minimum.\",\"auto\":\"automatic\",\"auto_sets\":\"Automatic: {w} ({build}, as the sets report).\",\"auto_set\":\"Automatic: {w}, as the set reports.\",\"auto_own\":\"Own maximum; automatic would be {w}.\",\"auto_above\":\"Higher than the sets allow; ZEPHYR uses {w}.\",\"auto_fuse_1\":\"Automatic: {a} A, the usual fuse with 1 phase.\",\"auto_fuse_3\":\"Automatic: {a} A per phase, the usual fuse with 3 phases.\",\"grid_import_tip\":\"Recommended with a charge point or heat pump.\",\"fixed_note\":\"Fixed or variable contract: fill in the amounts per kWh from your tariff sheet, incl. VAT. Energy tax, VAT and net metering come from the tariff table; the market price does not count.\",\"appl_base_load\":\"This appliance is always on; it is already part of the base use.\",\"switched_own\":\"Switched to own tariffs: the amounts of {supplier} are filled in, with your change. Adjust what you like; Cancel undoes it.\",\"supplier_note_kept\":\"With a supplier the amounts from the tariff table apply ({source}). Fill in an amount yourself and you switch to own tariffs; your own amounts are kept there.\",\"p1_on_change\":\"Your grid meter only reports when the value changes. ZEPHYR works around it, but a sensor that reports every telegram is better. With the DSMR integration these are often the power sensors for import and export (Power consumption and Power production).\",\"auto_group_fuse\":\"Automatic: {a} A (more than one set).\",\"src_loading\":\"Looking for price sources…\",\"src_recommended\":\"Recommended\",\"src_quarter\":\"per quarter\",\"src_hour\":\"per hour\",\"src_other\":\"Other sensor…\",\"src_hour_tip\":\"Set the integration to quarter-hour prices if it can.\",\"src_not_bare\":\"The chosen price sensor is not bare ({label}): ZEPHYR adds markup, tax and VAT itself.\",\"src_use\":\"Use {name}\",\"src\":{\"bare\":\"bare price\",\"vat\":\"with VAT\",\"markup\":\"with markup or tax\",\"cents\":\"in cents\",\"different\":\"differs from EnergyZero\",\"unknown\":\"cannot be checked yet\",\"not_supported_yet\":\"not supported yet\",\"supplier_all_in\":\"supplier price, all-in\",\"currency\":\"not in euro\"},\"src_change\":\"Choose another source ({n} found)\",\"grid_area_region_first\":\"Choose the region first.\",\"grid_area_pick\":\"Choose your grid area\",\"supplier_search\":\"Search or choose a supplier\",\"supplier_popular\":\"Well known\",\"supplier_all\":\"All suppliers (A–Z) · {n}\",\"supplier_none\":\"No supplier found.\",\"contract_kind\":{\"dynamic\":\"dynamic\",\"fixed\":\"fixed\",\"variable\":\"variable\"},\"capacity_tariff\":\"Capacity tariff: € {eur} per kW per year, at least {min} kW.\",\"capacity_tariff_excl\":\"Capacity tariff: € {eur} per kW per year excl. VAT, at least {min} kW.\",\"supplier_unsupported\":\"ZEPHYR does not compute a fixed or variable contract in Belgium yet. Choose a dynamic supplier or Own tariffs.\",\"supplier_values_missing\":\"The tariff table has no amounts for this supplier yet. For now choose Own tariffs.\",\"grid_area_needed\":\"Choose your grid area: without it ZEPHYR computes no Belgian prices.\",\"own_value\":\"Own value\",\"back_table\":\"back to the table ({value})\",\"back_auto\":\"back to automatic ({value})\",\"back_default\":\"back to the standard ({value})\",\"preferred_none\":\"None (by state of charge)\",\"preferred_overruled\":\"On: this takes precedence over the preferred set.\",\"src_replaced\":\"Your price source was your supplier's all-in price ({from}). That counts taxes twice and has no prices ahead; ZEPHYR now uses {to}.\",\"src_replaced_none\":\"Your supplier's all-in price ({from}) is no source, and ZEPHYR found no market price. Choose Nord Pool, ENTSO-e or EnergyZero; until then ZEPHYR makes no plan.\",\"src_choose_other\":\"Choose another source\",\"src_bare_how\":\"How to make a bare sensor\",\"src_bare_steps\":\"Nord Pool (Marketplace): add the integration once more, or open its options, and set VAT to 0 and additional costs to {{ 0.0 }}. ENTSO-e: VAT 0 and no price template. Then choose that new sensor here.\",\"src_or_all_in\":\"Or switch on This source is all-in already below: ZEPHYR then works the price back and counts nothing twice.\",\"solar_where\":\"Where are these panels?\",\"solar_where_roof\":\"Roof\",\"solar_where_shed\":\"Shed\",\"inverters\":{\"title\":\"Solar panels and inverters\",\"how\":\"At a negative export price the largest inverter with a limit regulates finely. If that is not enough and inverters may switch off, the others go off, smallest first. Once the price is positive again, ZEPHYR puts everything back.\",\"count_set\":\"{n} set\",\"count_sets\":\"{n} sets\",\"count_one\":\"1 inverter\",\"count\":\"{n} inverters\",\"set\":\"Zendure set\",\"set_panels\":\"{set} (own panels)\",\"set_hint\":\"ZEPHYR handles this itself through the set: the panels charge the battery and feed the house, nothing goes to the grid. Nothing to set.\",\"roles\":{\"regulator\":\"regulates finely\",\"unit\":\"goes off when needed\",\"export_limit\":\"blocks export\",\"set\":\"does not export\"},\"name\":\"Name\",\"name_n\":\"Inverter {n}\",\"kind\":\"Kind\",\"kinds\":{\"limit\":\"Limit (%)\",\"switch\":\"On/off\",\"export_limit\":\"Export limiter\"},\"entity\":\"Entity\",\"kind_hint\":{\"limit\":\"Number entity in %, e.g. Active power limit of SolarEdge.\",\"switch\":\"Switch: on = produces, off = curtailed.\",\"export_limit\":\"Switch: on = no export. A switch set up earlier is here.\"},\"rated\":\"Rated power\",\"rated_optional\":\"optional\",\"add\":\"Add inverter\",\"errors\":{\"required\":\"Required.\",\"not_number\":\"Choose a number entity (number.…).\",\"not_switch\":\"Choose a switch (switch.…).\",\"not_found\":\"This entity does not exist in HA.\",\"bad_number\":\"Enter a power in W.\",\"bad_min\":\"Enter 0 to 2,000 W.\"},\"switch\":\"On/off switch (optional)\",\"switch_hint\":\"Does your inverter still deliver power at 0 %? Then also choose its switch. ZEPHYR limits first, and only switches it off when there is still a surplus at a negative price.\",\"min\":\"Power at 0 %\",\"min_hint\":\"What the inverter still delivers at 0 %, for example 190 W. ZEPHYR only switches it on again when your house takes more than this from the grid, so it does not keep switching on and off.\"},\"appl_name\":\"Name\",\"appl_name_hint\":\"No name of its own yet ({id}). Change it and save.\",\"appl_name_empty\":\"Give it a name.\",\"appl_name_long\":\"At most 40 characters.\",\"appl_name_taken\":\"This name is already in use.\",\"appl_which\":\"Appliances are programmes ZEPHYR plans at the cheapest moment: dishwasher, washing machine, dryer. Something forecast on its own or not fed by the battery (air conditioner, heat pump, charger, Quooker) belongs under Large consumers. Put a plug under one of the two.\",\"appl_add\":\"Add appliance\",\"appl_remove\":\"Remove\",\"appl_remove_ask\":\"Remove? The learned programmes are lost.\",\"fc_hours\":\"looks {h} hours ahead\",\"fc_error\":\"fetching failed\",\"fc_not_installed\":\"not installed (Marketplace)\",\"fc_best\":\"best\",\"fc_error_mean\":\"mean error € {e}\",\"fc_off\":\"Off\",\"fc_epex_note\":\"Free public forecast, no guarantee; ZEPHYR fetches it every 6 hours.\",\"fc_none_found\":\"Install ha-jeroen-nl (with your own API key) or DynTarNL from the Marketplace.\",\"fc_current_unusable\":\"Set now: {entity} (not usable: no forecast). Choose a source below.\",\"fc_pending\":\"being fetched…\",\"fc_no_forecast\":\"no forecast, known prices only\",\"about\":{\"changelog\":\"What's new\",\"issue\":\"Report a problem\",\"support\":\"Support ZEPHYR\",\"support_text\":\"ZEPHYR is free and open source, and built in spare time. If it is useful to you, you can support its development with a small donation. It is optional: ZEPHYR stays free.\",\"donate\":\"Donate on Ko-fi\",\"scan\":\"Or scan with your phone\"},\"breaker_also\":\"Also on this breaker:\",\"breaker_needs_fuse\":\"Fill in the sets' group fuse, otherwise this does nothing.\",\"table_missing_import\":\"{supplier} does not publish the markup on purchase (only in the app or on the invoice). Fill it in here, excluding VAT. Until then ZEPHYR counts no markup: your purchase price is about 1–3 ct too low.\",\"table_missing_other\":\"Not published by {supplier}; fill in the amount.\",\"supplier_note_missing\":\"{supplier} does not publish everything: fill in the fields with a warning yourself. For those you stay on {supplier}.\",\"table_missing_import_top\":\"The markup on purchase is missing: {supplier} does not publish it. Fill it in at Purchase markup; until then your purchase prices are about 1–3 ct too low.\",\"bonus_no_export\":\"ZEPHYR does not export from the battery to the grid inside the window ({window} this month), so your solar bonus stays safe. Supplying your own house goes on as usual.\",\"house_temp_own_line\":\"Your heat pump already has its own line; it does not count twice here.\",\"house_temp_own_line_other\":\"A consumer with On outdoor temperature already has its own line; it does not count twice here.\",\"bonus_use\":\"Solar bonus {period}: {used} of {cap}.\",\"bonus_full\":\"Solar bonus {period}: the cap of {cap} is reached; ZEPHYR calculates without the bonus.\",\"bonus_calendar_year\":\"this calendar year\",\"bonus_contract_year\":\"this contract year\",\"bonus_household\":\"{supplier} gives no solar bonus to households with a home battery. ZEPHYR therefore calculates without the bonus.\",\"solar_from_sets\":\"The solar of the sets counts now. If you also have an inverter with panels, choose its counter here; the sets' solar still counts too.\",\"min_below_floor\":\"Lower than the set can do; ZEPHYR uses {w}.\",\"tariff_option_source\":\"Source\",\"tariff_option_checked\":\"checked {date}\",\"tariff_option_failed\":\"Saving failed; try again.\",\"experimental\":{\"intro\":\"Functions to try before they are finished. They can change or disappear again.\",\"hide\":\"Hide Experimental\",\"plan72\":\"72 hours in Prices and plan\",\"plan72_help\":\"A 72 hours button with today, tomorrow and the day after. The day after is the forecast (striped); the plan does not count it yet.\"},\"theme\":{\"label\":\"Theme\",\"help\":\"Automatic follows Home Assistant. Light or Dark applies to this browser only.\",\"auto\":\"Automatic\",\"light\":\"Light\",\"dark\":\"Dark\"}}"),
+	airco: {
+		blocked: "{name} {kw} · not from the battery",
+		kept_off: "({kw} kept off the battery now)",
+		allowed: "Air conditioner {mode} · may use the battery",
+		estimate: "estimate",
+		estimate_more: "Estimated from the air conditioner's energy counter (steps of {kwh} kWh). Between two steps the estimate drops by itself; ZEPHYR sees a stop at once from the climate entity.",
+		blocked_many: "{who} {kw} · not from the battery",
+		blocked_many_unknown: "{who} · not from the battery",
+		blocked_on: "{name} on · not from the battery",
+		on_pending: "on · estimate follows",
+		on: "on",
+		pending: "estimate follows",
+		pending_more: "The power follows at the first step of the energy counter (usually within 15 minutes after a restart)."
+	},
+	control: {
+		mode: "Mode",
+		live_title: "Turn on live control",
+		live_text: "ZEPHYR will really control the battery. You can always turn it off with the same button.",
+		live_blocked: "Live control is not possible now:",
+		live_start: "Control live",
+		cancel: "Cancel",
+		failed: "Did not work: {error}",
+		close: "Close",
+		blocker: {
+			no_p1: "No grid meter chosen.",
+			p1_silent: "The grid meter is not reporting.",
+			no_sets: "No sets.",
+			offline: "{set} is offline.",
+			serial: "{set} reports a different serial number.",
+			fault: "{set} reports an error.",
+			test: "A write test is running.",
+			foreign: "{set} is still controlled by another system. Switch that off first; live is possible 5 minutes after it stopped.",
+			elsewhere: "{set} is also in {integration}. Remove the set there or disable that integration; then live is possible. For the Zendure integration (zendure_ha) this is enough too: set its Operation to Off, then it only reads."
+		}
+	},
+	diag: /* @__PURE__ */ JSON.parse("{\"title\":\"Diagnostics\",\"intro\":\"For an issue on GitHub or help on the forum: download the diagnostics. Serial numbers and IP addresses are left out; your entity names are included.\",\"download\":\"Download diagnostics\",\"export\":\"Download cost log\",\"busy\":\"Working…\",\"exported\":\"{path} downloaded ({rows} quarters).\",\"failed\":\"Did not work: {error}\",\"counters\":\"Writes, last 24 hours\",\"set\":\"Set\",\"ram\":\"Power\",\"flash\":\"Flash\",\"relay\":\"Relay (sent)\",\"failed_col\":\"Failed\",\"counters_note\":\"Power commands go to working memory; standby and charge limits to flash (as few as possible). Relay counts the switches between delivering, charging and off.\",\"last_error\":\"Last error: {error}\",\"no_sets\":\"No sets.\",\"events\":\"Events\",\"refresh\":\"Refresh\",\"no_events\":\"No events since the last start.\",\"kind\":{\"control\":\"Control\",\"mode\":\"Mode\",\"live\":\"Live\",\"airco\":\"Off the battery\",\"write\":\"Flash\",\"warning\":\"Warning\"},\"event\":{\"reason_code\":\"Reason: {code}\",\"mode\":\"Mode: {mode}\",\"live\":\"Live control on\",\"shadow\":\"Live control off (shadow mode)\",\"test\":\"Write test {power} W\",\"test_end\":\"Write test finished\",\"second_controller\":\"Something else controls the set too (second controller)\",\"smartmode_reverted\":\"{set}: fell back to its own control {count}× in an hour\",\"excluded_on\":\"{name} outside the battery: {kw}\",\"excluded_off\":\"{name} no longer outside the battery\",\"flash\":\"{set}: {cause} written to flash\",\"max_limit\":\"{set}: {parts} W (not by ZEPHYR)\",\"max_limit_blocked\":\"{set}: {parts} W (blocked, not by ZEPHYR)\",\"max_charge\":\"max charge {from} → {to}\",\"max_deliver\":\"deliver {from} → {to}\",\"packs\":\"{set}: {from} → {to} packs, {kwh_from} → {kwh_to} kWh\",\"excluded_many\":\"{n} consumers\",\"set_meter_mismatch\":\"{set}: meter and set differ for 10 minutes ({w}, {pct} %)\"},\"cause\":{\"standby\":\"standby\",\"soc_limits\":\"charge limits\",\"test\":\"write test\",\"grid_reverse\":\"export block\"},\"counters_shadow\":\"Commands, last 24 hours (shadow)\",\"shadow_counts\":\"Shadow mode: counted what ZEPHYR would send. Nothing was written to the set; Failed only counts real writes.\",\"profile\":\"Use profile\",\"workday\":\"Workday\",\"weekend\":\"Weekend\",\"profile_source\":\"Learned use per hour that the planner works with. Source: {source}.\",\"profile_total\":\"House per day: {kwh} kWh\",\"profile_airco\":\"{what} {kwh} kWh (not from the battery)\",\"profile_house\":\"House (without {what})\",\"profile_airco_legend\":\"{What}\",\"profile_learned\":\"not learned yet ({n} of 24 are): the planner uses the mean there, {mean} kWh per hour\",\"profile_hour\":\"{hour}:00 · house {house} kWh · {what} {airco} kWh · measured {n}×\",\"profile_empty_workday\":\"No workdays learned yet. Until then the planner uses the mean for every hour ({mean} kWh).\",\"profile_empty_weekend\":\"No weekend days learned yet. Until then the planner uses the mean for every hour on Saturday and Sunday ({mean} kWh).\",\"check_title\":\"Plan against reality\",\"check_intro\":\"What the plan of the evening before expected, next to what happened. Last {n} whole days; only quarters that had a plan.\",\"check_none\":\"No whole day with a plan from the day before yet. This fills from tomorrow.\",\"check_expected\":\"Expected\",\"check_actual\":\"Measured\",\"check_diff\":\"Difference\",\"check_daily\":\"Mean miss per day\",\"check_per_day\":\"Per day: {metric}\",\"check_partial\":\"{n} of {of} quarters with a plan\",\"m_load\":\"House use\",\"m_solar\":\"Solar\",\"m_import\":\"Import\",\"m_export\":\"Export\",\"m_cost\":\"Cost\",\"energy_title\":\"Energy counters\",\"energy_sub\":\"ZEPHYR's own counters per set (kWh since the start), with what was filled in after a gap\",\"energy_charged\":\"Charged\",\"energy_discharged\":\"Delivered\",\"energy_solar\":\"Solar\",\"energy_estimated\":\"Estimated\",\"energy_failed\":\"Failed reads\",\"energy_total\":\"Total\",\"energy_open\":\"Set unreachable since {since}: filled in once it is back.\",\"energy_open_restart\":\"Restart since {since}: filled in at the first report.\",\"energy_gaps\":\"Latest gaps\",\"energy_no_gaps\":\"No gaps: the counters ran without a break.\",\"energy_m_none\":\"nothing to fill in\",\"energy_m_interpolate\":\"interpolated\",\"energy_m_soc\":\"from the state of charge\",\"energy_restart\":\"restart\",\"energy_nothing\":\"0 kWh\",\"energy_note\":\"Estimated = filled in after a gap (interpolated for short gaps, else from the change in state of charge). Failed reads count since ZEPHYR started.\",\"peaks_title\":\"Short peaks\",\"peaks_line\":\"Short peaks from the grid: today {today} ({n}×), on average {mean} per day\",\"peaks_info\":\"ZEPHYR does not follow sudden rises of more than 800 W (like a boiling-water tap) for the first 10 s. That saves writes and back-and-forth; this energy comes from the grid.\",\"peaks_bars\":\"Short peaks per day, last 14 days\",\"peaks_note\":\"After a restart of HA this series starts again.\",\"appl_title\":\"Appliance profiles\",\"appl_empty\":\"No appliances yet. Add them in Devices & services → ZEPHYR → Add appliance.\",\"appl_learned\":\"learned from {n} runs\",\"appl_default\":\"standard profile\",\"appl_per_run\":\"{kwh} and {time} per run\",\"appl_plug\":\"with plug\",\"appl_noplug\":\"without plug\",\"appl_running\":\"Running now\",\"appl_chart\":\"Power per minute of a run, up to {max} W\",\"appl_max\":\"max {w} W\",\"kind_washer\":\"washing machine\",\"kind_dryer\":\"dryer\",\"kind_dishwasher\":\"dishwasher\",\"kind_other\":\"other\",\"sec_planner\":\"Planner\",\"sec_measure\":\"Measurement and set\",\"sec_log\":\"Log\",\"energy_gaps_all\":\"Show all {n} gaps\",\"energy_gaps_less\":\"Show fewer\",\"relay_days\":\"Switches per day · {set}\",\"day\":\"Day\",\"relay_total\":\"Total (set)\",\"relay_total_tip\":\"what the set itself reported (acStatus, else packState)\",\"cause_start\":\"Start\",\"cause_stop\":\"Stop\",\"cause_direction\":\"Direction\",\"cause_standby\":\"Standby\",\"cause_set\":\"Set itself\",\"cause_start_tip\":\"idle → charging or delivering\",\"cause_stop_tip\":\"to 0 W\",\"cause_direction_tip\":\"charging ↔ delivering\",\"cause_standby_tip\":\"to standby\",\"cause_set_tip\":\"what the set did itself, e.g. full\",\"relay_mismatch\":\"On this day the set's relay switched {n} times or more, far more than ZEPHYR asked. That wears the relay.\",\"appl_base_load\":\"This appliance is always on; it is already part of the base use.\",\"run_start\":\"Start\",\"run_minutes\":\"Duration\",\"run_peak\":\"Peak\",\"run_counts\":\"Counts\",\"run_counted\":\"counts\",\"run_not_counted\":\"does not count\",\"run_reason_too_small\":\"too little energy for a run of this kind of appliance\",\"run_reason_no_heating\":\"no heating element seen (≥ 1,000 W)\",\"run_reason_other\":\"not a run of this kind of appliance\",\"runs_all\":\"all {n} runs\",\"runs_less\":\"fewer runs\",\"appl_base_w\":\"Base of the plug: {w}\",\"appl_kind_more\":\"More about what counts as a run\",\"appl_kind_tip\":\"Dishwasher, washing machine and condenser dryer: a run only counts with a heating element and enough energy. A heat-pump dryer needs no element.\",\"run_merged\":\"{n} merged\",\"exec_all\":\"Show all {n} days\",\"exec_title\":\"Execution per day\",\"exec_quarters\":\"{n} quarters\",\"exec_missed\":\"{n} not carried out\",\"exec_min\":\"{n} min\",\"exec_twin\":\"against the shadow\",\"exec_twin_tip\":\"Compared with what ZEPHYR would have done (shadow).\",\"exec_why\":{\"full\":\"full\",\"empty\":\"empty\",\"idle_small\":\"small demand\",\"switching\":\"switching\",\"standby_mode\":\"standby\",\"no_set\":\"no set\",\"blocked\":\"blocked\",\"temperature\":\"temperature\",\"calibrating\":\"calibration\",\"p1_lost\":\"no grid meter\",\"p1_stale\":\"grid meter not fresh\",\"p1_missing\":\"no grid meter\",\"p1_too_slow\":\"grid meter too slow\",\"p1_probe\":\"grid meter test\",\"p1_hold_fixed\":\"grid meter silent: held\",\"plan_charge_wait\":\"waiting\",\"delivering\":\"delivering\",\"charging_solar\":\"solar charging\",\"charging_solar_skipped\":\"too little solar\",\"not_expensive\":\"price not high\",\"no_prices\":\"no prices\",\"recharge_min\":\"recharging\",\"fast_charge\":\"fast charging\",\"fast_discharge\":\"fast discharging\",\"plan_hold\":\"holding\",\"plan_charge\":\"charging\",\"plan_export\":\"exporting\",\"pulsing_load\":\"pulsing load\",\"keep_awake\":\"staying awake\",\"peak_shaving\":\"quarter peak\",\"peak_exceeded\":\"peak exceeded\",\"plan_hold_export\":\"holding\",\"plan_buffer_hold\":\"keeping the buffer\",\"reserve_charge\":\"reserve\",\"bonus_no_export\":\"solar bonus: house only\",\"passing_offgrid\":\"passing to the off-grid socket\",\"passing_solar\":\"solar straight to the house\",\"empty_solar\":\"battery empty: only the solar to the house\"},\"exec_changed\":\"Plan adjusted: {n} quarters different from the day plan\",\"changed_by\":\"by {why}\",\"changed_why\":{\"settings\":\"setting\",\"prices\":\"new prices\",\"forecast\":\"solar forecast\",\"start\":\"restart\",\"replan\":\"recalculation\"},\"cons_title\":\"Large consumers: expected and measured\",\"cons_intro\":\"Consumers on the outdoor temperature: what ZEPHYR expected for the day against what the counters measured.\",\"cons_days\":\"{n} days\",\"cons_per_day\":\"Per day\",\"cons_row\":\"expected {exp}, measured {act}\",\"cons_dd\":\"{n} degree days\",\"power_switches\":\"Switches\",\"power_switches_tip\":\"how often the set started charging or delivering (on power)\",\"power_switches_day_tip\":\"started charging: {charge} · started delivering: {deliver} · asked by ZEPHYR: {own}\",\"status_switches\":\"Status changes (set)\",\"status_switches_tip\":\"what the set reported itself (acStatus, else packState)\",\"full_idle\":\"of which full at rest\",\"full_idle_tip\":\"status changes the set made itself with a full battery at rest (0 W, limits 0)\",\"read_only_elsewhere\":\"Also in Zendure-HA (read only): {sets}. Do not change settings of the set there. When Operation is no longer Off, ZEPHYR goes back to shadow.\",\"ht_title\":\"House on outdoor temperature\",\"ht_sub\":\"House use per day (without the consumers counted apart) against the degree days below {c} °C.\",\"ht_sub_cool\":\"House use per day (without the consumers counted apart) against the cooling degree days above {c} °C.\",\"ht_active\":\"About {a} kWh extra per degree day.\",\"ht_more_tomorrow\":\"Tomorrow +{kwh} kWh expected (colder than these weeks).\",\"ht_less_tomorrow\":\"Tomorrow −{kwh} kWh expected (milder than these weeks).\",\"ht_more_today\":\"Today +{kwh} kWh expected (colder than these weeks).\",\"ht_less_today\":\"Today −{kwh} kWh expected (milder than these weeks).\",\"ht_days\":\"{n} of {of} days so far; then the plan uses it.\",\"ht_spread\":\"Not enough difference in temperature seen yet.\",\"ht_no_slope\":\"No clear link with the outdoor temperature; the plan does not use it.\",\"ht_x\":\"degree days\",\"ht_x_cool\":\"cooling degree days\",\"ht_point\":\"{date}: {x} degree days, {kwh} kWh\",\"ht_removed\":\"left out\",\"ht_n\":\"{n} days\"}"),
+	savings: {
+		title: "Savings from the battery",
+		period: "Period",
+		p_today: "Today",
+		p_week: "This week",
+		p_month: "This month",
+		p_year: "This year",
+		saved: "saved",
+		lost: "lost",
+		without: "Without battery",
+		no_data: "No data for this period yet.",
+		incomplete: "{n} of {total} quarters without data; the amounts are then too low.",
+		solar_partial: "Solar over {n} of {total} quarters.",
+		days_title: "Per day, last 30 days",
+		days_total: "Together {amount} over {n} days.",
+		unknown: "unknown",
+		day_incomplete: "incomplete",
+		leg_win: "Saved",
+		leg_loss: "Lost",
+		leg_part: "Day incomplete",
+		split_title: "Where it comes from, {period}",
+		solar_part: "Solar kept",
+		solar_part_help: "Solar that went into the battery during the day and fed the house in the evening or night, instead of being exported at a lower price.",
+		trade_part: "Price difference",
+		trade_part_help: "Charging from the grid when power is cheap and delivering when it is expensive. After losses; can be negative when the difference was too small.",
+		charged: "charged",
+		delivered: "delivered",
+		per_kwh: "saved per delivered kWh",
+		notes_title: "What counts",
+		note_compare: "Comparison: the same house and the same solar, once with and once without the battery, with your own tariffs per quarter.",
+		note_fixed: "Fixed costs (standing charge, grid operator) are the same with and without the battery and do not count.",
+		note_saldering: "Net metering runs until {date}; until then exporting is worth almost as much as importing, and keeping solar earns less.",
+		note_since: "The cost log runs since {date}; nothing is known before that.",
+		ps_today: "Today",
+		ps_week: "Week",
+		ps_month: "Month",
+		ps_year: "Year",
+		note_hourly: "Days before {date} were worked out afterwards from HA's hourly statistics, with the same method but per hour instead of per quarter: a little less precise.",
+		day_hourly: "worked out per hour",
+		leg_hourly: "Worked out per hour",
+		optional: "optional",
+		choose_entity: "Choose or type an entity",
+		bf_title: "Work out earlier days",
+		bf_intro: "The cost log measures since {date}. For the days before, ZEPHYR works out the savings from Home Assistant's hourly statistics: your grid meter's counters (from Settings), the battery's charge and discharge counters, solar and price.",
+		bf_first: "From",
+		bf_charge: "Battery charged (energy counter, kWh)",
+		bf_discharge: "Battery delivered (energy counter, kWh)",
+		bf_solar: "Solar (energy counter)",
+		bf_price: "Price",
+		bf_help: "Choose the set's counters from the period before ZEPHYR, for example those of the previous integration. Hours without a counter reading do not count; hours without a price get no amount. Working out again replaces the previous run.",
+		bf_run: "Work out",
+		bf_busy: "Working…",
+		bf_clear: "Remove worked-out days ({n})",
+		bf_done: "{n} days worked out ({first} – {last}). {skipped} hours without a counter reading, {unpriced} hours without a price.",
+		bf_nothing: "No days to work out in this period.",
+		bf_removed: "{n} worked-out days removed.",
+		bf_err_no_counters: "First choose your grid meter's counters for import and export in Settings → Sources.",
+		bf_err_no_battery_counters: "Choose the battery's charge and discharge counters.",
+		bf_err_entity_missing: "Not found: {entities}.",
+		bf_err_bad_date: "Invalid date.",
+		bf_err_no_connection: "No connection with Home Assistant.",
+		bf_price_ez: "EnergyZero (Dutch market price per hour, fetched)",
+		bf_price_sensor: "A sensor with statistics in HA",
+		bf_price_pick: "Price sensor",
+		bf_ez_failed: "EnergyZero gave no prices for {n} day(s); try again later.",
+		title_solar: "Savings from solar and battery",
+		without_both: "Without solar and battery",
+		sun_group: "Solar",
+		sun_direct: "Solar used directly",
+		sun_direct_help: "solar the house used straight away, instead of buying power.",
+		sun_export: "Solar exported",
+		sun_export_help: "Solar that went to the grid; until 2027 worth almost as much as import, plus a 10 % bonus by day.",
+		sun_bonus: "Of which solar bonus {euro}.",
+		sun_after_saldering: "From 1-1-2027 export only earns the market price + margin + bonus.",
+		battery_group: "Battery",
+		sun_total: "solar",
+		self_consumption: "used yourself",
+		note_solar: "Solar = what you would have paid more without solar panels: direct use at the buy price and export at the export price.",
+		battery_only: "Battery only",
+		day_split: "solar {sun}, battery {bat}",
+		day_estimated: "partly estimated",
+		leg_sun: "Solar",
+		leg_estimated: "Partly estimated",
+		bf_soc: "Battery state of charge (%)",
+		bf_warn_pv: "Note: these counters belong to another Zendure integration and include the panels on the set; in summer that solar then counts as battery.",
+		cost_today: "Cost today",
+		cost_week: "Cost this week",
+		cost_month: "Cost this month",
+		cost_year: "Cost this year",
+		p_yesterday: "Yesterday",
+		ps_yesterday: "Yest.",
+		no_yesterday: "No full day yet",
+		yesterday_short: "Yesterday has only {n} quarters in the log (for instance because HA was off); the amounts are too low then.",
+		cost_yesterday: "Cost yesterday",
+		rp_title: "Repair a day",
+		rp_intro: "A counter that jumped (a solar counter that came back with a far too high reading, for example) spoils the savings of that day. ZEPHYR can rebuild the day's quarters and calculate the savings again from that day.",
+		rp_suspect: "The solar production of {date} does not look right ({kwh} kWh; the highest day of the 30 before: {highest} kWh). Calculate again?",
+		rp_button: "Calculate this day again",
+		rp_date: "Day",
+		rp_counters: "Counters",
+		rp_c_solar: "Solar",
+		rp_c_grid: "Grid",
+		rp_c_all: "Solar and grid",
+		rp_import: "import",
+		rp_export: "export",
+		rp_mode: "Method",
+		rp_m_statistics: "From Home Assistant's statistics",
+		rp_m_estimate: "Estimate (solar only)",
+		rp_confirm_statistics: "The quarters of {date} are rebuilt from Home Assistant's long-term statistics of the counters; quarters above the counter's limit count as a jump. The savings are calculated again from that day. This changes the stored log.",
+		rp_confirm_estimate: "The solar values of {date} are replaced by an estimate from the same quarters of the days around it. The savings are calculated again from that day, and the day no longer counts for the solar forecast check. This changes the stored log.",
+		rp_yes: "Yes, calculate again",
+		rp_cancel: "Cancel",
+		rp_busy: "Calculating…",
+		rp_done: "{date} calculated again: {totals}.",
+		rp_err_no_quarters: "The cost log has no quarters of that day.",
+		rp_err_no_counters: "These counters are not set in Settings → Sources.",
+		rp_err_no_statistics: "Home Assistant has no statistics of these counters for that day.",
+		rp_err_estimate_solar_only: "Estimating is only possible for solar.",
+		rp_err_bad_date: "Invalid date.",
+		rp_err_no_connection: "No connection with Home Assistant.",
+		rp_pick: "Pick a day",
+		rp_other: "Another date…",
+		rp_confirm: "It is right, don't report again",
+		solar_from_sets: "Solar measured by the sets. If you also have an inverter with panels, choose its counter under",
+		solar_from_sets_link: "Sources → Solar",
+		use_title: "Use per appliance",
+		use_consumer: "Appliance",
+		use_cost: "Cost",
+		use_rest: "Rest of the house",
+		use_total: "Total",
+		use_battery: "of which {kwh} from the battery",
+		use_partial: "The meter missed part of this period.",
+		use_note: "Cost per quarter: the use at that quarter's buy price, also when the power came from the battery or the sun. What the battery and the sun save is under savings. Rest of the house is what has no meter of its own.",
+		tools: "Tools",
+		tools_sub: "work out earlier days · repair a day",
+		notes_sub: "how the savings are worked out",
+		leg_unsure: "An hour or more estimated or missing",
+		days_hint: "Point at or tap a day",
+		day_est_q: "{t} estimated",
+		day_miss_q: "{t} missing",
+		hours: "{h} h",
+		use_hourly_one: "1 day worked out per hour",
+		use_hourly: "{n} days worked out per hour"
+	},
+	flow: {
+		title: "Now",
+		solar: "Solar",
+		house: "House",
+		airco: "of which {what} {w}",
+		none: "none",
+		balanced: "at zero",
+		shadow_chip: "Shadow",
+		s_idle: "Hardly any power is flowing now.",
+		s_solar_house: "solar {w} to the house",
+		s_solar_battery: "solar {w} to the battery",
+		s_export: "{w} export",
+		s_grid_house: "grid {w} to the house",
+		s_grid_battery: "grid {w} to the battery",
+		s_battery_house: "battery {w} to the house",
+		grid: "Grid",
+		grid_in: "Import",
+		grid_out: "Export",
+		charging: "Battery charging",
+		delivering: "Battery delivering",
+		battery: "Battery",
+		estimated: "estimated",
+		curtailed: "Curtailed to {pct} %",
+		inverter_off: "Inverter off",
+		export_blocked: "Export blocked"
+	},
+	stroom: {
+		zero_title: "Zero on the meter today",
+		zero_sub: "Time the meter stayed within ±{band} W of its target while ZEPHYR was steering",
+		zero_empty: "ZEPHYR has not steered to zero yet today.",
+		zero_shadow: "ZEPHYR is not steering (shadow): no score.",
+		zero_good: "good · goal {goal}",
+		zero_low: "below the goal of {goal}",
+		zero_in: "within ±{band} W",
+		zero_import: "import",
+		zero_export: "export",
+		zero_idle: "not at zero (charging, holding, shadow)",
+		zero_strip: "Per 5 minutes: within the band, import, export or not at zero",
+		zero_imported: "Imported while steering",
+		zero_exported: "Exported while steering",
+		zero_mean: "Mean deviation",
+		routes_title: "Energy per route today",
+		routes_sub: "Where the power came from and went, 00:00–{until} (estimated per quarter)",
+		routes_none: "No closed quarter yet today.",
+		src_solar: "Solar",
+		src_grid: "Grid",
+		src_battery: "Battery",
+		to_house: "house",
+		to_battery: "battery",
+		to_grid: "grid",
+		self_use: "Solar used yourself",
+		own_source: "House use from own sources",
+		grid_battery_price: "Grid → battery, avg price",
+		airco_title: "Air con today",
+		airco_sub: "Counts in the house, but the battery does not feed it",
+		airco_share: "{share} of the house use",
+		airco_fed: "Fed by",
+		airco_cost: "Air con power from the grid",
+		airco_price: "Avg price",
+		reg_title: "Regulation · last 10 minutes",
+		reg_sub: "Whether ZEPHYR corrects fast enough and the battery does what it is asked",
+		reg_empty: "No samples since the start yet.",
+		reg_p1: "Grid meter against target (import +)",
+		reg_battery: "Battery (+ charging, − delivering)",
+		reg_ago: "−{m} min",
+		reg_now: "now",
+		reg_dev: "Grid meter against target",
+		reg_sp: "asked of the battery",
+		reg_bat: "battery actual",
+		reg_idle: "not at zero",
+		reg_shadow: "shadow: ZEPHYR is not steering",
+		reg_recovery: "Recovery after a peak (median)",
+		reg_seconds: "{s} s",
+		reg_follow: "Battery follows, avg difference",
+		reg_peaks: "Peaks > 150 W",
+		devices_title: "Consumers today",
+		devices_sub: "Per appliance with its own plug or meter (kWh, 00:00–now)",
+		rest: "Rest of the house",
+		airco_not_battery: "Not from the battery",
+		airco_fed_line: "solar {solar} · grid {grid}",
+		house_total: "House total",
+		devices_hint: "Add appliances with a smart plug via Devices & services → ZEPHYR → Add appliance.",
+		kind_airco: "Air con",
+		kind_washer: "Washing machine",
+		kind_dishwasher: "Dishwasher",
+		kind_dryer_heat_pump: "Dryer",
+		kind_dryer_condenser: "Dryer",
+		kind_other: "Appliance",
+		devices_all: "Show all {n} consumers",
+		devices_less: "Show fewer",
+		airco_not_battery_many: "Not from the battery",
+		incomplete: "incomplete",
+		incomplete_tip: "Today has quarters from before the air conditioner use was measured; this number is too low.",
+		airco_blocked_at: "blocked at: {modes}",
+		idle_small: "Quiet by small demand (24 h)",
+		idle_small_v: "{d}, {kwh} from the grid, {n}×",
+		hm: "{h} h {m} min",
+		min: "{n} min",
+		one_meter: "one meter",
+		unit_heating: "{name} heating",
+		unit_cooling: "{name} cooling",
+		unit_on: "{name} on",
+		unit_idle: "{name} idle",
+		unit_off: "{name} off",
+		kind_heat_pump: "Heat pump",
+		outdoor_note: "power measured at the outdoor unit, together with {names}",
+		kind_ev: "Charge point",
+		kind_quooker: "Quooker",
+		rename: "Change name",
+		give_name: "Give it a name"
+	},
+	appl: {
+		title: "Plan appliances",
+		running: "Running now",
+		today: "today",
+		tomorrow: "tomorrow",
+		calculating: "working out the best start…",
+		tap: "Tap to plan",
+		per_run: "~{euro} per run",
+		start: "start",
+		and: "and",
+		after_wash: "after the washing",
+		cheaper: "{euro} cheaper than now",
+		tap_plan: "Plan",
+		tap_more: "Plan one more",
+		runs_one: "1 run",
+		runs: "{n} runs",
+		tap_max: "At most {n} planned; ✕ clears the last one",
+		clear_one: "Clear the planned run",
+		clear_last: "Clear the last planned run"
+	},
+	house: {
+		title: "Now",
+		sub: "Power in and around the house",
+		roof: "Solar panels (roof)",
+		shed_solar: "Solar panels (shed)",
+		battery: "Battery",
+		charging: "Charging",
+		delivering: "Delivering",
+		idle: "Idle",
+		ev: "Charger",
+		grid: "Grid",
+		import: "Import",
+		export: "Export",
+		rest: "Other",
+		sun: "Solar",
+		production: "(production)",
+		charging_l: "(charging)",
+		delivering_l: "(delivering)",
+		idle_l: "(idle)",
+		consumers: "Consumers",
+		house: "(house)",
+		ev_sub: "(electric car)",
+		import_l: "(import)",
+		export_t: "Grid → zero",
+		export_l: "(export)",
+		home: "House",
+		total: "Total",
+		rest_of: "of which other",
+		to_battery: "→ battery",
+		to_house: "→ house",
+		to_grid: "→ grid",
+		src_sun: "Sun",
+		src_batt: "Battery",
+		src_grid: "Grid",
+		dst_house: "house",
+		dst_battery: "battery",
+		dst_grid: "grid",
+		shed_short: "Shed",
+		roof_short: "Roof",
+		import_t: "Import",
+		export_t2: "Export",
+		grid_zero: "At zero",
+		roof_box: "Solar panels roof",
+		shed_box: "Solar panels shed",
+		not_from_battery: "not from the battery",
+		shared_meter: "shared meter",
+		shared_with: "together with {name}",
+		measured_shadow: "Shadow mode: measured, what really happens now. Plan → Now shows what ZEPHYR would do.",
+		battery_sets: "Battery · {n} sets",
+		sets_n: "{n} sets",
+		empty: "Empty",
+		empty_l: "(empty)",
+		full: "Full",
+		full_l: "(full)"
+	},
+	picture: {
+		title: "Picture on Power",
+		default: "Default house",
+		own: "Own picture",
+		note: "Your picture stays in your own Home Assistant. JPG, PNG or WebP; ZEPHYR scales it down before uploading.",
+		pick: "Pick an item and tap the picture: first where its box goes, then where its line connects.",
+		step_box: "Tap where the box of {item} goes.",
+		step_point: "Tap where the line of {item} connects.",
+		hide: "Hide",
+		show: "Show",
+		reset: "Place again",
+		replace: "Other picture",
+		delete: "Remove picture",
+		uploading: "Uploading…",
+		error: "Upload failed: {msg}",
+		unplaced: "Not placed yet",
+		hidden: "Hidden",
+		default_sub: "3 storeys",
+		alt: "Alternative house",
+		alt_sub: "2 storeys",
+		old: "Old house",
+		old_sub: "the picture until now",
+		own_sub: "upload and place",
+		schema: "Diagram",
+		schema_sub: "without a picture",
+		schema_note: "The diagram shows sun, grid, battery and charger around the house, without a picture. Each consumer's floor is kept for when you pick a house again.",
+		alt_note: "In the alternative house, what is in the Attic shows on the 1st floor; the choice per consumer is kept.",
+		battery_types: "Battery types in the picture",
+		battery_types_auto: "Automatic",
+		battery_types_on: "Always",
+		battery_types_off: "Never",
+		battery_types_hint: "Automatic: with one set its type (SolarFlow 2400 AC+ + 1 × AB3000L), with more sets only Battery with the number of sets. The full type is in the tooltip.",
+		sets_solar: "Panels of the sets",
+		sets_solar_shed: "On the shed",
+		sets_solar_roof: "On the roof",
+		sets_solar_hint: "Where the sets' panels are in the picture.",
+		sets_solar_none: "None"
+	},
+	version: {
+		update: "Update {latest}",
+		busy: "Updating…",
+		update_title: "Update ZEPHYR to {latest}?",
+		update_text: "Now: {running}. Marketplace installs the new version. Home Assistant must restart afterwards; until then {running} keeps running.",
+		update_do: "Update",
+		notes: "What's new",
+		update_other: "v{running} · update {latest}",
+		restart: "Restart needed",
+		restart_title: "Restart Home Assistant?",
+		restart_text: "Version {installed} is installed, but {running} is still running. After a restart of Home Assistant, {installed} runs.",
+		restart_do: "Restart",
+		restart_other: "v{running} · restart needed"
+	},
+	selfuse: {
+		title: "Own-use measurement",
+		intro: "Measures how much the set itself uses in standby and awake at 0 W. Takes about 2 hours. Do it in the evening, without sun, with the battery between 30 and 80 %.",
+		blocked: {
+			mode: "Set the mode to Standby.",
+			busy: "A measurement or test is already running.",
+			no_sets: "No set reachable.",
+			other: "Cannot start now."
+		},
+		to_standby: "Mode to Standby",
+		per_phase: "Duration per phase",
+		min: "{n} min",
+		hm: "{h} h {m} min",
+		total: "About {d} in total.",
+		start: "Start measurement",
+		again: "Measure again",
+		phase_n: "Phase {n} of 2",
+		phase: {
+			standby: "Standby",
+			awake: "Awake at 0 W"
+		},
+		left: "{phase} left in this phase · {total} left in total",
+		started: "Started at {time}. Refreshes every 15 s.",
+		set: "{n} · {when}",
+		standby: "Standby: {w}",
+		awake: "Awake at 0 W: {w}",
+		extra_pre: "Awake costs",
+		extra: "{w} extra",
+		per_day: "(≈ {kwh} kWh per day)",
+		packs: "Measured from the battery: {s} / {a}.",
+		diverge: "The two measurements disagree; measure again.",
+		attempt: "Last attempt stopped: {reason} ({when}).",
+		attempt_kept: "The result above stays.",
+		stop_btn: "Stop",
+		stop: {
+			live: "live control on",
+			mode: "mode changed",
+			solar: "sun",
+			offline: "set offline",
+			user: "stopped",
+			restart: "restart",
+			other: "unknown reason"
+		},
+		used: "Used in the plan: {w}",
+		how_measured: "measured",
+		how_anchors: "estimated between full batteries, {n} periods",
+		how_days: "estimated from {n} whole days",
+		used_none: "No estimate yet: it needs at least 3 periods between full batteries or 3 whole days.",
+		show_periods: "Periods",
+		show_days: "Days",
+		period_row: "{h} h · {w} W",
+		period_full: "between full batteries",
+		period_empty: "between empty batteries",
+		day_row: "{kwh} kWh in {h} h",
+		recalibrated: "after calibration",
+		no_data: "The measurement gave only zeros; the set does not report its own use. ZEPHYR estimates it from the energy balance.",
+		how_both: "estimated from {p} periods ({a} W) and {d} days ({dw} W)",
+		not_counted: "does not count",
+		not_counted_first_day: "does not count: first day",
+		not_counted_outlier: "does not count: outlier",
+		how_model: "what this model uses at rest, until ZEPHYR measured or learned it itself"
+	},
+	aircos: {
+		remove: "remove",
+		pending: "Air conditioners changed, not saved yet",
+		floor_there: "Choose an air conditioner's floor at Large consumers.",
+		errors: {
+			required: "Choose an energy counter.",
+			bad_unit: "Not W, kW, A or mA: choose a power or current sensor.",
+			not_found: "Entity not found.",
+			not_climate: "Choose a climate entity.",
+			entity_missing: "Entity not found.",
+			entity_domain: "Wrong kind of entity.",
+			heating_limit: "Between {min} and {max} °C.",
+			not_weather: "Choose a weather entity.",
+			cooling_limit: "Between {min} and {max} °C."
+		},
+		weather: "Weather forecast",
+		weather_auto: "Automatic ({name})",
+		weather_hint: "For the expected outdoor temperature, and without an own sensor also for learning.",
+		kinds: {
+			airco: "Air conditioner",
+			heat_pump: "Heat pump",
+			other: "Other",
+			ev: "Charge point",
+			quooker: "Quooker"
+		},
+		kinds_head: {
+			heat_pump: "Heat pumps",
+			airco: "Air conditioners",
+			other: "Other",
+			ev: "Charge points",
+			quooker: "Quookers"
+		},
+		kind_text_other: "Consumer",
+		n_consumers: "{n} consumers",
+		sets_breaker_no: "No",
+		sets_breaker_L1: "L1",
+		sets_breaker_L2: "L2",
+		sets_breaker_L3: "L3",
+		sets_breaker_all: "3-phase",
+		sets_breaker_hint: "The sets give this consumer priority: they only charge with what the breaker leaves.",
+		sets_breaker_meter: "Needs a power sensor.",
+		large: "large consumers",
+		large_cap: "Large consumers"
+	},
+	bill: {
+		title: "Energy bill · {period}",
+		sub_month: "Roughly what your electricity bill will be this month: what was used so far, an estimate for the rest of the month and the fixed costs.",
+		sub_year: "Only what ZEPHYR measured or worked out: from {date}.",
+		period: "Period of the bill",
+		month: "Month",
+		year: "Year",
+		expected: "expected for {month}",
+		expected_cap: "Expected for {month}",
+		follows: "expectation follows after the first 3 days of the month",
+		ask_fixed: "Fill in your fixed costs per month to see the expected bill (standing charge and grid operator minus the energy tax reduction; on your annual statement or in your contract).",
+		to_tariffs: "To Settings → Tariffs",
+		leg_sofar: "so far {v}",
+		leg_rest: "rest of the month {v}",
+		leg_fixed: "fixed costs {v}",
+		sofar_rest: "Electricity this month so far {sofar} · rest of the month {rest}",
+		without_battery: "Without battery",
+		without_both: "without battery and solar",
+		worth: "The battery is expected to save this month",
+		worth_neg: "Without the battery this month would be expected to be cheaper, by",
+		ask_advance: "Fill in your monthly advance payment to compare the bill with it.",
+		advance_lower: "Advance {advance} per month → this month expected {diff} lower.",
+		advance_higher: "Advance {advance} per month → this month expected {diff} higher.",
+		advance_only: "Advance {advance} per month; the comparison follows with the expectation.",
+		row_sofar: "Electricity so far",
+		row_sofar_sub: "{from} – {to}, import − export, incl. VAT",
+		row_sofar_today: "today, import − export, incl. VAT",
+		row_rest: "Rest of the month",
+		row_rest_sub: "{n} more days × avg {mean} per day (last {days} days)",
+		row_rest_none: "no full day yet to estimate from",
+		row_fixed: "Fixed costs",
+		row_fixed_sub: "standing charge and grid operator − energy tax reduction",
+		row_capacity: "Capacity tariff",
+		row_capacity_sub: "average monthly peak {kw} kW, incl. VAT",
+		row_fixed_year: "from the log, per day",
+		not_filled: "not filled in",
+		row_kwh: "Imported / exported so far",
+		row_kwh_sub: "from the grid",
+		year_incl: "so far, incl. fixed costs",
+		no_year_expect: "No expectation for the year: use differs too much per season to estimate a year from a few months. Net metering is already in the quarter prices.",
+		row_energy: "Electricity",
+		total: "Total"
+	},
+	sp: {
+		title: "Small power",
+		intro: "In about 10 minutes ZEPHYR tests whether your set reaches small powers (150 W down to 30 W delivering, 100 and 50 W charging). Turn off your other controller first. Some power goes out of and into the battery; the cost is negligible. Run it while the house load is steady: no dishwasher, washing machine, oven or 3D printer on. If the load jumps more than 200 W, ZEPHYR does that step again (at most twice) and stops after that.",
+		start: "Start measurement",
+		again: "Measure again",
+		cost: "± 10 min · 1 flash write",
+		stop: "Stop",
+		step: "Step {n} of {of}",
+		live: "Asked {asked}, reached {got}",
+		pause: "Briefly at 0 W between two steps…",
+		deliver_w: "{w} W delivering",
+		charge_w: "{w} W charging",
+		refused: "The measurement cannot start now:",
+		why: {
+			live: "Measuring works only in shadow mode. Set ZEPHYR to Shadow, start the measurement (± 10 min), then set it back to Active.",
+			set_error: "The set reports an error.",
+			soc: "The battery must be between 30 and 80 % (now {v} %).",
+			solar: "Solar is coming in on the set; measure after sunset.",
+			low_use: "Use is too low ({v} W); power would be exported. Try when more is on.",
+			p1: "The grid meter does not report.",
+			foreign: "Something else still controls the set. Turn that off first (Zendure app/HEMS or an automation).",
+			busy: "A test is already running.",
+			flash: "Too many flash writes in the last hour; try later.",
+			no_sets: "No set is online.",
+			offline: "A set is offline.",
+			fault: "The set reports an error."
+		},
+		last: "Last measurement · {when}",
+		done: "done",
+		aborted: {
+			foreign: "aborted: other controller",
+			p1: "aborted: the grid meter did not report",
+			jump: "aborted: use jumped",
+			soc: "aborted: battery too full or too empty",
+			set_error: "aborted: set error",
+			restart: "aborted: restart",
+			stop: "stopped",
+			offline: "aborted: set offline",
+			error: "aborted: error"
+		},
+		col_asked: "Asked",
+		col_got: "Reached",
+		col_ok: "Steady",
+		col_eff: "Efficiency",
+		yes: "yes",
+		no: "no",
+		proposal: "Proposal:",
+		prop_deliver: "deliver from {w} W",
+		prop_deliver_none: "deliver: no low step reached",
+		prop_charge: "charge from {w} W",
+		prop_charge_none: "charge: no low step reached",
+		no_proposal: "No proposal: no low step was steady enough.",
+		passive: "During normal use",
+		passive_intro: "Whenever a small limit is set (also by another controller), ZEPHYR counts whether the set reaches it. Last 30 days.",
+		dir: {
+			deliver: "Delivering",
+			charge: "Charging"
+		},
+		band_cell: "{n}× · {pct} % reached",
+		col_band: "Band",
+		left_step: "{t} left",
+		left_total: "{t} left in total",
+		pause_short: "pause at 0 W",
+		aborted_jump: "aborted: use jumped ({before} → {after} W at {at} s)",
+		prop_partial: "(lower not tested).",
+		redone: "{n}× a step done again after a jump in the house load.",
+		per_set: "per set: {values}",
+		not_started: "set {n} does not start at {w} W",
+		by_set_meter: "checked with the set's own meter"
+	},
+	card: {
+		now: "Now",
+		tomorrow_at: "after 13:00",
+		not_loaded: "ZEPHYR is not loaded.",
+		sets_title: "Battery",
+		sets_sub: "{sets} sets · {packs} batteries · {kwh} kWh",
+		delivering: "delivering",
+		charging: "charging",
+		idle: "idle",
+		cycles: "Cycles",
+		cycles_n: "{n} cycles",
+		offline: "Offline",
+		pack: "Battery {n}",
+		name_prices: "ZEPHYR prices and plan",
+		desc_prices: "Prices, plan and battery charge, as in the ZEPHYR panel.",
+		name_sets: "ZEPHYR sets",
+		desc_sets: "Power, charge per battery and cycles per set.",
+		opt: {
+			title: "Title (empty = default)",
+			period: "Period",
+			lane: "Lane with actions",
+			height: "Chart height",
+			packs: "Batteries per set",
+			buttons: "Buttons today/tomorrow/48 h",
+			group_content: "Content",
+			group_look: "Look",
+			labels: "Labels in the chart (highest, lowest, day)",
+			now_marker: "Now marker",
+			axis: "Prices on the left",
+			soc: "SOC line",
+			summary: "Summary above the chart",
+			legend: "Legend",
+			colors: "Bar colours",
+			colors_price: "Price (low, normal, high)",
+			colors_action: "Planned action",
+			colors_mono: "One colour",
+			compact: "Compact (the chart only, without labels, prices, summary, legend and SOC line)"
+		},
+		prices_short: "Prices",
+		now_short: "now",
+		today_short: "today",
+		tomorrow_short: "tomorrow",
+		sets_sub_1: "1 set · {packs} batteries · {kwh} kWh",
+		state_del: "Delivering",
+		state_chg: "Charging",
+		state_idle: "Idle"
+	},
+	fq: {
+		title: "Price forecast",
+		ahead: "Days ahead",
+		day: "Day {n}",
+		sub: "Per source, day {n} ahead, over the last 14 days. Green = better.",
+		rank_corr: "Order (rank correlation)",
+		cheap_hit: "8 cheapest quarters hit",
+		dear_hit: "8 dearest quarters hit",
+		level_bias: "Level (mean offset)",
+		mean_error: "Mean error",
+		mean_error_anchored: "Error after adjusting",
+		band: "Inside the band (raw → calibrated)",
+		choice: "Choice:",
+		advice: "{name} is better ({why}). ZEPHYR does not switch by itself.",
+		no_advice: "no advice yet, {n} of the {of} days with both sources.",
+		anchor_hint: "If the error after adjusting is lower for day 1 and 2, turn on adjusting in Settings → Sources.",
+		offset: "{name} is ± {amount} {dir} in every quarter: looks like {part}. There is a repair message in Home Assistant.",
+		too_high: "too high",
+		too_low: "too low",
+		part: {
+			energy_tax_incl_vat: "the energy tax incl. VAT",
+			energy_tax: "the energy tax",
+			vat_on_market: "VAT on the market price"
+		},
+		why: {
+			suspect_offset: "the other has a fixed offset",
+			rank_corr: "better order",
+			level_bias: "better level",
+			mean_error: "smaller error"
+		},
+		in_plan: "In the plan:",
+		in_plan_none: "no forecast"
+	},
+	meter: {
+		title: "Meter (optional)",
+		on: "on",
+		intro: "A plug or sub meter in front of this set, such as a HomeWizard Energy Socket. ZEPHYR then works out the efficiency from what really goes in and out at the socket, stand-by included.",
+		power: "Power",
+		mode_none: "None",
+		mode_signed: "One sensor",
+		mode_split: "Two sensors",
+		power_entity: "Power sensor",
+		power_in: "Charging power",
+		power_out: "Delivering power",
+		invert_label: "Invert the sign (the meter counts delivering as positive)",
+		energy_in: "Energy in (charging)",
+		energy_out: "Energy out (delivering)",
+		soc: "SOC from an earlier integration",
+		soc_sub: "optional, for the history",
+		choose: "Choose a sensor",
+		none: "None",
+		check: {
+			save_first: "Save to check.",
+			power_ok: "Matches the set: meter {meter}, set {set} ({pct} %).",
+			power_idle: "The set is not charging or delivering: nothing to compare yet (meter {meter}).",
+			power_sign: "Sign the wrong way round? Meter {meter}, set {set}. Turn on Invert the sign.",
+			power_mismatch: "Off for 10 minutes: meter {meter}, set {set} ({pct} %).",
+			power_unit: "Not a power in W or kW.",
+			power_state_class: "Not a measurement (state_class measurement).",
+			power_unavailable: "Unavailable.",
+			energy_ok: "kWh, increasing total · history since {since}",
+			energy_ok_looking: "kWh, increasing total · looking up the history…",
+			energy_unit: "Not an energy in kWh or Wh.",
+			energy_state_class: "Not an increasing total (state_class total_increasing).",
+			energy_unavailable: "Unavailable.",
+			power_sign_off: "Sign the wrong way round? Meter {meter}, set {set}. Turn off Invert the sign."
+		},
+		history: {
+			title: "Efficiency from the history",
+			intro: "From the hourly values of the counters over the last 90 days, between moments with the same SOC.",
+			start: "Work out the efficiency from the history",
+			again: "Work out again",
+			running: "Working it out…",
+			use: "Use in the planner",
+			stop_use: "Stop using",
+			efficiency: "Efficiency (meter)",
+			periods: "{n} periods · spread {lo}–{hi}",
+			approx: "Estimate over {days} days, without SOC",
+			standby: "Stand-by",
+			per_day: "≈ {kwh} kWh per day",
+			per_month: "Per month",
+			error_no_statistics: "No history of the counters in Home Assistant's statistics.",
+			error_too_short: "Too little history to work out an efficiency.",
+			error_no_soc: "No SOC for this period; choose a SOC sensor.",
+			planner_set: "The planner now uses {pct}, learned from the set.",
+			planner_meter: "The planner now uses {pct} from the meter.",
+			planner_history: "The planner now uses {pct} from the history."
+		}
+	},
+	reserve: {
+		title: "Reservation",
+		close: "Close",
+		help: "Does the car charge at a fixed time (planned in the car or the charge point)? Put it here and ZEPHYR plans the battery around it.",
+		from: "From",
+		to: "To",
+		power: "Power",
+		measured: "highest measured: {w}",
+		battery: "The battery in this time",
+		battery_free: "Free",
+		battery_no_charge: "No charging from the grid",
+		battery_hold: "Hold",
+		battery_limit: "Limit to … W",
+		hold_hint: "Without a meter on the charge point ZEPHYR sees the car as house use: choose Hold, or the battery may feed the car.",
+		conflict: "Above the grid limit from {start} to {end}: the car and the house together exceed the maximum grid import.",
+		save: "Save",
+		clear: "Clear",
+		tile_add: "+ reservation",
+		tile_on: "reserved {from}–{to}",
+		err_block_order: "The end is before the start.",
+		err_deadline_past: "This time has passed.",
+		err_battery_limit_value: "Fill in a power for Limit.",
+		open: "Reservation…",
+		planned: "Planned {from}–{to} ({kwh}, {cost}).",
+		battery_now: "The battery in this time: {battery}.",
+		cheaper: "Cheaper: {from}–{to} ({cost}, {saving} less)",
+		cheaper_solar: ", of which {kwh} solar",
+		take: "Take it",
+		conflict_w: "{start}–{end} together with the house {w} above the grid limit.",
+		tile_conflict: "Clashes with the grid limit",
+		tile_cheaper: "{saving} cheaper possible",
+		limit_total: "all sets together",
+		limit_per_set: "per set",
+		limit_per_set_hint: "per set, ±{a} A on the set's phase",
+		limit_now_set: "max. {w} per set",
+		limit_now_total: "max. {w} for all sets together"
+	},
+	consumers: {
+		intro: "Everything with its own meter: appliances, air conditioners, the charger, the water heater.",
+		add: "Add",
+		pick_kind: "Choose the kind",
+		by_control: "via ZEPHYR Control",
+		kinds: {
+			dishwasher: "Dishwasher",
+			washer: "Washing machine",
+			dryer_condenser: "Condenser dryer",
+			boiler_electric: "Electric water heater",
+			boiler_heatpump: "Heat pump water heater",
+			airco: "Air conditioner",
+			heat_pump: "Heat pump",
+			ev: "Charger",
+			quooker: "Quooker",
+			other: "Other",
+			dryer_heat_pump: "Heat pump dryer"
+		},
+		name: "Name",
+		kind: "Kind",
+		climate: "Climate",
+		how: "How",
+		when: "When",
+		block_plan: "Planning",
+		block_battery: "From the battery",
+		block_forecast: "Forecast",
+		block_grid: "Grid",
+		plan_mode: {
+			none: "Not planned",
+			run: "Per run",
+			energy: "kWh per day",
+			external: "External"
+		},
+		time_mode: {
+			ready: "Ready at",
+			start: "Start at",
+			cheapest: "As cheap as possible"
+		},
+		time_hint: {
+			ready: "ZEPHYR picks the cheapest start that finishes in time.",
+			start: "A fixed start: ZEPHYR counts on it but picks nothing.",
+			cheapest: "The cheapest start within 24 hours.",
+			window: "ZEPHYR picks the cheapest start between {from} and {time}, also across midnight. Planned earlier, it waits until {from}."
+		},
+		energy_when: {
+			cheapest: "Cheapest hours per day",
+			ready: "Hot at …"
+		},
+		energy_hint: {
+			cheapest: "ZEPHYR gives power in the cheapest hours; the thermostat decides whether it heats.",
+			ready: "The water must be hot at these times; the energy per day is split over them."
+		},
+		add_time: "time",
+		kwh_per_day: "Per day",
+		power: "Power",
+		learned_value: "learned: {v}",
+		interruptible: "May be interrupted",
+		after_washer: "After the wash of",
+		not_after: "none",
+		switch: "Switch",
+		switch_by_zephyr: "ZEPHYR switches the plug",
+		switch_warn: "ZEPHYR switches {entity} on and off itself following the plan. Turn off any other automation for this appliance, or they will switch against each other.",
+		switch_off_run: "Off: start advice only. On: ZEPHYR turns the plug on at the planned time.",
+		switch_off_energy: "Off: advice only, and the entities for your own automation.",
+		not_from_battery: "Not from the battery",
+		from_battery: "From the battery",
+		per_mode: "not when {modes}",
+		not_battery_at: "Not from the battery when",
+		modes: {
+			heat: "Heating",
+			cool: "Cooling",
+			dry: "Drying",
+			fan_only: "Fan",
+			heat_cool: "Heat/cool",
+			auto: "Auto"
+		},
+		no_mode_hint: "No mode chosen: the air conditioner may always run from the battery (it counts as house use).",
+		forecast: {
+			learn: "Learn",
+			outdoor: "Outdoor temperature",
+			irregular: "Do not predict"
+		},
+		learn_days: "learning · {n} days",
+		heating_limit: "Heating limit",
+		irregular_needs: "Do not predict only works with not from the battery.",
+		sets_breaker: "On the sets' breaker",
+		breaker: {
+			none: "No",
+			L1: "L1",
+			L2: "L2",
+			L3: "L3",
+			all: "3-phase"
+		},
+		breaker_sum: {
+			none: "not on the sets' breaker",
+			on: "on the breaker ({phase})"
+		},
+		breaker_needs: "Needs a power sensor.",
+		needs_hint: "{choice} needs {what}.",
+		need: {
+			power_meter: "a power meter",
+			energy_meter: "an energy meter",
+			climate_entity: "a climate entity",
+			weather: "a weather entity"
+		},
+		chip_run_ready: "Per run · ready at {time}",
+		chip_run_start: "Per run · start {time}",
+		chip_run_cheapest: "Per run · as cheap as possible",
+		chip_energy_cheapest: "Cheapest hours",
+		chip_energy_ready: "Hot at {time}",
+		chip_external: "External",
+		chip_not_battery: "Not from the battery",
+		chip_modes: "Not from the battery: per mode",
+		chip_outdoor: "Outdoor temperature",
+		chip_irregular: "Irregular",
+		chip_breaker: "On the breaker",
+		chip_switch: "ZEPHYR switches",
+		take_defaults: "Use the defaults of {kind}?",
+		take: "Yes, use them",
+		keep: "No, keep",
+		learned_lost: "What ZEPHYR learned about {name} ({what}) starts over.",
+		lost_runs: "{n} runs",
+		lost_days: "{n} days",
+		save: "Save",
+		cancel: "Cancel",
+		remove: "Remove",
+		remove_confirm: "Remove {name}?",
+		err: {
+			needs_meter: "This choice needs a meter.",
+			owned_by_control: "This consumer belongs to ZEPHYR Control; remove it there.",
+			invalid: "A field is not right ({field}).",
+			not_found: "Not found: {field}.",
+			not_for_kind: "Not possible for this kind.",
+			merged: "Already merged.",
+			not_duplicate: "These two do not share a meter."
+		},
+		power_meter: "Power meter",
+		energy_meter: "Energy counter",
+		floor: "Place in the picture",
+		floor_auto: "automatic",
+		outside: "Outside",
+		duplicate: "{name} is in the list twice, with the same meter. Merge?",
+		duplicate_hint: "You keep one consumer per run (with start advice), with the choices of {other} such as not from the battery. What ZEPHYR learned about both stays.",
+		merge: "Merge",
+		remove_merged: "{name} is removed completely, the merged meter too.",
+		merged_meter: "Merged: this counter belongs to the meter inside it. Remove takes that away too.",
+		groups: {
+			white: "Washing and drying",
+			climate: "Heating and cooling",
+			water: "Hot water",
+			ev: "EV charger",
+			other: "Other"
+		},
+		order: "Order",
+		order_done: "Done",
+		order_hint: "Drag a consumer within its group, or use the arrows. The arrows at a heading move the whole group.",
+		up: "up",
+		down: "down",
+		no_meter: "No meter",
+		pick_meter: "Search by name or id…",
+		no_hits: "Nothing found. Try Show all sensors.",
+		all_sensors: "Show all sensors",
+		fitting_sensors: "Only fitting sensors",
+		reloading: "ZEPHYR is reloading…",
+		meter_kind: {
+			power: "Power meter",
+			energy: "Energy counter",
+			voltage: "Voltage",
+			climate: "Climate entity",
+			switch: "Switch"
+		},
+		meter: "Meter",
+		not_counted: "Not counted: {name} measures the same.",
+		not_counted_long: "{name} measures the same device. ZEPHYR counts that one and not this one, so the use is not counted twice. If this is a duplicate, remove one.",
+		control_note: "Belongs to ZEPHYR Control: change or remove it there.",
+		control_gone_note: "Belongs to ZEPHYR Control, but ZEPHYR Control is not loaded. If you no longer use it, you can remove it here anyway.",
+		remove_anyway: "Remove anyway",
+		remove_anyway_confirm: "{name} belongs to ZEPHYR Control. Remove anyway? If you turn Control on again later, it can register it again.",
+		not_before: "Not before",
+		not_before_on: "earliest start",
+		chip_run_window: "Per run · {from}–{time}"
+	},
+	elsewhere: {
+		title: "Also in other integrations",
+		sub: "Live control only works when no other integration controls the sets. If one sends anything after all, ZEPHYR goes back to shadow mode.",
+		set_1: "set {sets}",
+		set_n: "sets {sets}",
+		Set_1: "Set {sets}",
+		Set_n: "Sets {sets}",
+		state: {
+			blocks: "blocks live",
+			acked: "only reads (confirmed)",
+			auto: "only reads (Operation is off)"
+		},
+		confirm: "{name} only reads",
+		withdraw: "Withdraw confirmation",
+		cancel: "Cancel",
+		ask_title: "Does {name} only read?",
+		ask_text: "{sets} {verb} also in {name}. Only confirm this if {name} does not control the sets, for example because it is on standby.",
+		ask_watch: "ZEPHYR keeps watching: if {name} sends anything to a set after all, ZEPHYR goes back to shadow mode and this confirmation lapses.",
+		ask_yes: "Yes, {name} only reads",
+		blocker: "{sets} {verb} also in {name}.",
+		verb_1: "is",
+		verb_n: "are",
+		withdrawn_live: "{name} blocks live again; ZEPHYR goes to shadow mode."
+	},
+	ws_errors: {
+		set_min_above_general: "A set's own minimum must be above the general minimum of {general} %.",
+		set_max_range: "A set's own maximum must be below the general maximum of {general} % and at least {bottom} %.",
+		set_one_in_use: "At least one set stays in use.",
+		appliance_name_empty: "Give the appliance a name.",
+		appliance_name_long: "The name {name} is too long (at most 40 characters).",
+		appliance_name_taken: "The name {name} is already in use.",
+		offgrid_shadow: "ZEPHYR writes nothing in shadow mode.",
+		offgrid_not_supported: "This set has no off-grid socket, or cannot be reached.",
+		offgrid_flash_limit: "The set's flash limit is reached; the socket is not switched. Try again later.",
+		offgrid_not_sent: "The set did not take the command; the socket is not switched."
+	}
+}, Je = {
 	nl: {
 		menu: {
 			label: "Hoofdmenu",
@@ -1964,1357 +3321,23 @@ var qe = {
 			verb_1: "staat",
 			verb_n: "staan",
 			withdrawn_live: "{name} blokkeert live weer; ZEPHYR gaat naar de schaduwmodus."
+		},
+		ws_errors: {
+			set_min_above_general: "Het eigen minimum van een set moet boven het algemene minimum van {general} % liggen.",
+			set_max_range: "Het eigen maximum van een set moet onder het algemene maximum van {general} % liggen en minstens {bottom} % zijn.",
+			set_one_in_use: "Minstens één set blijft in gebruik.",
+			appliance_name_empty: "Geef het apparaat een naam.",
+			appliance_name_long: "De naam {name} is te lang (maximaal 40 tekens).",
+			appliance_name_taken: "De naam {name} is al in gebruik.",
+			offgrid_shadow: "ZEPHYR schrijft niets in de schaduwmodus.",
+			offgrid_not_supported: "Deze set heeft geen off-grid-stopcontact, of is niet bereikbaar.",
+			offgrid_flash_limit: "De flashlimiet van de set is bereikt; het stopcontact is niet geschakeld. Probeer het later opnieuw.",
+			offgrid_not_sent: "De set nam de opdracht niet aan; het stopcontact is niet geschakeld."
 		}
 	},
-	en: {
-		menu: {
-			label: "Main menu",
-			plan: "Plan",
-			sets: "Sets",
-			battery: "Battery",
-			settings: "Settings",
-			diagnostics: "Diagnostics",
-			savings: "Savings",
-			stroom: "Power"
-		},
-		header: {
-			live: "Active",
-			shadow: "Shadow",
-			live_title: "ZEPHYR controls the battery",
-			shadow_title: "Shadow mode: ZEPHYR calculates but does not control"
-		},
-		mode: {
-			standby: "Standby",
-			zero_meter: "Zero on the meter",
-			fast_charge: "Fast charge",
-			fast_discharge: "Fast discharge",
-			dynamic_forecasting: "Dynamic Forecasting"
-		},
-		action: {
-			standby: "Standby",
-			charge: "Charging",
-			deliver: "Delivering",
-			hold: "Holding",
-			hold_export: "Holding, solar to the grid",
-			export: "Exporting",
-			blocked: "Blocked",
-			calibration: "Calibration",
-			empty: "Empty",
-			full: "Full"
-		},
-		now: {
-			title: "Now",
-			waiting: "Waiting for the first measurement…",
-			shadow_note: "What ZEPHYR would do (shadow mode).",
-			p1_import: "Grid · import",
-			p1_export: "Grid · export",
-			p1_zero: "Grid",
-			p1_computed: "Computed",
-			p1_measured: "measured",
-			p1_computed_hint: "Computed: what the meter would show if ZEPHYR were in control. Measured now: {measured}.",
-			curtail_shadow: "Would curtail to {pct} % now (shadow mode: writes nothing).",
-			p1_measured_both: "measured: grid {grid}, battery {battery}",
-			curtail_title: "Curtailed (negative export price)",
-			curtail_sets: "Zendure set",
-			curtail_no_export: "does not export",
-			curtail_off: "off",
-			curtail_pct: "at {pct} %",
-			curtail_off_zephyr: "off (by ZEPHYR)",
-			curtail_starting: "starting up…"
-		},
-		battery: {
-			title: "Battery",
-			of: "{energy} of {capacity}",
-			limits: "Limits {min}–{max} %",
-			buffer: "buffer {value} %",
-			sets: "{online} of {total} sets online",
-			set: "1 set",
-			set_offline: "set offline",
-			unknown: "No data from the set yet",
-			rte: "RTE {value}",
-			rte_title: "Round-trip efficiency: delivered ÷ charged, corrected for the change in SoC, over the last 7 days (or fewer if the cost log is shorter). Same as on the screen Accu.",
-			eta_empty: "Empty in",
-			eta_full: "Full in",
-			eta_hm: "±{h} h {m} min",
-			eta_m: "±{m} min",
-			eta_days: "±{d} days",
-			eta_at: "around {time}",
-			eta_title: "At the power of now, to the lower limit (with buffer) or the upper limit. An estimate: the power changes with use and the plan.",
-			rte_label: "Efficiency",
-			rte_meter_rest: "(meter) · {value} (set)",
-			rte_meter_title: "Meter: what went in and out at the socket, stand-by included. Set: what the set reports itself, with the change in SOC taken into account. The difference is mostly the set's own use at rest.",
-			usable: "Usable {kwh} (above {min} %, after losses)",
-			usable_title: "What the sets can still deliver: the charge above the minimum state of charge, times the delivering efficiency. What comes out at the socket; the buffer counts here."
-		},
-		next: {
-			title: "Next step",
-			in: "in {time}",
-			now: "now",
-			hours: "{h} h {m} min",
-			minutes: "{m} min",
-			at: "{time} · {action}",
-			tomorrow: "tomorrow {time} · {action}",
-			charge: "{kwh} from the grid, {price} on average.",
-			deliver: "{kwh} from the battery; power then costs {price} on average.",
-			export: "{kwh} exported for {price} on average.",
-			hold: "The battery keeps its charge; power then costs {price} on average.",
-			hold_export: "The battery keeps its charge and solar goes to the grid: exporting pays more now than storing; power then costs {price} on average.",
-			indicative: "Indicative: tomorrow's prices are not known yet.",
-			none: "No more changes in the plan.",
-			no_price_source: "Choose a price source in the options to get a plan.",
-			no_prices: "No prices since {time}; ZEPHYR keeps the grid at zero.",
-			price_now: "Power costs {price} now"
-		},
-		status: {
-			loading: "Loading ZEPHYR…",
-			not_loaded: "ZEPHYR is not loaded. Check the integration under Settings → Devices & services.",
-			disconnected: "No connection to Home Assistant. The values below are from {time}.",
-			reloading: "ZEPHYR is reloading…",
-			coming: "This screen comes in a later version of the panel.",
-			panel_stale: "The panel in this browser is not the panel of ZEPHYR {version} (build {panel}, expected {disk}). Restart Home Assistant and reload the page (Ctrl+F5); if that does not help, download ZEPHYR again in the Marketplace.",
-			reload: "Reload"
-		},
-		plan: {
-			title: "Prices and plan",
-			title_today: "today",
-			title_tomorrow: "tomorrow",
-			title_both: "today and tomorrow",
-			period: "Period",
-			today: "Today",
-			tomorrow: "Tomorrow",
-			both: "48 hours",
-			now: "Now · {time}",
-			per_kwh: "per kWh, all-in",
-			unknown: "not known yet",
-			expected_at: "usually around 13:00",
-			known_at: "known since {time}",
-			sun_day: "sun expected {kwh}",
-			sun_today: "sun today {kwh}",
-			sun_rest: "{kwh} still to come",
-			stats: "avg {avg} · lowest {low} · highest {high}",
-			no_prices: "No prices for now. ZEPHYR keeps the grid at zero until prices are back.",
-			reserve: "Saved prices: the price source has no price for now yet.",
-			indicative: "Tomorrow's prices are not known yet. The plan for tomorrow is indicative (today's pattern, striped).",
-			indicative_forecast: "Tomorrow's prices are not known yet. The plan for tomorrow uses the {name} forecast (striped).",
-			no_quarters: "No prices for this period.",
-			now_short: "now",
-			indicative_short: "indicative",
-			tip_buy: "Buy {price}",
-			tip_sell: "Export {price}",
-			tip_soc: "SOC after this quarter {soc}",
-			tip_energy: "Solar {solar} · house {load}",
-			aria: "Prices per quarter; lowest {low} at {low_time}, highest {high} at {high_time}. Arrow keys show a quarter.",
-			legend_price: "Price per quarter",
-			legend_soc: "SOC expected",
-			legend_past: "Lighter = past (what actually happened)",
-			mode_note: "This is what the plan would be. ZEPHYR now follows the mode {mode}.",
-			shadow_note: "ZEPHYR calculates this plan but does not control the battery (shadow mode).",
-			tip_empty: "Battery empty: delivers as soon as there is charge again",
-			legend_empty: "Battery empty (nothing left above minimum and buffer)",
-			legend_soc_past: "SOC measured",
-			actual: "actual",
-			no_record: "Not recorded (HA was off)",
-			tip_soc_past: "SOC after this quarter {soc} (measured)",
-			tip_energy_past: "Solar {solar} · house {load}",
-			legend_solar: "Solar",
-			tip_skip_start_cost: "Not charged: a separate charge start does not pay",
-			tip_airco: "Not from the battery {kwh}",
-			legend_solar_over: "Solar to spare (battery can charge)",
-			spread: "spread {value}",
-			spread_title: "How much higher the price in the most expensive quarter is than the day's mean. A rough measure of what delivering at the most expensive moments earns, before losses (about 14 %) and wear. With a mean around zero or negative: the difference in euro.",
-			tip_appliances: "Appliances: {kwh}",
-			runs_label: "Planned appliances",
-			curtail_mark: "Solar surplus is curtailed",
-			tip_curtail: "Export price {price}: solar surplus {kwh} is curtailed",
-			tip_export_cost: "Exporting costs {euro} (no curtailing set up)",
-			neg_today: "Today {hours} h of negative export price. Curtailing is off; that is expected to cost {euro}.",
-			neg_tomorrow: "Tomorrow {hours} h of negative export price. Curtailing is off; that is expected to cost {euro}.",
-			neg_both: "Today and tomorrow {hours} h of negative export price. Curtailing is off; that is expected to cost {euro}.",
-			neg_link: "Change the setting →",
-			legend_negative: "Negative export price",
-			fc_would: "would {action} now",
-			fc_used: "plan uses it",
-			fc_source: "source: {name}",
-			fc_action_L: "charge",
-			fc_action_H: "hold",
-			fc_action_H0: "hold, solar to the grid",
-			fc_action_N: "deliver",
-			fc_action_X: "export",
-			fc_label: "Forecast",
-			fc_stats: "avg. {avg} · lowest {lowat} · highest {at}",
-			fc_info: "for information only",
-			legend_price_bands: "Price: low · normal · high",
-			fc_info_label: "What the forecast in the chart means",
-			fc_info_bar_low: "Bar: the price the planner uses, the low side of the forecast.",
-			fc_info_bar_mid: "Bar: the price the planner uses, the middle forecast.",
-			fc_info_line: "Dashed line: the middle forecast.",
-			fc_info_band: "Area: the band from low to high. About 8 in 10 prices fall inside it.",
-			fc_info_careful: "The planner is careful and uses the low side of the forecast.",
-			fc_old: "Forecast of {when}: {h} hours old at the first forecast quarter.",
-			fc_anchor: "Adjusted by {d} to the last known prices, fading over 24 hours.",
-			force: "Force charging",
-			force_title: "Fill the battery?",
-			force_more: "Charges the battery full on the cheapest quarters of the known prices, also when it does not pay. Switches off by itself when the battery is full.",
-			force_on: "Charging forced since {time} – until full.",
-			force_stop: "Stop",
-			force_link: "Fill it anyway",
-			force_now: "Charging forced – charging now until full.",
-			force_at: "Charging forced – charges from {time} until full.",
-			force_at_tomorrow: "Charging forced – charges tomorrow from {time} until full.",
-			force_full: "Charging forced – the battery is already full.",
-			force_none: "Charging forced, but the plan has no charging quarter within the known prices.",
-			force_since: "On since {time}",
-			spread2: "spread {diff}",
-			spread2_from: "charging and delivering pays from {be}",
-			spread2_how: "Mean of the {n} most expensive minus the {n} cheapest quarters ({kwh}, what the battery can charge): {high} − {low} = {diff}.",
-			spread2_pays: "Charging from the grid only pays above about {be}: losses, wear and grid charging costs.",
-			spread2_market: "On the bare market price: {pct} %.",
-			spread2_later: "The plan may also keep the charge for a more expensive day.",
-			spread2_gain: "Full battery ({kwh}) charged and delivered: about {eur} gain",
-			spread2_loss: "Full battery ({kwh}) charged and delivered: about {eur} loss",
-			markup_missing: "The markup on purchase is missing ({supplier} does not publish it): the prices below are about 1–3 ct too low.",
-			markup_missing_link: "Fill it in",
-			tip_breaker: "Charging max {kw} (breaker shared with {names})",
-			tip_breaker_plain: "Charging max {kw} (shared breaker)",
-			fc_band_low: "The planner uses the bottom of the band, widened {x}× because the forecast was often off.",
-			fc_band_link: "Value from the band",
-			all: "All",
-			title_all: "all days",
-			tip_sell_bonus: "Export {price} (+{pct} % solar bonus)",
-			legend_bonus: "Solar bonus on export",
-			estimate_pattern: "{date} is an estimate: the pattern of the day before. The plan uses it with a margin; totals and savings leave it out.",
-			estimate_forecast: "{date} is an estimate from the {name} forecast. The plan uses it with a margin; totals and savings leave it out.",
-			forecast_only: "From {date}: only the forecast of {name} (striped, with its band). The plan does not count it yet; the prices come tomorrow around 13:00.",
-			day_after: "Day after tomorrow",
-			day_after_source: "forecast of {name}, not yet known",
-			all72: "72 hours",
-			title_all72: "today to the day after tomorrow",
-			forecast_both: "Tomorrow's prices are not known yet: the plan uses the forecast of {name} for tomorrow (striped). From {date} only the forecast is shown; the plan does not use it yet. The prices come around 13:00."
-		},
-		blocks: {
-			title: "Blocks",
-			none: "No blocks in the plan.",
-			tomorrow: "tomorrow",
-			charge: "{kwh} · avg {price}",
-			deliver: "{kwh} · power avg {price}",
-			hold: "power avg {price}",
-			hold_export: "solar to the grid · power avg {price}",
-			export: "{kwh} · avg {price}",
-			what_charge: "Charging from the grid",
-			what_deliver: "Delivering to the house",
-			what_hold: "Holding",
-			what_export: "Export surplus",
-			indicative: "indicative",
-			title_today: "Blocks today",
-			title_tomorrow: "Blocks tomorrow",
-			title_both: "Blocks, 48 hours",
-			none_tomorrow: "No blocks for tomorrow yet.",
-			solar: "charges ± {kwh} from solar",
-			what_hold_export: "Holding",
-			title_all: "Blocks, all days",
-			what_sun: "Sun covers the house",
-			sun_export: "surplus to the grid · export avg. {price}",
-			sun_hold: "the battery has nothing to deliver"
-		},
-		why: {
-			title: "Why this plan",
-			cheapest: "Cheapest charging: {time} ({price} on average).",
-			peak: "Most expensive moment: {time} ({price}). That is where the battery saves the most.",
-			no_charge: "Charging from the grid is not cheaper than waiting in this period; the battery uses what it has.",
-			indicative: "Tomorrow is still indicative; prices usually come around 13:00 and the plan is then recalculated.",
-			title_today: "Why this plan, today",
-			title_tomorrow: "Why this plan, tomorrow",
-			title_both: "Why this plan",
-			solar: "The sun charges the battery {day}between {from} and {to} (± {kwh}).",
-			b: {
-				cost: "A kWh then costs {cost} in the battery (loss and wear included).",
-				later: "Later it replaces power at {later} on average.",
-				later_gain: "Later it replaces power at {later} on average: saves about {gain}.",
-				limit_full: "At {time} the battery is full ({soc}).",
-				limit_enough: "Up to {soc}: charging more gains nothing later.",
-				earlier_dearer: "Charging earlier costs more: before {time} {price}.",
-				charge_solar: "Solar surplus goes into the battery.",
-				hold_for_later: "The battery charge is worth more later: from {from} {later} on average.",
-				hold_for_later_peak: "The battery charge is worth more later: from {from} {later} on average, peak {peak} at {at}.",
-				hold_wait_cheaper: "The battery is empty; charging waits for {time}, then {price}.",
-				hold_empty: "The battery is empty and charging from the grid does not pay now.",
-				buffer: "The planner keeps a {buffer} buffer for unexpected use (setting Buffer). If use turns out higher, the battery delivers down to {min}.",
-				hold_full: "The battery is full; delivering does not pay now.",
-				hold_no_gain: "Delivering now gains no more than keeping it: the price does not rise later.",
-				hold_calibration: "Calibration: the battery stays full until the set is done.",
-				hold_export: "Solar goes to the grid for {price} per kWh; the battery keeps its charge.",
-				deliver: "Power then costs {later} where the battery delivers, more than the {cost} the charge cost.",
-				deliver_start: "Power then costs {later} on average; the battery delivers what was already in it.",
-				export: "Exporting earns {price} per kWh, more than recharging later costs ({later}).",
-				export_plain: "Exporting earns {price} per kWh.",
-				empty_from: "Empty from {time}",
-				avg: "avg. {price}",
-				no_grid_charge_title: "No charging from the grid",
-				no_grid_charge: "Charging from the grid does not pay: the gap between low and high prices is too small for the loss of charging and delivering and the costs.",
-				saving_today: "Expected for the rest of today: {cost} power cost, without battery {without} · saving about {saving}",
-				saving_day: "Expected {day}: {cost} power cost, without battery {without} · saving about {saving}",
-				buffer_used_title: "Buffer used from {time}",
-				buffer_used: "The battery delivers {kwh} from the buffer ({buffer}): at {time} it recharges cheaper.",
-				buffer_used_no_refill: "The battery delivers {kwh} from the buffer ({buffer}): it recharges cheaper later.",
-				limit_solar: "No further: during the day the sun fills the battery (± {kwh}).",
-				sun_today: "Sun today ± {kwh}",
-				sun_day: "Sun {day} ± {kwh}",
-				sun_to_battery: "{kwh} into the battery",
-				sun_to_house: "{kwh} straight to the house",
-				sun_to_grid: "{kwh} to the grid",
-				sun_no_battery: "{parts}; nothing left for the battery.",
-				room_solar: "Making room for the sun: from {time} the battery would be full and {kwh} of sun would no longer fit (it would go to the grid at {price}).",
-				room_export_solar: "Exporting now earns {now}; later the same sun would earn {then}.",
-				room_gain: "Saves about {gain}.",
-				room_negative: "Making room for negative prices: {from}–{to} charging pays you (lowest {price}), and then {kwh} of room is needed.",
-				room_negative_short: "Making room for negative prices ({from}–{to}, lowest {price}).",
-				skip_start_cost: "{from}–{to} (avg. {price}) not charged on its own: a separate charge start costs {cost} and saves ± {gain}. Charges in the block {block_from}–{block_to}.",
-				room_foot_solar: "The plan makes {kwh} of room for the sun before {time}.",
-				room_foot_negative: "The plan makes {kwh} of room for negative prices before {time}.",
-				no_grid_charge_small: "Charging from the grid would bring at most {eur}; the plan leaves it.",
-				no_grid_charge_pair: "Best pair: charge at {t1} for {p1}, use at {t2} for {p2}.",
-				no_grid_charge_full: "Charging from the grid is not needed: the battery is (nearly) full.",
-				no_grid_charge_covered: "Charging from the grid is not needed: what is in the battery now already covers the dear quarters.",
-				deliver_small: "The battery uses its last charge here ({later}); the gain is small.",
-				deliver_empty: "Empty from {time}; after that the house runs on the grid.",
-				hold_for_forecast: "Holding for {day}: expected {forecast} (± {margin}), {when} could get {known}.",
-				paused_for_excluded: "Expected {kwh} of not-from-battery use {from}–{to}; so the battery does not charge from the grid then.",
-				no_export_bonus: "No export from the battery: inside the window of the solar bonus ({from}–{to}) the terms of {supplier} do not allow it.",
-				no_export_bonus_plain: "No export from the battery: inside the window of the solar bonus ({from}–{to}) your supplier's terms do not allow it.",
-				house_temperature_more_tomorrow: "Colder tomorrow: about {kwh} more use expected.",
-				house_temperature_less_tomorrow: "Milder tomorrow: about {kwh} less use expected.",
-				house_temperature_more_today: "Colder today: about {kwh} more use expected.",
-				house_temperature_less_today: "Milder today: about {kwh} less use expected.",
-				boiler_short: "{name}: only {planned} of the {need} still needed fits before {until}. There are too few hours left, or too little room on the grid connection.",
-				export_best: "Exporting at {at} pays most: {sell} (with +{pct} % solar bonus), more than at {compare_at} ({compare_sell}).",
-				export_best_only: "Exporting at {at}: {sell}, with +{pct} % solar bonus.",
-				sun_export: "The sun covers the house; the battery has nothing to deliver. The surplus goes to the grid for {price} per kWh.",
-				sun_hold: "The sun covers the house; the battery has nothing to deliver.",
-				tiny_demand: "The house asks very little now (±{w} W); delivering brings almost nothing."
-			},
-			title_all: "Why this plan"
-		},
-		sets: /* @__PURE__ */ JSON.parse("{\"none\":\"No set found yet.\",\"summary\":\"Summary\",\"batteries\":\"Batteries\",\"all_online\":\"{n} · all online\",\"some_offline\":\"{n} · not all online\",\"soc_spread\":\"SOC spread\",\"cell_spread_today\":\"Cell spread today\",\"set\":\"Set {n}\",\"packs_n\":\"{n} batteries\",\"power\":\"Power\",\"solar\":\"Solar\",\"inverter\":\"Inverter\",\"last_full\":\"Last 100 %\",\"today\":\"today\",\"unknown\":\"unknown\",\"switches\":\"Switches\",\"switches_n\":\"{n} in 24 h\",\"switches_tip\":\"of which asked by ZEPHYR: {n}\",\"limits\":\"Limits in the set\",\"add\":\"+ Add set\",\"max_sets\":\"At most 6 sets\",\"in_set\":\"Batteries in the set\",\"pack_power_note\":\"Power on the battery side · − = delivering\",\"built_in\":\"Built-in\",\"pack\":\"Battery {n}\",\"unknown_type\":\"unknown type\",\"temp\":\"Temperature\",\"cells\":\"Cells\",\"cell_delta\":\"Cell difference\",\"cell\":{\"good\":\"Good\",\"balancing\":\"Balancing\",\"imbalance\":\"Imbalance\",\"null\":\"–\"},\"cell_note\":\"Cell difference = highest minus lowest cell voltage in the battery (the set reports per 10 mV). In the middle of the charge it says little: the voltage of LiFePO4 is flat there. It is judged when the battery is (nearly) full with a small current (at most 0.1 C): up to 30 mV Good, up to 100 mV Balancing (normal near full; the set works it away), above that Imbalance.\",\"activity_title\":\"What the set did · last 24 hours\",\"no_activity\":\"No quarters in the cost log yet.\",\"status\":{\"offline\":\"Offline\",\"fault\":\"Fault\",\"calibrating\":\"Calibrating\",\"bypass\":\"Bypass\",\"standby\":\"Standby\",\"charging\":\"Charging\",\"discharging\":\"Delivering\",\"full\":\"Full\",\"empty\":\"Empty\",\"unused\":\"Off\"},\"not_judged\":\"judged when full\",\"not_judged_title\":\"The cell difference is judged when the battery is (nearly) full and the current is small.\",\"days_title\":\"What the battery did per day · last 7 days\",\"days_solar\":\"charged from solar\",\"days_grid\":\"charged from grid\",\"days_house\":\"delivered to house\",\"days_export\":\"delivered to grid\",\"days_note\":\"kWh at the battery side of the inverter (AC) · today so far\",\"days_up\":\"charged ↑\",\"days_down\":\"delivered ↓\",\"days_charged\":\"Charged\",\"days_charged_sub\":\"solar + grid\",\"days_delivered\":\"Delivered\",\"days_delivered_sub\":\"house + grid\",\"days_cycles\":\"Cycles\",\"days_soc\":\"SoC\",\"days_soc_sub\":\"lowest – highest\",\"days_week\":\"Week\",\"days_week_charged\":\"charged {kwh} kWh (solar {solar} · grid {grid})\",\"days_week_delivered\":\"delivered {kwh} kWh\",\"days_week_cycles\":\"{n} cycles\",\"days_week_efficiency\":\"efficiency {pct}\",\"days_week_price\":\"from grid avg. {price}/kWh\",\"days_explain\":\"Cycles = delivered ÷ usable capacity ({usable} kWh between the limits). Efficiency = delivered ÷ charged over the week, corrected for the change in SoC. From the cost log, per closed quarter.\",\"days_n\":\"{n} days\",\"edit_aria\":\"Edit {name}\",\"phase_unknown\":\"phase ?\",\"phases\":\"Phases\",\"phase_unknown_note\":\"Phase unknown: ZEPHYR then assumes the worst case.\",\"edit_title\":\"Edit {name}\",\"close\":\"Close\",\"name\":\"Name\",\"phase\":\"Phase\",\"phase_dont_know\":\"Don't know\",\"recognise\":\"Recognise\",\"model\":\"Model\",\"serial\":\"Serial number\",\"copy\":\"copy\",\"copied\":\"copied\",\"ip\":\"IP address\",\"power_now\":\"Power now\",\"live\":\"live\",\"recognise_help\":\"The serial number is on the inverter's rating plate and in the Zendure app. To recognise a set: switch something on and see which set's power changes. The phase is needed to protect the main fuse when charging from the grid.\",\"cancel\":\"Cancel\",\"save\":\"Save\",\"packs_1\":\"1 battery\",\"max_charge\":\"Charge max {w}\",\"max_deliver\":\"Deliver max {w}\",\"model_max\":\"(model: {w})\",\"limits_more\":\"More about the maximum power\",\"limits_lower\":\"The set itself reports {w}. That was probably set in the Zendure app or by another system. ZEPHYR keeps to what the set reports.\",\"blocked_charge\":\"Charging blocked (0 W): the set reports max charge 0 W.\",\"blocked_deliver\":\"Delivering blocked (0 W): the set reports max deliver 0 W.\",\"limit_changed_charge\":\"charge changed at {time} (was {w})\",\"limit_changed_deliver\":\"deliver changed at {time} (was {w})\",\"together\":\"Together\",\"asked\":\"asked {w}\",\"asked_label\":\"Asked\",\"dist_active\":\"active\",\"dist_rest\":\"resting\",\"dist_blocked\":\"Start failed, skipped for a while ({min} min).\",\"start_time\":\"Start time\",\"start_time_v\":\"cold {cold} s, awake {awake} s\",\"og\":{\"title\":\"Off-grid socket\",\"on\":\"On\",\"off\":\"Off\",\"eco\":\"Economic\",\"power_now\":\"{w} now\",\"off_now\":\"Switched off\",\"waiting\":\"Waiting for the set…\",\"failed\":\"The set did not take it and is still {state}. Try again or check the Zendure app.\",\"shadow\":\"Shadow mode: ZEPHYR does not switch the socket.\",\"awake\":\"Delivering power: the set does not go into standby.\"},\"sf\":{\"now_deliver\":\"Delivering {w} kW of {limit} kW, since {since}\",\"now_charge\":\"Charging {w} kW of {limit} kW, since {since}\",\"cause_heat\":\"Probably too warm: {temps}.\",\"cause_low_soc\":\"Battery nearly empty; the set limits itself.\",\"cause_unknown\":\"The set gives no reason.\",\"inv\":\"inverter {c} °C\",\"pack\":\"battery {c} °C\",\"holds\":\"ZEPHYR asks no more than the set reaches.\",\"past_1\":\"Last 24 h once less than asked:\",\"past_n\":\"Last 24 h {n} times less than asked, last:\",\"last\":\"{from}–{until}, avg {mean} of {limit} kW ({cause}).\",\"short_heat\":\"heat\",\"short_low_soc\":\"nearly empty\",\"short_unknown\":\"reason unknown\",\"holds_heat\":\"ZEPHYR asks no more than the set reaches and goes back up as it cools down.\",\"cause_stuck\":\"The set seems stuck: its power does not follow the command. Restart the set: off with the button (6 s), wait 3 minutes, on again.\",\"short_stuck\":\"seems stuck\",\"cause_pack_low\":\"Limited: one battery is nearly empty or full ({min}–{max} %); the set follows that battery. A restart does not help.\",\"cause_pack_imbalance\":\"Limited: the batteries are apart ({min}–{max} %); the set balances them. A restart does not help.\",\"short_pack_low\":\"one battery nearly empty/full\",\"short_pack_imbalance\":\"balancing batteries\",\"cause_near_full\":\"Battery nearly full: the set slows down charging itself. A restart does not help.\",\"short_near_full\":\"nearly full\",\"cause_set_limit\":\"The set does not charge faster than this, likely because of its number of batteries. ZEPHYR learns it and plans with it. A restart does not help.\",\"short_set_limit\":\"the set's own maximum\"},\"cycles_before\":\"Cycles before ZEPHYR\",\"cycles_before_help\":\"ZEPHYR counts from its installation. Fill in what the set already had (e.g. from the Zendure app) if you want to see the total. Another integration may count cycles differently; small differences are normal. Empty = 0.\",\"cycles_before_bad\":\"Enter a number between 0 and 100,000.\",\"cal_short\":\"Calibrating · delivering waits until {until} at the latest\",\"cal_latest\":\"delivering again by {until}\",\"cal_what\":\"The set adjusts its state of charge and does not deliver meanwhile; charging is allowed. Then ZEPHYR delivers by the plan again.\",\"calibrating_packs\":\"While calibrating, a battery may rest or show another state of charge; that is part of it.\",\"cal_stat\":\"Calibration\",\"cal_stat_v\":\"running · until {until} at the latest\",\"calibrating_since\":\"Calibrating since {since}\",\"calibrating_note\":\"The set is correcting its state of charge. Delivering waits until it is done, at the latest until {until}; charging is allowed.\",\"pack_idle\":\"Not taking part\",\"pack_idle_deliver\":\"The set is delivering, but this battery is resting (0 W). If it stays like this while the set delivers less than asked, restart the set.\",\"pack_idle_charge\":\"The set is charging, but this battery is resting (0 W).\",\"pref_first\":\"first\",\"pref_after\":\"after\",\"pref_title\":\"Preferred set: delivers and charges first when one set is enough\",\"rank\":\"Order\",\"rank_v\":\"delivering {deliver} · charging {charge}\",\"group\":\"Circuit\",\"group_by_phase\":\"By phase\",\"group_hint_phase\":\"Are sets on the same phase on different circuits in the fuse box? Give sets on the same circuit the same letter, and sets on another circuit another letter. All on one circuit? Leave it at By phase: sets on the same phase share a 16 A circuit.\",\"group_hint_own\":\"Sets with letter {group} share one circuit; fill in its fuse in Settings (empty: 16 A). Sets on the same phase but another circuit get another letter.\",\"fuse_phase\":\"on {phase}\",\"fuse_group\":\"circuit {group}\",\"fuse_unknown\":\"sets without a phase\",\"fuse_all\":\"all sets together\",\"fuse_capped\":\"{sets}: together at most {w}, {a} A circuit {where}.\",\"fuse_capped_default\":\"{sets}: together at most {w}, {a} A circuit {where} (default; change per set or in Settings).\",\"switches_today_n\":\"{n} today\",\"switches_today_tip\":\"started charging: {charge} · started delivering: {deliver} · asked by ZEPHYR: {own}\",\"days_week_efficiency_meter\":\"efficiency {meter} (meter) · {set} (set)\",\"eff_title\":\"Efficiency per set\",\"eff_note\":\"Last 7 days. Meter: at the socket, stand-by included. Set: what the set reports itself.\",\"eff_both\":\"{meter} (meter) · {set} (set)\",\"eff_no_meter\":\"no meter · {set} (set)\",\"eff_standby\":\"stand-by {w} W\",\"eff_together\":\"Together\",\"eff_together_value\":\"{meter} (meter, {n} sets) · {set} (set)\",\"read_only_elsewhere\":\"Also in Zendure-HA (read only). Do not change settings of the set there. When Operation is no longer Off, ZEPHYR goes back to shadow.\",\"ceiling\":\"Charges up to about {w}\",\"ceiling_learned\":\"(learned)\",\"ceiling_limit\":\"(learned; limit {limit})\",\"ceiling_title\":\"This set charged no faster than about {w}, {n} times on {days} days, also when cool and well below full. Probably because of the number of batteries. ZEPHYR plans with it.\",\"breaker_limiting\":\"Breaker shared with {names} ({w}): sets charge at most {room} per phase.\",\"breaker_calm\":\"Breaker shared with {names} ({w}).\",\"breaker_stale\":\"Meter {name} gives no value: ZEPHYR counts 0 W.\",\"breaker_sensors\":\"other consumers on the circuit\",\"own\":{\"title\":\"Use and limits\",\"use\":\"Use this set\",\"use_on\":\"ZEPHYR drives this set and counts it.\",\"use_off\":\"Off: ZEPHYR does not drive or count this set, for example when you switch it off for the winter. What the set learned is kept.\",\"min_soc\":\"Own minimum\",\"max_soc\":\"Own maximum\",\"max_charge\":\"Charge max.\",\"max_deliver\":\"Deliver max.\",\"capacity_kwh\":\"Capacity\",\"general\":\"general {v} %\",\"as_set\":\"as the set\",\"auto\":\"auto {v}\",\"soc_help\":\"Stricter than the general limit; written to this set when ZEPHYR is live.\",\"firmware_range\":\"The set itself only knows 0–50 % and 70–100 %; ZEPHYR keeps this limit itself.\",\"err_range_min\":\"Between 5 and 90 %.\",\"err_above_general\":\"Above the general minimum ({min} %), or empty.\",\"err_range_max\":\"Between 50 and 100 %.\",\"err_below_general\":\"Below the general maximum ({max} %), or empty.\",\"err_gap\":\"At least 10 % above the minimum.\",\"err_range_w\":\"Between 0 and 10,000 W, or empty.\",\"err_range_kwh\":\"Between 0.1 and 100 kWh, or empty.\"},\"one_off\":\"{n} · 1 set off\",\"some_off\":\"{n} · {off} sets off\",\"acpv\":{\"title\":\"Inverter on the PV-IN AC port\",\"auto_found\":\"Automatic (found)\",\"auto_none\":\"Automatic (not seen)\",\"yes\":\"Yes\",\"no\":\"No\",\"help\":\"Only with an inverter on that port does ZEPHYR warn when the port is closed. Panels on the MPPT inputs do not count here.\"},\"planner_eta\":\"The planner counts with: charging {in} %, delivering {out} % (round trip {rte} %), over {days} days\",\"planner_eta_drain\":\"; self-use at rest {w} W apart\",\"planner_eta_title\":\"The planner counts charging and delivering apart, per power, over the last 14 days, and the self-use at rest apart. The 7-day efficiency above includes that self-use; that is why it is lower.\",\"days_cycles_n\":\"{n} cycles\",\"days_idle\":\"idle\",\"days_tile_charged\":\"solar {solar} · grid {grid}\",\"days_tile_eff\":\"Efficiency\",\"days_tile_eff_meter\":\"meter; set {set}\",\"days_tile_price\":\"Charging from grid\",\"days_tile_price_sub\":\"avg. per kWh\",\"planner_eta_one\":\"The planner counts with: charging {in} %, delivering {out} % (round trip {rte} %), over 1 day\"}"),
-		settings: /* @__PURE__ */ JSON.parse("{\"title\":\"Settings\",\"groups\":{\"general\":\"General\",\"battery\":\"Battery and limits\",\"sources\":\"Sources\",\"tariffs\":\"Tariffs\",\"planner\":\"Planner\",\"corrections\":\"Large consumers\",\"testing\":\"Test phase\",\"vacation\":\"Vacation\",\"house\":\"Appliances\",\"about\":\"About ZEPHYR\",\"consumers\":\"Consumers\",\"experimental\":\"Experimental\"},\"default\":\"standard: {value}\",\"none\":\"empty\",\"yes\":\"on\",\"no\":\"off\",\"more\":\"More about {label}\",\"readonly\":\"Only an administrator can change settings.\",\"reload_note\":\"All changes in this group are saved together. ZEPHYR then restarts briefly.\",\"supplier_note\":\"With a supplier the amounts come from the tariff table ({source}). An empty field follows the table; fill in an amount of your own to override it.\",\"status\":{\"unset\":\"not set\",\"missing\":\"not found: {entities}\",\"ok\":\"working\",\"interval\":\"reports every {s} s\",\"slots\":\"{n} prices in the sensor\",\"unavailable\":\"unavailable\",\"climate\":\"{mode} · {action}\",\"no_step\":\"no measurement yet\",\"steps\":\"a step of {kwh} kWh every {every}\",\"no_prices\":\"This sensor has no prices for today/tomorrow; the planner cannot plan.\",\"supplier_all_in\":\"This is your supplier's all-in price. ZEPHYR needs the bare market price (Nord Pool, ENTSO-E or EnergyZero) and calculates your supplier's price itself. Choose a market source, and your supplier under Tariffs.\"},\"own\":\"Own tariffs\",\"options\":{\"single\":\"One sensor (import − export)\",\"import_export\":\"Two sensors (import and export)\",\"heat\":\"Heating\",\"cool\":\"Cooling\",\"dry\":\"Drying\",\"fan_only\":\"Fan\",\"heat_cool\":\"Heating/cooling\",\"auto\":\"Auto\",\"off\":\"Off\",\"curtail_off\":\"Off (exported, costs money)\",\"curtail_external\":\"Another system curtails\",\"curtail_zephyr\":\"ZEPHYR curtails\",\"indicative\":\"Indicative (show only)\",\"use\":\"Take into account\",\"low\":\"Low (careful)\",\"mid\":\"Middle\",\"1\":\"1 phase\",\"3\":\"3 phases\",\"23\":\"23:00–07:00 (most used)\",\"21\":\"21:00–07:00\",\"NL\":\"Netherlands\",\"BE\":\"Belgium\",\"VL\":\"Flanders\",\"WAL\":\"Wallonia\",\"BRU\":\"Brussels\",\"sensor\":\"Sensor (jeroen.nl)\",\"dyntarnl\":\"DynTarNL\",\"epex\":\"EpexPredictor\",\"ha\":\"As Home Assistant\",\"nl\":\"Nederlands\",\"en\":\"English\"},\"fields\":{\"min_soc\":{\"label\":\"Minimum state of charge\",\"help\":\"Below this the battery stops delivering.\",\"more\":\"Default 10 %, as Zendure advises. Lower gives more usable energy, but the battery may then have trouble charging.\"},\"max_soc\":{\"label\":\"Maximum state of charge\",\"help\":\"Above this the battery stops charging.\",\"more\":\"Default 100 %: the whole battery is usable and the set reaches 100 % regularly by itself, which resets its SOC reading and balances the cells.\"},\"p1_source\":{\"label\":\"Grid measurement\",\"help\":\"One sensor with net power, or import and export separately.\",\"more\":\"The meter of your connection: a P1 dongle (HomeWizard, DSMR), CT clamps (Shelly 3EM, Zendure 3CT) or another kWh meter with power. Choose One sensor if your meter gives one power that goes negative when exporting (usually a P1 dongle such as HomeWizard, or CT clamps). Choose Import and export with two separate sensors (DSMR integration). The more often the meter reports, the better: DSMR 5 reports every second, DSMR 4 every 10 s. If the meter is silent for more than 10 s, ZEPHYR stops safely.\"},\"p1_entity\":{\"label\":\"Grid meter (net)\",\"help\":\"Grid power: + = import, − = export.\",\"more\":\"A power sensor in W or kW, positive when importing. For example Active power of a HomeWizard P1 meter, or Total power of a Shelly 3EM. Not the kWh counter.\"},\"p1_import_entity\":{\"label\":\"Grid meter import\",\"help\":\"Power from the grid.\",\"more\":\"For example Power consumption of the DSMR integration (in kW or W). ZEPHYR uses import − export.\"},\"p1_export_entity\":{\"label\":\"Grid meter export\",\"help\":\"Power to the grid.\",\"more\":\"For example Power production of the DSMR integration. Must belong to the same meter as the import sensor.\"},\"price_entity\":{\"label\":\"Price sensor\",\"help\":\"Choose the bare market price (without VAT and margin): Nord Pool, ENTSO-e or EnergyZero. Your supplier and its margin you choose under Tariffs.\",\"more\":\"For example the Nord Pool integration (Marketplace), HA's own Nord Pool integration, or the ENTSO-e integration (Marketplace; the sensor *Average electricity price*, with VAT 0 and no price template). Area NL, prices per quarter without taxes: ZEPHYR adds markup, tax and VAT itself. Tomorrow's prices arrive around 13:00. Without a price sensor ZEPHYR makes no plan and only keeps the meter at zero.\"},\"solar_forecast_entity\":{\"label\":\"Solar forecast\",\"help\":\"Solcast: pick one sensor (today or tomorrow); ZEPHYR finds the other days itself. With half-hour detail. Empty: the solar forecast of HA's Energy dashboard.\",\"more\":\"Recommended: Solcast (free for home use), most precise per half hour. Pick Forecast today or Forecast tomorrow; ZEPHYR adds the other day itself. Not Forecast remaining today (no half-hour detail). Leaving it empty works with any source in HA's Energy dashboard (Forecast.Solar, Open-Meteo …), per hour. Without a forecast the planner uses yesterday's yield.\"},\"cost_import_counters\":{\"label\":\"Import counters\",\"help\":\"The kWh counters of your smart meter (tariff 1 and 2).\",\"more\":\"Choose both kWh counters of your smart meter: Energy consumption (tarif 1) and (tarif 2). This is more precise than adding up power; for the cost log and savings.\"},\"cost_export_counters\":{\"label\":\"Export counters\",\"help\":\"The kWh counters for export (tariff 1 and 2).\",\"more\":\"Choose both export counters: Energy production (tarif 1) and (tarif 2). For the cost log.\"},\"tariff_supplier\":{\"label\":\"Energy supplier\",\"help\":\"Your supplier from the central tariff table, or own tariffs.\",\"more\":\"If your supplier is in the list, pick it: energy tax, VAT, margins and solar bonus come from the table and follow new tariffs. Every margin below can be overridden. If it is not in the list, pick Own tariffs and fill in your margins.\"},\"tariff_markup_import\":{\"label\":\"Import margin\",\"help\":\"On top of the market price, excl. VAT. Empty = the table.\",\"more\":\"What the supplier charges per kWh on top of the market price, excl. VAT. Empty: your supplier's value from the table (shown with source and date). With own tariffs: empty = 0.\"},\"tariff_markup_export\":{\"label\":\"Export margin\",\"help\":\"Added to the market price (negative = a fee), excl. VAT. Empty = the table.\",\"more\":\"What you get per exported kWh outside net metering on top of the market price, excl. VAT. If your supplier keeps a fee, enter it negative, e.g. −0.02. Empty: the table's value.\"},\"tariff_markup_export_in_saldo\":{\"label\":\"Export margin within net metering\",\"help\":\"Until 2027, excl. VAT. Empty = the table.\",\"more\":\"What you get per exported kWh within net metering on top of the market price, excl. VAT. Usually the import margin (the supplier gives it back). Empty: the table's value, otherwise the import margin.\"},\"tariff_solar_bonus\":{\"label\":\"Solar bonus (%)\",\"help\":\"Your own percentage of your supplier's solar bonus, as on the bill. Empty = the table.\",\"more\":\"Only with a supplier that has a solar bonus (e.g. Frank Energie with Slim Terugleveren: about 15 %, not a fixed percentage). If your bill shows another percentage, fill it in here. Empty: the table's value.\"},\"tariff_contract_start\":{\"label\":\"Contract start date\",\"help\":\"Start of your dynamic contract at this address.\",\"more\":\"Your supplier gives the solar bonus over the first kWh of export per delivery year: 12 months from the start of your dynamic contract at this address. ZEPHYR counts your export from that day and calculates without the bonus once the cap is reached. Empty: ZEPHYR counts the bonus as if the cap has not been reached yet.\"},\"tariff_certificates_kwh\":{\"label\":\"Green power and CHP certificates\",\"help\":\"Your supplier's contribution per kWh, excl. VAT.\",\"more\":\"Flemish suppliers charge a contribution per kWh for green power and CHP certificates, usually around 1.5 c€/kWh (0.015 €/kWh). It is on the tariff card. Empty: the value from the tariff table.\"},\"tariff_fixed_month\":{\"label\":\"Fixed costs per month\",\"help\":\"Supply and network costs minus tax credit.\",\"more\":\"Fixed supply charge + grid operator charge − energy tax reduction, per month including VAT. On your annual bill or tariff sheet. Only for the cost log; does not change the plan.\"},\"tariff_advance_month\":{\"label\":\"Advance payment per month\",\"help\":\"Your monthly advance.\",\"more\":\"The amount you pay your energy supplier in advance every month, including VAT. Savings shows whether this month's bill is expected to come out lower or higher. Empty = no comparison.\"},\"plan_wear_cost\":{\"label\":\"Wear cost\",\"help\":\"Per kWh through the battery.\",\"more\":\"Default € 0.01 per kWh. Together with the cost per charge start this was the cheapest over a year in the backtest, wear included. The full wear is roughly the purchase price divided by what the battery delivers in its life (e.g. € 3,000 / 6,000 cycles / 10 kWh ≈ € 0.05). Higher = the battery only works at larger price differences.\"},\"plan_grid_charge_cost\":{\"label\":\"Grid charging threshold\",\"help\":\"Minimum gain per kWh to charge from the grid.\",\"more\":\"Default € 0.01. Charging from the grid only happens when it earns at least this much per kWh, after losses and wear. Higher = less often charging from the grid for a small gain.\"},\"plan_charge_start_cost\":{\"label\":\"Cost per charge start\",\"help\":\"Per start of charging from the grid.\",\"more\":\"Default € 0.01. Only counts in the planner's choice, not in the costs. A continuous charge block pays it once, separate blocks each again. Higher = fewer scattered charge blocks.\"},\"plan_allow_export\":{\"label\":\"Export surplus smartly\",\"help\":\"ZEPHYR may export power from the battery to the grid when that earns more than it costs later.\",\"more\":\"Two moments. When negative prices are coming, ZEPHYR exports the battery beforehand at the most expensive moments and charges it full during the negative prices. When the battery holds more than needed until the sun takes over (say 50 % while 20 % is enough), it exports the difference, only when the forecast is certain enough. It counts ± 15 % loss and wear. With net metering (until 2027) it rarely pays. Off by default.\"},\"plan_load_margin\":{\"label\":\"Consumption margin\",\"help\":\"Plan with more consumption than learned.\",\"more\":\"Default 0 %; 5–15 % if the battery runs empty too early on busy evenings. The planner then counts on that much more consumption than learned.\"},\"plan_buffer\":{\"label\":\"Buffer\",\"help\":\"Part of the battery the planner keeps free.\",\"more\":\"Default 0 %; e.g. 10 % if you want a reserve for unexpected consumption. The planner does not plan this part; the controller may use it when consumption turns out higher. The planner then refills it when that is cheap.\"},\"plan_buffer_release\":{\"label\":\"Use the buffer when a cheap refill comes within\",\"help\":\"Hours: when the battery can be refilled cheaply within this time, the plan may use the buffer. 0 = never.\",\"more\":\"Default 8 hours. On an expensive evening the battery then also delivers from the buffer, when it can be refilled within this time cheaply enough to pay off (after efficiency, wear and a € 0.05 margin). The plan refills the buffer afterwards. 0 = the buffer always stays.\"},\"live_off_after_restart\":{\"label\":\"Live control off after a restart (test phase)\",\"help\":\"Off (default): after a restart live control comes back on its own as soon as the grid meter reports and the sets are online (if it was on). On: it stays off and you switch it on yourself.\",\"more\":\"Default off: after a restart live control comes back by itself. On only while testing, if you want to check after every restart before ZEPHYR controls the battery again.\"},\"vacation_when_away\":{\"label\":\"Vacation when nobody is home\",\"help\":\"On by itself after 24 hours with nobody home.\",\"more\":\"After 24 hours with nobody home (zone.home = 0) vacation turns on by itself: the planner then counts on low consumption. Off as soon as someone is back. Only works if phones with the HA app share their location.\"},\"workday_entity\":{\"label\":\"Workday sensor\",\"help\":\"Holidays count as weekend days.\",\"more\":\"Install the Workday integration (your country) and choose its sensor. Public holidays then count as weekend days in the consumption profile. Without a sensor Monday to Friday are workdays.\"},\"curtail_negative\":{\"label\":\"Surplus solar at a negative price\",\"help\":\"What happens to surplus solar when the export price is below zero. Off: it is exported and costs money, the planner makes room in the battery first. Another system: an inverter limiter curtails it by itself. ZEPHYR: ZEPHYR blocks export of the sets' own panels and curtails the inverters below.\",\"more\":\"With net metering (until 2027) the export price is rarely negative. Without it, it happens on sunny afternoons in spring and summer. Choose ZEPHYR if your inverter can be limited via HA (e.g. SolarEdge via Modbus), Other system if something else already does it.\"},\"solar_energy_entities\":{\"label\":\"Solar counters\",\"help\":\"Increasing kWh counters of your inverters, summed.\",\"more\":\"The increasing kWh counters of your inverters, e.g. Lifetime energy of SolarEdge; several (an inverter plus micro-inverters) are summed. The same as under Solar panels in the Energy dashboard. Used for the house consumption, the cost log and correcting the solar forecast. When one counter is briefly unknown, ZEPHYR skips that reading.\"},\"solar_power_entities\":{\"label\":\"Solar panel power\",\"help\":\"Power sensors (W) of inverters, added up.\",\"more\":\"Power in W of inverters not connected to a Zendure set, e.g. AC power of SolarEdge; several are added up. Not the PV of the Zendure set itself: ZEPHYR already reads that. Empty: ZEPHYR estimates it from the solar counter (coarser, lags behind).\"},\"curtail_in_shadow\":{\"label\":\"Curtail also in shadow mode\",\"help\":\"Off: in shadow mode ZEPHYR only calculates curtailing and writes nothing to the inverter.\",\"more\":\"Turn on when another system controls the battery and ZEPHYR only curtails the inverter. Outside a negative price ZEPHYR leaves the inverter alone: it only sets its own limit back to 100 %, and switches the switch only when the price turns.\"},\"calibration_days\":{\"label\":\"Calibration after days\",\"help\":\"After this many days without 100 % the planner charges the battery full and lets the set calibrate.\",\"more\":\"Default 21 days; 0 = off. The longer the battery has not been full, the further the packs drift apart. From half of these days the planner looks for a cheap moment or sun to charge to full; on the last day it must.\"},\"price_forecast_entity\":{\"label\":\"Sensor with the price forecast\",\"help\":\"Optional: a sensor of jeroen.nl or DynTarNL, to look past the known prices.\",\"more\":\"Install ha-jeroen-nl (with your own jeroen.nl API key) or DynTarNL (no key), both from the Marketplace, and choose a sensor of that integration here. With a DynTarNL sensor the planner uses DynTarNL's forecast. ZEPHYR itself never fetches anything from jeroen.nl or DynTarNL. Only forecast quarters after the last known price are used; the known prices always lead. With both integrations installed, ZEPHYR keeps track of which forecast was better (Diagnosis).\"},\"price_forecast_source\":{\"label\":\"Price forecast source\",\"help\":\"Where the forecast beyond the known prices comes from: a sensor (jeroen.nl), DynTarNL or EpexPredictor.\",\"more\":\"Sensor: pick a sensor with a forecast below, such as the one of ha-jeroen-nl (with your own API key; NL or EN, the name does not matter). DynTarNL: ZEPHYR asks the DynTarNL integration every hour (no key); no sensor to pick. EpexPredictor: ZEPHYR fetches the free public forecast every 6 hours (nothing to install, no guarantee). The list shows per source how far ahead it looks and, after a few days, how well it forecast for you.\"},\"price_forecast_mode\":{\"label\":\"Use in the plan\",\"help\":\"Indicative: the plan stays the same. Take into account: the planner plans with the forecast.\",\"more\":\"Indicative: the diagnostics compare the plan with and without the forecast. Take into account: the planner also looks at the forecast days (by default: the day after the known prices, so after about 13:00 the day after tomorrow). The level of the forecast can be off, the trend is usually clear; with the value Low the planner stays careful. Blocks on forecast quarters stay indicative and do not count in the totals. The stored forecasts give a backtest after about 6 weeks.\"},\"price_forecast_days\":{\"label\":\"Forecast days\",\"help\":\"How many days past the last known price.\",\"more\":\"Default 1: before about 13:00 the forecast stands in for tomorrow; after that it adds the day after tomorrow. 0 = only store the forecast for the quality figures.\"},\"price_forecast_value\":{\"label\":\"Value from the band\",\"help\":\"Low is careful: no charging on an optimistic guess.\",\"more\":\"jeroen.nl gives an 80 % band (p10–p90). Low uses p10 for buying and export, so the planner does not charge for, or hold energy for, a peak that may not come. Middle uses the expected value. Without a band the expected value applies.\"},\"price_forecast_anchor\":{\"label\":\"Align with known prices\",\"help\":\"The forecast at the level of the last real prices.\",\"more\":\"A forecast from yesterday can be a day too high or too low. ZEPHYR measures the difference between the last 6 hours of real prices and what the forecast said for those hours, and shifts the forecast by it: the full difference at the first unknown quarter, nothing after 24 hours. So there is no step at midnight. Off: ZEPHYR only measures whether it would help (diagnostics: mean_error_anchored).\"},\"price_forecast_epex\":{\"label\":\"Measure EpexPredictor\",\"help\":\"An extra price forecast, measured only.\",\"more\":\"EpexPredictor is an open-source forecast of the EPEX price from weather, wind and sun (github.com/b3nn0/EpexPredictor). On: ZEPHYR asks its free public service every 6 hours and keeps one run a day. Diagnose shows it next to jeroen.nl and DynTarNL, measured on the same quarters. The planner does not use it. After 14 days you see which source works best. The service gives no guarantee and may stop.\"},\"p1_l1_entity\":{\"label\":\"Power phase L1\",\"help\":\"Optional: power on phase L1. With two grid meter sensors, the import on L1.\",\"more\":\"Only for the diagnostics (what the grid does per phase while sets switch) and later to recognise the phase of each set. For example Power consumption phase L1 of the DSMR integration, or Active power L1 of a HomeWizard meter.\"},\"p1_l1_export_entity\":{\"label\":\"Export phase L1\",\"help\":\"Optional: power to the grid on phase L1.\",\"more\":\"Belongs with the import sensor of the same phase, for example Power production phase L1 of the DSMR integration.\"},\"p1_l2_entity\":{\"label\":\"Power phase L2\",\"help\":\"Optional: power on phase L2. With two grid meter sensors, the import on L2.\",\"more\":\"Only for the diagnostics (what the grid does per phase while sets switch) and later to recognise the phase of each set. For example Power consumption phase L1 of the DSMR integration, or Active power L1 of a HomeWizard meter.\"},\"p1_l2_export_entity\":{\"label\":\"Export phase L2\",\"help\":\"Optional: power to the grid on phase L2.\",\"more\":\"Belongs with the import sensor of the same phase, for example Power production phase L1 of the DSMR integration.\"},\"p1_l3_entity\":{\"label\":\"Power phase L3\",\"help\":\"Optional: power on phase L3. With two grid meter sensors, the import on L3.\",\"more\":\"Only for the diagnostics (what the grid does per phase while sets switch) and later to recognise the phase of each set. For example Power consumption phase L1 of the DSMR integration, or Active power L1 of a HomeWizard meter.\"},\"p1_l3_export_entity\":{\"label\":\"Export phase L3\",\"help\":\"Optional: power to the grid on phase L3.\",\"more\":\"Belongs with the import sensor of the same phase, for example Power production phase L1 of the DSMR integration.\"},\"grid_phases\":{\"label\":\"Grid connection\",\"help\":\"How many phases your grid connection has.\",\"more\":\"On the meter or in the meter cupboard: 1×35 A is 1 phase, 3×25 A is 3 phases. With 3 phases you can choose a sensor per phase; ZEPHYR uses them for the diagnostics and later to recognise the phase of each set.\"},\"target_grid_deliver\":{\"label\":\"Grid target while delivering\",\"help\":\"What the battery aims for while it delivers. A small positive number keeps your meter on the import side.\",\"more\":\"Default +5 W. See also the explanation under Grid target.\"},\"target_grid_charge\":{\"label\":\"Grid target while charging\",\"help\":\"What the battery aims for while it charges from solar. Negative = a little export, so no grid power goes into the battery.\",\"more\":\"Default −30 W. Above 0 the battery charges that many watts from the grid.\"},\"max_charge_power\":{\"label\":\"Max charging power (total)\",\"help\":\"All sets together, in W. Empty = automatic: the sum of what the sets report.\",\"more\":\"Handy to stay below a group or main fuse. ZEPHYR shares this total over the sets; each set keeps its own maximum. Also an entity (0 = automatic), so an automation can change it.\"},\"max_deliver_power\":{\"label\":\"Max delivering power (total)\",\"help\":\"All sets together, in W. Empty = automatic: the sum of what the sets report.\",\"more\":\"ZEPHYR shares this total over the sets; each set keeps its own maximum. Also an entity (0 = automatic).\"},\"solar_start_power\":{\"label\":\"Start threshold\",\"help\":\"Average surplus before charging begins.\",\"more\":\"Average surplus over the start window before charging begins. Default 250 W. 0 = start as soon as the surplus is above the minimum power.\"},\"solar_start_window\":{\"label\":\"Start window\",\"help\":\"Over how many seconds the surplus is averaged.\",\"more\":\"Over how many seconds the surplus is averaged. Default 30 s. Longer = calmer, but a later start in a short sunny spell.\"},\"solar_stop_delay\":{\"label\":\"Stop delay\",\"help\":\"How long you import more than 50 W before charging stops.\",\"more\":\"How long you import more than 50 W before charging stops. A short dip puts charging at the minimum instead of off. Default 30 s. 0 = stop at once.\"},\"solar_min_on\":{\"label\":\"Minimum on-time\",\"help\":\"After a start the battery keeps charging at least this long.\",\"more\":\"After a start the battery keeps charging at least this long (at the minimum). Full or a change in the plan does stop it. Default 5 min. 0 = off.\"},\"main_fuse\":{\"label\":\"Main fuse\",\"help\":\"Amps per phase of your main fuse. Empty = by your connection: 35 A on one phase, 25 A on three.\",\"more\":\"On the meter or in the meter cupboard; in the Netherlands usually 1 × 35 A or 3 × 25 A. Only while charging from the grid (plan L or fast charging): ZEPHYR keeps the current per phase below main fuse × margin. If the house stays above it for more than 5 s, the battery charges less; after 60 s of calm it goes back up step by step. ZEPHYR only lowers its own charging; what the house draws itself, it cannot limit.\"},\"fuse_margin\":{\"label\":\"Margin on the fuse\",\"help\":\"How much of the main fuse ZEPHYR may use while charging from the grid.\",\"more\":\"Default 90 %. With 35 A that is 31.5 A, about 7.25 kW on one phase. Only while charging from the grid.\"},\"max_grid_import\":{\"label\":\"Maximum grid import\",\"help\":\"Optional, in W: the total import ZEPHYR does not exceed while charging from the grid. Empty = no limit.\",\"more\":\"While charging from the grid ZEPHYR keeps the total import (house + battery) below this value by charging less. ZEPHYR only lowers its own charging: what the house or a charge point draws itself, it cannot limit. The main fuse is always guarded (empty = 35 A on one phase, 25 A on three, × the margin); the lowest limit counts. With a capacity tariff this keeps the battery from raising your peak; it does not lower the peak. Example: 1 × 35 A ≈ 7,000 W with margin; if your car charges at 7.4 kW, fill in e.g. 7,000 W.\"},\"swap_kwh\":{\"label\":\"Minimum difference to swap\",\"help\":\"A set that is idle takes over only when it holds this many kWh more (delivering) or less (charging), and differs at least 5 percentage points. This avoids swapping all the time: every swap is a start. Not for the preferred set.\",\"more\":\"Example: two sets of 1.92 kWh. Set A delivers at 50 % (0.96 kWh), set B is idle at 72 % (1.38 kWh): 0.42 kWh and 22 points apart, B takes over. At 65 % (0.08 kWh apart) nothing happens yet. With 0.4 kWh, three sets of 1.92 kWh at 200 W night use swap about 3 times a night instead of ~19. 0 = only the 5 points.\"},\"group_fuse\":{\"label\":\"Circuit of the sets\",\"help\":\"Empty: one 16 A circuit per phase (sets on different phases never share a circuit). Filled in without a group per set: all sets together on one circuit of that many A.\",\"more\":\"When you give the sets a group (A–D) under Sets, the sets in the same group share its fuse, and this number is the fuse of each group. Sets with an unknown phase count as one group. Per group the sets together charge and deliver no more than circuit × 230 V × margin (16 A: about 3.7 kW at 100 %).\"},\"group_l1_current_entity\":{\"label\":\"Current L1 of the sets' circuit\",\"help\":\"A current sensor on L1 of the sets' own breaker; what is not the sets lowers what they may charge.\",\"more\":\"The breaker the sets share with, for example, the charge point. ZEPHYR takes the AC power of the sets on that phase off what the sensor measures; the rest is another consumer, and the sets give it room. Sets with an unknown phase are not taken off (careful). Only with *Circuit of the sets* filled in.\"},\"group_l2_current_entity\":{\"label\":\"Current L2 of the sets' circuit\",\"help\":\"A current sensor on L2 of the sets' own breaker; what is not the sets lowers what they may charge.\",\"more\":\"The breaker the sets share with, for example, the charge point. ZEPHYR takes the AC power of the sets on that phase off what the sensor measures; the rest is another consumer, and the sets give it room. Sets with an unknown phase are not taken off (careful). Only with *Circuit of the sets* filled in.\"},\"group_l3_current_entity\":{\"label\":\"Current L3 of the sets' circuit\",\"help\":\"A current sensor on L3 of the sets' own breaker; what is not the sets lowers what they may charge.\",\"more\":\"The breaker the sets share with, for example, the charge point. ZEPHYR takes the AC power of the sets on that phase off what the sensor measures; the rest is another consumer, and the sets give it room. Sets with an unknown phase are not taken off (careful). Only with *Circuit of the sets* filled in.\"},\"p1_l1_current_entity\":{\"label\":\"Current phase L1\",\"help\":\"Optional: the current (A) on phase L1, e.g. Current phase 1 of the HomeWizard P1.\",\"more\":\"The most accurate for guarding the main fuse. Without a current sensor ZEPHYR uses power ÷ voltage.\"},\"p1_l2_current_entity\":{\"label\":\"Current phase L2\",\"help\":\"Optional: the current (A) on phase L2.\",\"more\":\"See Current phase L1.\"},\"p1_l3_current_entity\":{\"label\":\"Current phase L3\",\"help\":\"Optional: the current (A) on phase L3.\",\"more\":\"See Current phase L1.\"},\"p1_l1_voltage_entity\":{\"label\":\"Voltage phase L1\",\"help\":\"Optional: the voltage (V) on phase L1.\",\"more\":\"Without a current sensor ZEPHYR uses power ÷ this voltage; without a voltage 230 V.\"},\"p1_l2_voltage_entity\":{\"label\":\"Voltage phase L2\",\"help\":\"Optional: the voltage (V) on phase L2.\",\"more\":\"See Voltage phase L1.\"},\"p1_l3_voltage_entity\":{\"label\":\"Voltage phase L3\",\"help\":\"Optional: the voltage (V) on phase L3.\",\"more\":\"See Voltage phase L1.\"},\"tariff_fixed_supply\":{\"label\":\"Supply rate (incl. VAT)\",\"help\":\"Per kWh, as on your tariff sheet (normal or single rate), without energy tax.\",\"more\":\"Fill in the amounts per kWh from your contract or tariff sheet. The supply rate is without energy tax; ZEPHYR adds it itself (from the tariff table, including the change of 2027). ZEPHYR takes the VAT out with the rate of that day.\"},\"tariff_fixed_supply_offpeak\":{\"label\":\"Off-peak rate (incl. VAT)\",\"help\":\"Optional: per kWh in off-peak hours. Empty = single rate.\",\"more\":\"Off-peak hours: see the field Off-peak hours.\"},\"tariff_offpeak_from\":{\"label\":\"Off-peak hours\",\"help\":\"When the off-peak rate applies on weekdays; the weekend is always off-peak.\",\"more\":\"Most grid operators: 23:00–07:00. Some suppliers use 21:00–07:00. Public holidays do not count as off-peak.\"},\"tariff_fixed_feed_in\":{\"label\":\"Feed-in compensation\",\"help\":\"What you receive per exported kWh (outside net metering). Empty = not known yet.\",\"more\":\"Without it ZEPHYR counts export outside net metering at € 0 and asks for it. No VAT is added.\"},\"tariff_fixed_feed_in_cost\":{\"label\":\"Export costs (incl. VAT)\",\"help\":\"Optional: costs per exported kWh. Empty = 0.\",\"more\":\"If your supplier charges export costs as a fixed amount per month or per bracket, leave this field empty.\"},\"min_power_deliver\":{\"label\":\"Smallest delivering power\",\"help\":\"Optional, in W: below this the set stops delivering. Empty = the standard of the model.\",\"more\":\"A set delivers stably only above a certain power. Below it ZEPHYR stops the set instead of hovering. The standard comes from the model (2400 AC+: 50 W delivering, 100 W charging; unknown: 100 W). Lower than the floor of the model is refused.\"},\"min_power_charge\":{\"label\":\"Smallest charging power\",\"help\":\"Optional, in W: below this the set stops charging. Empty = the standard of the model.\",\"more\":\"Charging often needs more than delivering before it runs stably. The standard comes from the model (2400 AC+: 100 W). Lower than the floor of the model is refused.\"},\"min_power_restart_margin\":{\"label\":\"Restart margin\",\"help\":\"In W: after a stop the demand must be this much above the smallest power before the set starts again.\",\"more\":\"Prevents switching on and off around the smallest power. With 100 W smallest power and 50 W margin the set starts again at 150 W. 0 = no margin.\"},\"all_sets_active\":{\"label\":\"Let all sets work together\",\"help\":\"Off: one set does the work and the next joins only when it is close to its maximum. On: all sets share the work as soon as there is enough demand to give each set its smallest power.\",\"more\":\"Example with three sets, each with a smallest power of 50 W and a maximum of 800 W. Off: at 500 W one set delivers everything; only around 680 W (85 % of 800 W) does the second start, from cold (about 17 s for an 800 Plus). On: from 150 W all three work (50 W or more each), at 120 W two, below 100 W one. The upside: a peak, such as a kettle, is met at once, without waiting for a set to start. The downside: the sets run at low power more often, with a lower efficiency. With a preferred set or equal power set, this option goes first: all sets work together.\"},\"equal_power\":{\"label\":\"Equal power per set\",\"help\":\"More sets: every working set gets the same power. Equal, but never above a set's maximum: what one set cannot take goes to the other.\",\"more\":\"Normally the share follows each set's capacity and state of charge, so the sets stay level. With equal power each set gets the same; they drift apart until one reaches its limit. Example: 2000 W delivering with an 800 Plus (max 800 W) and a 1600 (max 1600 W): equal would be 1000 + 1000, it becomes 800 + 1200. Without this option the share follows capacity and state of charge (at 1000 W and equal state of charge about 330 W for the 1.92 kWh and 670 W for the 3.84 kWh).\"},\"switch_count_threshold\":{\"label\":\"Switch count threshold\",\"help\":\"In W: from this AC power the set counts as charging or delivering for the switch count.\",\"more\":\"Only for counting, not for control. A new mode counts once it holds 10 s; back to rest does not count. With solar panels on the set, a little sun to the house counts as delivering too: raise the threshold if that counts too often.\"},\"tariff_country\":{\"label\":\"Country\",\"help\":\"The country you live in.\",\"more\":\"ZEPHYR only lists suppliers of this country. Empty: the country of the chosen supplier, else the country of Home Assistant (NL when it is neither NL nor BE).\"},\"tariff_region\":{\"label\":\"Region\",\"help\":\"Flanders, Wallonia or Brussels.\",\"more\":\"In Belgium grid tariffs and levies differ per region. Only Flanders has a capacity tariff for now.\"},\"tariff_grid_area\":{\"label\":\"Grid area\",\"help\":\"Your grid operator area.\",\"more\":\"The grid area sets the network tariffs and, in Flanders, the capacity tariff (€ per kW of your average monthly peak).\"},\"peak_shaving\":{\"label\":\"Shave the quarter peak\",\"help\":\"Keeps your quarter import under the target peak (capacity tariff).\",\"more\":\"Flanders bills the average of your last 12 monthly peaks; a monthly peak is your highest average import over one quarter of an hour, at least 2.5 kW. ZEPHYR counts the running quarter and lets the battery deliver more, or charge less from the grid, as soon as the quarter would end above the target. Charging from the grid always stays under the target. Only in Belgium, Flanders.\"},\"peak_target_kw\":{\"label\":\"Target peak\",\"help\":\"Empty: the month peak so far.\",\"more\":\"Automatic (empty): the highest of 2.5 kW and the peak of this month so far. ZEPHYR then only avoids a new, higher monthly peak. A fixed target (e.g. 3.5 kW) holds the whole month; lower than 2.5 kW brings nothing.\"},\"peak_reserve_kwh\":{\"label\":\"Reserve for peaks\",\"help\":\"Empty: 2 kWh per set.\",\"more\":\"The planner keeps this charge for peaks, on top of the buffer, so there is charge left in the evening to shave a quarter. Automatic (empty): 2 kWh per set, at most 30 % of the usable charge (the backtest on Flemish meter data). 0 = no reserve; the planner then only weighs a new monthly peak in euros.\"},\"peak_month_entity\":{\"label\":\"Month peak of the meter\",\"help\":\"Optional: the meter's peak of this month.\",\"more\":\"A Belgian meter reports the peak of this month (1-0:1.6.0); DSMR and HomeWizard show it as a sensor. ZEPHYR then starts from the meter's peak, also after a restart. Without it ZEPHYR counts the peak itself.\"},\"preferred_set\":{\"label\":\"Preferred set\",\"help\":\"This set does the work when one set is enough: it delivers first and charges first. When it is empty, full or at its maximum, the next one takes over. None = by state of charge (emptiest charges first, fullest delivers first).\",\"more\":\"Above the preferred set's power, the next set joins within a few seconds. The preference goes before the measured efficiency. A set coming back after empty, full or calibrating takes over only with some margin, so the sets do not keep swapping (every swap is a start). Example: 1600 AC+ (preferred) and 800 Plus, 350 W at night: the 1600 delivers alone until it reaches its minimum; then the 800 Plus takes over. 900 W of sun in the day: the 1600 charges alone; above 1600 W the 800 Plus joins within a few seconds.\"},\"price_all_in\":{\"label\":\"This source is already all-in\",\"help\":\"On: the price sensor already includes VAT, energy tax and markup. ZEPHYR converts it back to the market price and counts nothing twice.\",\"more\":\"Only for a Nord Pool or ENTSO-E sensor that already includes VAT or a markup. A bare sensor is better (VAT 0, additional costs 0). With this option ZEPHYR converts the price back with your supplier's tariff table: the import price is then exactly the sensor price. If the markup in your sensor differs from your supplier's, the export price differs slightly. Not for your supplier's own sensor (Tibber, Zonneplan …): choose your supplier under Tariffs.\"},\"solar_shed_entities\":{\"label\":\"Solar panels on the shed\",\"help\":\"The inverters whose panels lie on the shed; the rest lie on the roof.\",\"more\":\"Choose this per inverter in the list Solar power: Roof or Shed. The house picture then shows the power in the right place. Panels on the Zendure set itself are always shown at the shed.\"},\"curtail_switch_off\":{\"label\":\"Inverters may be switched off\",\"help\":\"If there is still a surplus at a negative price while the inverters are at their lowest setting, ZEPHYR switches them off one by one (with their switch, if you chose one), the largest last. After switching on again it takes a few minutes before an inverter delivers again.\",\"more\":\"Whether you have 1 or 4 inverters: this is one knob for all. At least 5 minutes between two changes per inverter.\"},\"ha_notifications\":{\"label\":\"Notifications in Home Assistant\",\"help\":\"On: ZEPHYR puts a notification in HA. Off: only in ZEPHYR.\",\"more\":\"This is about ZEPHYR's notifications in HA's notification list. Repairs (Settings → System → Repairs) always stay: they need you to act. Everything stays visible in the panel.\"},\"ui_language\":{\"label\":\"Language\",\"help\":\"The language in ZEPHYR.\",\"more\":\"As Home Assistant follows the language of your HA profile. Home Assistant translates entity names, the options under Configure and repairs itself; those always follow the language of your profile. Date and number formats stay those of Home Assistant.\"},\"house_temperature\":{\"label\":\"House on the outdoor temperature\",\"help\":\"Learn from the house use how much more it uses on a cold (or hot) day, without a meter on the heat pump.\",\"more\":\"For a heat pump or electric heating without its own energy counter. ZEPHYR compares the house use per day (without the consumers it already counts apart) with the degree days of the outdoor temperature. Only when there is a clear relation (at least 10 days, enough difference in temperature) it corrects the plan with the weather forecast: tomorrow colder than this week means more use. The weather entity is the one of the consumers. Has the heat pump an energy counter of its own? Then use *On outdoor temperature* at that consumer instead: that is more precise.\"},\"house_heating_limit_c\":{\"label\":\"Heating limit of the house\",\"help\":\"Below this outdoor temperature the house heats.\",\"more\":\"Default 16 °C. The degree days count from here: at 6 °C a day has 10 degree days.\"},\"house_cooling_limit_c\":{\"label\":\"Cooling limit of the house\",\"help\":\"Above this outdoor temperature the house cools.\",\"more\":\"Default 22 °C. The cooling degree days count from here.\"},\"ac_pv_outlet\":{\"label\":\"Trial: let the AC solar of a Mix through\",\"help\":\"SolarFlow Mix with an inverter on its PV-IN AC port: never stopped at 0 W while sun is expected (it charges 150 W so the solar can go into the battery), and when full the solar passes through to the house and the grid.\",\"more\":\"Measured: a Mix with both limits at 0 W lets no solar of its AC port through, and when full it caps its own solar at what it delivers. With this trial a stopped Mix charges 150 W while the plan expects sun; when the AC solar then stays below 50 W for 2 minutes, that came from the grid and the trial waits 15 minutes. When full the Mix delivers at least the AC solar of the last minutes (not at a negative price with curtailing on). Everything it does is in the log.\"}},\"restarting\":\"ZEPHYR is restarting with the new settings…\",\"pending\":\"{n} changes not saved yet · ZEPHYR restarts briefly\",\"pending_one\":\"1 change not saved yet · ZEPHYR restarts briefly\",\"cancel\":\"Cancel\",\"save_restart\":\"Save and restart\",\"saving\":\"Saving…\",\"saved\":\"saved\",\"not_saved\":\"not saved\",\"reset\":\"Restore standard\",\"clear\":\"Clear\",\"remove\":\"Remove\",\"choose_entity\":\"Choose or type an entity\",\"actions\":{\"heating\":\"running\",\"cooling\":\"running\",\"drying\":\"running\",\"fan\":\"running\",\"preheating\":\"running\",\"defrosting\":\"defrosting\",\"idle\":\"idle\",\"off\":\"off\"},\"errors\":{\"out_of_range\":\"Outside the limits.\",\"off_step\":\"Does not fit the step size.\",\"draft_refused\":\"Not saved. {fields}\",\"not_a_number\":\"Not a number.\",\"not_a_bool\":\"Invalid value.\",\"not_a_date\":\"Not a valid date.\",\"required\":\"May not be empty.\",\"unknown_choice\":\"Unknown choice.\",\"choose_one\":\"Choose at least one.\",\"below_model_floor\":\"Lower than this model reaches stably.\",\"not_an_entity\":\"This kind of entity does not fit here.\",\"entity_missing\":\"Entity not found.\",\"unknown_key\":\"Unknown setting.\",\"p1_missing\":\"Choose a grid meter.\",\"p1_pair_incomplete\":\"Choose both the import and the export sensor.\",\"p1_pair_same\":\"Import and export must be two different sensors.\",\"excluded_needs_counter\":\"The climate entity only works together with the air conditioner's energy counter. Choose the counter or clear the climate entity.\",\"failed\":\"Saving failed. Please try again.\",\"range\":\"Choose a value from {min} to {max}{unit}.\",\"entity_domain\":\"This field expects a {domain} entity\",\"wrong_country\":\"This supplier is not in the chosen country.\",\"wrong_region\":\"This grid area is not in the chosen region.\",\"supplier_all_in\":\"This is your supplier's all-in price. ZEPHYR needs the bare market price (Nord Pool, ENTSO-E or EnergyZero) and calculates your supplier's price itself. Choose a market source, and your supplier under Tariffs.\"},\"vac_active\":\"On vacation\",\"vac_home\":\"At home\",\"vac_off\":\"The planner uses the normal use.\",\"vac_until\":\"Until {until}. Until then the planner uses the use while away and charges in time for the return.\",\"vac_open\":\"Without an end date; switch it off when you are back.\",\"vac_auto\":\"On by itself since {since}: nobody has been home for 24 hours (option below). Goes off as soon as someone comes home.\",\"vac_until_label\":\"Back on\",\"vac_start\":\"Start vacation\",\"vac_stop\":\"End vacation\",\"vac_help\":\"During a vacation the planner uses the standby use and learns it apart; the normal use profile stays clean. An end date is optional.\",\"house_note\":\"When you usually run your appliances. One tap under Prices and plan lets ZEPHYR pick the cheapest start within this window. Changing the window reloads ZEPHYR briefly.\",\"house_floor_scheme\":\"only with the house picture; kept\",\"house_floor\":\"Floor\",\"save\":\"Save\",\"discard\":\"Cancel\",\"floors\":{\"attic\":\"Attic\",\"first\":\"First floor\",\"ground\":\"Ground floor\",\"shed\":\"Shed\",\"outside\":\"Outside\",\"basement\":\"Basement\"},\"appl_learned\":\"learned from {n} runs\",\"appl_default\":\"standard profile\",\"appl_airco\":\"not from the battery (Large consumers)\",\"appl_from\":\"Not before\",\"appl_until\":\"Done by\",\"appl_parts\":\"Parts of the day\",\"parts\":{\"morning\":\"Morning\",\"afternoon\":\"Afternoon\",\"evening\":\"Evening\",\"night\":\"Night\"},\"part_hours\":{\"morning\":\"6–12 h\",\"afternoon\":\"12–18 h\",\"evening\":\"18–24 h\",\"night\":\"0–6 h\"},\"appl_shown\":\"Show on Power\",\"appl_after\":\"Always after the washing\",\"appl_after_help\":\"plan the dryer along (once, after the last wash) when you plan the washing\",\"sections\":{\"meter\":\"Meter\",\"prices\":\"Prices\",\"solar\":\"Solar\",\"counters\":\"Counters\",\"plan\":\"Plan\",\"curtail\":\"Curtail\",\"solar_charge\":\"Charging from solar\"},\"group_sub\":{\"battery\":\"sets, min, max, calibration\",\"tariffs\":\"supplier, margins, fixed costs\",\"corrections\":\"heat pump, air conditioner, charge point, Quooker\",\"vacation\":\"nobody home\",\"house\":\"appliances, floor\",\"testing\":\"live after restart\",\"about\":\"version, support\",\"general\":\"language, notifications, house\",\"consumers\":\"appliances, air conditioning, charger, water heater\",\"experimental\":\"not finished yet\"},\"sets_one\":\"Set\",\"sets_many\":\"Sets\",\"sets_sub\":\"name and phase\",\"sets_unknown\":\"Phase unknown for {sets}: ZEPHYR then assumes the worst case.\",\"phase_box\":\"Power per phase\",\"phase_box_sub\":\"optional · for the diagnostics and recognising each set's phase\",\"phase_import\":\"Import\",\"phase_export\":\"Export\",\"phase_power\":\"Power\",\"table_from\":\"from the table\",\"table_own\":\"own amount\",\"table_source\":\"source: {source}\",\"table_checked\":\"checked {date}\",\"table_published\":\"published {value} incl. VAT\",\"table_value\":\"table: {value}\",\"table_unpublished\":\"Not published by {supplier}\",\"table_missing_export\":\"Fill in your sell fee (contract confirmation or annual statement). Until then ZEPHYR values export at the bare market price.\",\"table_missing_certificates\":\"Fill in the green power and CHP contribution. {supplier} lists it on the tariff card, usually around 1.5 c€/kWh. Until you do, your import price is a bit low.\",\"table_missing_fee\":\"{supplier} publishes no fixed fee in the table: the fixed costs per month only hold data management. Fill in Fixed per month.\",\"target_box\":\"Grid target\",\"target_box_sub\":\"What the battery aims for. + = import, − = export.\",\"target_dir\":{\"import\":\"{w} W import\",\"export\":\"{w} W export\",\"zero\":\"0 W\"},\"target_crossed\":\"The charge target is above the deliver target. That works, but the battery may switch between charging and delivering more often.\",\"target_more\":{\"t1\":\"Default: delivering +5 W, charging −30 W. That gives the least import and export.\",\"t2\":\"Some meters misbehave when they often switch between import and export. Then pick a positive number for both (e.g. +25 W). The meter stays on the import side. That costs some extra import: at +25 W about 0.025 kWh per hour the battery delivers or charges.\",\"t3\":\"Charge target above 0: the battery then charges that many watts from the grid.\",\"t4\":\"Switching per season can be done with an HA automation on the entities Grid target while delivering and Grid target while charging.\",\"t5\":\"With a negative feed-in price ZEPHYR never exports, not even when the deliver target is negative.\"},\"target_slow\":\"Your meter reports every {s} s (DSMR 4 or older): some of those meters handle switching between import and export badly.\",\"target_fast\":\"Your meter is fast enough; you can set this back to the default.\",\"section_sub\":{\"solar_charge\":\"ZEPHYR only charges from solar once the surplus has been large enough for a while, and only stops once you have been importing for a while. So the battery switches on and off less often: that spares the relay, and a small surplus earns little anyway.\"},\"solar_below_min\":\"Below the minimum power ({w} W) the battery still starts only at the minimum.\",\"auto\":\"automatic\",\"auto_sets\":\"Automatic: {w} ({build}, as the sets report).\",\"auto_set\":\"Automatic: {w}, as the set reports.\",\"auto_own\":\"Own maximum; automatic would be {w}.\",\"auto_above\":\"Higher than the sets allow; ZEPHYR uses {w}.\",\"auto_fuse_1\":\"Automatic: {a} A, the usual fuse with 1 phase.\",\"auto_fuse_3\":\"Automatic: {a} A per phase, the usual fuse with 3 phases.\",\"grid_import_tip\":\"Recommended with a charge point or heat pump.\",\"fixed_note\":\"Fixed or variable contract: fill in the amounts per kWh from your tariff sheet, incl. VAT. Energy tax, VAT and net metering come from the tariff table; the market price does not count.\",\"appl_base_load\":\"This appliance is always on; it is already part of the base use.\",\"switched_own\":\"Switched to own tariffs: the amounts of {supplier} are filled in, with your change. Adjust what you like; Cancel undoes it.\",\"supplier_note_kept\":\"With a supplier the amounts from the tariff table apply ({source}). Fill in an amount yourself and you switch to own tariffs; your own amounts are kept there.\",\"p1_on_change\":\"Your grid meter only reports when the value changes. ZEPHYR works around it, but a sensor that reports every telegram is better. With the DSMR integration these are often the power sensors for import and export (Power consumption and Power production).\",\"auto_group_fuse\":\"Automatic: {a} A (more than one set).\",\"src_loading\":\"Looking for price sources…\",\"src_recommended\":\"Recommended\",\"src_quarter\":\"per quarter\",\"src_hour\":\"per hour\",\"src_other\":\"Other sensor…\",\"src_hour_tip\":\"Set the integration to quarter-hour prices if it can.\",\"src_not_bare\":\"The chosen price sensor is not bare ({label}): ZEPHYR adds markup, tax and VAT itself.\",\"src_use\":\"Use {name}\",\"src\":{\"bare\":\"bare price\",\"vat\":\"with VAT\",\"markup\":\"with markup or tax\",\"cents\":\"in cents\",\"different\":\"differs from EnergyZero\",\"unknown\":\"cannot be checked yet\",\"not_supported_yet\":\"not supported yet\",\"supplier_all_in\":\"supplier price, all-in\",\"currency\":\"not in euro\"},\"src_change\":\"Choose another source ({n} found)\",\"grid_area_region_first\":\"Choose the region first.\",\"grid_area_pick\":\"Choose your grid area\",\"supplier_search\":\"Search or choose a supplier\",\"supplier_popular\":\"Well known\",\"supplier_all\":\"All suppliers (A–Z) · {n}\",\"supplier_none\":\"No supplier found.\",\"contract_kind\":{\"dynamic\":\"dynamic\",\"fixed\":\"fixed\",\"variable\":\"variable\"},\"capacity_tariff\":\"Capacity tariff: € {eur} per kW per year, at least {min} kW.\",\"capacity_tariff_excl\":\"Capacity tariff: € {eur} per kW per year excl. VAT, at least {min} kW.\",\"supplier_unsupported\":\"ZEPHYR does not compute a fixed or variable contract in Belgium yet. Choose a dynamic supplier or Own tariffs.\",\"supplier_values_missing\":\"The tariff table has no amounts for this supplier yet. For now choose Own tariffs.\",\"grid_area_needed\":\"Choose your grid area: without it ZEPHYR computes no Belgian prices.\",\"own_value\":\"Own value\",\"back_table\":\"back to the table ({value})\",\"back_auto\":\"back to automatic ({value})\",\"back_default\":\"back to the standard ({value})\",\"preferred_none\":\"None (by state of charge)\",\"preferred_overruled\":\"On: this takes precedence over the preferred set.\",\"src_replaced\":\"Your price source was your supplier's all-in price ({from}). That counts taxes twice and has no prices ahead; ZEPHYR now uses {to}.\",\"src_replaced_none\":\"Your supplier's all-in price ({from}) is no source, and ZEPHYR found no market price. Choose Nord Pool, ENTSO-e or EnergyZero; until then ZEPHYR makes no plan.\",\"src_choose_other\":\"Choose another source\",\"src_bare_how\":\"How to make a bare sensor\",\"src_bare_steps\":\"Nord Pool (Marketplace): add the integration once more, or open its options, and set VAT to 0 and additional costs to {{ 0.0 }}. ENTSO-e: VAT 0 and no price template. Then choose that new sensor here.\",\"src_or_all_in\":\"Or switch on This source is all-in already below: ZEPHYR then works the price back and counts nothing twice.\",\"solar_where\":\"Where are these panels?\",\"solar_where_roof\":\"Roof\",\"solar_where_shed\":\"Shed\",\"inverters\":{\"title\":\"Solar panels and inverters\",\"how\":\"At a negative export price the largest inverter with a limit regulates finely. If that is not enough and inverters may switch off, the others go off, smallest first. Once the price is positive again, ZEPHYR puts everything back.\",\"count_set\":\"{n} set\",\"count_sets\":\"{n} sets\",\"count_one\":\"1 inverter\",\"count\":\"{n} inverters\",\"set\":\"Zendure set\",\"set_panels\":\"{set} (own panels)\",\"set_hint\":\"ZEPHYR handles this itself through the set: the panels charge the battery and feed the house, nothing goes to the grid. Nothing to set.\",\"roles\":{\"regulator\":\"regulates finely\",\"unit\":\"goes off when needed\",\"export_limit\":\"blocks export\",\"set\":\"does not export\"},\"name\":\"Name\",\"name_n\":\"Inverter {n}\",\"kind\":\"Kind\",\"kinds\":{\"limit\":\"Limit (%)\",\"switch\":\"On/off\",\"export_limit\":\"Export limiter\"},\"entity\":\"Entity\",\"kind_hint\":{\"limit\":\"Number entity in %, e.g. Active power limit of SolarEdge.\",\"switch\":\"Switch: on = produces, off = curtailed.\",\"export_limit\":\"Switch: on = no export. A switch set up earlier is here.\"},\"rated\":\"Rated power\",\"rated_optional\":\"optional\",\"add\":\"Add inverter\",\"errors\":{\"required\":\"Required.\",\"not_number\":\"Choose a number entity (number.…).\",\"not_switch\":\"Choose a switch (switch.…).\",\"not_found\":\"This entity does not exist in HA.\",\"bad_number\":\"Enter a power in W.\",\"bad_min\":\"Enter 0 to 2,000 W.\"},\"switch\":\"On/off switch (optional)\",\"switch_hint\":\"Does your inverter still deliver power at 0 %? Then also choose its switch. ZEPHYR limits first, and only switches it off when there is still a surplus at a negative price.\",\"min\":\"Power at 0 %\",\"min_hint\":\"What the inverter still delivers at 0 %, for example 190 W. ZEPHYR only switches it on again when your house takes more than this from the grid, so it does not keep switching on and off.\"},\"appl_name\":\"Name\",\"appl_name_hint\":\"No name of its own yet ({id}). Change it and save.\",\"appl_name_empty\":\"Give it a name.\",\"appl_name_long\":\"At most 40 characters.\",\"appl_name_taken\":\"This name is already in use.\",\"appl_which\":\"Appliances are programmes ZEPHYR plans at the cheapest moment: dishwasher, washing machine, dryer. Something forecast on its own or not fed by the battery (air conditioner, heat pump, charger, Quooker) belongs under Large consumers. Put a plug under one of the two.\",\"appl_add\":\"Add appliance\",\"appl_remove\":\"Remove\",\"appl_remove_ask\":\"Remove? The learned programmes are lost.\",\"fc_hours\":\"looks {h} hours ahead\",\"fc_error\":\"fetching failed\",\"fc_not_installed\":\"not installed (Marketplace)\",\"fc_best\":\"best\",\"fc_error_mean\":\"mean error € {e}\",\"fc_off\":\"Off\",\"fc_epex_note\":\"Free public forecast, no guarantee; ZEPHYR fetches it every 6 hours.\",\"fc_none_found\":\"Install ha-jeroen-nl (with your own API key) or DynTarNL from the Marketplace.\",\"fc_current_unusable\":\"Set now: {entity} (not usable: no forecast). Choose a source below.\",\"fc_pending\":\"being fetched…\",\"fc_no_forecast\":\"no forecast, known prices only\",\"about\":{\"changelog\":\"What's new\",\"issue\":\"Report a problem\",\"support\":\"Support ZEPHYR\",\"support_text\":\"ZEPHYR is free and open source, and built in spare time. If it is useful to you, you can support its development with a small donation. It is optional: ZEPHYR stays free.\",\"donate\":\"Donate on Ko-fi\",\"scan\":\"Or scan with your phone\"},\"breaker_also\":\"Also on this breaker:\",\"breaker_needs_fuse\":\"Fill in the sets' group fuse, otherwise this does nothing.\",\"table_missing_import\":\"{supplier} does not publish the markup on purchase (only in the app or on the invoice). Fill it in here, excluding VAT. Until then ZEPHYR counts no markup: your purchase price is about 1–3 ct too low.\",\"table_missing_other\":\"Not published by {supplier}; fill in the amount.\",\"supplier_note_missing\":\"{supplier} does not publish everything: fill in the fields with a warning yourself. For those you stay on {supplier}.\",\"table_missing_import_top\":\"The markup on purchase is missing: {supplier} does not publish it. Fill it in at Purchase markup; until then your purchase prices are about 1–3 ct too low.\",\"bonus_no_export\":\"ZEPHYR does not export from the battery to the grid inside the window ({window} this month), so your solar bonus stays safe. Supplying your own house goes on as usual.\",\"house_temp_own_line\":\"Your heat pump already has its own line; it does not count twice here.\",\"house_temp_own_line_other\":\"A consumer with On outdoor temperature already has its own line; it does not count twice here.\",\"bonus_use\":\"Solar bonus {period}: {used} of {cap}.\",\"bonus_full\":\"Solar bonus {period}: the cap of {cap} is reached; ZEPHYR calculates without the bonus.\",\"bonus_calendar_year\":\"this calendar year\",\"bonus_contract_year\":\"this contract year\",\"bonus_household\":\"{supplier} gives no solar bonus to households with a home battery. ZEPHYR therefore calculates without the bonus.\",\"solar_from_sets\":\"The solar of the sets counts now. If you also have an inverter with panels, choose its counter here; the sets' solar still counts too.\",\"min_below_floor\":\"Lower than the set can do; ZEPHYR uses {w}.\",\"tariff_option_source\":\"Source\",\"tariff_option_checked\":\"checked {date}\",\"tariff_option_failed\":\"Saving failed; try again.\",\"experimental\":{\"intro\":\"Functions to try before they are finished. They can change or disappear again.\",\"hide\":\"Hide Experimental\",\"plan72\":\"72 hours in Prices and plan\",\"plan72_help\":\"A 72 hours button with today, tomorrow and the day after. The day after is the forecast (striped); the plan does not count it yet.\"},\"theme\":{\"label\":\"Theme\",\"help\":\"Automatic follows Home Assistant. Light or Dark applies to this browser only.\",\"auto\":\"Automatic\",\"light\":\"Light\",\"dark\":\"Dark\"}}"),
-		airco: {
-			blocked: "{name} {kw} · not from the battery",
-			kept_off: "({kw} kept off the battery now)",
-			allowed: "Air conditioner {mode} · may use the battery",
-			estimate: "estimate",
-			estimate_more: "Estimated from the air conditioner's energy counter (steps of {kwh} kWh). Between two steps the estimate drops by itself; ZEPHYR sees a stop at once from the climate entity.",
-			blocked_many: "{who} {kw} · not from the battery",
-			blocked_many_unknown: "{who} · not from the battery",
-			blocked_on: "{name} on · not from the battery",
-			on_pending: "on · estimate follows",
-			on: "on",
-			pending: "estimate follows",
-			pending_more: "The power follows at the first step of the energy counter (usually within 15 minutes after a restart)."
-		},
-		control: {
-			mode: "Mode",
-			live_title: "Turn on live control",
-			live_text: "ZEPHYR will really control the battery. You can always turn it off with the same button.",
-			live_blocked: "Live control is not possible now:",
-			live_start: "Control live",
-			cancel: "Cancel",
-			failed: "Did not work: {error}",
-			close: "Close",
-			blocker: {
-				no_p1: "No grid meter chosen.",
-				p1_silent: "The grid meter is not reporting.",
-				no_sets: "No sets.",
-				offline: "{set} is offline.",
-				serial: "{set} reports a different serial number.",
-				fault: "{set} reports an error.",
-				test: "A write test is running.",
-				foreign: "{set} is still controlled by another system. Switch that off first; live is possible 5 minutes after it stopped.",
-				elsewhere: "{set} is also in {integration}. Remove the set there or disable that integration; then live is possible. For the Zendure integration (zendure_ha) this is enough too: set its Operation to Off, then it only reads."
-			}
-		},
-		diag: /* @__PURE__ */ JSON.parse("{\"title\":\"Diagnostics\",\"intro\":\"For an issue on GitHub or help on the forum: download the diagnostics. Serial numbers and IP addresses are left out; your entity names are included.\",\"download\":\"Download diagnostics\",\"export\":\"Download cost log\",\"busy\":\"Working…\",\"exported\":\"{path} downloaded ({rows} quarters).\",\"failed\":\"Did not work: {error}\",\"counters\":\"Writes, last 24 hours\",\"set\":\"Set\",\"ram\":\"Power\",\"flash\":\"Flash\",\"relay\":\"Relay (sent)\",\"failed_col\":\"Failed\",\"counters_note\":\"Power commands go to working memory; standby and charge limits to flash (as few as possible). Relay counts the switches between delivering, charging and off.\",\"last_error\":\"Last error: {error}\",\"no_sets\":\"No sets.\",\"events\":\"Events\",\"refresh\":\"Refresh\",\"no_events\":\"No events since the last start.\",\"kind\":{\"control\":\"Control\",\"mode\":\"Mode\",\"live\":\"Live\",\"airco\":\"Off the battery\",\"write\":\"Flash\",\"warning\":\"Warning\"},\"event\":{\"reason_code\":\"Reason: {code}\",\"mode\":\"Mode: {mode}\",\"live\":\"Live control on\",\"shadow\":\"Live control off (shadow mode)\",\"test\":\"Write test {power} W\",\"test_end\":\"Write test finished\",\"second_controller\":\"Something else controls the set too (second controller)\",\"smartmode_reverted\":\"{set}: fell back to its own control {count}× in an hour\",\"excluded_on\":\"{name} outside the battery: {kw}\",\"excluded_off\":\"{name} no longer outside the battery\",\"flash\":\"{set}: {cause} written to flash\",\"max_limit\":\"{set}: {parts} W (not by ZEPHYR)\",\"max_limit_blocked\":\"{set}: {parts} W (blocked, not by ZEPHYR)\",\"max_charge\":\"max charge {from} → {to}\",\"max_deliver\":\"deliver {from} → {to}\",\"packs\":\"{set}: {from} → {to} packs, {kwh_from} → {kwh_to} kWh\",\"excluded_many\":\"{n} consumers\",\"set_meter_mismatch\":\"{set}: meter and set differ for 10 minutes ({w}, {pct} %)\"},\"cause\":{\"standby\":\"standby\",\"soc_limits\":\"charge limits\",\"test\":\"write test\",\"grid_reverse\":\"export block\"},\"counters_shadow\":\"Commands, last 24 hours (shadow)\",\"shadow_counts\":\"Shadow mode: counted what ZEPHYR would send. Nothing was written to the set; Failed only counts real writes.\",\"profile\":\"Use profile\",\"workday\":\"Workday\",\"weekend\":\"Weekend\",\"profile_source\":\"Learned use per hour that the planner works with. Source: {source}.\",\"profile_total\":\"House per day: {kwh} kWh\",\"profile_airco\":\"{what} {kwh} kWh (not from the battery)\",\"profile_house\":\"House (without {what})\",\"profile_airco_legend\":\"{What}\",\"profile_learned\":\"not learned yet ({n} of 24 are): the planner uses the mean there, {mean} kWh per hour\",\"profile_hour\":\"{hour}:00 · house {house} kWh · {what} {airco} kWh · measured {n}×\",\"profile_empty_workday\":\"No workdays learned yet. Until then the planner uses the mean for every hour ({mean} kWh).\",\"profile_empty_weekend\":\"No weekend days learned yet. Until then the planner uses the mean for every hour on Saturday and Sunday ({mean} kWh).\",\"check_title\":\"Plan against reality\",\"check_intro\":\"What the plan of the evening before expected, next to what happened. Last {n} whole days; only quarters that had a plan.\",\"check_none\":\"No whole day with a plan from the day before yet. This fills from tomorrow.\",\"check_expected\":\"Expected\",\"check_actual\":\"Measured\",\"check_diff\":\"Difference\",\"check_daily\":\"Mean miss per day\",\"check_per_day\":\"Per day: {metric}\",\"check_partial\":\"{n} of {of} quarters with a plan\",\"m_load\":\"House use\",\"m_solar\":\"Solar\",\"m_import\":\"Import\",\"m_export\":\"Export\",\"m_cost\":\"Cost\",\"energy_title\":\"Energy counters\",\"energy_sub\":\"ZEPHYR's own counters per set (kWh since the start), with what was filled in after a gap\",\"energy_charged\":\"Charged\",\"energy_discharged\":\"Delivered\",\"energy_solar\":\"Solar\",\"energy_estimated\":\"Estimated\",\"energy_failed\":\"Failed reads\",\"energy_total\":\"Total\",\"energy_open\":\"Set unreachable since {since}: filled in once it is back.\",\"energy_open_restart\":\"Restart since {since}: filled in at the first report.\",\"energy_gaps\":\"Latest gaps\",\"energy_no_gaps\":\"No gaps: the counters ran without a break.\",\"energy_m_none\":\"nothing to fill in\",\"energy_m_interpolate\":\"interpolated\",\"energy_m_soc\":\"from the state of charge\",\"energy_restart\":\"restart\",\"energy_nothing\":\"0 kWh\",\"energy_note\":\"Estimated = filled in after a gap (interpolated for short gaps, else from the change in state of charge). Failed reads count since ZEPHYR started.\",\"peaks_title\":\"Short peaks\",\"peaks_line\":\"Short peaks from the grid: today {today} ({n}×), on average {mean} per day\",\"peaks_info\":\"ZEPHYR does not follow sudden rises of more than 800 W (like a boiling-water tap) for the first 10 s. That saves writes and back-and-forth; this energy comes from the grid.\",\"peaks_bars\":\"Short peaks per day, last 14 days\",\"peaks_note\":\"After a restart of HA this series starts again.\",\"appl_title\":\"Appliance profiles\",\"appl_empty\":\"No appliances yet. Add them in Devices & services → ZEPHYR → Add appliance.\",\"appl_learned\":\"learned from {n} runs\",\"appl_default\":\"standard profile\",\"appl_per_run\":\"{kwh} and {time} per run\",\"appl_plug\":\"with plug\",\"appl_noplug\":\"without plug\",\"appl_running\":\"Running now\",\"appl_chart\":\"Power per minute of a run, up to {max} W\",\"appl_max\":\"max {w} W\",\"kind_washer\":\"washing machine\",\"kind_dryer\":\"dryer\",\"kind_dishwasher\":\"dishwasher\",\"kind_other\":\"other\",\"sec_planner\":\"Planner\",\"sec_measure\":\"Measurement and set\",\"sec_log\":\"Log\",\"energy_gaps_all\":\"Show all {n} gaps\",\"energy_gaps_less\":\"Show fewer\",\"relay_days\":\"Switches per day · {set}\",\"day\":\"Day\",\"relay_total\":\"Total (set)\",\"relay_total_tip\":\"what the set itself reported (acStatus, else packState)\",\"cause_start\":\"Start\",\"cause_stop\":\"Stop\",\"cause_direction\":\"Direction\",\"cause_standby\":\"Standby\",\"cause_set\":\"Set itself\",\"cause_start_tip\":\"idle → charging or delivering\",\"cause_stop_tip\":\"to 0 W\",\"cause_direction_tip\":\"charging ↔ delivering\",\"cause_standby_tip\":\"to standby\",\"cause_set_tip\":\"what the set did itself, e.g. full\",\"relay_mismatch\":\"On this day the set's relay switched {n} times or more, far more than ZEPHYR asked. That wears the relay.\",\"appl_base_load\":\"This appliance is always on; it is already part of the base use.\",\"run_start\":\"Start\",\"run_minutes\":\"Duration\",\"run_peak\":\"Peak\",\"run_counts\":\"Counts\",\"run_counted\":\"counts\",\"run_not_counted\":\"does not count\",\"run_reason_too_small\":\"too little energy for a run of this kind of appliance\",\"run_reason_no_heating\":\"no heating element seen (≥ 1,000 W)\",\"run_reason_other\":\"not a run of this kind of appliance\",\"runs_all\":\"all {n} runs\",\"runs_less\":\"fewer runs\",\"appl_base_w\":\"Base of the plug: {w}\",\"appl_kind_more\":\"More about what counts as a run\",\"appl_kind_tip\":\"Dishwasher, washing machine and condenser dryer: a run only counts with a heating element and enough energy. A heat-pump dryer needs no element.\",\"run_merged\":\"{n} merged\",\"exec_all\":\"Show all {n} days\",\"exec_title\":\"Execution per day\",\"exec_quarters\":\"{n} quarters\",\"exec_missed\":\"{n} not carried out\",\"exec_min\":\"{n} min\",\"exec_twin\":\"against the shadow\",\"exec_twin_tip\":\"Compared with what ZEPHYR would have done (shadow).\",\"exec_why\":{\"full\":\"full\",\"empty\":\"empty\",\"idle_small\":\"small demand\",\"switching\":\"switching\",\"standby_mode\":\"standby\",\"no_set\":\"no set\",\"blocked\":\"blocked\",\"temperature\":\"temperature\",\"calibrating\":\"calibration\",\"p1_lost\":\"no grid meter\",\"p1_stale\":\"grid meter not fresh\",\"p1_missing\":\"no grid meter\",\"p1_too_slow\":\"grid meter too slow\",\"p1_probe\":\"grid meter test\",\"p1_hold_fixed\":\"grid meter silent: held\",\"plan_charge_wait\":\"waiting\",\"delivering\":\"delivering\",\"charging_solar\":\"solar charging\",\"charging_solar_skipped\":\"too little solar\",\"not_expensive\":\"price not high\",\"no_prices\":\"no prices\",\"recharge_min\":\"recharging\",\"fast_charge\":\"fast charging\",\"fast_discharge\":\"fast discharging\",\"plan_hold\":\"holding\",\"plan_charge\":\"charging\",\"plan_export\":\"exporting\",\"pulsing_load\":\"pulsing load\",\"keep_awake\":\"staying awake\",\"peak_shaving\":\"quarter peak\",\"peak_exceeded\":\"peak exceeded\",\"plan_hold_export\":\"holding\",\"plan_buffer_hold\":\"keeping the buffer\",\"reserve_charge\":\"reserve\",\"bonus_no_export\":\"solar bonus: house only\",\"passing_offgrid\":\"passing to the off-grid socket\",\"passing_solar\":\"solar straight to the house\",\"empty_solar\":\"battery empty: only the solar to the house\"},\"exec_changed\":\"Plan adjusted: {n} quarters different from the day plan\",\"changed_by\":\"by {why}\",\"changed_why\":{\"settings\":\"setting\",\"prices\":\"new prices\",\"forecast\":\"solar forecast\",\"start\":\"restart\",\"replan\":\"recalculation\"},\"cons_title\":\"Large consumers: expected and measured\",\"cons_intro\":\"Consumers on the outdoor temperature: what ZEPHYR expected for the day against what the counters measured.\",\"cons_days\":\"{n} days\",\"cons_per_day\":\"Per day\",\"cons_row\":\"expected {exp}, measured {act}\",\"cons_dd\":\"{n} degree days\",\"power_switches\":\"Switches\",\"power_switches_tip\":\"how often the set started charging or delivering (on power)\",\"power_switches_day_tip\":\"started charging: {charge} · started delivering: {deliver} · asked by ZEPHYR: {own}\",\"status_switches\":\"Status changes (set)\",\"status_switches_tip\":\"what the set reported itself (acStatus, else packState)\",\"full_idle\":\"of which full at rest\",\"full_idle_tip\":\"status changes the set made itself with a full battery at rest (0 W, limits 0)\",\"read_only_elsewhere\":\"Also in Zendure-HA (read only): {sets}. Do not change settings of the set there. When Operation is no longer Off, ZEPHYR goes back to shadow.\",\"ht_title\":\"House on outdoor temperature\",\"ht_sub\":\"House use per day (without the consumers counted apart) against the degree days below {c} °C.\",\"ht_sub_cool\":\"House use per day (without the consumers counted apart) against the cooling degree days above {c} °C.\",\"ht_active\":\"About {a} kWh extra per degree day.\",\"ht_more_tomorrow\":\"Tomorrow +{kwh} kWh expected (colder than these weeks).\",\"ht_less_tomorrow\":\"Tomorrow −{kwh} kWh expected (milder than these weeks).\",\"ht_more_today\":\"Today +{kwh} kWh expected (colder than these weeks).\",\"ht_less_today\":\"Today −{kwh} kWh expected (milder than these weeks).\",\"ht_days\":\"{n} of {of} days so far; then the plan uses it.\",\"ht_spread\":\"Not enough difference in temperature seen yet.\",\"ht_no_slope\":\"No clear link with the outdoor temperature; the plan does not use it.\",\"ht_x\":\"degree days\",\"ht_x_cool\":\"cooling degree days\",\"ht_point\":\"{date}: {x} degree days, {kwh} kWh\",\"ht_removed\":\"left out\",\"ht_n\":\"{n} days\"}"),
-		savings: {
-			title: "Savings from the battery",
-			period: "Period",
-			p_today: "Today",
-			p_week: "This week",
-			p_month: "This month",
-			p_year: "This year",
-			saved: "saved",
-			lost: "lost",
-			without: "Without battery",
-			no_data: "No data for this period yet.",
-			incomplete: "{n} of {total} quarters without data; the amounts are then too low.",
-			solar_partial: "Solar over {n} of {total} quarters.",
-			days_title: "Per day, last 30 days",
-			days_total: "Together {amount} over {n} days.",
-			unknown: "unknown",
-			day_incomplete: "incomplete",
-			leg_win: "Saved",
-			leg_loss: "Lost",
-			leg_part: "Day incomplete",
-			split_title: "Where it comes from, {period}",
-			solar_part: "Solar kept",
-			solar_part_help: "Solar that went into the battery during the day and fed the house in the evening or night, instead of being exported at a lower price.",
-			trade_part: "Price difference",
-			trade_part_help: "Charging from the grid when power is cheap and delivering when it is expensive. After losses; can be negative when the difference was too small.",
-			charged: "charged",
-			delivered: "delivered",
-			per_kwh: "saved per delivered kWh",
-			notes_title: "What counts",
-			note_compare: "Comparison: the same house and the same solar, once with and once without the battery, with your own tariffs per quarter.",
-			note_fixed: "Fixed costs (standing charge, grid operator) are the same with and without the battery and do not count.",
-			note_saldering: "Net metering runs until {date}; until then exporting is worth almost as much as importing, and keeping solar earns less.",
-			note_since: "The cost log runs since {date}; nothing is known before that.",
-			ps_today: "Today",
-			ps_week: "Week",
-			ps_month: "Month",
-			ps_year: "Year",
-			note_hourly: "Days before {date} were worked out afterwards from HA's hourly statistics, with the same method but per hour instead of per quarter: a little less precise.",
-			day_hourly: "worked out per hour",
-			leg_hourly: "Worked out per hour",
-			optional: "optional",
-			choose_entity: "Choose or type an entity",
-			bf_title: "Work out earlier days",
-			bf_intro: "The cost log measures since {date}. For the days before, ZEPHYR works out the savings from Home Assistant's hourly statistics: your grid meter's counters (from Settings), the battery's charge and discharge counters, solar and price.",
-			bf_first: "From",
-			bf_charge: "Battery charged (energy counter, kWh)",
-			bf_discharge: "Battery delivered (energy counter, kWh)",
-			bf_solar: "Solar (energy counter)",
-			bf_price: "Price",
-			bf_help: "Choose the set's counters from the period before ZEPHYR, for example those of the previous integration. Hours without a counter reading do not count; hours without a price get no amount. Working out again replaces the previous run.",
-			bf_run: "Work out",
-			bf_busy: "Working…",
-			bf_clear: "Remove worked-out days ({n})",
-			bf_done: "{n} days worked out ({first} – {last}). {skipped} hours without a counter reading, {unpriced} hours without a price.",
-			bf_nothing: "No days to work out in this period.",
-			bf_removed: "{n} worked-out days removed.",
-			bf_err_no_counters: "First choose your grid meter's counters for import and export in Settings → Sources.",
-			bf_err_no_battery_counters: "Choose the battery's charge and discharge counters.",
-			bf_err_entity_missing: "Not found: {entities}.",
-			bf_err_bad_date: "Invalid date.",
-			bf_err_no_connection: "No connection with Home Assistant.",
-			bf_price_ez: "EnergyZero (Dutch market price per hour, fetched)",
-			bf_price_sensor: "A sensor with statistics in HA",
-			bf_price_pick: "Price sensor",
-			bf_ez_failed: "EnergyZero gave no prices for {n} day(s); try again later.",
-			title_solar: "Savings from solar and battery",
-			without_both: "Without solar and battery",
-			sun_group: "Solar",
-			sun_direct: "Solar used directly",
-			sun_direct_help: "solar the house used straight away, instead of buying power.",
-			sun_export: "Solar exported",
-			sun_export_help: "Solar that went to the grid; until 2027 worth almost as much as import, plus a 10 % bonus by day.",
-			sun_bonus: "Of which solar bonus {euro}.",
-			sun_after_saldering: "From 1-1-2027 export only earns the market price + margin + bonus.",
-			battery_group: "Battery",
-			sun_total: "solar",
-			self_consumption: "used yourself",
-			note_solar: "Solar = what you would have paid more without solar panels: direct use at the buy price and export at the export price.",
-			battery_only: "Battery only",
-			day_split: "solar {sun}, battery {bat}",
-			day_estimated: "partly estimated",
-			leg_sun: "Solar",
-			leg_estimated: "Partly estimated",
-			bf_soc: "Battery state of charge (%)",
-			bf_warn_pv: "Note: these counters belong to another Zendure integration and include the panels on the set; in summer that solar then counts as battery.",
-			cost_today: "Cost today",
-			cost_week: "Cost this week",
-			cost_month: "Cost this month",
-			cost_year: "Cost this year",
-			p_yesterday: "Yesterday",
-			ps_yesterday: "Yest.",
-			no_yesterday: "No full day yet",
-			yesterday_short: "Yesterday has only {n} quarters in the log (for instance because HA was off); the amounts are too low then.",
-			cost_yesterday: "Cost yesterday",
-			rp_title: "Repair a day",
-			rp_intro: "A counter that jumped (a solar counter that came back with a far too high reading, for example) spoils the savings of that day. ZEPHYR can rebuild the day's quarters and calculate the savings again from that day.",
-			rp_suspect: "The solar production of {date} does not look right ({kwh} kWh; the highest day of the 30 before: {highest} kWh). Calculate again?",
-			rp_button: "Calculate this day again",
-			rp_date: "Day",
-			rp_counters: "Counters",
-			rp_c_solar: "Solar",
-			rp_c_grid: "Grid",
-			rp_c_all: "Solar and grid",
-			rp_import: "import",
-			rp_export: "export",
-			rp_mode: "Method",
-			rp_m_statistics: "From Home Assistant's statistics",
-			rp_m_estimate: "Estimate (solar only)",
-			rp_confirm_statistics: "The quarters of {date} are rebuilt from Home Assistant's long-term statistics of the counters; quarters above the counter's limit count as a jump. The savings are calculated again from that day. This changes the stored log.",
-			rp_confirm_estimate: "The solar values of {date} are replaced by an estimate from the same quarters of the days around it. The savings are calculated again from that day, and the day no longer counts for the solar forecast check. This changes the stored log.",
-			rp_yes: "Yes, calculate again",
-			rp_cancel: "Cancel",
-			rp_busy: "Calculating…",
-			rp_done: "{date} calculated again: {totals}.",
-			rp_err_no_quarters: "The cost log has no quarters of that day.",
-			rp_err_no_counters: "These counters are not set in Settings → Sources.",
-			rp_err_no_statistics: "Home Assistant has no statistics of these counters for that day.",
-			rp_err_estimate_solar_only: "Estimating is only possible for solar.",
-			rp_err_bad_date: "Invalid date.",
-			rp_err_no_connection: "No connection with Home Assistant.",
-			rp_pick: "Pick a day",
-			rp_other: "Another date…",
-			rp_confirm: "It is right, don't report again",
-			solar_from_sets: "Solar measured by the sets. If you also have an inverter with panels, choose its counter under",
-			solar_from_sets_link: "Sources → Solar",
-			use_title: "Use per appliance",
-			use_consumer: "Appliance",
-			use_cost: "Cost",
-			use_rest: "Rest of the house",
-			use_total: "Total",
-			use_battery: "of which {kwh} from the battery",
-			use_partial: "The meter missed part of this period.",
-			use_note: "Cost per quarter: the use at that quarter's buy price, also when the power came from the battery or the sun. What the battery and the sun save is under savings. Rest of the house is what has no meter of its own.",
-			tools: "Tools",
-			tools_sub: "work out earlier days · repair a day",
-			notes_sub: "how the savings are worked out",
-			leg_unsure: "An hour or more estimated or missing",
-			days_hint: "Point at or tap a day",
-			day_est_q: "{t} estimated",
-			day_miss_q: "{t} missing",
-			hours: "{h} h",
-			use_hourly_one: "1 day worked out per hour",
-			use_hourly: "{n} days worked out per hour"
-		},
-		flow: {
-			title: "Now",
-			solar: "Solar",
-			house: "House",
-			airco: "of which {what} {w}",
-			none: "none",
-			balanced: "at zero",
-			shadow_chip: "Shadow",
-			s_idle: "Hardly any power is flowing now.",
-			s_solar_house: "solar {w} to the house",
-			s_solar_battery: "solar {w} to the battery",
-			s_export: "{w} export",
-			s_grid_house: "grid {w} to the house",
-			s_grid_battery: "grid {w} to the battery",
-			s_battery_house: "battery {w} to the house",
-			grid: "Grid",
-			grid_in: "Import",
-			grid_out: "Export",
-			charging: "Battery charging",
-			delivering: "Battery delivering",
-			battery: "Battery",
-			estimated: "estimated",
-			curtailed: "Curtailed to {pct} %",
-			inverter_off: "Inverter off",
-			export_blocked: "Export blocked"
-		},
-		stroom: {
-			zero_title: "Zero on the meter today",
-			zero_sub: "Time the meter stayed within ±{band} W of its target while ZEPHYR was steering",
-			zero_empty: "ZEPHYR has not steered to zero yet today.",
-			zero_shadow: "ZEPHYR is not steering (shadow): no score.",
-			zero_good: "good · goal {goal}",
-			zero_low: "below the goal of {goal}",
-			zero_in: "within ±{band} W",
-			zero_import: "import",
-			zero_export: "export",
-			zero_idle: "not at zero (charging, holding, shadow)",
-			zero_strip: "Per 5 minutes: within the band, import, export or not at zero",
-			zero_imported: "Imported while steering",
-			zero_exported: "Exported while steering",
-			zero_mean: "Mean deviation",
-			routes_title: "Energy per route today",
-			routes_sub: "Where the power came from and went, 00:00–{until} (estimated per quarter)",
-			routes_none: "No closed quarter yet today.",
-			src_solar: "Solar",
-			src_grid: "Grid",
-			src_battery: "Battery",
-			to_house: "house",
-			to_battery: "battery",
-			to_grid: "grid",
-			self_use: "Solar used yourself",
-			own_source: "House use from own sources",
-			grid_battery_price: "Grid → battery, avg price",
-			airco_title: "Air con today",
-			airco_sub: "Counts in the house, but the battery does not feed it",
-			airco_share: "{share} of the house use",
-			airco_fed: "Fed by",
-			airco_cost: "Air con power from the grid",
-			airco_price: "Avg price",
-			reg_title: "Regulation · last 10 minutes",
-			reg_sub: "Whether ZEPHYR corrects fast enough and the battery does what it is asked",
-			reg_empty: "No samples since the start yet.",
-			reg_p1: "Grid meter against target (import +)",
-			reg_battery: "Battery (+ charging, − delivering)",
-			reg_ago: "−{m} min",
-			reg_now: "now",
-			reg_dev: "Grid meter against target",
-			reg_sp: "asked of the battery",
-			reg_bat: "battery actual",
-			reg_idle: "not at zero",
-			reg_shadow: "shadow: ZEPHYR is not steering",
-			reg_recovery: "Recovery after a peak (median)",
-			reg_seconds: "{s} s",
-			reg_follow: "Battery follows, avg difference",
-			reg_peaks: "Peaks > 150 W",
-			devices_title: "Consumers today",
-			devices_sub: "Per appliance with its own plug or meter (kWh, 00:00–now)",
-			rest: "Rest of the house",
-			airco_not_battery: "Not from the battery",
-			airco_fed_line: "solar {solar} · grid {grid}",
-			house_total: "House total",
-			devices_hint: "Add appliances with a smart plug via Devices & services → ZEPHYR → Add appliance.",
-			kind_airco: "Air con",
-			kind_washer: "Washing machine",
-			kind_dishwasher: "Dishwasher",
-			kind_dryer_heat_pump: "Dryer",
-			kind_dryer_condenser: "Dryer",
-			kind_other: "Appliance",
-			devices_all: "Show all {n} consumers",
-			devices_less: "Show fewer",
-			airco_not_battery_many: "Not from the battery",
-			incomplete: "incomplete",
-			incomplete_tip: "Today has quarters from before the air conditioner use was measured; this number is too low.",
-			airco_blocked_at: "blocked at: {modes}",
-			idle_small: "Quiet by small demand (24 h)",
-			idle_small_v: "{d}, {kwh} from the grid, {n}×",
-			hm: "{h} h {m} min",
-			min: "{n} min",
-			one_meter: "one meter",
-			unit_heating: "{name} heating",
-			unit_cooling: "{name} cooling",
-			unit_on: "{name} on",
-			unit_idle: "{name} idle",
-			unit_off: "{name} off",
-			kind_heat_pump: "Heat pump",
-			outdoor_note: "power measured at the outdoor unit, together with {names}",
-			kind_ev: "Charge point",
-			kind_quooker: "Quooker",
-			rename: "Change name",
-			give_name: "Give it a name"
-		},
-		appl: {
-			title: "Plan appliances",
-			running: "Running now",
-			today: "today",
-			tomorrow: "tomorrow",
-			calculating: "working out the best start…",
-			tap: "Tap to plan",
-			per_run: "~{euro} per run",
-			start: "start",
-			and: "and",
-			after_wash: "after the washing",
-			cheaper: "{euro} cheaper than now",
-			tap_plan: "Plan",
-			tap_more: "Plan one more",
-			runs_one: "1 run",
-			runs: "{n} runs",
-			tap_max: "At most {n} planned; ✕ clears the last one",
-			clear_one: "Clear the planned run",
-			clear_last: "Clear the last planned run"
-		},
-		house: {
-			title: "Now",
-			sub: "Power in and around the house",
-			roof: "Solar panels (roof)",
-			shed_solar: "Solar panels (shed)",
-			battery: "Battery",
-			charging: "Charging",
-			delivering: "Delivering",
-			idle: "Idle",
-			ev: "Charger",
-			grid: "Grid",
-			import: "Import",
-			export: "Export",
-			rest: "Other",
-			sun: "Solar",
-			production: "(production)",
-			charging_l: "(charging)",
-			delivering_l: "(delivering)",
-			idle_l: "(idle)",
-			consumers: "Consumers",
-			house: "(house)",
-			ev_sub: "(electric car)",
-			import_l: "(import)",
-			export_t: "Grid → zero",
-			export_l: "(export)",
-			home: "House",
-			total: "Total",
-			rest_of: "of which other",
-			to_battery: "→ battery",
-			to_house: "→ house",
-			to_grid: "→ grid",
-			src_sun: "Sun",
-			src_batt: "Battery",
-			src_grid: "Grid",
-			dst_house: "house",
-			dst_battery: "battery",
-			dst_grid: "grid",
-			shed_short: "Shed",
-			roof_short: "Roof",
-			import_t: "Import",
-			export_t2: "Export",
-			grid_zero: "At zero",
-			roof_box: "Solar panels roof",
-			shed_box: "Solar panels shed",
-			not_from_battery: "not from the battery",
-			shared_meter: "shared meter",
-			shared_with: "together with {name}",
-			measured_shadow: "Shadow mode: measured, what really happens now. Plan → Now shows what ZEPHYR would do.",
-			battery_sets: "Battery · {n} sets",
-			sets_n: "{n} sets",
-			empty: "Empty",
-			empty_l: "(empty)",
-			full: "Full",
-			full_l: "(full)"
-		},
-		picture: {
-			title: "Picture on Power",
-			default: "Default house",
-			own: "Own picture",
-			note: "Your picture stays in your own Home Assistant. JPG, PNG or WebP; ZEPHYR scales it down before uploading.",
-			pick: "Pick an item and tap the picture: first where its box goes, then where its line connects.",
-			step_box: "Tap where the box of {item} goes.",
-			step_point: "Tap where the line of {item} connects.",
-			hide: "Hide",
-			show: "Show",
-			reset: "Place again",
-			replace: "Other picture",
-			delete: "Remove picture",
-			uploading: "Uploading…",
-			error: "Upload failed: {msg}",
-			unplaced: "Not placed yet",
-			hidden: "Hidden",
-			default_sub: "3 storeys",
-			alt: "Alternative house",
-			alt_sub: "2 storeys",
-			old: "Old house",
-			old_sub: "the picture until now",
-			own_sub: "upload and place",
-			schema: "Diagram",
-			schema_sub: "without a picture",
-			schema_note: "The diagram shows sun, grid, battery and charger around the house, without a picture. Each consumer's floor is kept for when you pick a house again.",
-			alt_note: "In the alternative house, what is in the Attic shows on the 1st floor; the choice per consumer is kept.",
-			battery_types: "Battery types in the picture",
-			battery_types_auto: "Automatic",
-			battery_types_on: "Always",
-			battery_types_off: "Never",
-			battery_types_hint: "Automatic: with one set its type (SolarFlow 2400 AC+ + 1 × AB3000L), with more sets only Battery with the number of sets. The full type is in the tooltip.",
-			sets_solar: "Panels of the sets",
-			sets_solar_shed: "On the shed",
-			sets_solar_roof: "On the roof",
-			sets_solar_hint: "Where the sets' panels are in the picture.",
-			sets_solar_none: "None"
-		},
-		version: {
-			update: "Update {latest}",
-			busy: "Updating…",
-			update_title: "Update ZEPHYR to {latest}?",
-			update_text: "Now: {running}. Marketplace installs the new version. Home Assistant must restart afterwards; until then {running} keeps running.",
-			update_do: "Update",
-			notes: "What's new",
-			update_other: "v{running} · update {latest}",
-			restart: "Restart needed",
-			restart_title: "Restart Home Assistant?",
-			restart_text: "Version {installed} is installed, but {running} is still running. After a restart of Home Assistant, {installed} runs.",
-			restart_do: "Restart",
-			restart_other: "v{running} · restart needed"
-		},
-		selfuse: {
-			title: "Own-use measurement",
-			intro: "Measures how much the set itself uses in standby and awake at 0 W. Takes about 2 hours. Do it in the evening, without sun, with the battery between 30 and 80 %.",
-			blocked: {
-				mode: "Set the mode to Standby.",
-				busy: "A measurement or test is already running.",
-				no_sets: "No set reachable.",
-				other: "Cannot start now."
-			},
-			to_standby: "Mode to Standby",
-			per_phase: "Duration per phase",
-			min: "{n} min",
-			hm: "{h} h {m} min",
-			total: "About {d} in total.",
-			start: "Start measurement",
-			again: "Measure again",
-			phase_n: "Phase {n} of 2",
-			phase: {
-				standby: "Standby",
-				awake: "Awake at 0 W"
-			},
-			left: "{phase} left in this phase · {total} left in total",
-			started: "Started at {time}. Refreshes every 15 s.",
-			set: "{n} · {when}",
-			standby: "Standby: {w}",
-			awake: "Awake at 0 W: {w}",
-			extra_pre: "Awake costs",
-			extra: "{w} extra",
-			per_day: "(≈ {kwh} kWh per day)",
-			packs: "Measured from the battery: {s} / {a}.",
-			diverge: "The two measurements disagree; measure again.",
-			attempt: "Last attempt stopped: {reason} ({when}).",
-			attempt_kept: "The result above stays.",
-			stop_btn: "Stop",
-			stop: {
-				live: "live control on",
-				mode: "mode changed",
-				solar: "sun",
-				offline: "set offline",
-				user: "stopped",
-				restart: "restart",
-				other: "unknown reason"
-			},
-			used: "Used in the plan: {w}",
-			how_measured: "measured",
-			how_anchors: "estimated between full batteries, {n} periods",
-			how_days: "estimated from {n} whole days",
-			used_none: "No estimate yet: it needs at least 3 periods between full batteries or 3 whole days.",
-			show_periods: "Periods",
-			show_days: "Days",
-			period_row: "{h} h · {w} W",
-			period_full: "between full batteries",
-			period_empty: "between empty batteries",
-			day_row: "{kwh} kWh in {h} h",
-			recalibrated: "after calibration",
-			no_data: "The measurement gave only zeros; the set does not report its own use. ZEPHYR estimates it from the energy balance.",
-			how_both: "estimated from {p} periods ({a} W) and {d} days ({dw} W)",
-			not_counted: "does not count",
-			not_counted_first_day: "does not count: first day",
-			not_counted_outlier: "does not count: outlier",
-			how_model: "what this model uses at rest, until ZEPHYR measured or learned it itself"
-		},
-		aircos: {
-			remove: "remove",
-			pending: "Air conditioners changed, not saved yet",
-			floor_there: "Choose an air conditioner's floor at Large consumers.",
-			errors: {
-				required: "Choose an energy counter.",
-				bad_unit: "Not W, kW, A or mA: choose a power or current sensor.",
-				not_found: "Entity not found.",
-				not_climate: "Choose a climate entity.",
-				entity_missing: "Entity not found.",
-				entity_domain: "Wrong kind of entity.",
-				heating_limit: "Between {min} and {max} °C.",
-				not_weather: "Choose a weather entity.",
-				cooling_limit: "Between {min} and {max} °C."
-			},
-			weather: "Weather forecast",
-			weather_auto: "Automatic ({name})",
-			weather_hint: "For the expected outdoor temperature, and without an own sensor also for learning.",
-			kinds: {
-				airco: "Air conditioner",
-				heat_pump: "Heat pump",
-				other: "Other",
-				ev: "Charge point",
-				quooker: "Quooker"
-			},
-			kinds_head: {
-				heat_pump: "Heat pumps",
-				airco: "Air conditioners",
-				other: "Other",
-				ev: "Charge points",
-				quooker: "Quookers"
-			},
-			kind_text_other: "Consumer",
-			n_consumers: "{n} consumers",
-			sets_breaker_no: "No",
-			sets_breaker_L1: "L1",
-			sets_breaker_L2: "L2",
-			sets_breaker_L3: "L3",
-			sets_breaker_all: "3-phase",
-			sets_breaker_hint: "The sets give this consumer priority: they only charge with what the breaker leaves.",
-			sets_breaker_meter: "Needs a power sensor.",
-			large: "large consumers",
-			large_cap: "Large consumers"
-		},
-		bill: {
-			title: "Energy bill · {period}",
-			sub_month: "Roughly what your electricity bill will be this month: what was used so far, an estimate for the rest of the month and the fixed costs.",
-			sub_year: "Only what ZEPHYR measured or worked out: from {date}.",
-			period: "Period of the bill",
-			month: "Month",
-			year: "Year",
-			expected: "expected for {month}",
-			expected_cap: "Expected for {month}",
-			follows: "expectation follows after the first 3 days of the month",
-			ask_fixed: "Fill in your fixed costs per month to see the expected bill (standing charge and grid operator minus the energy tax reduction; on your annual statement or in your contract).",
-			to_tariffs: "To Settings → Tariffs",
-			leg_sofar: "so far {v}",
-			leg_rest: "rest of the month {v}",
-			leg_fixed: "fixed costs {v}",
-			sofar_rest: "Electricity this month so far {sofar} · rest of the month {rest}",
-			without_battery: "Without battery",
-			without_both: "without battery and solar",
-			worth: "The battery is expected to save this month",
-			worth_neg: "Without the battery this month would be expected to be cheaper, by",
-			ask_advance: "Fill in your monthly advance payment to compare the bill with it.",
-			advance_lower: "Advance {advance} per month → this month expected {diff} lower.",
-			advance_higher: "Advance {advance} per month → this month expected {diff} higher.",
-			advance_only: "Advance {advance} per month; the comparison follows with the expectation.",
-			row_sofar: "Electricity so far",
-			row_sofar_sub: "{from} – {to}, import − export, incl. VAT",
-			row_sofar_today: "today, import − export, incl. VAT",
-			row_rest: "Rest of the month",
-			row_rest_sub: "{n} more days × avg {mean} per day (last {days} days)",
-			row_rest_none: "no full day yet to estimate from",
-			row_fixed: "Fixed costs",
-			row_fixed_sub: "standing charge and grid operator − energy tax reduction",
-			row_capacity: "Capacity tariff",
-			row_capacity_sub: "average monthly peak {kw} kW, incl. VAT",
-			row_fixed_year: "from the log, per day",
-			not_filled: "not filled in",
-			row_kwh: "Imported / exported so far",
-			row_kwh_sub: "from the grid",
-			year_incl: "so far, incl. fixed costs",
-			no_year_expect: "No expectation for the year: use differs too much per season to estimate a year from a few months. Net metering is already in the quarter prices.",
-			row_energy: "Electricity",
-			total: "Total"
-		},
-		sp: {
-			title: "Small power",
-			intro: "In about 10 minutes ZEPHYR tests whether your set reaches small powers (150 W down to 30 W delivering, 100 and 50 W charging). Turn off your other controller first. Some power goes out of and into the battery; the cost is negligible. Run it while the house load is steady: no dishwasher, washing machine, oven or 3D printer on. If the load jumps more than 200 W, ZEPHYR does that step again (at most twice) and stops after that.",
-			start: "Start measurement",
-			again: "Measure again",
-			cost: "± 10 min · 1 flash write",
-			stop: "Stop",
-			step: "Step {n} of {of}",
-			live: "Asked {asked}, reached {got}",
-			pause: "Briefly at 0 W between two steps…",
-			deliver_w: "{w} W delivering",
-			charge_w: "{w} W charging",
-			refused: "The measurement cannot start now:",
-			why: {
-				live: "Measuring works only in shadow mode. Set ZEPHYR to Shadow, start the measurement (± 10 min), then set it back to Active.",
-				set_error: "The set reports an error.",
-				soc: "The battery must be between 30 and 80 % (now {v} %).",
-				solar: "Solar is coming in on the set; measure after sunset.",
-				low_use: "Use is too low ({v} W); power would be exported. Try when more is on.",
-				p1: "The grid meter does not report.",
-				foreign: "Something else still controls the set. Turn that off first (Zendure app/HEMS or an automation).",
-				busy: "A test is already running.",
-				flash: "Too many flash writes in the last hour; try later.",
-				no_sets: "No set is online.",
-				offline: "A set is offline.",
-				fault: "The set reports an error."
-			},
-			last: "Last measurement · {when}",
-			done: "done",
-			aborted: {
-				foreign: "aborted: other controller",
-				p1: "aborted: the grid meter did not report",
-				jump: "aborted: use jumped",
-				soc: "aborted: battery too full or too empty",
-				set_error: "aborted: set error",
-				restart: "aborted: restart",
-				stop: "stopped",
-				offline: "aborted: set offline",
-				error: "aborted: error"
-			},
-			col_asked: "Asked",
-			col_got: "Reached",
-			col_ok: "Steady",
-			col_eff: "Efficiency",
-			yes: "yes",
-			no: "no",
-			proposal: "Proposal:",
-			prop_deliver: "deliver from {w} W",
-			prop_deliver_none: "deliver: no low step reached",
-			prop_charge: "charge from {w} W",
-			prop_charge_none: "charge: no low step reached",
-			no_proposal: "No proposal: no low step was steady enough.",
-			passive: "During normal use",
-			passive_intro: "Whenever a small limit is set (also by another controller), ZEPHYR counts whether the set reaches it. Last 30 days.",
-			dir: {
-				deliver: "Delivering",
-				charge: "Charging"
-			},
-			band_cell: "{n}× · {pct} % reached",
-			col_band: "Band",
-			left_step: "{t} left",
-			left_total: "{t} left in total",
-			pause_short: "pause at 0 W",
-			aborted_jump: "aborted: use jumped ({before} → {after} W at {at} s)",
-			prop_partial: "(lower not tested).",
-			redone: "{n}× a step done again after a jump in the house load.",
-			per_set: "per set: {values}",
-			not_started: "set {n} does not start at {w} W",
-			by_set_meter: "checked with the set's own meter"
-		},
-		card: {
-			now: "Now",
-			tomorrow_at: "after 13:00",
-			not_loaded: "ZEPHYR is not loaded.",
-			sets_title: "Battery",
-			sets_sub: "{sets} sets · {packs} batteries · {kwh} kWh",
-			delivering: "delivering",
-			charging: "charging",
-			idle: "idle",
-			cycles: "Cycles",
-			cycles_n: "{n} cycles",
-			offline: "Offline",
-			pack: "Battery {n}",
-			name_prices: "ZEPHYR prices and plan",
-			desc_prices: "Prices, plan and battery charge, as in the ZEPHYR panel.",
-			name_sets: "ZEPHYR sets",
-			desc_sets: "Power, charge per battery and cycles per set.",
-			opt: {
-				title: "Title (empty = default)",
-				period: "Period",
-				lane: "Lane with actions",
-				height: "Chart height",
-				packs: "Batteries per set",
-				buttons: "Buttons today/tomorrow/48 h",
-				group_content: "Content",
-				group_look: "Look",
-				labels: "Labels in the chart (highest, lowest, day)",
-				now_marker: "Now marker",
-				axis: "Prices on the left",
-				soc: "SOC line",
-				summary: "Summary above the chart",
-				legend: "Legend",
-				colors: "Bar colours",
-				colors_price: "Price (low, normal, high)",
-				colors_action: "Planned action",
-				colors_mono: "One colour",
-				compact: "Compact (the chart only, without labels, prices, summary, legend and SOC line)"
-			},
-			prices_short: "Prices",
-			now_short: "now",
-			today_short: "today",
-			tomorrow_short: "tomorrow",
-			sets_sub_1: "1 set · {packs} batteries · {kwh} kWh",
-			state_del: "Delivering",
-			state_chg: "Charging",
-			state_idle: "Idle"
-		},
-		fq: {
-			title: "Price forecast",
-			ahead: "Days ahead",
-			day: "Day {n}",
-			sub: "Per source, day {n} ahead, over the last 14 days. Green = better.",
-			rank_corr: "Order (rank correlation)",
-			cheap_hit: "8 cheapest quarters hit",
-			dear_hit: "8 dearest quarters hit",
-			level_bias: "Level (mean offset)",
-			mean_error: "Mean error",
-			mean_error_anchored: "Error after adjusting",
-			band: "Inside the band (raw → calibrated)",
-			choice: "Choice:",
-			advice: "{name} is better ({why}). ZEPHYR does not switch by itself.",
-			no_advice: "no advice yet, {n} of the {of} days with both sources.",
-			anchor_hint: "If the error after adjusting is lower for day 1 and 2, turn on adjusting in Settings → Sources.",
-			offset: "{name} is ± {amount} {dir} in every quarter: looks like {part}. There is a repair message in Home Assistant.",
-			too_high: "too high",
-			too_low: "too low",
-			part: {
-				energy_tax_incl_vat: "the energy tax incl. VAT",
-				energy_tax: "the energy tax",
-				vat_on_market: "VAT on the market price"
-			},
-			why: {
-				suspect_offset: "the other has a fixed offset",
-				rank_corr: "better order",
-				level_bias: "better level",
-				mean_error: "smaller error"
-			},
-			in_plan: "In the plan:",
-			in_plan_none: "no forecast"
-		},
-		meter: {
-			title: "Meter (optional)",
-			on: "on",
-			intro: "A plug or sub meter in front of this set, such as a HomeWizard Energy Socket. ZEPHYR then works out the efficiency from what really goes in and out at the socket, stand-by included.",
-			power: "Power",
-			mode_none: "None",
-			mode_signed: "One sensor",
-			mode_split: "Two sensors",
-			power_entity: "Power sensor",
-			power_in: "Charging power",
-			power_out: "Delivering power",
-			invert_label: "Invert the sign (the meter counts delivering as positive)",
-			energy_in: "Energy in (charging)",
-			energy_out: "Energy out (delivering)",
-			soc: "SOC from an earlier integration",
-			soc_sub: "optional, for the history",
-			choose: "Choose a sensor",
-			none: "None",
-			check: {
-				save_first: "Save to check.",
-				power_ok: "Matches the set: meter {meter}, set {set} ({pct} %).",
-				power_idle: "The set is not charging or delivering: nothing to compare yet (meter {meter}).",
-				power_sign: "Sign the wrong way round? Meter {meter}, set {set}. Turn on Invert the sign.",
-				power_mismatch: "Off for 10 minutes: meter {meter}, set {set} ({pct} %).",
-				power_unit: "Not a power in W or kW.",
-				power_state_class: "Not a measurement (state_class measurement).",
-				power_unavailable: "Unavailable.",
-				energy_ok: "kWh, increasing total · history since {since}",
-				energy_ok_looking: "kWh, increasing total · looking up the history…",
-				energy_unit: "Not an energy in kWh or Wh.",
-				energy_state_class: "Not an increasing total (state_class total_increasing).",
-				energy_unavailable: "Unavailable.",
-				power_sign_off: "Sign the wrong way round? Meter {meter}, set {set}. Turn off Invert the sign."
-			},
-			history: {
-				title: "Efficiency from the history",
-				intro: "From the hourly values of the counters over the last 90 days, between moments with the same SOC.",
-				start: "Work out the efficiency from the history",
-				again: "Work out again",
-				running: "Working it out…",
-				use: "Use in the planner",
-				stop_use: "Stop using",
-				efficiency: "Efficiency (meter)",
-				periods: "{n} periods · spread {lo}–{hi}",
-				approx: "Estimate over {days} days, without SOC",
-				standby: "Stand-by",
-				per_day: "≈ {kwh} kWh per day",
-				per_month: "Per month",
-				error_no_statistics: "No history of the counters in Home Assistant's statistics.",
-				error_too_short: "Too little history to work out an efficiency.",
-				error_no_soc: "No SOC for this period; choose a SOC sensor.",
-				planner_set: "The planner now uses {pct}, learned from the set.",
-				planner_meter: "The planner now uses {pct} from the meter.",
-				planner_history: "The planner now uses {pct} from the history."
-			}
-		},
-		reserve: {
-			title: "Reservation",
-			close: "Close",
-			help: "Does the car charge at a fixed time (planned in the car or the charge point)? Put it here and ZEPHYR plans the battery around it.",
-			from: "From",
-			to: "To",
-			power: "Power",
-			measured: "highest measured: {w}",
-			battery: "The battery in this time",
-			battery_free: "Free",
-			battery_no_charge: "No charging from the grid",
-			battery_hold: "Hold",
-			battery_limit: "Limit to … W",
-			hold_hint: "Without a meter on the charge point ZEPHYR sees the car as house use: choose Hold, or the battery may feed the car.",
-			conflict: "Above the grid limit from {start} to {end}: the car and the house together exceed the maximum grid import.",
-			save: "Save",
-			clear: "Clear",
-			tile_add: "+ reservation",
-			tile_on: "reserved {from}–{to}",
-			err_block_order: "The end is before the start.",
-			err_deadline_past: "This time has passed.",
-			err_battery_limit_value: "Fill in a power for Limit.",
-			open: "Reservation…",
-			planned: "Planned {from}–{to} ({kwh}, {cost}).",
-			battery_now: "The battery in this time: {battery}.",
-			cheaper: "Cheaper: {from}–{to} ({cost}, {saving} less)",
-			cheaper_solar: ", of which {kwh} solar",
-			take: "Take it",
-			conflict_w: "{start}–{end} together with the house {w} above the grid limit.",
-			tile_conflict: "Clashes with the grid limit",
-			tile_cheaper: "{saving} cheaper possible",
-			limit_total: "all sets together",
-			limit_per_set: "per set",
-			limit_per_set_hint: "per set, ±{a} A on the set's phase",
-			limit_now_set: "max. {w} per set",
-			limit_now_total: "max. {w} for all sets together"
-		},
-		consumers: {
-			intro: "Everything with its own meter: appliances, air conditioners, the charger, the water heater.",
-			add: "Add",
-			pick_kind: "Choose the kind",
-			by_control: "via ZEPHYR Control",
-			kinds: {
-				dishwasher: "Dishwasher",
-				washer: "Washing machine",
-				dryer_condenser: "Condenser dryer",
-				boiler_electric: "Electric water heater",
-				boiler_heatpump: "Heat pump water heater",
-				airco: "Air conditioner",
-				heat_pump: "Heat pump",
-				ev: "Charger",
-				quooker: "Quooker",
-				other: "Other",
-				dryer_heat_pump: "Heat pump dryer"
-			},
-			name: "Name",
-			kind: "Kind",
-			climate: "Climate",
-			how: "How",
-			when: "When",
-			block_plan: "Planning",
-			block_battery: "From the battery",
-			block_forecast: "Forecast",
-			block_grid: "Grid",
-			plan_mode: {
-				none: "Not planned",
-				run: "Per run",
-				energy: "kWh per day",
-				external: "External"
-			},
-			time_mode: {
-				ready: "Ready at",
-				start: "Start at",
-				cheapest: "As cheap as possible"
-			},
-			time_hint: {
-				ready: "ZEPHYR picks the cheapest start that finishes in time.",
-				start: "A fixed start: ZEPHYR counts on it but picks nothing.",
-				cheapest: "The cheapest start within 24 hours.",
-				window: "ZEPHYR picks the cheapest start between {from} and {time}, also across midnight. Planned earlier, it waits until {from}."
-			},
-			energy_when: {
-				cheapest: "Cheapest hours per day",
-				ready: "Hot at …"
-			},
-			energy_hint: {
-				cheapest: "ZEPHYR gives power in the cheapest hours; the thermostat decides whether it heats.",
-				ready: "The water must be hot at these times; the energy per day is split over them."
-			},
-			add_time: "time",
-			kwh_per_day: "Per day",
-			power: "Power",
-			learned_value: "learned: {v}",
-			interruptible: "May be interrupted",
-			after_washer: "After the wash of",
-			not_after: "none",
-			switch: "Switch",
-			switch_by_zephyr: "ZEPHYR switches the plug",
-			switch_warn: "ZEPHYR switches {entity} on and off itself following the plan. Turn off any other automation for this appliance, or they will switch against each other.",
-			switch_off_run: "Off: start advice only. On: ZEPHYR turns the plug on at the planned time.",
-			switch_off_energy: "Off: advice only, and the entities for your own automation.",
-			not_from_battery: "Not from the battery",
-			from_battery: "From the battery",
-			per_mode: "not when {modes}",
-			not_battery_at: "Not from the battery when",
-			modes: {
-				heat: "Heating",
-				cool: "Cooling",
-				dry: "Drying",
-				fan_only: "Fan",
-				heat_cool: "Heat/cool",
-				auto: "Auto"
-			},
-			no_mode_hint: "No mode chosen: the air conditioner may always run from the battery (it counts as house use).",
-			forecast: {
-				learn: "Learn",
-				outdoor: "Outdoor temperature",
-				irregular: "Do not predict"
-			},
-			learn_days: "learning · {n} days",
-			heating_limit: "Heating limit",
-			irregular_needs: "Do not predict only works with not from the battery.",
-			sets_breaker: "On the sets' breaker",
-			breaker: {
-				none: "No",
-				L1: "L1",
-				L2: "L2",
-				L3: "L3",
-				all: "3-phase"
-			},
-			breaker_sum: {
-				none: "not on the sets' breaker",
-				on: "on the breaker ({phase})"
-			},
-			breaker_needs: "Needs a power sensor.",
-			needs_hint: "{choice} needs {what}.",
-			need: {
-				power_meter: "a power meter",
-				energy_meter: "an energy meter",
-				climate_entity: "a climate entity",
-				weather: "a weather entity"
-			},
-			chip_run_ready: "Per run · ready at {time}",
-			chip_run_start: "Per run · start {time}",
-			chip_run_cheapest: "Per run · as cheap as possible",
-			chip_energy_cheapest: "Cheapest hours",
-			chip_energy_ready: "Hot at {time}",
-			chip_external: "External",
-			chip_not_battery: "Not from the battery",
-			chip_modes: "Not from the battery: per mode",
-			chip_outdoor: "Outdoor temperature",
-			chip_irregular: "Irregular",
-			chip_breaker: "On the breaker",
-			chip_switch: "ZEPHYR switches",
-			take_defaults: "Use the defaults of {kind}?",
-			take: "Yes, use them",
-			keep: "No, keep",
-			learned_lost: "What ZEPHYR learned about {name} ({what}) starts over.",
-			lost_runs: "{n} runs",
-			lost_days: "{n} days",
-			save: "Save",
-			cancel: "Cancel",
-			remove: "Remove",
-			remove_confirm: "Remove {name}?",
-			err: {
-				needs_meter: "This choice needs a meter.",
-				owned_by_control: "This consumer belongs to ZEPHYR Control; remove it there.",
-				invalid: "A field is not right ({field}).",
-				not_found: "Not found: {field}.",
-				not_for_kind: "Not possible for this kind.",
-				merged: "Already merged.",
-				not_duplicate: "These two do not share a meter."
-			},
-			power_meter: "Power meter",
-			energy_meter: "Energy counter",
-			floor: "Place in the picture",
-			floor_auto: "automatic",
-			outside: "Outside",
-			duplicate: "{name} is in the list twice, with the same meter. Merge?",
-			duplicate_hint: "You keep one consumer per run (with start advice), with the choices of {other} such as not from the battery. What ZEPHYR learned about both stays.",
-			merge: "Merge",
-			remove_merged: "{name} is removed completely, the merged meter too.",
-			merged_meter: "Merged: this counter belongs to the meter inside it. Remove takes that away too.",
-			groups: {
-				white: "Washing and drying",
-				climate: "Heating and cooling",
-				water: "Hot water",
-				ev: "EV charger",
-				other: "Other"
-			},
-			order: "Order",
-			order_done: "Done",
-			order_hint: "Drag a consumer within its group, or use the arrows. The arrows at a heading move the whole group.",
-			up: "up",
-			down: "down",
-			no_meter: "No meter",
-			pick_meter: "Search by name or id…",
-			no_hits: "Nothing found. Try Show all sensors.",
-			all_sensors: "Show all sensors",
-			fitting_sensors: "Only fitting sensors",
-			reloading: "ZEPHYR is reloading…",
-			meter_kind: {
-				power: "Power meter",
-				energy: "Energy counter",
-				voltage: "Voltage",
-				climate: "Climate entity",
-				switch: "Switch"
-			},
-			meter: "Meter",
-			not_counted: "Not counted: {name} measures the same.",
-			not_counted_long: "{name} measures the same device. ZEPHYR counts that one and not this one, so the use is not counted twice. If this is a duplicate, remove one.",
-			control_note: "Belongs to ZEPHYR Control: change or remove it there.",
-			control_gone_note: "Belongs to ZEPHYR Control, but ZEPHYR Control is not loaded. If you no longer use it, you can remove it here anyway.",
-			remove_anyway: "Remove anyway",
-			remove_anyway_confirm: "{name} belongs to ZEPHYR Control. Remove anyway? If you turn Control on again later, it can register it again.",
-			not_before: "Not before",
-			not_before_on: "earliest start",
-			chip_run_window: "Per run · {from}–{time}"
-		},
-		elsewhere: {
-			title: "Also in other integrations",
-			sub: "Live control only works when no other integration controls the sets. If one sends anything after all, ZEPHYR goes back to shadow mode.",
-			set_1: "set {sets}",
-			set_n: "sets {sets}",
-			Set_1: "Set {sets}",
-			Set_n: "Sets {sets}",
-			state: {
-				blocks: "blocks live",
-				acked: "only reads (confirmed)",
-				auto: "only reads (Operation is off)"
-			},
-			confirm: "{name} only reads",
-			withdraw: "Withdraw confirmation",
-			cancel: "Cancel",
-			ask_title: "Does {name} only read?",
-			ask_text: "{sets} {verb} also in {name}. Only confirm this if {name} does not control the sets, for example because it is on standby.",
-			ask_watch: "ZEPHYR keeps watching: if {name} sends anything to a set after all, ZEPHYR goes back to shadow mode and this confirmation lapses.",
-			ask_yes: "Yes, {name} only reads",
-			blocker: "{sets} {verb} also in {name}.",
-			verb_1: "is",
-			verb_n: "are",
-			withdrawn_live: "{name} blocks live again; ZEPHYR goes to shadow mode."
-		}
-	}
+	en: qe
 };
-function Je(e) {
+function Ye(e) {
 	return e?.toLowerCase().startsWith("nl") ? "nl" : "en";
 }
 function B(e, t, n = {}) {
@@ -3326,16 +3349,16 @@ function B(e, t, n = {}) {
 		}
 		return typeof n == "string" ? n : void 0;
 	};
-	return (r(qe[e]) ?? r(qe.en) ?? Xe(t)).replace(/\{(\w+)\}/g, (e, t) => t in n ? String(n[t]) : e);
+	return (r(Je[e]) ?? r(Je.en) ?? Ze(t)).replace(/\{(\w+)\}/g, (e, t) => t in n ? String(n[t]) : e);
 }
-var Ye = /* @__PURE__ */ new Set();
-function Xe(e) {
-	Ye.has(e) || (Ye.add(e), console.warn(`ZEPHYR: no text for ${e} (panel older than ZEPHYR?)`));
+var Xe = /* @__PURE__ */ new Set();
+function Ze(e) {
+	Xe.has(e) || (Xe.add(e), console.warn(`ZEPHYR: no text for ${e} (panel older than ZEPHYR?)`));
 	let t = /^settings\.fields\.([^.]+)\.(\w+)$/.exec(e);
 	return t ? t[2] === "label" ? t[1].replace(/_/g, " ") : "" : e;
 }
 // src/plan.ts
-function Ze(e, t) {
+function Qe(e, t) {
 	if (!e.length || !t?.length) return e;
 	let n = new Date(e[e.length - 1].start).getTime(), r = t.filter((e) => new Date(e.start).getTime() > n).map((e) => ({
 		start: e.start,
@@ -3352,14 +3375,14 @@ function Ze(e, t) {
 	}));
 	return r.length ? [...e, ...r] : e;
 }
-function Qe(e, t) {
+function $e(e, t) {
 	return Math.max(0, Math.min(100, (e - t.lo) / (t.hi - t.lo) * 100));
 }
-function $e(e, t, n) {
+function et(e, t, n) {
 	if (!t?.length) return [];
 	let r = new Map(t.map((e) => [new Date(e.start).getTime(), e])), i = [], a = [], o = () => {
 		if (a.length) {
-			let e = (e) => (100 - Qe(e, n)).toFixed(2), t = a.map(({ i: t, f: n }) => `${t + .5},${e(n.buy)}`).join(" "), r = a.map(({ i: t, f: n }) => `${t + .5},${e(n.buy_high)}`), o = a.map(({ i: t, f: n }) => `${t + .5},${e(n.buy_low)}`).reverse();
+			let e = (e) => (100 - $e(e, n)).toFixed(2), t = a.map(({ i: t, f: n }) => `${t + .5},${e(n.buy)}`).join(" "), r = a.map(({ i: t, f: n }) => `${t + .5},${e(n.buy_high)}`), o = a.map(({ i: t, f: n }) => `${t + .5},${e(n.buy_low)}`).reverse();
 			i.push({
 				line: t,
 				band: [...r, ...o].join(" ")
@@ -3375,10 +3398,10 @@ function $e(e, t, n) {
 		}) : o();
 	}), o(), i;
 }
-function et(e) {
+function tt(e) {
 	return e.mode === "use" ? "fc_used" : e.compare?.first_action_differs ? "fc_would" : "fc_info";
 }
-function tt(e, t, n) {
+function nt(e, t, n) {
 	if (!e?.length) return [];
 	let r = new Set(t.map((e) => V(e.start, n))), i = /* @__PURE__ */ new Map();
 	for (let t of e) {
@@ -3392,14 +3415,14 @@ function tt(e, t, n) {
 		min: t.reduce((e, t) => t.buy < e.buy ? t : e)
 	}));
 }
-var nt = /* @__PURE__ */ new Map(), V = (e, t) => {
-	let n = `${t}|${e}`, r = nt.get(n);
-	return r === void 0 && (nt.size > 5e3 && nt.clear(), r = M("en-CA", {
+var rt = /* @__PURE__ */ new Map(), V = (e, t) => {
+	let n = `${t}|${e}`, r = rt.get(n);
+	return r === void 0 && (rt.size > 5e3 && rt.clear(), r = M("en-CA", {
 		year: "numeric",
 		month: "2-digit",
 		day: "2-digit",
 		timeZone: t
-	}).format(new Date(e)), nt.set(n, r)), r;
+	}).format(new Date(e)), rt.set(n, r)), r;
 };
 function H(e, t) {
 	let n = [];
@@ -3409,7 +3432,7 @@ function H(e, t) {
 	}
 	return n;
 }
-function rt(e, t, n) {
+function it(e, t, n) {
 	if (t === "all") return e;
 	if (t === "both") {
 		let t = new Set(H(e, n).slice(0, 2));
@@ -3442,7 +3465,7 @@ function G(e, t = Date.now()) {
 	let r = new Date(e[0].start).getTime();
 	return t >= r && t < r + 9e5 ? 0 : -1;
 }
-function it(e) {
+function at(e) {
 	let t = [];
 	return e.forEach((e, n) => {
 		let r = t[t.length - 1], i = e.empty && !e.past ? "empty" : e.action;
@@ -3454,7 +3477,7 @@ function it(e) {
 		});
 	}), t;
 }
-function at(e) {
+function ot(e) {
 	let t = e.flatMap((e) => [e.buy, e.sell !== null && e.sell < 0 ? e.sell : null]).filter((e) => e !== null);
 	if (!t.length) return {
 		lo: 0,
@@ -3466,14 +3489,14 @@ function at(e) {
 		hi: Math.max(n + .05, Math.ceil(Math.max(...t) * 20) / 20)
 	};
 }
-function ot(e, t) {
+function st(e, t) {
 	let n = t.hi - t.lo, r = Math.min(e, 0), i = Math.max(e, 0);
 	return {
 		bottom: (r - t.lo) / n * 100,
 		height: Math.max((i - r) / n * 100, .8)
 	};
 }
-function st(e, t, n) {
+function ct(e, t, n) {
 	let r = M("en-GB", {
 		hour: "2-digit",
 		minute: "2-digit",
@@ -3485,7 +3508,7 @@ function st(e, t, n) {
 		o === 0 && a % t === 0 && i.push(n);
 	}), i;
 }
-function ct(e, t) {
+function lt(e, t) {
 	let n = G(e), r = [];
 	if (n >= 0 && t !== null) r.push(`${n},${(100 - t).toFixed(1)}`);
 	else if (n < 0) {
@@ -3496,13 +3519,13 @@ function ct(e, t) {
 		!e.past && e.soc !== null && r.push(`${t + 1},${(100 - e.soc).toFixed(1)}`);
 	}), r.join(" ");
 }
-function lt(e, t) {
+function ut(e, t) {
 	let n = G(e), r = [], i = [];
 	return e.forEach((e, t) => {
 		e.past && (e.soc === null ? (i.length && r.push(i), i = []) : i.push(`${t + 1},${(100 - e.soc).toFixed(1)}`));
 	}), i.length && (n >= 0 && t !== null && i[i.length - 1].startsWith(`${n},`) && i.push(`${n},${(100 - t).toFixed(1)}`), r.push(i)), r.filter((e) => e.length > 1).map((e) => e.join(" "));
 }
-function ut(e) {
+function dt(e) {
 	if (!e.some((e) => e.solar !== null)) return null;
 	let t = Math.max(.05, ...e.map((e) => e.solar ?? 0));
 	return e.map((e) => {
@@ -3514,10 +3537,10 @@ function ut(e) {
 		};
 	});
 }
-function dt(e, t) {
+function ft(e, t) {
 	return e <= .005 ? null : Math.round((t - e) / e * 100);
 }
-function ft(e, t) {
+function pt(e, t) {
 	if (!e.length) return [];
 	let n = new Date(e[0].start).getTime(), r = e.length, i = [], a = [];
 	for (let e of [...t].sort((e, t) => e.start.localeCompare(t.start))) {
@@ -3534,7 +3557,7 @@ function ft(e, t) {
 	}
 	return i;
 }
-function pt(e, t) {
+function mt(e, t) {
 	let n = e.filter((e) => !e.past && e.sell !== null && e.sell < 0);
 	if (!n.length) return null;
 	let r = H(e, t)[0], i = n.some((e) => V(e.start, t) === r), a = n.some((e) => V(e.start, t) !== r);
@@ -3544,8 +3567,8 @@ function pt(e, t) {
 		when: i && a ? "both" : i ? "today" : "tomorrow"
 	};
 }
-var mt = .1;
-function ht(e, t, n = mt) {
+var ht = .1;
+function gt(e, t, n = ht) {
 	let r = /* @__PURE__ */ new Map();
 	for (let n of e) {
 		if (n.buy === null) continue;
@@ -3575,13 +3598,13 @@ function ht(e, t, n = mt) {
 	}
 	return a;
 }
-var gt = ["#65A982", "#238B57"], _t = ["#D77979", "#C74747"];
-function vt(e) {
+var _t = ["#65A982", "#238B57"], vt = ["#D77979", "#C74747"];
+function yt(e) {
 	if (!e || e.band === "mid") return null;
 	let t = e.k < .5 ? 0 : 1;
-	return (e.band === "cheap" ? gt : _t)[t];
+	return (e.band === "cheap" ? _t : vt)[t];
 }
-function yt(e) {
+function bt(e) {
 	if (!e.some((e) => e.solar !== null)) return null;
 	let t = 0, n = 0;
 	for (let r of e) t += r.solar ?? 0, r.past || (n += r.solar ?? 0);
@@ -3590,7 +3613,7 @@ function yt(e) {
 		rest: n
 	};
 }
-function bt(e, t, n) {
+function xt(e, t, n) {
 	if (!e.force_charge) return null;
 	let r = e.why_notes?.find((e) => e.code === "force_charge_none");
 	if (r) return { key: r.cause === "full" ? "force_full" : "force_none" };
@@ -3603,21 +3626,21 @@ function bt(e, t, n) {
 		at: i
 	};
 }
-function xt(e, t, n) {
+function St(e, t, n) {
 	let r = (e) => V(new Date(e).toISOString(), n), i = Date.parse(`${r(t)}T12:00:00Z`), a = Date.parse(`${r(e)}T12:00:00Z`);
 	return Math.round((a - i) / 864e5);
 }
-function St(e, t) {
+function Ct(e, t) {
 	return `${(e * 100).toLocaleString(t, {
 		minimumFractionDigits: 1,
 		maximumFractionDigits: 1
 	})} ct`;
 }
-function Ct(e) {
+function wt(e) {
 	return (e.diff - e.break_even) * e.kwh;
 }
 // src/theme.ts
-var wt = s`
+var Tt = s`
   :host {
     color-scheme: light;
     --z-bg: #f4f5f2;
@@ -3709,16 +3732,16 @@ function K(e) {
 		default: return "var(--z-muted)";
 	}
 }
-var Tt = "zephyr.theme", Et = "zephyr-theme";
-function Dt() {
+var Et = "zephyr.theme", Dt = "zephyr-theme";
+function Ot() {
 	try {
-		let e = window.localStorage.getItem(Tt);
+		let e = window.localStorage.getItem(Et);
 		return e === "light" || e === "dark" ? e : "auto";
 	} catch {
 		return "auto";
 	}
 }
-function Ot(e) {
+function kt(e) {
 	let t = e.trim(), n = null, r = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(t);
 	if (r) {
 		let e = r[1].length === 3 ? r[1].split("").map((e) => e + e).join("") : r[1];
@@ -3742,15 +3765,15 @@ function Ot(e) {
 	});
 	return .2126 * i[0] + .7152 * i[1] + .0722 * i[2];
 }
-function kt(e, t, n) {
+function At(e, t, n) {
 	if (e !== "auto") return e === "dark";
 	if (t) return !0;
-	let r = Ot(n);
+	let r = kt(n);
 	return r !== null && r < .35;
 }
-function At(e, t) {
+function jt(e, t) {
 	let n = getComputedStyle(e).getPropertyValue("--primary-background-color");
-	return kt(Dt(), t, n);
+	return At(Ot(), t, n);
 }
 // \0@oxc-project+runtime@0.156.0/helpers/esm/decorate.js
 function q(e, t, n, r) {
@@ -3760,29 +3783,29 @@ function q(e, t, n, r) {
 	return i > 3 && a && Object.defineProperty(t, n, a), a;
 }
 // src/prices-plan.ts
-var jt = "zephyr.period", Mt = (e, t) => We(t, { maximumFractionDigits: 2 }).format(e), Nt = "zephyr.exp.plan72";
+var Mt = "zephyr.period", Nt = (e, t) => We(t, { maximumFractionDigits: 2 }).format(e), Pt = "zephyr.exp.plan72";
 function J() {
 	try {
-		return window.localStorage.getItem(Nt) === "1";
+		return window.localStorage.getItem(Pt) === "1";
 	} catch {
 		return !1;
 	}
 }
-var Pt = [
+var Ft = [
 	["today", "plan.today"],
 	["tomorrow", "plan.tomorrow"],
 	["both", "plan.both"],
 	["all", "plan.all"]
 ];
-function Ft() {
+function It() {
 	try {
-		let e = window.localStorage.getItem(jt);
+		let e = window.localStorage.getItem(Mt);
 		return e === "tomorrow" || e === "both" || e === "all" ? e : "today";
 	} catch {
 		return "today";
 	}
 }
-function It(e) {
+function Lt(e) {
 	let t = e.compact === !0, n = (e.height ?? 96) < 80;
 	return {
 		labels: t ? !1 : e.labels ?? !n,
@@ -3794,14 +3817,14 @@ function It(e) {
 		lane: e.lane ?? !0
 	};
 }
-function Lt(e, t, n, r = 12) {
+function Rt(e, t, n, r = 12) {
 	let i = [], a = (e) => (e + .5) / t * 100;
 	for (let t of e) n >= 0 && Math.abs(a(t.i) - a(n)) < r / 2 || i.some((e) => Math.abs(a(e.i) - a(t.i)) < r) || i.push(t);
 	return i;
 }
 var Y = class extends k {
 	constructor(...e) {
-		super(...e), this.missingMarkup = null, this.breakerNames = "", this.uiLang = "en", this.locale = "en", this.timeZone = "UTC", this.narrow = !1, this.runs = [], this.embedded = !1, this.opts = {}, this.period = Ft(), this.sel = null, this.fcInfo = !1, this.scrolledFor = "";
+		super(...e), this.missingMarkup = null, this.breakerNames = "", this.uiLang = "en", this.locale = "en", this.timeZone = "UTC", this.narrow = !1, this.runs = [], this.embedded = !1, this.opts = {}, this.period = It(), this.sel = null, this.fcInfo = !1, this.scrolledFor = "";
 	}
 	tr(e, t = {}) {
 		return B(this.uiLang, e, t);
@@ -3813,7 +3836,7 @@ var Y = class extends k {
 			composed: !0
 		})), this.sel = null, this.scrolledFor = "";
 		try {
-			window.localStorage.setItem(jt, e);
+			window.localStorage.setItem(Mt, e);
 		} catch {}
 	}
 	updated(e) {
@@ -3826,7 +3849,7 @@ var Y = class extends k {
 	visible() {
 		if (!this.view) return [];
 		let e = this.shownPeriod();
-		return rt(e === "all" ? this.allQuarters() : this.view.quarters, e, this.timeZone);
+		return it(e === "all" ? this.allQuarters() : this.view.quarters, e, this.timeZone);
 	}
 	forecastSlots() {
 		let e = this.view?.price_forecast;
@@ -3834,7 +3857,7 @@ var Y = class extends k {
 	}
 	allQuarters() {
 		if (!this.view) return [];
-		if (J()) return Ze(this.view.quarters, this.forecastSlots());
+		if (J()) return Qe(this.view.quarters, this.forecastSlots());
 		let e = H(this.view.quarters, this.timeZone).slice(0, 2);
 		return this.view.quarters.filter((t) => e.includes(V(t.start, this.timeZone)));
 	}
@@ -3845,7 +3868,7 @@ var Y = class extends k {
 		return !!this.view && H(this.allQuarters(), this.timeZone).length > 2;
 	}
 	periods() {
-		return Pt.filter(([e]) => e !== "all" || this.hasMoreDays()).map(([e, t]) => e === "all" && J() ? [e, "plan.all72"] : [e, t]);
+		return Ft.filter(([e]) => e !== "all" || this.hasMoreDays()).map(([e, t]) => e === "all" && J() ? [e, "plan.all72"] : [e, t]);
 	}
 	render() {
 		let e = this.view;
@@ -3901,7 +3924,7 @@ var Y = class extends k {
     </section>`;
 	}
 	renderEmbedded(e, t) {
-		let n = G(e.quarters), r = n >= 0 ? e.quarters[n] : void 0, i = W(U(e.quarters, 0, this.timeZone)), a = W(U(e.quarters, 1, this.timeZone)), o = (e) => e ? `${N(e.min.buy, this.locale)} – ${N(e.max.buy, this.locale)}` : null, s = this.opts.title ?? this.tr("card.prices_short"), c = It(this.opts), l = this.opts.buttons ? w`<div
+		let n = G(e.quarters), r = n >= 0 ? e.quarters[n] : void 0, i = W(U(e.quarters, 0, this.timeZone)), a = W(U(e.quarters, 1, this.timeZone)), o = (e) => e ? `${N(e.min.buy, this.locale)} – ${N(e.max.buy, this.locale)}` : null, s = this.opts.title ?? this.tr("card.prices_short"), c = Lt(this.opts), l = this.opts.buttons ? w`<div
           class="cbuttons"
           role="group"
           aria-label=${this.tr("plan.period")}
@@ -3941,7 +3964,7 @@ var Y = class extends k {
     </section>`;
 	}
 	spreadText(e) {
-		let t = e.max.buy, n = dt(e.avg, t);
+		let t = e.max.buy, n = ft(e.avg, t);
 		return n === null ? this.tr("plan.spread", { value: N(t - e.avg, this.locale) }) : this.tr("plan.spread", { value: `${n} %` });
 	}
 	spreadTitle(e) {
@@ -3951,11 +3974,11 @@ var Y = class extends k {
 				kwh: I(e.kwh, this.locale),
 				high: N(e.high_avg, this.locale),
 				low: N(e.low_avg, this.locale),
-				diff: St(e.diff, this.locale)
+				diff: Ct(e.diff, this.locale)
 			}),
-			this.tr("plan.spread2_pays", { be: St(e.break_even, this.locale) }),
-			this.tr(Ct(e) >= 0 ? "plan.spread2_gain" : "plan.spread2_loss", {
-				eur: N(Math.abs(Ct(e)), this.locale),
+			this.tr("plan.spread2_pays", { be: Ct(e.break_even, this.locale) }),
+			this.tr(wt(e) >= 0 ? "plan.spread2_gain" : "plan.spread2_loss", {
+				eur: N(Math.abs(wt(e)), this.locale),
 				kwh: I(e.kwh, this.locale)
 			}),
 			this.tr("plan.spread2_later")
@@ -4005,11 +4028,11 @@ var Y = class extends k {
             <span
               class="spread2 ${e.pays ? "pays" : ""}"
               title=${this.spreadTitle(e)}
-              >${this.tr("plan.spread2", { diff: St(e.diff, this.locale) })}<span
+              >${this.tr("plan.spread2", { diff: Ct(e.diff, this.locale) })}<span
                 class="th"
               >
                 ·
-                ${this.tr("plan.spread2_from", { be: St(e.break_even, this.locale) })}</span
+                ${this.tr("plan.spread2_from", { be: Ct(e.break_even, this.locale) })}</span
               ></span
             >` : w`<span class="value"
           >${n}<span class="spread" title=${this.tr("plan.spread_title")}
@@ -4028,7 +4051,7 @@ var Y = class extends k {
     </div>`;
 	}
 	sunLine(e, t) {
-		let n = yt(e);
+		let n = bt(e);
 		return n ? w`<span class="sub sun"
       ><span class="dot"></span>${this.tr(t ? "plan.sun_day" : "plan.sun_today", { kwh: I(n.total, this.locale) })}${!t && n.rest > .05 && n.rest < n.total - .05 ? ` · ${this.tr("plan.sun_rest", { kwh: I(n.rest, this.locale) })}` : ""}</span
     >` : E;
@@ -4049,7 +4072,7 @@ var Y = class extends k {
             ${this.tr("plan.markup_missing_link")}
           </button>
         </p>`);
-		let r = bt(e, Date.now(), this.timeZone);
+		let r = xt(e, Date.now(), this.timeZone);
 		r && e.force_charge && n.push(w`<p
           class="note forced"
           title=${this.tr("plan.force_since", { time: R(e.force_charge, this.locale, this.timeZone) })}
@@ -4067,7 +4090,7 @@ var Y = class extends k {
             ${this.tr("plan.force_stop")}
           </button>
         </p>`), e.state === "no_prices" && n.push(w`<p class="note warn">${this.tr("plan.no_prices")}</p>`), e.state === "price_reserve" && n.push(w`<p class="note">${this.tr("plan.reserve")}</p>`);
-		let i = this.allQuarters().find((e) => e.forecast_only), a = !!e.estimate_day && xt(e.estimate_day.from, Date.now(), this.timeZone) >= 2, o = !!i && !a && this.shownPeriod() === "all" && !t && this.period !== "today";
+		let i = this.allQuarters().find((e) => e.forecast_only), a = !!e.estimate_day && St(e.estimate_day.from, Date.now(), this.timeZone) >= 2, o = !!i && !a && this.shownPeriod() === "all" && !t && this.period !== "today";
 		o ? n.push(w`<p class="note">
           ${this.tr("plan.forecast_both", {
 			date: z(i.start, this.locale, this.timeZone),
@@ -4080,7 +4103,7 @@ var Y = class extends k {
 		})}
         </p>`);
 		let s = e.estimate_day;
-		if (s && this.shownPeriod() === "all" && xt(s.from, Date.now(), this.timeZone) >= 2) {
+		if (s && this.shownPeriod() === "all" && St(s.from, Date.now(), this.timeZone) >= 2) {
 			let t = z(s.from, this.locale, this.timeZone);
 			n.push(w`<p class="note">
           ${this.tr(s.source === "forecast" ? "plan.estimate_forecast" : "plan.estimate_pattern", {
@@ -4095,10 +4118,10 @@ var Y = class extends k {
           ${this.tr(r, { name: t?.source?.name ?? "jeroen.nl" })}
         </p>`);
 		}
-		let c = e.curtail_mode === "curtail_off" ? pt(e.quarters, this.timeZone) : null;
+		let c = e.curtail_mode === "curtail_off" ? mt(e.quarters, this.timeZone) : null;
 		return c && c.cost >= .01 && n.push(w`<p class="note warn negnote">
           ${this.tr(`plan.neg_${c.when}`, {
-			hours: Mt(c.hours, this.locale),
+			hours: Nt(c.hours, this.locale),
 			euro: N(c.cost, this.locale)
 		})}
           <button
@@ -4129,10 +4152,10 @@ var Y = class extends k {
 	forecastNotes(e, t) {
 		let n = e.price_forecast;
 		if (!n || !n.slots.length) return E;
-		let r = et(n), i = w` · ${this.tr(`plan.${r}`, { action: this.tr(`plan.fc_action_${n.compare?.action_with ?? "H"}`) })} ·
+		let r = tt(n), i = w` · ${this.tr(`plan.${r}`, { action: this.tr(`plan.fc_action_${n.compare?.action_with ?? "H"}`) })} ·
       <span class="src"
         >${this.tr("plan.fc_source", { name: n.source.name })}</span
-      >`, a = tt(n.slots, t, this.timeZone), o = this.bandLine(n);
+      >`, a = nt(n.slots, t, this.timeZone), o = this.bandLine(n);
 		return a.length ? w`${a.map((e, t) => w`<p class="fcline">
           <b
             >${this.tr("plan.fc_label")}
@@ -4170,7 +4193,7 @@ var Y = class extends k {
     </p>`;
 	}
 	chart(e) {
-		let t = e.length, n = ht(J() ? this.allQuarters() : this.view?.quarters ?? e, this.timeZone), r = at(e), i = e.length ? new Date(e[0].start).getTime() : 0, a = e.length ? new Date(e[t - 1].start).getTime() : 0;
+		let t = e.length, n = gt(J() ? this.allQuarters() : this.view?.quarters ?? e, this.timeZone), r = ot(e), i = e.length ? new Date(e[0].start).getTime() : 0, a = e.length ? new Date(e[t - 1].start).getTime() : 0;
 		for (let e of this.forecastSlots()) {
 			let t = new Date(e.start).getTime();
 			t >= i && t <= a && (r.hi = Math.max(r.hi, Math.ceil(e.buy_high * 20) / 20));
@@ -4191,7 +4214,7 @@ var Y = class extends k {
 				kind: "plan.highest"
 			}));
 		}
-		let f = this.embedded, p = f ? It(this.opts) : {
+		let f = this.embedded, p = f ? Lt(this.opts) : {
 			labels: !0,
 			now: !0,
 			axis: !0,
@@ -4199,7 +4222,7 @@ var Y = class extends k {
 			summary: !0,
 			legend: !0,
 			lane: !0
-		}, ee = f ? this.opts.colors ?? "price" : "price", te = st(e, f ? this.period === "both" || this.period === "all" ? 12 : 6 : this.period === "both" ? 6 : this.period === "all" ? 9 : 3, this.timeZone), m = this.sel !== null && this.sel < t ? this.sel : null, h = ct(e, this.view?.soc_now ?? null), ne = lt(e, this.view?.soc_now ?? null), re = r.lo < 0 ? (0 - r.lo) / (r.hi - r.lo) * 100 : null;
+		}, ee = f ? this.opts.colors ?? "price" : "price", te = ct(e, f ? this.period === "both" || this.period === "all" ? 12 : 6 : this.period === "both" ? 6 : this.period === "all" ? 9 : 3, this.timeZone), m = this.sel !== null && this.sel < t ? this.sel : null, h = lt(e, this.view?.soc_now ?? null), ne = ut(e, this.view?.soc_now ?? null), re = r.lo < 0 ? (0 - r.lo) / (r.hi - r.lo) * 100 : null;
 		return w`<div class="scroll">
       <div
         class="chart ${t > 100 ? "wide" : ""} ${f ? "compact" : ""} ${f && p.axis ? "withaxis" : ""}"
@@ -4227,7 +4250,7 @@ var Y = class extends k {
           ${re === null ? E : w`<div class="zero" style="bottom:${re}%"></div>`}
           ${e.map((e, t) => {
 			if (e.buy === null) return E;
-			let i = ot(e.buy, r), a = `bar${e.past ? " past" : ""}${e.indicative ? " ind" : ""}${t === o ? " cur" : ""}${t === m ? " focus" : ""}`, c = t === o || t === m ? null : ee === "action" ? e.action ? K(e.action) : null : ee === "mono" ? null : vt(n.get(e.start)), l = e.sell !== null && e.sell < 0 ? ot(e.sell, r) : null;
+			let i = st(e.buy, r), a = `bar${e.past ? " past" : ""}${e.indicative ? " ind" : ""}${t === o ? " cur" : ""}${t === m ? " focus" : ""}`, c = t === o || t === m ? null : ee === "action" ? e.action ? K(e.action) : null : ee === "mono" ? null : yt(n.get(e.start)), l = e.sell !== null && e.sell < 0 ? st(e.sell, r) : null;
 			return w`<div
                 class=${a}
                 style="left:${s(t)};width:${s(1)};bottom:${i.bottom}%;height:${i.height}%${c ? `;--bar:${c}` : ""}"
@@ -4241,7 +4264,7 @@ var Y = class extends k {
             preserveAspectRatio="none"
             aria-hidden="true"
           >
-            ${$e(e, this.forecastSlots(), r).map((e) => Ce`<polygon class="fband" points=${e.band}></polygon><polyline class="fline" points=${e.line}></polyline>`)}
+            ${et(e, this.forecastSlots(), r).map((e) => Ce`<polygon class="fband" points=${e.band}></polygon><polyline class="fline" points=${e.line}></polyline>`)}
             ${p.soc ? ne.map((e) => Ce`<polyline class="halo" points=${e}></polyline><polyline class="soc measured" points=${e}></polyline>`) : E}
             ${p.soc && h ? Ce`<polyline class="halo" points=${h}></polyline><polyline class="soc" points=${h}></polyline>` : E}
           </svg>
@@ -4251,8 +4274,8 @@ var Y = class extends k {
                         style="left:calc(${s(t)} + 6px)"
                         >${z(e[t].start, this.locale, this.timeZone)}</span
                       >` : E}`)}
-          ${(p.labels ? f ? Lt(d, t, o) : d : []).map(({ q: e, i: n }) => {
-			let i = Math.min(94, Math.max(6, (n + .5) / t * 100)), a = ot(e.buy, r);
+          ${(p.labels ? f ? Rt(d, t, o) : d : []).map(({ q: e, i: n }) => {
+			let i = Math.min(94, Math.max(6, (n + .5) / t * 100)), a = st(e.buy, r);
 			return w`<span
               class="mark"
               style="left:${i}%;bottom:calc(${a.bottom + a.height}% + 6px)"
@@ -4271,7 +4294,7 @@ var Y = class extends k {
           aria-hidden="true"
           ?hidden=${this.embedded && this.opts.lane === !1}
         >
-          ${it(e).map((e) => w`<div
+          ${at(e).map((e) => w`<div
                 class=${e.past ? "seg past" : "seg"}
                 style="flex:${e.count} 1 0;background:${e.action ? K(e.action) : "transparent"}"
               ></div>`)}
@@ -4284,7 +4307,7 @@ var Y = class extends k {
     </div>`;
 	}
 	runLane(e) {
-		let t = ft(e, this.runs);
+		let t = pt(e, this.runs);
 		if (!t.length) return E;
 		let n = e.length;
 		return w`<div
@@ -4302,7 +4325,7 @@ var Y = class extends k {
     </div>`;
 	}
 	sun(e) {
-		let t = ut(e);
+		let t = dt(e);
 		return t ? w`<div class="sunlane" aria-hidden="true">
       ${t.map((e) => w`<div class="sq">
             ${e.height > 0 ? w`<i class=${`${e.past ? "" : "fut"}${e.over ? " over" : ""}`} style="height:${e.height}%"></i>` : E}
@@ -4387,7 +4410,7 @@ var Y = class extends k {
       <span class="li"
         ><span
           class="sw"
-          style="background:${vt({
+          style="background:${yt({
 			band: "cheap",
 			k: .6
 		})}"
@@ -4395,7 +4418,7 @@ var Y = class extends k {
         ><span class="sw" style="background:var(--z-bar)"></span
         ><span
           class="sw"
-          style="background:${vt({
+          style="background:${yt({
 			band: "dear",
 			k: .6
 		})}"
@@ -5089,7 +5112,7 @@ var Y = class extends k {
 };
 q([A({ attribute: !1 })], Y.prototype, "missingMarkup", void 0), q([A()], Y.prototype, "breakerNames", void 0), q([A({ attribute: !1 })], Y.prototype, "view", void 0), q([A({ attribute: !1 })], Y.prototype, "uiLang", void 0), q([A()], Y.prototype, "locale", void 0), q([A()], Y.prototype, "timeZone", void 0), q([A({ type: Boolean })], Y.prototype, "narrow", void 0), q([A({ attribute: !1 })], Y.prototype, "runs", void 0), q([A({ type: Boolean })], Y.prototype, "embedded", void 0), q([A({ attribute: !1 })], Y.prototype, "opts", void 0), q([A({ attribute: !1 })], Y.prototype, "period", void 0), q([j()], Y.prototype, "sel", void 0), q([j()], Y.prototype, "fcInfo", void 0), Y = q([e("zephyr-prices-plan")], Y);
 // src/set-meter.ts
-function Rt(e) {
+function zt(e) {
 	let t = (e) => Math.round(e * 100);
 	return {
 		in: t(e.eta_in),
@@ -5097,7 +5120,7 @@ function Rt(e) {
 		rte: t(e.eta_in * e.eta_out)
 	};
 }
-var zt = {
+var Bt = {
 	power_mode: "none",
 	power_entity: null,
 	power_in_entity: null,
@@ -5107,7 +5130,7 @@ var zt = {
 	energy_out_entity: null,
 	soc_entity: null
 };
-function Bt(e) {
+function Vt(e) {
 	return e ? {
 		power_mode: e.power_mode ?? "none",
 		power_entity: e.power_entity ?? null,
@@ -5117,9 +5140,9 @@ function Bt(e) {
 		energy_in_entity: e.energy_in_entity ?? null,
 		energy_out_entity: e.energy_out_entity ?? null,
 		soc_entity: e.soc_entity ?? null
-	} : { ...zt };
+	} : { ...Bt };
 }
-function Vt(e) {
+function Ht(e) {
 	let t = {
 		...e,
 		power_entity: e.power_mode === "signed" ? e.power_entity : null,
@@ -5132,25 +5155,25 @@ function Vt(e) {
 		power_mode: t.power_mode
 	} : null;
 }
-function Ht(e, t) {
+function Ut(e, t) {
 	return JSON.stringify(e) === JSON.stringify(t);
 }
-var Ut = ["W", "kW"], Wt = [
+var Wt = ["W", "kW"], Gt = [
 	"Wh",
 	"kWh",
 	"MWh"
 ];
-function Gt(e, t) {
+function Kt(e, t) {
 	return e ? Object.entries(e).filter(([e, n]) => {
 		if (!e.startsWith("sensor.")) return !1;
 		let r = n.attributes ?? {}, i = String(r.unit_of_measurement ?? "");
-		return t === "power" ? r.device_class === "power" || Ut.includes(i) : t === "energy" ? r.device_class === "energy" || Wt.includes(i) : r.device_class === "battery" || i === "%";
+		return t === "power" ? r.device_class === "power" || Wt.includes(i) : t === "energy" ? r.device_class === "energy" || Gt.includes(i) : r.device_class === "battery" || i === "%";
 	}).map(([e, t]) => ({
 		id: e,
 		name: String(t.attributes?.friendly_name ?? e)
 	})).sort((e, t) => e.name.localeCompare(t.name) || e.id.localeCompare(t.id)) : [];
 }
-function Kt(e) {
+function qt(e) {
 	return e ? e.ok && !e.issue ? {
 		key: "meter.check.power_ok",
 		ok: !0
@@ -5159,7 +5182,7 @@ function Kt(e) {
 		ok: e.ok
 	} : null;
 }
-function qt(e) {
+function Jt(e) {
 	return e ? e.ok && !e.issue ? {
 		key: e.history_since ? "meter.check.energy_ok" : "meter.check.energy_ok_looking",
 		ok: !0
@@ -5168,8 +5191,14 @@ function qt(e) {
 		ok: !1
 	} : null;
 }
+// src/ws-error.ts
+var Yt = new Set(Object.keys(qe.ws_errors ?? {}));
+function Xt(e, t) {
+	let n = e ?? {}, r = typeof n.translation_key == "string" ? n.translation_key : "";
+	return r && Yt.has(r) ? B(t, `ws_errors.${r}`, n.translation_placeholders ?? {}) : n.message ?? String(e);
+}
 // src/set-edit.ts
-function Jt(e, t) {
+function Zt(e, t) {
 	let n = (e) => e == null ? "" : String(e).replace(".", t.startsWith("nl") ? "," : ".");
 	return {
 		min_soc: n(e?.min_soc),
@@ -5179,7 +5208,7 @@ function Jt(e, t) {
 		capacity_kwh: n(e?.capacity_override_kwh)
 	};
 }
-function Yt(e) {
+function Qt(e) {
 	let t = {};
 	for (let [n, r] of Object.entries(e)) {
 		let e = r.trim().replace(",", ".");
@@ -5187,11 +5216,11 @@ function Yt(e) {
 	}
 	return t;
 }
-function Xt(e, t) {
+function $t(e, t) {
 	let n = {}, r = (e, t, n) => e != null && (!Number.isFinite(e) || e < t || e > n);
 	return r(e.min_soc, 5, 90) ? n.min_soc = "range_min" : e.min_soc != null && t && e.min_soc <= t.min && (n.min_soc = "above_general"), r(e.max_soc, 50, 100) ? n.max_soc = "range_max" : e.max_soc != null && t && e.max_soc >= t.max ? n.max_soc = "below_general" : e.max_soc != null && e.max_soc < (e.min_soc ?? t?.min ?? 0) + 10 && (n.max_soc = "gap"), r(e.max_charge, 0, 1e4) && (n.max_charge = "range_w"), r(e.max_deliver, 0, 1e4) && (n.max_deliver = "range_w"), r(e.capacity_kwh, .1, 100) && (n.capacity_kwh = "range_kwh"), n;
 }
-function Zt(e, t, n) {
+function en(e, t, n) {
 	let r = {};
 	"use" in e && n !== (e.use !== !1) && (r.use = n);
 	for (let [n, i] of [
@@ -5205,7 +5234,7 @@ function Zt(e, t, n) {
 }
 var X = class extends k {
 	constructor(...e) {
-		super(...e), this.others = [], this.uiLang = "en", this.locale = "en", this.draftName = "", this.draftPhase = null, this.draftGroup = null, this.draftCycles = "", this.general = null, this.own = Jt(void 0, "en"), this.draftUse = !0, this.draftAcPv = "auto", this.busy = !1, this.editError = null, this.copied = !1, this.draftMeter = Bt(null), this.meterOpen = !1, this.historyBusy = !1, this.forId = null;
+		super(...e), this.others = [], this.uiLang = "en", this.locale = "en", this.draftName = "", this.draftPhase = null, this.draftGroup = null, this.draftCycles = "", this.general = null, this.own = Zt(void 0, "en"), this.draftUse = !0, this.draftAcPv = "auto", this.busy = !1, this.editError = null, this.copied = !1, this.draftMeter = Vt(null), this.meterOpen = !1, this.historyBusy = !1, this.forId = null;
 	}
 	connectedCallback() {
 		super.connectedCallback(), window.clearInterval(this.liveTimer), this.liveTimer = window.setInterval(() => void this.reload?.(), 3e3);
@@ -5214,7 +5243,7 @@ var X = class extends k {
 		super.disconnectedCallback(), window.clearInterval(this.liveTimer);
 	}
 	willUpdate(e) {
-		e.has("set") && this.set && this.set.id !== this.forId && (this.forId = this.set.id, this.draftName = this.set.name ?? "", this.draftPhase = this.set.phase ?? null, this.draftGroup = this.set.group ?? null, this.draftMeter = Bt(this.set.meter), this.own = Jt(this.set, this.locale), this.draftUse = this.set.use !== !1, this.draftAcPv = this.set.ac_pv_inverter ?? "auto", this.meterOpen = !!this.set.meter, this.draftCycles = this.set.cycles_before == null ? "" : String(this.set.cycles_before).replace(".", this.locale.startsWith("nl") ? "," : "."), this.editError = null, this.copied = !1);
+		e.has("set") && this.set && this.set.id !== this.forId && (this.forId = this.set.id, this.draftName = this.set.name ?? "", this.draftPhase = this.set.phase ?? null, this.draftGroup = this.set.group ?? null, this.draftMeter = Vt(this.set.meter), this.own = Zt(this.set, this.locale), this.draftUse = this.set.use !== !1, this.draftAcPv = this.set.ac_pv_inverter ?? "auto", this.meterOpen = !!this.set.meter, this.draftCycles = this.set.cycles_before == null ? "" : String(this.set.cycles_before).replace(".", this.locale.startsWith("nl") ? "," : "."), this.editError = null, this.copied = !1);
 	}
 	firstUpdated() {
 		this.renderRoot.querySelector("#se-name")?.focus();
@@ -5251,7 +5280,7 @@ var X = class extends k {
 	}
 	renderOwn(e) {
 		if (!("use" in e)) return E;
-		let t = Yt(this.own), n = Xt(t, this.general), r = this.general, i = (e, t, i, a) => w`<label for=${`se-${e}`}>${this.tr(`sets.own.${e}`)}</label>
+		let t = Qt(this.own), n = $t(t, this.general), r = this.general, i = (e, t, i, a) => w`<label for=${`se-${e}`}>${this.tr(`sets.own.${e}`)}</label>
         <div>
           <div class="namebox cycles">
             <input
@@ -5310,8 +5339,8 @@ var X = class extends k {
 		if (!this.set || !this.save) return;
 		let e = this.cyclesValue();
 		if (Number.isNaN(e)) return;
-		let t = Yt(this.own);
-		if (!Object.keys(Xt(t, this.general)).length) {
+		let t = Qt(this.own);
+		if (!Object.keys($t(t, this.general)).length) {
 			this.busy = !0, this.editError = null;
 			try {
 				await this.save([{
@@ -5320,22 +5349,22 @@ var X = class extends k {
 					phase: this.draftPhase,
 					group: this.draftGroup,
 					..."cycles_before" in this.set ? { cycles_before: e } : {},
-					...Zt(this.set, t, this.draftUse),
+					...en(this.set, t, this.draftUse),
 					..."ac_pv_inverter" in this.set && this.draftAcPv !== (this.set.ac_pv_inverter ?? "auto") ? { ac_pv_inverter: this.draftAcPv } : {},
-					..."meter" in this.set && this.meterChanged() ? { meter: Vt(this.draftMeter) } : {}
+					..."meter" in this.set && this.meterChanged() ? { meter: Ht(this.draftMeter) } : {}
 				}]), await this.reload?.(), this.close();
 			} catch (e) {
-				this.editError = e?.message ?? String(e);
+				this.editError = Xt(e, this.uiLang);
 			} finally {
 				this.busy = !1;
 			}
 		}
 	}
 	meterChanged() {
-		return !Ht(Vt(this.draftMeter), Vt(Bt(this.set?.meter)));
+		return !Ut(Ht(this.draftMeter), Ht(Vt(this.set?.meter)));
 	}
 	powerLineFor(e, t) {
-		let n = Kt(e);
+		let n = qt(e);
 		return n && e?.issue === "sign" && t ? {
 			...n,
 			key: "meter.check.power_sign_off"
@@ -5348,7 +5377,7 @@ var X = class extends k {
 		};
 	}
 	sensorSelect(e, t, n, r) {
-		let i = Gt(this.states, t);
+		let i = Kt(this.states, t);
 		return n && !i.some((e) => e.id === n) && i.unshift({
 			id: n,
 			name: n
@@ -5373,7 +5402,7 @@ var X = class extends k {
 	}
 	renderMeter(e) {
 		if (!("meter" in e)) return E;
-		let t = this.draftMeter, n = Bt(e.meter), r = e.meter?.check ?? {}, i = r.power, a = (e) => e == null ? "–" : F(e, this.locale), o = {
+		let t = this.draftMeter, n = Vt(e.meter), r = e.meter?.check ?? {}, i = r.power, a = (e) => e == null ? "–" : F(e, this.locale), o = {
 			meter: a(i?.meter_w),
 			set: a(i?.set_w),
 			pct: i?.diff_pct ?? "–"
@@ -5437,12 +5466,12 @@ var X = class extends k {
         <label for="sm-ein">${this.tr("meter.energy_in")}</label>
         <div>
           ${this.sensorSelect("sm-ein", "energy", t.energy_in_entity, (e) => this.setMeter({ energy_in_entity: e }))}
-          ${t.energy_in_entity ? this.checkLine(qt(r.energy_in), c(r.energy_in?.history_since), t.energy_in_entity !== n.energy_in_entity) : E}
+          ${t.energy_in_entity ? this.checkLine(Jt(r.energy_in), c(r.energy_in?.history_since), t.energy_in_entity !== n.energy_in_entity) : E}
         </div>
         <label for="sm-eout">${this.tr("meter.energy_out")}</label>
         <div>
           ${this.sensorSelect("sm-eout", "energy", t.energy_out_entity, (e) => this.setMeter({ energy_out_entity: e }))}
-          ${t.energy_out_entity ? this.checkLine(qt(r.energy_out), c(r.energy_out?.history_since), t.energy_out_entity !== n.energy_out_entity) : E}
+          ${t.energy_out_entity ? this.checkLine(Jt(r.energy_out), c(r.energy_out?.history_since), t.energy_out_entity !== n.energy_out_entity) : E}
         </div>
         <label for="sm-soc"
           >${this.tr("meter.soc")}
@@ -5463,7 +5492,7 @@ var X = class extends k {
 			try {
 				await this.meterHistory?.(e.id, t);
 			} catch (e) {
-				this.editError = e?.message ?? String(e);
+				this.editError = Xt(e, this.uiLang);
 			} finally {
 				this.historyBusy = !1;
 			}
@@ -5568,7 +5597,7 @@ var X = class extends k {
 	render() {
 		let e = this.set;
 		if (!e) return w``;
-		let t = tn(e, this.uiLang);
+		let t = an(e, this.uiLang);
 		return w`<div
       class="overlay"
       @click=${(e) => {
@@ -6086,22 +6115,22 @@ var X = class extends k {
 };
 q([A({ attribute: !1 })], X.prototype, "set", void 0), q([A({ attribute: !1 })], X.prototype, "others", void 0), q([A({ attribute: !1 })], X.prototype, "uiLang", void 0), q([A()], X.prototype, "locale", void 0), q([A({ attribute: !1 })], X.prototype, "save", void 0), q([A({ attribute: !1 })], X.prototype, "states", void 0), q([A({ attribute: !1 })], X.prototype, "meterHistory", void 0), q([A({ attribute: !1 })], X.prototype, "reload", void 0), q([j()], X.prototype, "draftName", void 0), q([j()], X.prototype, "draftPhase", void 0), q([j()], X.prototype, "draftGroup", void 0), q([j()], X.prototype, "draftCycles", void 0), q([A({ attribute: !1 })], X.prototype, "general", void 0), q([j()], X.prototype, "own", void 0), q([j()], X.prototype, "draftUse", void 0), q([j()], X.prototype, "draftAcPv", void 0), q([j()], X.prototype, "busy", void 0), q([j()], X.prototype, "editError", void 0), q([j()], X.prototype, "copied", void 0), q([j()], X.prototype, "draftMeter", void 0), q([j()], X.prototype, "meterOpen", void 0), q([j()], X.prototype, "historyBusy", void 0), X = q([e("zephyr-set-edit")], X);
 // src/sets.ts
-function Qt(e, t) {
+function tn(e, t) {
 	let n = e.filter((e) => e.online).map((e) => e.power_limits?.[t]?.reported).filter((e) => typeof e == "number");
 	return n.length ? n.reduce((e, t) => e + t, 0) : null;
 }
-function $t(e, t) {
+function nn(e, t) {
 	if (!e) return !1;
 	let n = Date.parse(e);
 	return Number.isFinite(n) && t - n < 864e5 && t >= n;
 }
-function en(e) {
+function rn(e) {
 	return e.use === !1 ? "unused" : e.online ? e.calibration ? "calibrating" : e.status ?? "standby" : "offline";
 }
-function tn(e, t) {
+function an(e, t) {
 	return (e.name ?? "").trim() || B(t, "sets.set", { n: e.number });
 }
-function nn(e) {
+function on(e) {
 	let t = {};
 	for (let n of e?.sets ?? []) {
 		let e = (n.name ?? "").trim();
@@ -6109,11 +6138,11 @@ function nn(e) {
 	}
 	return t;
 }
-function rn(e) {
+function sn(e) {
 	let t = (e ?? "").trim();
 	return t.length >= 4 ? `…${t.slice(-4)}` : null;
 }
-function an(e) {
+function cn(e) {
 	return [
 		"L1",
 		"L2",
@@ -6124,18 +6153,18 @@ function an(e) {
 		sets: e.filter((e) => (e.phase ?? "?") === t)
 	})).filter((e) => e.sets.length);
 }
-function on(e) {
+function ln(e) {
 	return (e ?? "").replace(/^SolarFlow\s+/i, "").trim() || null;
 }
-function sn(e, t) {
+function un(e, t) {
 	if (!t.online || t.power_w === null || Math.abs(t.power_w) < 100 || e.state !== 0 || Math.abs(e.power_w) >= 10) return 0;
 	let n = t.limits?.min ?? 10, r = t.limits?.max ?? 100;
 	return t.power_w < 0 ? e.soc > n + 3 ? -1 : 0 : +(e.soc < r - 3);
 }
-function cn(e, t, n, r) {
-	return e.built_in ? on(r) ?? B(n, "sets.built_in") : e.model ? t.filter((t) => t.model === e.model).length > 1 ? `${e.model} ${e.number}` : e.model : B(n, "sets.pack", { n: e.index + 1 });
+function dn(e, t, n, r) {
+	return e.built_in ? ln(r) ?? B(n, "sets.built_in") : e.model ? t.filter((t) => t.model === e.model).length > 1 ? `${e.model} ${e.number}` : e.model : B(n, "sets.pack", { n: e.index + 1 });
 }
-function ln(e, t) {
+function fn(e, t) {
 	let n = Math.max(.5, ...e.map((e) => Math.max(e.solar_battery + e.grid_battery, e.battery_house + e.battery_grid))), r = (e) => Math.round(Math.max(e, 0) / n * t * 10) / 10;
 	return e.map((e) => ({
 		solar: r(e.solar_battery),
@@ -6144,23 +6173,23 @@ function ln(e, t) {
 		export: r(e.battery_grid)
 	}));
 }
-function un(e) {
+function pn(e) {
 	return e == null || Number.isNaN(e) ? null : e < 20 ? "low" : e < 50 ? "mid" : "good";
 }
-function dn(e) {
+function mn(e) {
 	return e == null || Number.isNaN(e) ? null : e < 5 ? "cold" : e < 45 ? "normal" : e < 50 ? "warm" : "hot";
 }
-function fn(e) {
+function hn(e) {
 	return `width:${e}%;background:linear-gradient(90deg,var(--z-soc-low,#e06c6c) 0%,var(--z-soc-low,#e06c6c) 10%,var(--z-soc-mid,#e3c45a) 35%,var(--z-soc-good,#5fb37f) 65%,var(--z-soc-good,#5fb37f) 100%);background-size:${100 / Math.max(e, 1) * 100}% 100%`;
 }
-var pn = (e) => e <= 30 ? "good" : e <= 100 ? "balancing" : "imbalance";
-function mn(e, t) {
+var gn = (e) => e <= 30 ? "good" : e <= 100 ? "balancing" : "imbalance";
+function _n(e, t) {
 	return e.online ? e.off ? t(e.off === 1 ? "sets.one_off" : "sets.some_off", {
 		n: e.packs,
 		off: e.off
 	}) : t("sets.all_online", { n: e.packs }) : t("sets.some_offline", { n: e.packs });
 }
-function hn(e) {
+function vn(e) {
 	let t = e.flatMap((e) => e.packs), n = t.map((e) => e.soc), r = e.map((e) => e.enclosure_temp).filter((e) => e !== null), i = null;
 	for (let e of t) e.cell_judged && e.cell_delta_mv !== null && e.cell_status !== null && (!i || e.cell_delta_mv > i.mv) && (i = {
 		pack: e,
@@ -6175,7 +6204,7 @@ function hn(e) {
 			a = {
 				day: o[e],
 				mv: t,
-				status: pn(t)
+				status: gn(t)
 			};
 		}
 	}
@@ -6205,7 +6234,7 @@ function hn(e) {
 	let u = i?.mv ?? null, d = l === null && u === null ? null : Math.max(l ?? 0, u ?? 0), f = c.length ? {
 		low: Math.min(...c),
 		high: Math.max(...c),
-		status: d === null ? null : pn(d)
+		status: d === null ? null : gn(d)
 	} : null, p = t.some((e) => e.history.some((e) => e.max_mv !== null));
 	return {
 		packs: t.length,
@@ -6224,7 +6253,7 @@ function hn(e) {
 }
 var Z = class extends k {
 	constructor(...e) {
-		super(...e), this.uiLang = "en", this.locale = "en", this.timeZone = "UTC", this.admin = !1, this.general = null, this.openSet = null, this.limitTip = null, this.editing = null;
+		super(...e), this.uiLang = "en", this.locale = "en", this.timeZone = "UTC", this.admin = !1, this.general = null, this.openSet = null, this.ogError = {}, this.limitTip = null, this.editing = null;
 	}
 	openEdit(e) {
 		this.editing = e.id;
@@ -6244,7 +6273,7 @@ var Z = class extends k {
 		if (!e.sets.length) return w`<section class="card">
         <p class="text">${this.tr("sets.none")}</p>
       </section>`;
-		let t = hn(e.sets), n = e.sets.length > 1, r = n ? e.sets.find((e) => e.id === this.openSet) : void 0, i = e.sets.find((e) => e.id === this.editing);
+		let t = vn(e.sets), n = e.sets.length > 1, r = n ? e.sets.find((e) => e.id === this.openSet) : void 0, i = e.sets.find((e) => e.id === this.editing);
 		return w`
       ${this.renderSummary(t)} ${this.renderBreaker()}
       ${n ? w`${this.renderPhases(e.sets)} ${this.renderTotal(e.sets)}
@@ -6286,9 +6315,9 @@ var Z = class extends k {
       class="card summary"
       aria-label=${this.tr("sets.summary")}
     >
-      ${this.stat(this.tr("sets.batteries"), mn(e, (e, t) => this.tr(e, t)))}
-      ${this.stat(this.tr("sets.soc_spread"), e.socMin === null ? "–" : e.socMin === e.socMax ? L(e.socMin, this.locale) : `${this.num(e.socMin)}–${L(e.socMax, this.locale)}`, un(e.socMin))}
-      ${this.stat(this.tr("sets.inverter"), e.inverter === null ? "–" : `${this.num(e.inverter)} °C`, dn(e.inverter))}
+      ${this.stat(this.tr("sets.batteries"), _n(e, (e, t) => this.tr(e, t)))}
+      ${this.stat(this.tr("sets.soc_spread"), e.socMin === null ? "–" : e.socMin === e.socMax ? L(e.socMin, this.locale) : `${this.num(e.socMin)}–${L(e.socMax, this.locale)}`, pn(e.socMin))}
+      ${this.stat(this.tr("sets.inverter"), e.inverter === null ? "–" : `${this.num(e.inverter)} °C`, mn(e.inverter))}
       ${this.stat(this.tr("sets.cell_spread_today"), n)}
       ${this.view?.distributor_rank && (this.view.sets.length ?? 0) > 1 ? this.stat(this.tr("sets.rank"), this.tr("sets.rank_v", {
 			deliver: this.view.distributor_rank.deliver.join(", "),
@@ -6298,7 +6327,7 @@ var Z = class extends k {
     </section>`;
 	}
 	renderName(e, t) {
-		let n = tn(e, this.uiLang), r = this.admin && this.save ? w`<button
+		let n = an(e, this.uiLang), r = this.admin && this.save ? w`<button
             type="button"
             class="pen"
             aria-label=${this.tr("sets.edit_aria", { name: n })}
@@ -6311,7 +6340,7 @@ var Z = class extends k {
 		return t === "h2" ? w`<h2 class="nm">${n} ${r}</h2>` : w`<h3 class="nm">${n} ${r}</h3>`;
 	}
 	renderId(e) {
-		let t = rn(e.serial);
+		let t = sn(e.serial);
 		return w`${e.model}${t ? ` · ${t}` : ""} ·
     ${this.badge(e.phase ?? null)}`;
 	}
@@ -6342,7 +6371,7 @@ var Z = class extends k {
 	renderLimits(e) {
 		let t = e.power_limits;
 		if (!t || (this.view?.sets.length ?? 0) < 2) return this.renderBlocked(e);
-		let n = this.limitTip === e.id, r = e.limit_previous, i = $t(e.limit_changed_at, Date.now()) && r, a = (r) => {
+		let n = this.limitTip === e.id, r = e.limit_previous, i = nn(e.limit_changed_at, Date.now()) && r, a = (r) => {
 			let i = t[r];
 			if (i.reported === null) return E;
 			let a = i.model !== null && i.reported > 0 && i.reported < i.model;
@@ -6406,7 +6435,7 @@ var Z = class extends k {
     </section>`;
 	}
 	renderTotal(e) {
-		let t = Qt(e, "charge"), n = Qt(e, "deliver");
+		let t = tn(e, "charge"), n = tn(e, "deliver");
 		if (t === null && n === null) return E;
 		let r = this.fuseGroups ?? [];
 		return w`<section class="card phases total">
@@ -6427,12 +6456,12 @@ var Z = class extends k {
 			where: r,
 			sets: e.sets.map((e) => {
 				let t = this.view?.sets.find((t) => t.number === e);
-				return t ? tn(t, this.uiLang) : String(e);
+				return t ? an(t, this.uiLang) : String(e);
 			}).join(" + ")
 		});
 	}
 	renderPhases(e) {
-		let t = an(e), n = t.some((e) => e.phase === "?");
+		let t = cn(e), n = t.some((e) => e.phase === "?");
 		return w`<section
       class="card phases"
       aria-label=${this.tr("sets.phases")}
@@ -6440,13 +6469,13 @@ var Z = class extends k {
       <b>${this.tr("sets.phases")}</b>
       ${t.map((e) => w`<span class="pg"
             >${this.badge(e.phase === "?" ? "?" : e.phase)}
-            ${e.sets.map((e) => tn(e, this.uiLang)).join(", ")}</span
+            ${e.sets.map((e) => an(e, this.uiLang)).join(", ")}</span
           >`)}
       ${n ? w`<span class="warn">${this.tr("sets.phase_unknown_note")}</span>` : E}
     </section>`;
 	}
 	renderCompact(e) {
-		let t = en(e), n = this.openSet === e.id, r = () => this.openSet = n ? null : e.id;
+		let t = rn(e), n = this.openSet === e.id, r = () => this.openSet = n ? null : e.id;
 		return w`<article
       class=${`card compact${n ? " open" : ""}${e.online && e.use !== !1 ? "" : " off"}`}
       role="button"
@@ -6469,7 +6498,7 @@ var Z = class extends k {
         >
       </div>
       <div class="crow">
-        <span class="csoc t-${un(e.soc) ?? "none"}"
+        <span class="csoc t-${pn(e.soc) ?? "none"}"
           >${e.soc === null ? "–" : L(e.soc, this.locale)}</span
         >
         <span class="muted"
@@ -6481,7 +6510,7 @@ var Z = class extends k {
         >
       </div>
       <div class="bar thin" aria-hidden="true">
-        <div class="fill" style=${fn(e.soc ?? 0)}></div>
+        <div class="fill" style=${hn(e.soc ?? 0)}></div>
       </div>
       ${this.renderCalibration(e, !0)} ${this.renderBlocked(e)}
       ${this.renderDistBlocked(e)} ${this.renderCeiling(e)}
@@ -6513,7 +6542,7 @@ var Z = class extends k {
     </p>`;
 	}
 	renderSet(e, t) {
-		let n = e.soc ?? 0, r = en(e), i = (e, t, n = null) => w`<div>
+		let n = e.soc ?? 0, r = rn(e), i = (e, t, n = null) => w`<div>
         <dt>${e}</dt>
         <dd class=${n ? `t-${n}` : ""}>${t}</dd>
       </div>`, a = e.last_full ? Ke(e.last_full, Date.now(), this.timeZone) ? `${this.tr("sets.today")} ${R(e.last_full, this.locale, this.timeZone)}` : z(e.last_full, this.locale, this.timeZone) : this.tr("sets.unknown");
@@ -6533,7 +6562,7 @@ var Z = class extends k {
       </div>
       ${this.renderLimits(e)} ${this.renderCeiling(e)}
       ${e.soc === null ? w`<p class="text">${this.tr("battery.unknown")}</p>` : w`<div class="big-row">
-                <span class="big t-${un(n)}"
+                <span class="big t-${pn(n)}"
                   >${L(n, this.locale)}</span
                 >
                 ${e.energy_kwh !== null && e.capacity_kwh ? w`<span class="muted"
@@ -6551,7 +6580,7 @@ var Z = class extends k {
                 aria-valuenow=${Math.round(n)}
                 aria-label=${this.tr("battery.title")}
               >
-                <div class="fill" style=${fn(n)}></div>
+                <div class="fill" style=${hn(n)}></div>
                 ${e.limits?.min == null ? E : w`<div class="mark" style="left:${e.limits.min}%"></div>`}
                 ${e.limits?.max == null ? E : w`<div class="mark" style="left:${e.limits.max}%"></div>`}
               </div>`}
@@ -6563,7 +6592,7 @@ var Z = class extends k {
                 <dd>${this.renderAsked(e, !0)}</dd>
               </div>` : E}
         ${e.solar_w ? i(this.tr("sets.solar"), F(e.solar_w, this.locale).replace("+", "")) : E}
-        ${i(this.tr("sets.inverter"), e.enclosure_temp === null ? "–" : `${this.num(e.enclosure_temp)} °C`, dn(e.enclosure_temp))}
+        ${i(this.tr("sets.inverter"), e.enclosure_temp === null ? "–" : `${this.num(e.enclosure_temp)} °C`, mn(e.enclosure_temp))}
         ${i(this.tr("sets.last_full"), a)}
         ${e.switches_today === void 0 ? w`<div
                 title=${e.relays_commanded_24h == null ? E : this.tr("sets.switches_tip", { n: e.relays_commanded_24h })}
@@ -6607,7 +6636,15 @@ var Z = class extends k {
         aria-pressed=${r === t ? "true" : "false"}
         ?disabled=${n}
         @click=${() => {
-			r !== t && this.setOffgrid?.(e.id, t);
+			r !== t && this.setOffgrid && (this.ogError = {
+				...this.ogError,
+				[e.id]: ""
+			}, this.setOffgrid(e.id, t).catch((t) => {
+				this.ogError = {
+					...this.ogError,
+					[e.id]: Xt(t, this.uiLang)
+				};
+			}));
 		}}
       >
         ${this.tr(`sets.og.${t}`)}
@@ -6628,6 +6665,9 @@ var Z = class extends k {
                 ${o("on")}${o("off")}
               </div>` : w`<span class="chip">${this.tr(`sets.og.${t.mode}`)}</span>`}
       </div>
+      ${this.ogError[e.id] ? w`<p class="og-note og-warn" role="alert">
+              ${this.ogError[e.id]}
+            </p>` : E}
       ${t.failed_at && !t.pending ? w`<p class="og-note og-warn">
               ${this.tr("sets.og.failed", { state: this.tr(`sets.og.${t.mode}`).toLowerCase() })}
             </p>` : E}
@@ -6711,22 +6751,22 @@ var Z = class extends k {
             </p>` : E}
       <div class="grid">
         ${e.packs.map((t) => {
-			let n = t.cell_status, r = sn(t, e);
+			let n = t.cell_status, r = un(t, e);
 			return w`<div class="pack ${e.online ? "" : "off"}">
             <div class="ph">
-              <strong>${cn(t, e.packs, this.uiLang, e.model)}</strong
+              <strong>${dn(t, e.packs, this.uiLang, e.model)}</strong
               ><span class="muted"
                 >${t.capacity_kwh ? I(t.capacity_kwh, this.locale, 2) : this.tr("sets.unknown_type")}</span
               >
             </div>
             <div class="big-row">
-              <span class="mid t-${un(t.soc)}"
+              <span class="mid t-${pn(t.soc)}"
                 >${L(t.soc, this.locale)}</span
               >
               ${t.energy_kwh === null ? E : w`<span class="muted">${I(t.energy_kwh, this.locale, 2)}</span>`}
             </div>
             <div class="bar thin">
-              <div class="fill" style=${fn(t.soc)}></div>
+              <div class="fill" style=${hn(t.soc)}></div>
             </div>
             <dl>
               <div>
@@ -6742,7 +6782,7 @@ var Z = class extends k {
               </div>
               <div>
                 <dt>${this.tr("sets.temp")}</dt>
-                <dd class="t-${dn(t.temp) ?? "none"}">
+                <dd class="t-${mn(t.temp) ?? "none"}">
                   ${t.temp === null ? "–" : `${this.num(t.temp)} °C`}
                 </dd>
               </div>
@@ -6813,7 +6853,7 @@ var Z = class extends k {
 	plannerEtaLine() {
 		let e = this.view?.sets.find((e) => e.planner_efficiency)?.planner_efficiency;
 		if (!e) return E;
-		let t = Rt(e), n = e.drain_w != null && Math.round(e.drain_w) > 0 ? this.tr("sets.planner_eta_drain", { w: Math.round(e.drain_w) }) : "";
+		let t = zt(e), n = e.drain_w != null && Math.round(e.drain_w) > 0 ? this.tr("sets.planner_eta_drain", { w: Math.round(e.drain_w) }) : "";
 		return w`<p
       class="text small"
       title=${this.tr("sets.planner_eta_title")}
@@ -6827,7 +6867,7 @@ var Z = class extends k {
     </p>`;
 	}
 	renderDays(e) {
-		let t = ln(e.days, 80), n = (e) => this.num(e, 1), r = e.days[e.days.length - 1]?.date, i = e.week, a = e.days[0]?.date, o = (e) => z(`${e}T12:00:00Z`, this.locale, this.timeZone), s = (e) => {
+		let t = fn(e.days, 80), n = (e) => this.num(e, 1), r = e.days[e.days.length - 1]?.date, i = e.week, a = e.days[0]?.date, o = (e) => z(`${e}T12:00:00Z`, this.locale, this.timeZone), s = (e) => {
 			if (!e.quarters || e.soc_min === null || e.soc_max === null) return w`<span class="socr empty">–</span>`;
 			let t = Math.max(0, Math.min(100, e.soc_min)), n = Math.max(t, Math.min(100, e.soc_max));
 			return w`<span
@@ -7894,16 +7934,16 @@ var Z = class extends k {
   `;
 	}
 };
-q([A({ attribute: !1 })], Z.prototype, "days", void 0), q([A({ attribute: !1 })], Z.prototype, "view", void 0), q([A({ attribute: !1 })], Z.prototype, "fuseGroups", void 0), q([A({ attribute: !1 })], Z.prototype, "sharedBreaker", void 0), q([A({ attribute: !1 })], Z.prototype, "uiLang", void 0), q([A()], Z.prototype, "locale", void 0), q([A()], Z.prototype, "timeZone", void 0), q([A({ type: Boolean })], Z.prototype, "admin", void 0), q([A({ attribute: !1 })], Z.prototype, "general", void 0), q([A({ attribute: !1 })], Z.prototype, "save", void 0), q([A({ attribute: !1 })], Z.prototype, "setOffgrid", void 0), q([A({ attribute: !1 })], Z.prototype, "states", void 0), q([A({ attribute: !1 })], Z.prototype, "meterHistory", void 0), q([A({ attribute: !1 })], Z.prototype, "reload", void 0), q([j()], Z.prototype, "openSet", void 0), q([j()], Z.prototype, "limitTip", void 0), q([j()], Z.prototype, "editing", void 0), Z = q([e("zephyr-sets")], Z);
+q([A({ attribute: !1 })], Z.prototype, "days", void 0), q([A({ attribute: !1 })], Z.prototype, "view", void 0), q([A({ attribute: !1 })], Z.prototype, "fuseGroups", void 0), q([A({ attribute: !1 })], Z.prototype, "sharedBreaker", void 0), q([A({ attribute: !1 })], Z.prototype, "uiLang", void 0), q([A()], Z.prototype, "locale", void 0), q([A()], Z.prototype, "timeZone", void 0), q([A({ type: Boolean })], Z.prototype, "admin", void 0), q([A({ attribute: !1 })], Z.prototype, "general", void 0), q([A({ attribute: !1 })], Z.prototype, "save", void 0), q([A({ attribute: !1 })], Z.prototype, "setOffgrid", void 0), q([A({ attribute: !1 })], Z.prototype, "states", void 0), q([A({ attribute: !1 })], Z.prototype, "meterHistory", void 0), q([A({ attribute: !1 })], Z.prototype, "reload", void 0), q([j()], Z.prototype, "openSet", void 0), q([j()], Z.prototype, "ogError", void 0), q([j()], Z.prototype, "limitTip", void 0), q([j()], Z.prototype, "editing", void 0), Z = q([e("zephyr-sets")], Z);
 // src/cards.ts
-var gn = 6e4, _n = 1e4, Q = class extends k {
+var yn = 6e4, bn = 1e4, Q = class extends k {
 	constructor(...e) {
 		super(...e), this.error = null, this.loadedOnce = !1, this.applyTheme = () => {
-			this.toggleAttribute("dark", At(this, this.hass?.themes?.darkMode));
+			this.toggleAttribute("dark", jt(this, this.hass?.themes?.darkMode));
 		};
 	}
 	get uiLang() {
-		return Je(this.hass?.locale?.language ?? this.hass?.language);
+		return Ye(this.hass?.locale?.language ?? this.hass?.language);
 	}
 	get locale() {
 		return this.hass?.locale?.language ?? this.hass?.language ?? "en";
@@ -7915,10 +7955,10 @@ var gn = 6e4, _n = 1e4, Q = class extends k {
 		return B(this.uiLang, e, t);
 	}
 	connectedCallback() {
-		super.connectedCallback(), window.addEventListener(Et, this.applyTheme), this.timer = window.setInterval(() => void this.safeLoad(), this.every), this.hass && this.safeLoad();
+		super.connectedCallback(), window.addEventListener(Dt, this.applyTheme), this.timer = window.setInterval(() => void this.safeLoad(), this.every), this.hass && this.safeLoad();
 	}
 	disconnectedCallback() {
-		super.disconnectedCallback(), window.removeEventListener(Et, this.applyTheme), window.clearInterval(this.timer);
+		super.disconnectedCallback(), window.removeEventListener(Dt, this.applyTheme), window.clearInterval(this.timer);
 	}
 	updated() {
 		this.applyTheme(), this.hass && !this.loadedOnce && (this.loadedOnce = !0, this.safeLoad());
@@ -7931,7 +7971,7 @@ var gn = 6e4, _n = 1e4, Q = class extends k {
 		}
 	}
 	static {
-		this.styles = [wt, s`
+		this.styles = [Tt, s`
       :host {
         display: block;
         container-type: inline-size;
@@ -7968,7 +8008,7 @@ var $ = class extends Q {
 		super(...e), this.config = { type: "" };
 	}
 	get every() {
-		return gn;
+		return yn;
 	}
 	async load() {
 		this.view = await this.hass.callWS({ type: "zephyr/plan" });
@@ -8007,7 +8047,7 @@ var $ = class extends Q {
 	}
 };
 q([A({ attribute: !1 })], $.prototype, "config", void 0), q([j()], $.prototype, "view", void 0), q([j()], $.prototype, "period", void 0), $ = q([e("zephyr-prices-card-body")], $);
-function vn(e, t) {
+function xn(e, t) {
 	if (e === null || Math.abs(e) < 5 || t <= 0) return {
 		left: 50,
 		width: 0,
@@ -8024,7 +8064,7 @@ function vn(e, t) {
 		dir: "charge"
 	};
 }
-function yn(e) {
+function Sn(e) {
 	let t = e.filter((e) => e.soc != null && (e.capacity_kwh ?? 0) > 0), n = t.reduce((e, t) => e + t.capacity_kwh, 0);
 	return {
 		total: e.reduce((e, t) => e + (t.power_w ?? 0), 0),
@@ -8034,19 +8074,19 @@ function yn(e) {
 		cycles: e.map((e) => e.cycles).filter((e) => e != null)
 	};
 }
-function bn(e) {
+function Cn(e) {
 	return Array.from({ length: e }, (e, t) => t + 1);
 }
-function xn(e) {
+function wn(e) {
 	let t = e.power_limits, n = t?.charge?.model ?? t?.charge?.reported ?? null, r = t?.deliver?.model ?? t?.deliver?.reported ?? null;
 	return Math.max(n ?? 0, r ?? 0) || 800;
 }
-var Sn = class extends Q {
+var Tn = class extends Q {
 	constructor(...e) {
 		super(...e), this.config = { type: "" };
 	}
 	get every() {
-		return _n;
+		return bn;
 	}
 	async load() {
 		this.view = await this.hass.callWS({ type: "zephyr/sets" });
@@ -8068,7 +8108,7 @@ var Sn = class extends Q {
 		if (!e) return w`<ha-card class="compact"
         >${this.error ? w`<p class="err">${this.error}</p>` : w`<div class="skel"></div>`}</ha-card
       >`;
-		let t = e.sets, n = nn(e), r = (e) => n[e.number] ?? this.tr("sets.set", { n: e.number }), { total: i, cap: a, packs: o, soc: s, cycles: c } = yn(t);
+		let t = e.sets, n = on(e), r = (e) => n[e.number] ?? this.tr("sets.set", { n: e.number }), { total: i, cap: a, packs: o, soc: s, cycles: c } = Sn(t);
 		return this.renderCompact(t, r, i, s, a, o, c, (e) => e === null || Math.abs(e) < 5 ? "idle" : e < 0 ? "del" : "chg");
 	}
 	renderCompact(e, t, n, r, i, a, o, s) {
@@ -8095,7 +8135,7 @@ var Sn = class extends Q {
         <span>${u}</span>
       </div>
       ${e.map((e) => {
-			let n = vn(e.power_w, xn(e)), r = s(e.power_w);
+			let n = xn(e.power_w, wn(e)), r = s(e.power_w);
 			return w`<button
           type="button"
           class="cset"
@@ -8118,7 +8158,7 @@ var Sn = class extends Q {
           ${c.packs !== !1 && e.packs.length ? w`<span class="chips">
                   ${e.packs.map((t, n) => w`<span class="chip"
                         ><i style=${`background:${f(t.soc)}`}></i
-                        >${this.tr("card.pack", { n: bn(e.packs.length)[n] })}
+                        >${this.tr("card.pack", { n: Cn(e.packs.length)[n] })}
                         <b>${Math.round(t.soc)} %</b></span
                       >`)}
                 </span>` : E}
@@ -8250,8 +8290,8 @@ var Sn = class extends Q {
     `];
 	}
 };
-q([A({ attribute: !1 })], Sn.prototype, "config", void 0), q([j()], Sn.prototype, "view", void 0), Sn = q([e("zephyr-sets-card-body")], Sn);
-var Cn = class extends k {
+q([A({ attribute: !1 })], Tn.prototype, "config", void 0), q([j()], Tn.prototype, "view", void 0), Tn = q([e("zephyr-sets-card-body")], Tn);
+var En = class extends k {
 	data(e) {
 		return e;
 	}
@@ -8259,7 +8299,7 @@ var Cn = class extends k {
 		return e;
 	}
 	get uiLang() {
-		return Je(this.hass?.locale?.language ?? this.hass?.language);
+		return Ye(this.hass?.locale?.language ?? this.hass?.language);
 	}
 	render() {
 		return !this.hass || !this.config ? w`` : w`<ha-form
@@ -8275,10 +8315,10 @@ var Cn = class extends k {
     ></ha-form>`;
 	}
 };
-q([A({ attribute: !1 })], Cn.prototype, "hass", void 0), q([A({ attribute: !1 })], Cn.prototype, "config", void 0);
-var wn = class extends Cn {
+q([A({ attribute: !1 })], En.prototype, "hass", void 0), q([A({ attribute: !1 })], En.prototype, "config", void 0);
+var Dn = class extends En {
 	data(e) {
-		let t = It({
+		let t = Lt({
 			...e,
 			height: e.height
 		});
@@ -8428,8 +8468,8 @@ var wn = class extends Cn {
 		return B(this.uiLang, `card.opt.${e}`);
 	}
 };
-wn = q([e("zephyr-prices-card-editor-body")], wn);
-var Tn = class extends Cn {
+Dn = q([e("zephyr-prices-card-editor-body")], Dn);
+var On = class extends En {
 	schema() {
 		return [{
 			name: "title",
@@ -8443,5 +8483,5 @@ var Tn = class extends Cn {
 		return B(this.uiLang, `card.opt.${e}`);
 	}
 };
-Tn = q([e("zephyr-sets-card-editor-body")], Tn);
-export { $ as ZephyrPricesCardBody, wn as ZephyrPricesCardEditorBody, Sn as ZephyrSetsCardBody, Tn as ZephyrSetsCardEditorBody, bn as packNumbers, vn as powerBar, yn as setsSummary };
+On = q([e("zephyr-sets-card-editor-body")], On);
+export { $ as ZephyrPricesCardBody, Dn as ZephyrPricesCardEditorBody, Tn as ZephyrSetsCardBody, On as ZephyrSetsCardEditorBody, Cn as packNumbers, xn as powerBar, Sn as setsSummary };

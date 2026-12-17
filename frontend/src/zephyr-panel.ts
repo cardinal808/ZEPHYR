@@ -31,6 +31,7 @@ import {
   numberFormat,
 } from "./format";
 import { language, t, type Lang } from "./i18n";
+import { wsErrorText } from "./ws-error";
 import { BUILD_MARKER, PANEL_BUILD, panelStale } from "./build";
 import type { ConsumersView } from "./consumers";
 import { aircoLine, consumerName } from "./airco";
@@ -459,7 +460,7 @@ export class ZephyrPanel extends LitElement {
         ...options,
       });
     } catch (err) {
-      this.controlError = (err as { message?: string })?.message ?? String(err);
+      this.controlError = wsErrorText(err, this.uiLang);
     }
   };
 
@@ -481,7 +482,7 @@ export class ZephyrPanel extends LitElement {
           index,
         });
     } catch (err) {
-      this.controlError = (err as { message?: string })?.message ?? String(err);
+      this.controlError = wsErrorText(err, this.uiLang);
     }
   };
 
@@ -821,7 +822,7 @@ export class ZephyrPanel extends LitElement {
         service_data: data,
       });
     } catch (err) {
-      this.controlError = (err as { message?: string })?.message ?? String(err);
+      this.controlError = wsErrorText(err, this.uiLang);
     } finally {
       this.controlBusy = false;
     }
@@ -1045,7 +1046,7 @@ export class ZephyrPanel extends LitElement {
       });
       this.appliancesFor = null; // ZEPHYR reloads; fetch again after
     } catch (err) {
-      this.controlError = (err as { message?: string })?.message ?? String(err);
+      this.controlError = wsErrorText(err, this.uiLang);
     }
   };
 
@@ -1059,7 +1060,7 @@ export class ZephyrPanel extends LitElement {
       });
       this.appliancesFor = null;
     } catch (err) {
-      this.controlError = (err as { message?: string })?.message ?? String(err);
+      this.controlError = wsErrorText(err, this.uiLang);
     }
   };
 
@@ -1089,7 +1090,7 @@ export class ZephyrPanel extends LitElement {
     try {
       await this.hass.callWS({ type: "zephyr/house/layout", floors, hidden });
     } catch (err) {
-      this.controlError = (err as { message?: string })?.message ?? String(err);
+      this.controlError = wsErrorText(err, this.uiLang);
     }
     await this.loadSettings();
   };
@@ -1119,7 +1120,7 @@ export class ZephyrPanel extends LitElement {
         service_data: { entity_id: ent.switch },
       });
     } catch (err) {
-      this.controlError = (err as { message?: string })?.message ?? String(err);
+      this.controlError = wsErrorText(err, this.uiLang);
     }
     await this.loadSettings();
   };
