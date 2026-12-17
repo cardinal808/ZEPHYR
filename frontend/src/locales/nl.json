@@ -2696,7 +2696,9 @@
     "remove_anyway_confirm": "{name} hoort bij ZEPHYR Control. Toch verwijderen? Zet je Control later weer aan, dan kan Control hem opnieuw aanmelden.",
     "not_before": "Niet vóór",
     "not_before_on": "vroegste start",
-    "chip_run_window": "Per beurt · {from}–{time}"
+    "chip_run_window": "Per beurt · {from}–{time}",
+    "gone": "{what} niet gevonden in Home Assistant: kies een andere sensor, of verwijder de verbruiker.",
+    "gone_one": "Deze sensor bestaat niet (meer) in Home Assistant."
   },
   "elsewhere": {
     "title": "Ook in andere integraties",

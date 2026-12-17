@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   allowedModes,
   chips,
+  goneMeters,
   type Consumer,
   learnedLost,
   missing,
@@ -147,5 +148,16 @@ describe("consumers payload", () => {
     expect(showsWeather({ chosen: null }, [learn])).toBe(false);
     expect(showsWeather({ chosen: null }, [learn, outdoor])).toBe(true);
     expect(showsWeather({ chosen: "weather.home" }, [learn])).toBe(true);
+  });
+
+  it("names each kind of sensor that is gone once (an extra counter is an energy counter)", () => {
+    expect(goneMeters({})).toEqual([]);
+    expect(goneMeters({ missing_entities: ["energy", "power"] })).toEqual([
+      "energy",
+      "power",
+    ]);
+    expect(
+      goneMeters({ missing_entities: ["extra_energy.1", "energy"] }),
+    ).toEqual(["energy"]);
   });
 });

@@ -1934,7 +1934,9 @@ var qe = {
 		remove_anyway_confirm: "{name} belongs to ZEPHYR Control. Remove anyway? If you turn Control on again later, it can register it again.",
 		not_before: "Not before",
 		not_before_on: "earliest start",
-		chip_run_window: "Per run · {from}–{time}"
+		chip_run_window: "Per run · {from}–{time}",
+		gone: "{what} not found in Home Assistant: choose another sensor, or remove the consumer.",
+		gone_one: "This sensor is not (or no longer) in Home Assistant."
 	},
 	elsewhere: {
 		title: "Also in other integrations",
@@ -3290,7 +3292,9 @@ var qe = {
 			remove_anyway_confirm: "{name} hoort bij ZEPHYR Control. Toch verwijderen? Zet je Control later weer aan, dan kan Control hem opnieuw aanmelden.",
 			not_before: "Niet vóór",
 			not_before_on: "vroegste start",
-			chip_run_window: "Per beurt · {from}–{time}"
+			chip_run_window: "Per beurt · {from}–{time}",
+			gone: "{what} niet gevonden in Home Assistant: kies een andere sensor, of verwijder de verbruiker.",
+			gone_one: "Deze sensor bestaat niet (meer) in Home Assistant."
 		},
 		elsewhere: {
 			title: "Ook in andere integraties",
