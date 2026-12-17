@@ -337,6 +337,24 @@ class ApplianceManager:
             "base": {a.id: a.base_w for a in self.appliances.values() if a.id in self._scanned},
         }
 
+    def rename(self, appliance_id: str, name: str) -> bool:
+        """Audit 2.6: a new name applies live (panel, plan, device name); no reload. False when the
+        appliance is not loaded (the caller reloads then)."""
+        appliance = self.appliances.get(appliance_id)
+        if appliance is None:
+            return False
+        appliance.name = name
+        from homeassistant.helpers import device_registry as dr
+
+        from .const import DOMAIN
+
+        registry = dr.async_get(self.hass)
+        device = registry.async_get_device(identifiers={(DOMAIN, appliance_id)})
+        if device is not None:
+            registry.async_update_device(device.id, name=name)
+        self._changed(replan=False)
+        return True
+
     def _changed(self, replan: bool = True) -> None:
         self.revision += 1
         self._fire_plan_changed()

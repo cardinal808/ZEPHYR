@@ -556,6 +556,21 @@ async def test_rename_and_remove_an_appliance(
     renamed = manager.appliances[dish.id]
     assert renamed.name == "Vaatwasser" and len(renamed.runs) == 1  # the runs stay with the id
 
+    # Audit 2.6: only a new name: applied live, no reload (same runtime, same manager).
+    runtime = entry.runtime_data
+    await client.send_json_auto_id({"type": "zephyr/appliances/update", "appliances": [{"id": dish.id, "name": "Afwasser"}]})
+    assert (await client.receive_json())["result"] == {"changed": 1, "reload": False}
+    await hass.async_block_till_done()
+    from homeassistant.helpers import device_registry as dr
+
+    entry = hass.config_entries.async_get_entry(entry.entry_id)
+    assert entry.runtime_data is runtime and entry.subentries[dish.id].title == "Afwasser"
+    assert manager.appliances[dish.id].name == "Afwasser" and len(manager.appliances[dish.id].runs) == 1
+    device = dr.async_get(hass).async_get_device(identifiers={("zephyr", dish.id)})
+    assert device is not None and device.name == "Afwasser"
+    names = [s.name for s in hass.states.async_all() if s.entity_id.startswith("button.") and "Afwasser" in (s.name or "")]
+    assert names, "the appliance's entities carry the new device name"
+
     # Remove: gone after the reload, with its planned run.
     manager.planned.append(PlannedRun(dish.id, dt_util.utcnow(), dt_util.utcnow() + timedelta(hours=6)))
     manager._save()
