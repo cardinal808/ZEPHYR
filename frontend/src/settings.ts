@@ -1816,11 +1816,15 @@ export class ZephyrSettings extends LitElement {
   }
 
   private renderBar(): TemplateResult | typeof nothing {
-    const n = Object.keys(
+    const fields = Object.keys(
       draftToSave(this.draft, (key) => this.savable(key)),
     ).length;
+    // OPDRACHT-ui-omvormers-balk-zegt-airco: the inverter list counts as one change in this bar.
+    const inverters = this.invChanged();
+    const n = fields + (inverters ? 1 : 0);
     const base = this.errors.base;
     if (!n && !base) return nothing;
+    const busy = this.busy || this.invBusy;
     return html`<div
       class="bar"
       role="region"
@@ -1837,24 +1841,35 @@ export class ZephyrSettings extends LitElement {
         n
           ? html`<div class="barrow">
               <span
-                >${this.tr(n === 1 ? "settings.pending_one" : "settings.pending", { n })}</span
+                >${this.tr(
+                  inverters && !fields
+                    ? "settings.inverters.pending"
+                    : n === 1
+                      ? "settings.pending_one"
+                      : "settings.pending",
+                  { n },
+                )}</span
               >
               <span class="buttons">
                 <button
                   type="button"
                   class="ghost"
-                  ?disabled=${this.busy}
-                  @click=${() => this.cancelDraft()}
+                  ?disabled=${busy}
+                  @click=${() => {
+                    this.cancelDraft();
+                    this.invDraft = null;
+                    this.invErrors = {};
+                  }}
                 >
                   ${this.tr("settings.cancel")}
                 </button>
                 <button
                   type="button"
                   class="primary"
-                  ?disabled=${this.busy || this.reloading}
-                  @click=${() => void this.saveDraft()}
+                  ?disabled=${busy || this.reloading}
+                  @click=${() => void this.saveAll(fields > 0, inverters)}
                 >
-                  ${this.tr(this.busy ? "settings.saving" : "settings.save_restart")}
+                  ${this.tr(busy ? "settings.saving" : "settings.save_restart")}
                 </button>
               </span>
             </div>`
@@ -2176,20 +2191,64 @@ export class ZephyrSettings extends LitElement {
     this.invNote = null;
   }
 
-  private async saveInverters(): Promise<void> {
+  /** Whether the inverter list differs from what is stored. */
+  private invChanged(): boolean {
+    return (
+      this.invDraft !== null &&
+      invertersChanged(
+        this.invDraft,
+        toInverterDrafts(this.view?.curtail_inverters ?? []),
+      )
+    );
+  }
+
+  /** The one bar's *Save*: the fields first, then the inverter list (which waits while ZEPHYR
+   * reloads after the fields). A refused field stops before the list. */
+  private async saveAll(fields: boolean, inverters: boolean): Promise<void> {
+    if (fields) {
+      await this.saveDraft();
+      if (Object.keys(this.draft).length) return; // refused: the draft stays
+    }
+    if (inverters) await this.saveInverters(fields);
+  }
+
+  private async saveInverters(afterReload = false): Promise<void> {
     const list = this.invList();
     const errors = inverterErrors(list);
     this.invErrors = errors;
     if (Object.keys(errors).length || !this.houseCall) return;
     this.invBusy = true;
+    const call = this.houseCall;
+    const message = {
+      type: "zephyr/curtail/inverters/update",
+      inverters: inverterPayload(
+        list,
+        switchSupported(this.view?.curtail_inverters ?? []),
+      ),
+    };
     try {
-      const r = (await this.houseCall({
-        type: "zephyr/curtail/inverters/update",
-        inverters: inverterPayload(
-          list,
-          switchSupported(this.view?.curtail_inverters ?? []),
-        ),
-      })) as { ok: boolean; errors?: Record<string, string>; reload?: boolean };
+      // After the fields ZEPHYR reloads: try again while it is not loaded (up to ± 30 s).
+      const send = async (
+        attempt: number,
+      ): Promise<{
+        ok: boolean;
+        errors?: Record<string, string>;
+        reload?: boolean;
+      }> => {
+        try {
+          return (await call(message)) as {
+            ok: boolean;
+            errors?: Record<string, string>;
+            reload?: boolean;
+          };
+        } catch (err) {
+          const code = (err as { code?: string })?.code;
+          if (!afterReload || code !== "not_loaded" || attempt >= 15) throw err;
+          await new Promise((done) => window.setTimeout(done, 2000));
+          return send(attempt + 1);
+        }
+      };
+      const r = await send(0);
       if (!r.ok) {
         this.invErrors = r.errors ?? {};
         return;
@@ -2436,12 +2495,6 @@ export class ZephyrSettings extends LitElement {
     const list = this.invList();
     const roles = inverterRoles(list);
     const sets = this.sets?.sets ?? [];
-    const changed =
-      this.invDraft !== null &&
-      invertersChanged(
-        this.invDraft,
-        toInverterDrafts(this.view?.curtail_inverters ?? []),
-      );
     const count = [
       sets.length
         ? this.tr(
@@ -2503,36 +2556,6 @@ export class ZephyrSettings extends LitElement {
         }
         ${this.invErrors.base ? html`<p class="error" role="alert">${this.invErrors.base}</p>` : nothing}
         ${this.invNote ? html`<p class="note" role="status">${this.invNote}</p>` : nothing}
-        ${
-          changed
-            ? html`<div class="bar">
-                <div class="barrow">
-                  <span>${this.tr("aircos.pending")}</span>
-                  <span class="buttons">
-                    <button
-                      type="button"
-                      class="ghost"
-                      ?disabled=${this.invBusy}
-                      @click=${() => {
-                        this.invDraft = null;
-                        this.invErrors = {};
-                      }}
-                    >
-                      ${this.tr("settings.cancel")}
-                    </button>
-                    <button
-                      type="button"
-                      class="primary"
-                      ?disabled=${this.invBusy || this.reloading}
-                      @click=${() => void this.saveInverters()}
-                    >
-                      ${this.tr(this.invBusy ? "settings.saving" : "settings.save_restart")}
-                    </button>
-                  </span>
-                </div>
-              </div>`
-            : nothing
-        }
       </div>
       <ul>
         ${fields.map((f) => this.renderField(f))}
