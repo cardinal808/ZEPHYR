@@ -1318,7 +1318,9 @@
       "unknown": "cannot be checked yet",
       "not_supported_yet": "not supported yet",
       "supplier_all_in": "supplier price, all-in",
-      "currency": "not in euro"
+      "currency": "not in euro",
+      "converts_vat": "ZEPHYR takes the VAT off",
+      "converts_cents": "ZEPHYR turns cents into euros"
     },
     "src_change": "Choose another source ({n} found)",
     "grid_area_region_first": "Choose the region first.",
@@ -1457,7 +1459,9 @@
       "auto": "Automatic",
       "light": "Light",
       "dark": "Dark"
-    }
+    },
+    "src_why_grey": "Cannot be chosen ({label}): ZEPHYR wants the bare market price and adds markup, tax and VAT itself.",
+    "src_none_bare": "No bare price source found. The Nord Pool integration that comes with Home Assistant always gives the bare price: Settings → Devices & services → Add integration → Nord Pool."
   },
   "airco": {
     "blocked": "{name} {kw} · not from the battery",

@@ -466,6 +466,8 @@ export interface PriceSource {
   /** Only when not readable: not_supported_yet | supplier_all_in | currency. */
   reason?: string;
   resolution_minutes?: number | null;
+  /** #721: ZEPHYR makes a `vat` or `cents` source bare itself; it can be chosen. */
+  converts?: "vat" | "cents" | null;
 }
 
 /** One source the price forecast can come from (``zephyr/price_forecast_sources``). */
@@ -551,6 +553,12 @@ export function priceReplaced(
   return null;
 }
 
+/** REVIEW-audit-consistentie A6: *Deze bron is al all-in* only fits a market source with a margin
+ * (it takes markup, energy tax and VAT off); a source with only VAT or in cents ZEPHYR converts. */
+export function allInApplies(c: PriceSource | undefined): boolean {
+  return !!c?.readable && c.status === "markup" && !c.converts;
+}
+
 /** The label of a source: text key and tone; can it be chosen? */
 export function sourceLabel(c: PriceSource): {
   key: string;
@@ -559,6 +567,9 @@ export function sourceLabel(c: PriceSource): {
 } {
   if (!c.readable)
     return { key: c.reason ?? "not_supported_yet", tone: "muted", pick: false };
+  // #721 / REVIEW-audit-consistentie A6: ZEPHYR takes the VAT off or turns cents into euros.
+  if (c.converts)
+    return { key: `converts_${c.converts}`, tone: "good", pick: true };
   switch (c.status) {
     case "bare":
       return { key: "bare", tone: "good", pick: true };
@@ -1882,15 +1893,15 @@ export class ZephyrSettings extends LitElement {
       return false;
     // Chosen per inverter in the list of solar power sensors, not as a field of its own.
     if (f.key === "solar_shed_entities") return false;
-    // OPDRACHT-prijsbron-all-in-dubbel §3: "Deze bron is al all-in" only for a market sensor that
-    // contains VAT or a margin, or when it is on (so it can be switched off).
+    // OPDRACHT-prijsbron-all-in-dubbel §3: "Deze bron is al all-in" only for a market sensor with a
+    // margin, or when it is on (so it can be switched off). Audit A6: not for one with only VAT:
+    // all-in also takes markup and energy tax off, so the price would be far too low (#721
+    // takes the VAT off by itself).
     if (f.key === "price_all_in") {
       if (this.shown(f)) return true;
       const v = this.sourceList();
       const cur = v?.candidates.find((c) => c.entity === v.current);
-      return (
-        !!cur?.readable && (cur.status === "vat" || cur.status === "markup")
-      );
+      return allInApplies(cur);
     }
     // A fixed or variable contract (0.8.179): no margins on the market price.
     if (f.tariff && this.supplier() === "fixed") return false;
@@ -2621,8 +2632,11 @@ export class ZephyrSettings extends LitElement {
     const notBare =
       current &&
       current.readable &&
+      !current.converts &&
       current.status !== "bare" &&
       current.status !== "unknown";
+    // OPDRACHT-ui-prijsbron-met-btw-doodlopend §3: nothing can be chosen.
+    const noneToPick = !v.candidates.some((c) => sourceLabel(c).pick);
     const rec = v.candidates.find((c) => c.entity === v.recommended);
     // Collapsed after a choice: only the chosen source with "Wijzigen" (03-12).
     const picked = v.candidates.find((c) => c.entity === chosen);
@@ -2674,7 +2688,7 @@ export class ZephyrSettings extends LitElement {
                 <p>${this.tr("settings.src_bare_steps")}</p>
               </details>
               ${
-                allIn && !this.shown(allIn)
+                allIn && !this.shown(allIn) && current.status === "markup"
                   ? html`<span class="muted small"
                       >${this.tr("settings.src_or_all_in")}</span
                     >`
@@ -2724,8 +2738,28 @@ export class ZephyrSettings extends LitElement {
                     ${this.tr("settings.errors.supplier_all_in")}
                   </p>`
                 : nothing
+            }
+            ${
+              // OPDRACHT-ui-prijsbron-met-btw-doodlopend §1: why a market source is grey, also
+              // before anything is chosen (the block above only shows for the current source).
+              open && !l.pick && c.readable && c.entity !== v.current
+                ? html`<div class="muted small srcwhy">
+                    ${this.tr("settings.src_why_grey", { label: this.tr(`settings.src.${l.key}`) })}
+                    <details class="srchow">
+                      <summary>${this.tr("settings.src_bare_how")}</summary>
+                      <p>${this.tr("settings.src_bare_steps")}</p>
+                    </details>
+                  </div>`
+                : nothing
             }`;
         })}
+        ${
+          open && noneToPick
+            ? html`<p class="warnline srcwhy">
+                ${this.tr("settings.src_none_bare")}
+              </p>`
+            : nothing
+        }
         ${
           open
             ? html`<button
