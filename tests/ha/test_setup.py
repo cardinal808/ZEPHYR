@@ -486,3 +486,23 @@ async def test_ac_solar_must_stand_out_against_what_the_packs_do(hass: HomeAssis
     for _ in range(3):
         await check(250, 0)
     assert control.ac_pv_seen[key]["max_w"] == 250
+
+
+async def test_the_first_sets_power_sensors_go_on_with_a_second_set(hass: HomeAssistant, fake_sets: FakeSets) -> None:
+    """OPDRACHT-set1-vermogenssensor-uit: started with one set (power per set off by ZEPHYR), a
+    second set added: set 1's sensors are on again; one the user turned off stays off."""
+    fake_sets.add("10.0.0.10", "deliver_760")
+    fake_sets.add("10.0.0.11", "charge_2400", serial=SERIAL_2, electricLevel=20)
+    entry = await _install(hass)
+    registry = er.async_get(hass)
+    assert registry.async_get("sensor.zephyr_set_1_power").disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    registry.async_update_entity("sensor.zephyr_set_1_setpoint", disabled_by=er.RegistryEntryDisabler.USER)
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    await hass.config_entries.flow.async_configure(result["flow_id"], {"host": "10.0.0.11"})
+    await hass.async_block_till_done()
+    assert len(entry.subentries) == 2
+    for key in ("power", "charge_power", "discharge_power"):
+        item = registry.async_get(f"sensor.zephyr_set_1_{key}")
+        assert item is not None and item.disabled_by is None, key
+    assert registry.async_get("sensor.zephyr_set_1_setpoint").disabled_by is er.RegistryEntryDisabler.USER
+    assert registry.async_get("sensor.zephyr_set_2_power").disabled_by is None

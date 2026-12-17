@@ -161,7 +161,9 @@ async def _set_meters(runtime: Any) -> dict[str, Any] | None:
     week = await meters.async_week(dt_util.utcnow() - timedelta(days=7), dt_util.utcnow())
     for s in week["sets"].values():
         if str(s["number"]) in out:
-            out[str(s["number"])]["week"] = {k: s[k] for k in ("efficiency", "efficiency_meter", "efficiency_meter_days", "standby_w")}
+            out[str(s["number"])]["week"] = {
+                k: s[k] for k in ("efficiency", "efficiency_meter", "efficiency_meter_days", "standby_w", "power_sensor", "power_hours")
+            }
     return out
 
 
