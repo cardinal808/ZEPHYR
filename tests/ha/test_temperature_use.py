@@ -65,9 +65,8 @@ async def test_learns_the_line_and_forecasts_tomorrow(hass: HomeAssistant, fake_
     hass.states.async_set(WEATHER, "cloudy", {"temperature": 4.0, "temperature_unit": "°C"})
     entry = await _install_with_p1(hass, fake_sets)
     client = await hass_ws_client(hass)
-    result = await hass.config_entries.options.async_init(entry.entry_id)
-    await hass.config_entries.options.async_configure(
-        result["flow_id"], {"p1_entity": P1, "excluded_energy_entity": ENERGY, "excluded_climate_entity": CLIMATE}
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, "excluded_energy_entity": ENERGY, "excluded_climate_entity": CLIMATE}
     )
     await hass.async_block_till_done()
 
@@ -330,9 +329,8 @@ async def _cooling_airco(hass: HomeAssistant, fake_sets: FakeSets, hass_ws_clien
     hass.states.async_set(WEATHER, "sunny", {"temperature": 28.0, "temperature_unit": "°C"})
     entry = await _install_with_p1(hass, fake_sets)
     client = await hass_ws_client(hass)
-    result = await hass.config_entries.options.async_init(entry.entry_id)
-    await hass.config_entries.options.async_configure(
-        result["flow_id"], {"p1_entity": P1, "excluded_energy_entity": ENERGY, "excluded_climate_entity": CLIMATE}
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, "excluded_energy_entity": ENERGY, "excluded_climate_entity": CLIMATE}
     )
     await hass.async_block_till_done()
     first = {"energy_entity": ENERGY, "climate_entity": CLIMATE, "temperature": True, "heating_limit_c": 16, "cooling_limit_c": 22}
@@ -542,9 +540,8 @@ async def _setup_heat(hass: HomeAssistant, fake_sets: FakeSets, hass_ws_client: 
     hass.states.async_set(WEATHER, "cloudy", {"temperature": 4.0, "temperature_unit": "°C"})
     entry = await _install_with_p1(hass, fake_sets)
     client = await hass_ws_client(hass)
-    result = await hass.config_entries.options.async_init(entry.entry_id)
-    await hass.config_entries.options.async_configure(
-        result["flow_id"], {"p1_entity": P1, "excluded_energy_entity": ENERGY, "excluded_climate_entity": CLIMATE}
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, "excluded_energy_entity": ENERGY, "excluded_climate_entity": CLIMATE}
     )
     await hass.async_block_till_done()
     first = {"energy_entity": ENERGY, "climate_entity": CLIMATE, "temperature": True, "heating_limit_c": 16}

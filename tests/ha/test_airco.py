@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import time
 from datetime import timedelta
+from typing import Any
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
@@ -25,6 +26,13 @@ def _energy(hass: HomeAssistant, kwh: float) -> None:
     hass.states.async_set(ENERGY, str(kwh), {"device_class": "energy", "unit_of_measurement": "kWh", "state_class": "total_increasing"})
 
 
+async def _loose(hass: HomeAssistant, entry: Any, **loose: Any) -> None:
+    """Airco 1's loose options as an older installation still has them (the HA options window no
+    longer shows them, REVIEW-airco-als-verzamelnaam B)."""
+    hass.config_entries.async_update_entry(entry, options={**entry.options, **loose})
+    await hass.async_block_till_done()
+
+
 def _climate(hass: HomeAssistant, mode: str, action: str) -> None:
     hass.states.async_set(CLIMATE, mode, {"hvac_action": action})
 
@@ -33,10 +41,7 @@ async def test_airco_heating_is_not_fed_from_the_battery(hass: HomeAssistant, fa
     _energy(hass, 115.0)
     _climate(hass, "heat", "heating")
     entry = await _install_with_p1(hass, fake_sets)
-    result = await hass.config_entries.options.async_init(entry.entry_id)
-    await hass.config_entries.options.async_configure(
-        result["flow_id"], {"p1_entity": P1, "excluded_energy_entity": ENERGY, "excluded_climate_entity": CLIMATE}
-    )
+    await _loose(hass, entry, excluded_energy_entity=ENERGY, excluded_climate_entity=CLIMATE)
     await hass.async_block_till_done()
     control = entry.runtime_data.control
     assert control.excluded is not None and control.excluded.active()
@@ -98,10 +103,7 @@ async def test_panel_now_shows_the_airco(hass: HomeAssistant, fake_sets: FakeSet
 
     _energy(hass, 115.0)
     _climate(hass, "heat", "heating")
-    result = await hass.config_entries.options.async_init(entry.entry_id)
-    await hass.config_entries.options.async_configure(
-        result["flow_id"], {"p1_entity": P1, "excluded_energy_entity": ENERGY, "excluded_climate_entity": CLIMATE}
-    )
+    await _loose(hass, entry, excluded_energy_entity=ENERGY, excluded_climate_entity=CLIMATE)
     await hass.async_block_till_done()
     ex = now_snapshot(hass, entry)["excluded"]
     assert ex["active"] is True and ex["mode"] == "heat" and ex["action"] == "heating"
@@ -128,8 +130,7 @@ async def test_panel_now_counter_without_climate(hass: HomeAssistant, fake_sets:
 
     _energy(hass, 10.0)
     entry = await _install_with_p1(hass, fake_sets)
-    result = await hass.config_entries.options.async_init(entry.entry_id)
-    await hass.config_entries.options.async_configure(result["flow_id"], {"p1_entity": P1, "excluded_energy_entity": ENERGY})
+    await _loose(hass, entry, excluded_energy_entity=ENERGY)
     await hass.async_block_till_done()
     ex = now_snapshot(hass, entry)["excluded"]
     assert ex["quality"] == "no_climate" and ex["active"] is True and ex["has_climate"] is False
@@ -188,10 +189,7 @@ async def test_more_air_conditioners_from_the_panel(
     hass.states.async_set("sensor.wrong", "3", {"unit_of_measurement": "kWh"})
     entry = await _install_with_p1(hass, fake_sets)
     client = await hass_ws_client(hass)
-    result = await hass.config_entries.options.async_init(entry.entry_id)
-    await hass.config_entries.options.async_configure(
-        result["flow_id"], {"p1_entity": P1, "excluded_energy_entity": ENERGY, "excluded_climate_entity": CLIMATE}
-    )
+    await _loose(hass, entry, excluded_energy_entity=ENERGY, excluded_climate_entity=CLIMATE)
     await hass.async_block_till_done()
 
     bad = {"name": "Slaapkamer", "energy_entity": "sensor.slaap_kwh", "power_entity": "sensor.wrong"}
@@ -336,11 +334,7 @@ async def test_measured_use_apart_from_the_excluded_part(
     _climate(hass, "heat", "heating")
     hass.states.async_set("sensor.airco_w", "800", {"device_class": "power", "unit_of_measurement": "W"})
     entry = await _install_with_p1(hass, fake_sets)
-    result = await hass.config_entries.options.async_init(entry.entry_id)
-    await hass.config_entries.options.async_configure(
-        result["flow_id"],
-        {"p1_entity": P1, "excluded_energy_entity": ENERGY, "excluded_climate_entity": CLIMATE, "excluded_hvac_modes": blocked},
-    )
+    await _loose(hass, entry, excluded_energy_entity=ENERGY, excluded_climate_entity=CLIMATE, excluded_hvac_modes=blocked)
     await hass.async_block_till_done()
     client = await hass_ws_client(hass)
     first = {"energy_entity": ENERGY, "climate_entity": CLIMATE, "power_entity": "sensor.airco_w"}

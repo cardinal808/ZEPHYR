@@ -7,7 +7,6 @@ from typing import Any
 
 import pytest
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import selector
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.typing import WebSocketGenerator
@@ -43,7 +42,9 @@ async def test_same_keys_and_ranges_as_the_options_flow(hass: HomeAssistant, fak
     result = await hass.config_entries.options.async_init(entry.entry_id)
     schema = result["data_schema"].schema
     flow: dict[str, Any] = {str(key): value for key, value in schema.items()}
-    assert set(flow) == set(BY_KEY)
+    # Airco 1's loose options: in the panel's schema (hidden) for older installations, no longer in
+    # the options window (REVIEW-airco-als-verzamelnaam B).
+    assert set(flow) == set(BY_KEY) - {"excluded_energy_entity", "excluded_climate_entity", "excluded_hvac_modes"}
     for key, sel in flow.items():
         field = BY_KEY[key]
         if isinstance(sel, selector.NumberSelector):
@@ -323,17 +324,6 @@ async def test_air_conditioner_status_next_to_the_fields(
     await client.send_json_auto_id({"type": "zephyr/settings/get"})
     fields = {f["key"]: f for g in (await client.receive_json())["result"]["groups"] for f in g["fields"]}
     assert fields["excluded_climate_entity"]["status"] == {"state": "unavailable"}
-
-
-async def test_options_flow_needs_the_counter_for_a_climate_entity(hass: HomeAssistant, fake_sets: FakeSets) -> None:
-    entry = await _install_with_p1(hass, fake_sets)
-    hass.states.async_set("climate.living", "heat")
-    result = await hass.config_entries.options.async_init(entry.entry_id)
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"p1_entity": P1, "excluded_climate_entity": "climate.living"}
-    )
-    assert result["type"] is FlowResultType.FORM
-    assert result["errors"] == {"base": "excluded_needs_counter"}
 
 
 def test_show_if_points_at_real_fields_and_choices() -> None:

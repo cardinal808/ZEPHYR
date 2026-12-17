@@ -326,7 +326,6 @@ async def _diagnostics(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[st
             if control.excluded is None
             else {
                 "energy_entity_set": True,
-                "climate_entity_set": control.excluded_climate is not None,
                 **control.excluded.first.diagnostics(time.monotonic()),
                 "excluded_now_w": round(control.engine.excluded_now),
                 "total_power_w": round(control.excluded.power(time.monotonic())),

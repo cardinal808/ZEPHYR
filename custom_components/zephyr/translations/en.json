@@ -692,9 +692,6 @@
           "solar_energy_entities": "Solar production counters",
           "solar_power_entities": "Solar panels: power sensors",
           "solar_shed_entities": "Solar panels: inverters on the shed",
-          "excluded_energy_entity": "Air conditioner: energy counter",
-          "excluded_climate_entity": "Air conditioner: climate entity",
-          "excluded_hvac_modes": "Air conditioner: not from the battery when",
           "min_soc": "Minimum state of charge",
           "max_soc": "Maximum state of charge",
           "live_off_after_restart": "Live control off after a restart (test phase)",
@@ -797,9 +794,6 @@
           "solar_energy_entities": "Optional. Increasing kWh counters of your inverters (for example the inverter's energy counter); several are summed. Read every hour to compare with the forecast.",
           "solar_power_entities": "Optional. Power (W) of inverters that are not on a Zendure set, for example SolarEdge. Several are added up. Not the PV of the Zendure set itself: ZEPHYR already reads that from the set. Without a sensor ZEPHYR estimates the power from the solar energy counter.",
           "solar_shed_entities": "Optional. Of the power sensors above, the inverters whose panels lie on the shed; the rest lie on the roof (house picture).",
-          "excluded_energy_entity": "Optional. Energy counter (kWh) of a load the battery may not feed, such as the air conditioner. ZEPHYR estimates its power from the counter and does not deliver for it; the house's other use still comes from the battery and solar surplus still charges it.",
-          "excluded_climate_entity": "Optional. The climate entity of that air conditioner: it tells at once whether it runs and in which mode. Without it, the load is never fed from the battery.",
-          "excluded_hvac_modes": "Modes in which the air conditioner may not be fed from the battery. Default: heating.",
           "live_off_after_restart": "Off (default): after a restart live control comes back on its own as soon as the grid meter reports and the sets are online (if it was on). On: it stays off and you switch it on yourself.",
           "price_entity": "Optional. A price sensor: the Marketplace Nord Pool integration with the prices in its attributes, the current price of Home Assistant's own Nord Pool integration, or the Marketplace ENTSO-e integration (Average electricity price, bare) for the planner (Dynamic Forecasting) and the cost log. Zero on the meter does not look at prices: it delivers what the battery has and charges only from solar surplus.",
           "tariff_markup_import": "Added to the market price for every kWh you draw. Empty: your supplier's value from the central tariff table. With own tariffs: empty = 0.",
@@ -894,8 +888,7 @@
     "error": {
       "p1_missing": "Choose a grid meter.",
       "p1_pair_incomplete": "Choose both the import and the export sensor.",
-      "p1_pair_same": "Import and export must be two different sensors.",
-      "excluded_needs_counter": "An air-conditioner climate entity only works together with its energy counter. Choose the counter or clear the climate entity."
+      "p1_pair_same": "Import and export must be two different sensors."
     }
   },
   "selector": {
