@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import UTC, timedelta
 from typing import Any
 
+import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
@@ -68,9 +69,14 @@ async def test_sources_are_found_checked_and_one_is_recommended(
     assert found["recommended"] == BARE
 
 
-async def test_a_price_sensor_with_vat_gets_a_repair_issue(
+async def test_a_price_sensor_with_vat_is_turned_bare_by_zephyr(
     hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, aioclient_mock: AiohttpClientMocker
 ) -> None:
+    """OPDRACHT-ui-prijsbron-met-btw-doodlopend: a Nord Pool with VAT is a valid source; ZEPHYR takes
+    the VAT off itself (also after a restart). A markup is not turned bare: a repair, as before."""
+    from custom_components.zephyr.price_sources import async_load_convert
+    from custom_components.zephyr.prices import converts, price_state, set_convert
+
     entry = await _setup(hass, fake_sets, freezer)
     _register(hass, BARE, 1.0)
     _register(hass, WITH_VAT, 1.21)
@@ -78,10 +84,33 @@ async def test_a_price_sensor_with_vat_gets_a_repair_issue(
     hass.config_entries.async_update_entry(entry, options={**entry.options, "price_entity": WITH_VAT})
     await hass.async_block_till_done()
     entry = hass.config_entries.async_get_entry(entry.entry_id)
+    found = await async_check(hass, entry)
+    assert found is not None and {c["entity"]: c for c in found["candidates"]}[WITH_VAT]["converts"] == "vat"
+    assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_NOT_BARE) is None
+    assert converts(WITH_VAT) == ("vat", pytest.approx(1.21))
+    shown = price_state(hass, WITH_VAT)
+    assert shown is not None and float(shown.state) == pytest.approx(0.1 / 1.21, abs=1e-5)
+    assert shown.attributes["raw_today"][4]["value"] == pytest.approx(0.082, abs=1e-5)
+    # A restart: known again before the first check.
+    set_convert(WITH_VAT, None, None)
+    undo = await async_load_convert(hass, entry)
+    assert converts(WITH_VAT) is not None
+    undo()
+    # A markup: a repair, used as it is.
+    start = dt_util.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    marked = [
+        {
+            "start": start + timedelta(minutes=15 * q),
+            "end": start + timedelta(minutes=15 * (q + 1)),
+            "value": 0.08 + 0.002 * (q // 4) + 0.05,
+        }
+        for q in range(96)
+    ]
+    hass.states.async_set(WITH_VAT, "0.1", {"raw_today": marked, "raw_tomorrow": [], "unit": "kWh", "currency": "EUR"})
     await async_check(hass, entry)
     issue = ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_NOT_BARE)
-    assert issue is not None
-    assert issue.translation_placeholders == {"entity": WITH_VAT, "reason": "vat", "suggestion": BARE}
+    assert issue is not None and issue.translation_placeholders == {"entity": WITH_VAT, "reason": "markup", "suggestion": BARE}
+    assert converts(WITH_VAT) is None
     hass.config_entries.async_update_entry(entry, options={**entry.options, "price_entity": BARE})
     await hass.async_block_till_done()
     await async_check(hass, hass.config_entries.async_get_entry(entry.entry_id))
@@ -91,6 +120,8 @@ async def test_a_price_sensor_with_vat_gets_a_repair_issue(
 async def test_a_price_sensor_marked_all_in_gets_no_repair_issue(
     hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, aioclient_mock: AiohttpClientMocker
 ) -> None:
+    from custom_components.zephyr.prices import converts
+
     entry = await _setup(hass, fake_sets, freezer)
     _register(hass, BARE, 1.0)
     _register(hass, WITH_VAT, 1.21)
@@ -98,12 +129,13 @@ async def test_a_price_sensor_marked_all_in_gets_no_repair_issue(
     hass.config_entries.async_update_entry(entry, options={**entry.options, "price_entity": WITH_VAT})
     await hass.async_block_till_done()
     await async_check(hass, hass.config_entries.async_get_entry(entry.entry_id))
-    assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_NOT_BARE) is not None
+    assert converts(WITH_VAT) is not None  # with VAT: ZEPHYR takes it off itself
     entry = hass.config_entries.async_get_entry(entry.entry_id)
     hass.config_entries.async_update_entry(entry, options={**entry.options, "price_all_in": True})
     await hass.async_block_till_done()
     await async_check(hass, hass.config_entries.async_get_entry(entry.entry_id))
     assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_NOT_BARE) is None
+    assert converts(WITH_VAT) is None  # all-in turns the VAT back itself: not twice
 
 
 async def test_a_bare_sensor_marked_all_in_gets_its_own_repair_issue(
