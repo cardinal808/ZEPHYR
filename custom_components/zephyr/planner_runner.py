@@ -57,7 +57,7 @@ from .const import (
 from .core import plan_change
 from .core.aircos import aircos_from_options, not_from_battery
 from .core.calibration import DEFAULT_INTERVAL_DAYS, REST_MAX, Calibration
-from .core.engine import Mode
+from .core.engine import Mode, RechargeHint
 from .core.forecast_plan import (
     QUARTER,
     ApplianceCache,
@@ -88,6 +88,7 @@ from .core.plan_why import explain
 from .core.planner import Action, PlannerSettings
 from .core.price_forecast import DEFAULT_MARGIN, MODE_USE
 from .core.price_window import PriceSlot
+from .core.recharge_plan import recharge_hint
 from .curtail import planner_curtails
 from .planner_const import HOUSE_NOTE_KWH, MIN_FILL_HOURS
 from .planner_diag import DiagnosticsMixin
@@ -496,6 +497,16 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
                     return 0.0
                 return buffer
         return 0.0
+
+    def recharge_hint_at(self, moment: datetime) -> RechargeHint | None:
+        """How far to recharge below the minimum at ``moment`` (OPDRACHT-bijladen-tot-minimum-pendelt
+        §5.2): what the sets use in standby until the plan next gains energy; None without a plan."""
+        outcome = self._current()
+        if outcome is None or outcome.state == PlanState.NO_PRICES or outcome.battery is None:
+            return None
+        bat = outcome.battery
+        after = [st.energy_after for st in outcome.plan.steps]
+        return recharge_hint(moment, [s.start for s in outcome.slots], outcome.energy, after, bat.drain_kw, bat.capacity_kwh)
 
     def action_at(self, moment: datetime) -> Action | None:
         """The plan's action for ``moment``: N without prices, None without a plan for that quarter."""
