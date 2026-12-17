@@ -684,21 +684,6 @@
         "help": "Solcast: pick one sensor (today or tomorrow); ZEPHYR finds the other days itself. With half-hour detail. Empty: the solar forecast of HA's Energy dashboard.",
         "more": "Recommended: Solcast (free for home use), most precise per half hour. Pick Forecast today or Forecast tomorrow; ZEPHYR adds the other day itself. Not Forecast remaining today (no half-hour detail). Leaving it empty works with any source in HA's Energy dashboard (Forecast.Solar, Open-Meteo …), per hour. Without a forecast the planner uses yesterday's yield."
       },
-      "excluded_energy_entity": {
-        "label": "Air conditioner: energy counter",
-        "help": "kWh counter of a load the battery may not feed.",
-        "more": "A kWh counter of the air conditioner only, e.g. from a smart plug or sub-meter, or the energy sensor of the air conditioner integration. ZEPHYR does not deliver for it while it runs in a blocked mode; the rest of the house still comes from the battery."
-      },
-      "excluded_climate_entity": {
-        "label": "Air conditioner: climate entity",
-        "help": "Says at once whether it runs and in which mode.",
-        "more": "The air conditioner's climate entity. With it ZEPHYR sees right away whether it is on and whether it heats or cools. Without: it never comes from the battery and ZEPHYR only notices a stop from the counter."
-      },
-      "excluded_hvac_modes": {
-        "label": "Air conditioner: not from the battery when",
-        "help": "Modes in which the battery does not feed it.",
-        "more": "Default heating: in winter the air conditioner uses a lot, and grid power is then often cheaper than battery power. Also choose cooling if it must never come from the battery."
-      },
       "cost_import_counters": {
         "label": "Import counters",
         "help": "The kWh counters of your smart meter (tariff 1 and 2).",

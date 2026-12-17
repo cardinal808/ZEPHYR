@@ -684,21 +684,6 @@
         "help": "Bij Solcast: kies de sensor van vandaag of morgen; ZEPHYR vindt de andere dag zelf. Leeg: de zonneverwachting uit het Energie-dashboard van HA.",
         "more": "Aanrader: Solcast (gratis voor thuis), per half uur het nauwkeurigst. Kies Voorspelling vandaag of Voorspelling morgen; ZEPHYR leest de andere dag er zelf bij. Niet Resterend vandaag (dat heeft geen detail per half uur). Leeg laten werkt met elke bron in het Energie-dashboard (Forecast.Solar, Open-Meteo …), per uur. Zonder verwachting neemt de planner de opbrengst van gisteren."
       },
-      "excluded_energy_entity": {
-        "label": "Airco: energieteller",
-        "help": "De kWh-teller van de airco.",
-        "more": "Een kWh-teller van alleen de airco, bijv. van een slimme stekker of tussenmeter, of de energiesensor van de airco-integratie. ZEPHYR levert niet voor de airco zolang die in een geblokkeerde stand draait; de rest van het huis komt wel uit de accu."
-      },
-      "excluded_climate_entity": {
-        "label": "Airco: klimaatentiteit",
-        "help": "Laat direct zien of de airco draait en in welke stand.",
-        "more": "De klimaatentiteit van de airco. Daarmee ziet ZEPHYR direct of hij aan staat en of hij verwarmt of koelt. Zonder deze entiteit komt de airco nooit uit de accu, en ziet ZEPHYR pas aan de teller dat hij stopt."
-      },
-      "excluded_hvac_modes": {
-        "label": "Airco: niet uit de accu bij",
-        "help": "Standen waarin de accu de airco niet voedt.",
-        "more": "Standaard verwarmen: in de winter verbruikt de airco veel, en stroom uit het net is dan vaak goedkoper dan uit de accu. Kies ook koelen als de airco nooit uit de accu mag."
-      },
       "cost_import_counters": {
         "label": "Tellers afname",
         "help": "De kWh-tellers van je slimme meter (tarief 1 en 2).",
