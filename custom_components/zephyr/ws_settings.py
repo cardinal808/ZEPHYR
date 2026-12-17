@@ -25,7 +25,6 @@ from .const import (
 )
 from .core.aircos import breaker_value, default_not_from_battery
 from .core.degree_days import DEFAULT_COOLING_LIMIT_C
-from .core.devices import FLOORS as DEVICE_FLOORS
 from .language import text_language
 from .solar_counters import looks_daily, solar_counter_entities
 
@@ -474,57 +473,6 @@ async def ws_settings_set(hass: HomeAssistant, connection: ActiveConnection, msg
     connection.send_result(msg["id"], {"ok": True, "changed": list(result.changed), "reload": result.reload})
 
 
-@websocket_command(
-    {
-        vol.Required("type"): "zephyr/aircos/update",
-        vol.Required("aircos"): [
-            {
-                vol.Optional("id"): str,
-                vol.Optional("name", default=""): str,
-                vol.Required("energy_entity"): str,
-                vol.Optional("power_entity"): vol.Any(None, str),
-                vol.Optional("voltage_entity"): vol.Any(None, str),
-                vol.Optional("climate_entity"): vol.Any(None, str),
-                vol.Optional("floor"): vol.Any(None, vol.In(DEVICE_FLOORS)),
-                vol.Optional("temperature"): bool,
-                vol.Optional("heating_limit_c"): vol.All(vol.Coerce(float), vol.Range(min=10, max=22)),
-                # OPDRACHT-airco-koelgrens: above this it cools.
-                vol.Optional("cooling_limit_c"): vol.All(vol.Coerce(float), vol.Range(min=18, max=28)),
-                vol.Optional("outdoor_entity"): vol.Any(None, str),
-                vol.Optional("kind"): vol.In(["airco", "heat_pump", "ev", "quooker", "other", "boiler_electric", "boiler_heatpump"]),
-                vol.Optional("not_from_battery"): bool,
-                # OPDRACHT-airco-standen: the modes of this air conditioner (empty = always from the battery).
-                vol.Optional("excluded_modes"): [vol.In(HVAC_MODE_CHOICES)],
-                vol.Optional("energy_entities"): [str],
-                # Z8d: on the sets' breaker (None, a phase or all three).
-                vol.Optional("sets_breaker"): vol.Any(None, vol.In(["L1", "L2", "L3", "all"]), [vol.In(["L1", "L2", "L3", "all"])]),
-                # OPDRACHT-onregelmatige-verbruiker-niet-voorspellen: None = the default of the kind.
-                vol.Optional("irregular"): vol.Any(None, bool),
-                # OPDRACHT-ui-verbruikers-een-lijst §2: a water heater planned as kWh per day.
-                vol.Optional("plan_mode"): vol.In(["none", "energy"]),
-                vol.Optional("power_w"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=20000))),
-                vol.Optional("kwh_per_day"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=200))),
-                vol.Optional("ready_at"): vol.All([vol.Match(r"^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$")], vol.Length(max=2)),
-                vol.Optional("interruptible"): bool,
-                vol.Optional("switch_entity"): vol.Any(None, str),
-                vol.Optional("switch_by_zephyr"): bool,
-            }
-        ],
-        vol.Optional("weather_entity"): vol.Any(None, str),
-    }
-)
-@require_admin
-@callback
-def ws_aircos_update(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
-    """The list of air conditioners from the panel (Instellingen → Correcties); one reload.
-    Airco 1 also goes into the two loose options, so the HA options window shows it."""
-    entry = _entry(hass)
-    if entry is None:
-        connection.send_error(msg["id"], "not_loaded", "ZEPHYR is not loaded")
-        return
-    connection.send_result(msg["id"], apply_aircos(hass, entry, msg["aircos"], msg))
-
-
 def apply_aircos(
     hass: HomeAssistant,
     entry: ZephyrConfigEntry,
@@ -561,8 +509,8 @@ def apply_aircos(
                 if f"airco_{n}" not in used and f"airco_{n}" not in {str(r.get("id")) for r in aircos[index + 1 :]}
             )
         used.add(ident)
-        # A field the panel does not send keeps its stored value (a panel of before 0.8.246 sends
-        # none of the new fields: saving there must not switch them off).
+        # A field that is not sent keeps its stored value: a save of one choice must not switch
+        # the others off (audit 5.2: this is the rule for a partial save, not only for an old panel).
         before = previous.get(ident, {})
         raw = {**{k: before[k] for k in KEEP_FIELDS if k in before and k not in raw}, **raw}
         entity_keys = ("energy_entity", "power_entity", "voltage_entity", "climate_entity", "floor", "outdoor_entity")

@@ -113,7 +113,8 @@ def consumers_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, A
     """``zephyr/consumers``: both stores as one list, plus the standard of each kind."""
     from .ws_settings import _weather_view
 
-    weather = _weather_view(hass, entry)["used"]
+    weather_view = _weather_view(hass, entry)
+    weather = weather_view["used"]
     house = entry.runtime_data.house
     manager = entry.runtime_data.appliances
     out: list[dict[str, Any]] = []
@@ -192,7 +193,8 @@ def consumers_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, A
                 twin["duplicate"] = {"id": a.id, "name": a.name}
     out.extend(r for r in rows if r["id"] not in merged.values())
     order = entry.runtime_data.house.consumer_order if entry.runtime_data.house is not None else {"groups": [], "items": {}}
-    return {"consumers": out, "kinds": DEFAULTS, "weather_entity": weather, "order": order}
+    # Audit 5.3: the weather choice lives in this list now ({chosen, used}; chosen None = automatic).
+    return {"consumers": out, "kinds": DEFAULTS, "weather_entity": weather, "weather": weather_view, "order": order}
 
 
 MERGED_FIELDS: Final = (
@@ -461,6 +463,32 @@ def _appliance_data(item: dict[str, Any], before: dict[str, Any]) -> dict[str, A
         else:
             data.pop(CONF_APPLIANCE_AFTER_WASH, None)
     return data
+
+
+@websocket_command({vol.Required("type"): "zephyr/consumers/weather", vol.Required("weather_entity"): vol.Any(None, str)})
+@require_admin
+@callback
+def ws_consumers_weather(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """The weather forecast for the outdoor temperature (None or "" = automatic: the first weather
+    entity). Audit 5.3: before, only the old air-conditioner list could set it. ``{ok, errors}`` or
+    ``{ok, changed, reload}``."""
+    from .const import CONF_WEATHER_ENTITY
+
+    entry = _entry(hass)
+    if entry is None:
+        connection.send_error(msg["id"], "not_loaded", "ZEPHYR is not loaded")
+        return
+    weather = msg["weather_entity"] or None
+    if weather and (not weather.startswith("weather.") or hass.states.get(weather) is None):
+        connection.send_result(msg["id"], {"ok": False, "errors": {"weather_entity": "not_weather"}})
+        return
+    options = {k: v for k, v in entry.options.items() if k != CONF_WEATHER_ENTITY}
+    if weather:
+        options[CONF_WEATHER_ENTITY] = weather
+    changed = options != dict(entry.options)
+    if changed:
+        hass.config_entries.async_update_entry(entry, options=options)  # the update listener reloads
+    connection.send_result(msg["id"], {"ok": True, "changed": changed, "reload": changed})
 
 
 @websocket_command(

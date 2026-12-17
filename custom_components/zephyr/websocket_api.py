@@ -14,7 +14,14 @@ from homeassistant.components.websocket_api import async_register_command
 from homeassistant.core import HomeAssistant, callback
 
 from .ws_common import _entry
-from .ws_consumers import ws_consumers, ws_consumers_merge, ws_consumers_order, ws_consumers_remove, ws_consumers_update
+from .ws_consumers import (
+    ws_consumers,
+    ws_consumers_merge,
+    ws_consumers_order,
+    ws_consumers_remove,
+    ws_consumers_update,
+    ws_consumers_weather,
+)
 from .ws_now import _excluded, now_snapshot, ws_plan, ws_subscribe
 from .ws_sets import (
     sets_view,
@@ -32,7 +39,6 @@ from .ws_sets import (
 from .ws_settings import (
     settings_view,
     tariff_country,
-    ws_aircos_update,
     ws_curtail_inverters_update,
     ws_price_forecast,
     ws_price_forecast_sources,
@@ -123,9 +129,9 @@ def async_setup(hass: HomeAssistant) -> None:
     async_register_command(hass, ws_appliances_plan)
     async_register_command(hass, ws_appliances_clear)
     async_register_command(hass, ws_costs_csv)
-    async_register_command(hass, ws_aircos_update)
     async_register_command(hass, ws_consumers)
     async_register_command(hass, ws_consumers_update)
+    async_register_command(hass, ws_consumers_weather)
     async_register_command(hass, ws_consumers_remove)
     async_register_command(hass, ws_consumers_merge)
     async_register_command(hass, ws_consumers_order)

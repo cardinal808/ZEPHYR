@@ -112,3 +112,11 @@ def fake_sets() -> Generator[FakeSets]:
         patch("custom_components.zephyr.core.client.ZendureClient.write", write),
     ):
         yield fake
+
+
+@pytest.fixture
+def aircos_list_save(hass: Any) -> None:
+    """Audit 5.3: the tests' own ``zephyr/aircos/update`` (see ``list_save``)."""
+    from .list_save import register
+
+    register(hass)

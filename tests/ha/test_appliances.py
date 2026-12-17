@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
+import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
@@ -14,6 +15,8 @@ from custom_components.zephyr.diagnostics import async_get_config_entry_diagnost
 
 from .conftest import FakeSets
 from .test_planner import PRICE, _set_prices, _setup, _test_day, _tick  # noqa: F401 (_test_day: autouse)
+
+pytestmark = pytest.mark.usefixtures("aircos_list_save")  # audit 5.3: see list_save
 
 PLUG = "sensor.washer_power"
 PLUG_2 = "sensor.dryer_power"
