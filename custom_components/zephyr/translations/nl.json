@@ -676,6 +676,10 @@
           }
         }
       }
+    },
+    "set_not_applying": {
+      "title": "Set {number} voert het commando niet uit",
+      "description": "Set {number} nam het commando van ZEPHYR aan, maar veranderde niets, ook niet nadat ZEPHYR het opnieuw stuurde. Dit is geen tweede regelaar: ZEPHYR blijft sturen. Met meer sets laat ZEPHYR deze set even rusten en nemen de andere het over.\n\nGebeurt dit vaker, kijk dan of de set bereikbaar is en niet in een eigen stand staat (de Zendure-app, een update). Deze melding verdwijnt zodra de set een commando weer uitvoert."
     }
   },
   "options": {
@@ -1078,6 +1082,24 @@
     },
     "flexible_fields": {
       "message": "Geef energy_kwh, deadline en max_w, of fixed_blocks."
+    },
+    "set_min_above_general": {
+      "message": "Het eigen minimum van een set moet boven het algemene minimum van {general} % liggen."
+    },
+    "set_max_range": {
+      "message": "Het eigen maximum van een set moet onder het algemene maximum van {general} % liggen en minstens {bottom} % zijn."
+    },
+    "set_one_in_use": {
+      "message": "Minstens één set blijft in gebruik."
+    },
+    "appliance_name_empty": {
+      "message": "Geef het apparaat een naam."
+    },
+    "appliance_name_long": {
+      "message": "De naam {name} is te lang (maximaal 40 tekens)."
+    },
+    "appliance_name_taken": {
+      "message": "De naam {name} is al in gebruik."
     }
   },
   "services": {

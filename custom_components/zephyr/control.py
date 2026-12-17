@@ -341,6 +341,8 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
         self._uncertain_seen: dict[str, int | None] = {}
         """Issue #585: the last report per set counted as an uncertain command carried out."""
         self._reverted: dict[str, bool] = {}
+        self._not_applied: dict[str, dict[str, Any]] = {}
+        """OPDRACHT-niet-uitgevoerd-commando: per set the command it did not carry out, and how often."""
         self._shadow_limits: dict[str, tuple[int | None, int, int]] = {}
         """Per set in shadow mode: report timestamp and limits (in, out) last seen."""
         self.foreign_in_shadow: dict[str, float] = {}

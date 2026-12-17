@@ -653,6 +653,8 @@ class ZephyrEngine:
         self._p1_sample_at: float | None = None
         self._p1_measured: float | None = None
         self._twins: dict[str, TwinSet] | None = None
+        self._twin_floors: dict[str, float] = {}
+        """Per set its own minimum, for the twin's *empty* (as live)."""
         self.distributor = Distributor()
         self.distributor.swap_kwh = self.settings.swap_kwh
         self.distributor.min_share = (self.settings.min_for(-1), self.settings.min_for(1))
@@ -1253,6 +1255,7 @@ class ZephyrEngine:
         if self._real_at is not None and self._real_battery is not None and 0 < now - self._real_at < 120:
             wh = self._real_battery * (now - self._real_at) / 3600
             self._real_wh[0 if wh > 0 else 1] += abs(wh)
+        self._twin_floors = {v.key: self.own_limits(v)[0] for v in sets}
         if self._twin_day is not None and self._real_at is not None and self.twin_empty_now():
             gap = now - self._real_at
             if 0 < gap < 120 and (self._p1_value or 0.0) > 50:
@@ -1311,9 +1314,10 @@ class ZephyrEngine:
         return sum(t.energy_kwh or 0.0 for t in known) / capacity * 100 if capacity > 0 else None
 
     def twin_empty_now(self) -> bool:
-        """A twin with its own SOC is at the minimum."""
+        """A twin with its own SOC is at the minimum: the set's own minimum, the same as live
+        (REVIEW-audit-consistentie A5); the general one for a set not seen yet."""
         assert self._twins is not None
-        return any(t.soc is not None and t.soc <= self.settings.min_soc + 0.5 for t in self._twins.values())
+        return any(t.soc is not None and t.soc <= self._twin_floors.get(key, self.settings.min_soc) + 0.5 for key, t in self._twins.items())
 
     def _twin_totals(self, sets: Sequence[SetView]) -> dict[str, float]:
         assert self._twins is not None
