@@ -665,3 +665,20 @@ async def test_settings_send_what_zephyr_uses_when_empty(
     got = await fields()
     assert got["tariff_fixed_supply_offpeak"]["auto_value"] == 0.30
     assert entry.options["tariff_country"] == "BE"
+
+
+def test_the_schema_and_core_have_the_same_standard_values() -> None:
+    """REVIEW-audit-consistentie 1.3: a setting with the same name in the schema and in core has the
+    same standard value, so the simulator and the scenarios run as an installation does."""
+    import dataclasses
+
+    from custom_components.zephyr.core.settings import Settings
+
+    core = Settings()
+    names = {f.name for f in dataclasses.fields(Settings)}
+    other_unit = {"solar_min_on"}  # minutes in the panel, seconds in core
+    automatic = {"main_fuse"}  # empty in the panel: worked out from the connection
+    for field in FIELDS:
+        if field.key not in names or field.key in other_unit | automatic or field.default is None:
+            continue
+        assert float(getattr(core, field.key)) == float(field.default), field.key

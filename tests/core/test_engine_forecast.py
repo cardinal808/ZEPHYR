@@ -165,11 +165,12 @@ def test_a_waiting_surplus_gives_its_reason() -> None:
     e = ZephyrEngine(Settings(min_soc=10, max_soc=95))
     r = None
     for t in range(0, 120, 2):
-        e.p1_reported(t, -150.0 - t % 4)
+        # 200 W: above the minimum + restart margin (150 W), below the solar start power (250 W).
+        e.p1_reported(t, -200.0 - t % 4)
         r = e.step(t, [_view(**_IDLE)])
     assert r is not None and r.setpoint == 0
     assert r.reason.code is ReasonCode.CHARGING_SOLAR_SKIPPED
-    assert 100 <= r.reason.params["surplus"] <= 140
+    assert 150 <= r.reason.params["surplus"] <= 190
     assert "zonne-overschot" in r.reason.text("nl")
 
 

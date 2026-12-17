@@ -65,7 +65,9 @@ class Settings:
     (MEET-W9 §7: per model and per direction)."""
     min_power_charge: int | None = None
     """W for charging; None = ``min_power``."""
-    min_power_restart_margin: int = 0
+    min_power_restart_margin: int = 50
+    """W; the same as an installation's standard (``DEFAULT_MIN_POWER_RESTART_MARGIN``), so the
+    scenarios run as an installation does (REVIEW-audit-consistentie 1.3)."""
     """MEET-W9 §7.1.3: from 0 W the battery starts only when the demand is this much above the
     minimum (two meter readings); it stops below the minimum. Spares the relay."""
     switch_threshold: float = 50.0

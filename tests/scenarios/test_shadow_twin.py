@@ -29,7 +29,9 @@ def _house(seed: int = 1) -> tuple[Profile, Profile]:
         return 450 + noise[k] + (2100 if 600 <= t < 640 else 0) + (900 if 1000 <= t < 1300 else 0)
 
     def solar(t: float) -> float:
-        return 2400.0 if t < 1400 else 300.0
+        # Evening: the house asks ~250 W, clearly above the start threshold (100 W + the 50 W restart
+        # margin); at ~150 W the start was a coin flip in the noise, for live and twin alike.
+        return 2400.0 if t < 1400 else 200.0
 
     return load, solar
 
