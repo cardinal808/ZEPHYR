@@ -763,7 +763,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrConfigEntry) -> bo
         from .prices import set_all_in
 
         entry.async_on_unload(set_all_in(entry.options.get(CONF_PRICE_ENTITY), runtime.tariffs.tariffs_for))
-    from .price_sources import supplier_platform
+    from .price_sources import async_load_convert, supplier_platform
+    from .prices import set_convert
+
+    entry.async_on_unload(await async_load_convert(hass, entry))  # a sensor with VAT or in cents
+
+    def forget_convert() -> None:
+        set_convert(entry.options.get(CONF_PRICE_ENTITY), None, None)
+
+    entry.async_on_unload(forget_convert)
 
     if (platform := supplier_platform(hass, entry.options.get(CONF_PRICE_ENTITY))) is not None:
         # A supplier's all-in sensor (Tibber …): now from the sensor, ahead from Tibber's own prices

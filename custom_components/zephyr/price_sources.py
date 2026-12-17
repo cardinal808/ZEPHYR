@@ -15,6 +15,7 @@ their code (clean room). A repair issue says when the chosen sensor is not the b
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, Final
 
@@ -22,18 +23,23 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_call_later, async_track_time_change
+from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import CONF_PRICE_ALL_IN, CONF_PRICE_ENTITY, DOMAIN, LOGGER
 from .core.forecast_plan import market_slots
-from .core.price_source import BARE, UNKNOWN, Verdict, classify, hourly, resolution_minutes
-from .prices import ENERGYZERO, NORDPOOL, _price_state, async_fetch_day, entsoe_raw, raw_from_response
+from .core.price_source import BARE, CENTS, DIFFERENT, MARKUP, UNKNOWN, VAT, Verdict, classify, hourly, resolution_minutes
+from .prices import ENERGYZERO, NORDPOOL, _price_state, async_fetch_day, converts, entsoe_raw, raw_from_response, set_convert
 
 if TYPE_CHECKING:
     from . import ZephyrConfigEntry
 
 ISSUE_NOT_BARE: Final = "price_source_not_bare"
 ISSUE_ALL_IN_BARE: Final = "price_source_all_in_bare"
+CONVERTIBLE: Final = (VAT, CENTS)
+"""Not bare, but ZEPHYR turns it bare itself (OPDRACHT-ui-prijsbron-met-btw-doodlopend): VAT off, or
+cents to euros. A markup is not: its amount is not known reliably."""
+DEFAULT_VAT: Final = 21.0
 """*This source is already all-in* is on, but the sensor gives the bare price: ZEPHYR would take
 margin, energy tax and VAT off a second time."""
 MARKET: Final = {NORDPOOL: "Nord Pool", "entsoe": "ENTSO-E", "energyzero": "EnergyZero", "easyenergy": "easyEnergy"}
@@ -220,6 +226,8 @@ async def async_sources(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[s
             verdict = classify(hourly(today), reference) if today and reference is not None else Verdict(UNKNOWN, 0)
             item["check"] = verdict.as_dict()
             item["status"] = verdict.status
+            if verdict.status in CONVERTIBLE:
+                item["converts"] = verdict.status  # selectable: ZEPHYR takes the VAT off or the cents to euros
         candidates.append(item)
 
     def rank(item: dict[str, Any]) -> tuple[int, int, int, str]:
@@ -231,6 +239,8 @@ async def async_sources(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[s
     recommended = next((c["entity"] for c in readable if c.get("status") == BARE and not c.get("wrong_area")), None)
     if recommended is None:
         recommended = next((c["entity"] for c in readable if c.get("status") == UNKNOWN and not c.get("wrong_area")), None)
+    if recommended is None:
+        recommended = next((c["entity"] for c in readable if c.get("converts") and not c.get("wrong_area")), None)
     others = [c for c in candidates if not c.get("readable")]
     return {"current": current, "recommended": recommended, "candidates": [*readable, *others], "country": country}
 
@@ -243,10 +253,16 @@ async def async_check(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str
         # None chosen, or a supplier's sensor: all-in by design, ZEPHYR takes it as such.
         ir.async_delete_issue(hass, DOMAIN, ISSUE_NOT_BARE)
         ir.async_delete_issue(hass, DOMAIN, ISSUE_ALL_IN_BARE)
+        await _async_set_convert(hass, entry, current, None)
         return None
     found = await async_sources(hass, entry)
     item = next((c for c in found["candidates"] if c["entity"] == current), None)
     status = item.get("status") if item is not None else None
+    if all_in or status in (BARE, MARKUP, DIFFERENT):
+        await _async_set_convert(hass, entry, current, None)  # all-in turns VAT back itself
+    elif status in CONVERTIBLE:
+        await _async_set_convert(hass, entry, current, status)
+    # UNKNOWN (no reference today): the last known conversion stays.
     if all_in:
         # Marked all-in: ZEPHYR turns it back into the market price, so "not bare" is right. A sensor
         # that is bare all the same would lose margin, energy tax and VAT a second time.
@@ -265,7 +281,7 @@ async def async_check(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str
             ir.async_delete_issue(hass, DOMAIN, ISSUE_ALL_IN_BARE)
         return found
     ir.async_delete_issue(hass, DOMAIN, ISSUE_ALL_IN_BARE)
-    if status in (None, BARE, UNKNOWN):
+    if status in (None, BARE, UNKNOWN, *CONVERTIBLE):
         ir.async_delete_issue(hass, DOMAIN, ISSUE_NOT_BARE)
     else:
         suggestion = found["recommended"] if found["recommended"] != current else None
@@ -279,6 +295,50 @@ async def async_check(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str
             translation_placeholders={"entity": current, "reason": str(status), "suggestion": suggestion or "-"},
         )
     return found
+
+
+def _store(hass: HomeAssistant, entry: ZephyrConfigEntry) -> Store[dict[str, Any]]:
+    return Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.price_convert")
+
+
+def _divisor(entry: ZephyrConfigEntry, kind: str) -> float:
+    if kind == CENTS:
+        return 100.0
+    runtime = getattr(entry, "runtime_data", None)
+    vat = DEFAULT_VAT
+    if runtime is not None and runtime.tariffs is not None:
+        try:
+            vat = float(getattr(runtime.tariffs.tariffs_for(dt_util.now().date()), "vat", DEFAULT_VAT) or DEFAULT_VAT)
+        except Exception:  # a tariff table that cannot answer: the Dutch VAT
+            vat = DEFAULT_VAT
+    return 1 + vat / 100
+
+
+async def _async_set_convert(hass: HomeAssistant, entry: ZephyrConfigEntry, entity: str | None, kind: str | None) -> None:
+    """Turn the price sensor's VAT or cents off from now on (kept over a restart); replan on a change."""
+    before = converts(entity)
+    divisor = _divisor(entry, kind) if kind else None
+    if before == ((kind, divisor) if kind and divisor else None):
+        return
+    set_convert(entity, kind, divisor)
+    LOGGER.info("Price sensor %s: %s", entity, f"{kind} off (÷ {divisor})" if kind else "used as it is")
+    await _store(hass, entry).async_save({"entity": entity, "kind": kind, "divisor": divisor} if kind else {})
+    runtime = getattr(entry, "runtime_data", None)
+    if runtime is not None and runtime.planner is not None:
+        runtime.planner.async_request("prices")
+
+
+async def async_load_convert(hass: HomeAssistant, entry: ZephyrConfigEntry) -> Callable[[], None]:
+    """The conversion found before a restart, for the chosen sensor only; returns the undo."""
+    data = await _store(hass, entry).async_load() or {}
+    current = entry.options.get(CONF_PRICE_ENTITY)
+    if not current or data.get("entity") != current or data.get("kind") not in CONVERTIBLE or entry.options.get(CONF_PRICE_ALL_IN):
+        return lambda: None
+    try:
+        divisor = float(data["divisor"])
+    except (KeyError, TypeError, ValueError):
+        return lambda: None
+    return set_convert(current, str(data["kind"]), divisor)
 
 
 @callback

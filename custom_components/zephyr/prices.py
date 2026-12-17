@@ -224,6 +224,52 @@ def _as_bare(state: State, tariffs_for: Callable[[date], Any]) -> State:
     return State(state.entity_id, value, attrs, state.last_changed, state.last_updated)
 
 
+_CONVERT: dict[str, tuple[str, float]] = {}
+"""A market price sensor that is not bare (OPDRACHT-ui-prijsbron-met-btw-doodlopend): entity →
+(``vat``/``cents``, the divisor that makes it bare), from the source check."""
+
+
+def set_convert(entity: str | None, kind: str | None, divisor: float | None) -> Callable[[], None]:
+    """Divide ``entity``'s prices by ``divisor`` (``kind`` vat or cents); None: as they are."""
+    if not entity:
+        return lambda: None
+    if not kind or not divisor or divisor <= 0:
+        _CONVERT.pop(entity, None)
+        return lambda: None
+    item = (kind, divisor)
+    _CONVERT[entity] = item
+
+    def undo() -> None:
+        if _CONVERT.get(entity) is item:
+            _CONVERT.pop(entity, None)
+
+    return undo
+
+
+def converts(entity: str | None) -> tuple[str, float] | None:
+    return _CONVERT.get(entity) if entity else None
+
+
+def _divided(state: State, kind: str, divisor: float) -> State:
+    """The sensor's state and day prices divided by ``divisor`` (VAT or cents off)."""
+    attrs = dict(state.attributes)
+    for key in ("raw_today", "raw_tomorrow"):
+        items = attrs.get(key)
+        if isinstance(items, list):
+            attrs[key] = [
+                {**i, "value": round(float(i["value"]) / divisor, 6)}
+                if isinstance(i, Mapping) and isinstance(i.get("value"), int | float)
+                else i
+                for i in items
+            ]
+    try:
+        value = str(round(float(state.state) / divisor, 6))
+    except (TypeError, ValueError):
+        value = state.state
+    attrs.update({"converted": kind, "converted_from": state.state})
+    return State(state.entity_id, value, attrs, state.last_changed, state.last_updated)
+
+
 _AHEAD: dict[str, Any] = {}
 """A supplier's sensor (all-in, no prices ahead) → its ``SupplierAhead`` (EnergyZero)."""
 
@@ -288,9 +334,12 @@ def price_state(hass: HomeAssistant, entity: str | None) -> State | None:
         return None if raw is None else _supplier_state(raw, ahead)
     state = _price_state(hass, entity)
     tariffs_for = _ALL_IN.get(entity) if entity else None
-    if state is None or tariffs_for is None:
+    if state is None:
         return state
-    return _as_bare(state, tariffs_for)
+    if tariffs_for is not None:
+        return _as_bare(state, tariffs_for)
+    convert = converts(entity)
+    return state if convert is None else _divided(state, *convert)
 
 
 def _price_state(hass: HomeAssistant, entity: str | None) -> State | None:
