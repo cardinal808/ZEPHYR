@@ -23,7 +23,7 @@ from .const import (
     DOMAIN,
     HVAC_MODE_CHOICES,
 )
-from .core.aircos import breaker_value
+from .core.aircos import breaker_value, default_not_from_battery
 from .core.degree_days import DEFAULT_COOLING_LIMIT_C
 from .core.devices import FLOORS as DEVICE_FLOORS
 from .language import text_language
@@ -574,7 +574,9 @@ def apply_aircos(
         item["temperature"] = bool(raw.get("temperature")) and item["kind"] not in ("ev", "quooker")
         # Default: an air conditioner and a charge point are not fed from the battery (as before for
         # the air conditioner); a heat pump or other may be.
-        item["not_from_battery"] = bool(raw["not_from_battery"]) if "not_from_battery" in raw else item["kind"] in ("airco", "ev")
+        item["not_from_battery"] = (
+            bool(raw["not_from_battery"]) if "not_from_battery" in raw else default_not_from_battery(str(item["kind"]))
+        )
         if item["kind"] == "airco":
             if "excluded_modes" in raw:
                 item["excluded_modes"] = [m for m in HVAC_MODE_CHOICES if m in raw["excluded_modes"]]

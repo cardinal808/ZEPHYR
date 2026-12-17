@@ -934,3 +934,42 @@ def test_the_recharge_hint_from_the_plan() -> None:
     hint = recharge_hint(t0 + timedelta(hours=5, minutes=30), starts, flat[:-1], after, 0.035, 2.9)
     assert hint is not None and hint.wait and hint.target == 3.0
     assert recharge_hint(t0 + timedelta(hours=13), starts, flat[:-1], after, 0.035, 2.9) is None
+
+
+def test_the_shadow_twin_is_empty_at_the_sets_own_minimum() -> None:
+    """REVIEW-audit-consistentie A5: in shadow mode a set with its own, higher minimum is empty at
+    that minimum, the same as live (not only at the general one)."""
+    import dataclasses
+
+    from zephyr_core.twin import TwinSet
+
+    e = ZephyrEngine(Settings(min_soc=10, max_soc=100))
+    e.enable_twin()
+    view = dataclasses.replace(_view(), own_min_soc=30.0)
+    e._twin_views(0.0, [view])
+    twin = e._twins["a"] if e._twins else None
+    assert isinstance(twin, TwinSet)
+    twin.capacity_kwh, twin.energy_kwh = 2.0, 2.0 * 0.29  # 29 %
+    assert e.twin_empty_now()
+    twin.energy_kwh = 2.0 * 0.35
+    assert not e.twin_empty_now()
+
+
+def test_one_definition_of_not_from_the_battery() -> None:
+    """REVIEW-audit-consistentie 3.5: an air conditioner and a charge point are kept off the battery
+    when nothing is chosen, the rest is not; stored lists and registrations follow the same rule."""
+    from zephyr_core.aircos import aircos_from_options, default_not_from_battery
+
+    assert default_not_from_battery("airco") and default_not_from_battery("ev")
+    assert not any(default_not_from_battery(k) for k in ("heat_pump", "quooker", "other", "boiler_electric"))
+    items = [{"id": f"x{n}", "name": k, "kind": k, "energy_entity": f"sensor.x{n}"} for n, k in enumerate(("airco", "ev", "heat_pump"))]
+    found = {
+        a.kind: a.not_from_battery
+        for a in aircos_from_options(
+            {"excluded_aircos": items},
+            energy_key="excluded_energy_entity",
+            climate_key="excluded_climate_entity",
+            list_key="excluded_aircos",
+        )
+    }
+    assert found["ev"] is True and found["heat_pump"] is False
