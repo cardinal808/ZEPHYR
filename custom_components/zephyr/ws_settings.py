@@ -264,7 +264,7 @@ def settings_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, An
                 # Empty = 2 kWh per set, at most 30 % of the usable charge.
                 totals = runtime.totals()
                 settings = runtime.control.engine.settings
-                usable = (totals.capacity_kwh or 0.0) * max(settings.max_soc - settings.min_soc, 0.0) / 100
+                usable = runtime.usable_kwh(settings.min_soc, settings.max_soc)  # audit 3.7
                 item["auto_value"] = round(runtime.control.peak_reserve_auto(usable, max(totals.sets_online, 1)), 2)
             if field.key == CONF_TARIFF_FIXED_MONTH and provider is not None:
                 # Belgium: empty = the supplier's fee + data management incl. VAT; Netherlands: none.

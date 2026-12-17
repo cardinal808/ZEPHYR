@@ -53,7 +53,7 @@ from .const import (
     installation_model,
 )
 from .coordinator import SetCoordinator
-from .core.totals import CostFlows, Totals, compute_totals, cost_flows
+from .core.totals import CostFlows, Totals, compute_totals, cost_flows, planner_limits
 
 PLATFORMS: list[Platform] = [
     Platform.SENSOR,
@@ -129,6 +129,16 @@ class ZephyrRuntime:
 
     def totals(self) -> Totals:
         return compute_totals((c.snapshot() for c in self.coordinators.values()), time.monotonic())
+
+    def usable_kwh(self, min_soc: float, max_soc: float) -> float:
+        """Audit 3.7: the usable charge of the sets between the general limits and their own ones
+        (the planner's one battery); with no own limits ``capacity × (max − min)``."""
+        snapshots = [c.snapshot() for c in self.coordinators.values()]
+        now = time.monotonic()
+        capacity = compute_totals(snapshots, now).capacity_kwh or 0.0
+        own = planner_limits(snapshots, now, min_soc, max_soc)
+        span = own[1] - own[0] if own is not None else max_soc - min_soc
+        return capacity * max(span, 0.0) / 100
 
     def cost_flows(self) -> CostFlows | None:
         """Battery and set-PV flows for the cost log (B44 T0)."""
