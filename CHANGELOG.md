@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.670 — The "incomplete" tip in Power speaks of every consumer
+The tooltip at a consumer whose figure for today is incomplete said it was about the air conditioner, also for a charge point, a Quooker or an appliance. It now speaks of the consumer itself.
+
 ### 0.8.669 — One save bar for the inverter list and the other settings
 - Changing the list of inverters (*Settings → Solar → Curtailing*) no longer shows a second bar that said *Air conditioners changed*. It counts as one change in the general bar, which says *Inverters changed, not saved yet* when only the list changed.
 - *Save* stores the fields first and then the list; the list waits while ZEPHYR restarts after the fields.
