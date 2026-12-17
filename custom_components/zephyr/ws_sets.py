@@ -30,6 +30,7 @@ from .const import (
     CONF_SET_NAME,
     CONF_SET_PHASE,
     CONF_SET_USE,
+    DOMAIN,
     PHASES,
     SET_NAME_MAX,
 )
@@ -317,6 +318,12 @@ async def ws_sets_offgrid(hass: HomeAssistant, connection: ActiveConnection, msg
     connection.send_result(msg["id"], {})
 
 
+def _translated(key: str, **placeholders: str) -> dict[str, Any]:
+    """REVIEW-audit-consistentie A3: a code and placeholders the panel can show in the user's
+    language (the English message stays for an older panel)."""
+    return {"translation_domain": DOMAIN, "translation_key": key, "translation_placeholders": placeholders}
+
+
 @websocket_command(
     {
         vol.Required("type"): "zephyr/sets/update",
@@ -381,7 +388,12 @@ def ws_sets_update(hass: HomeAssistant, connection: ActiveConnection, msg: dict[
             return
         if item.get("min_soc") is not None and item["min_soc"] <= general_min:
             # B24: only higher than the general minimum (which is what the device itself keeps).
-            connection.send_error(msg["id"], "invalid_format", f"min_soc must be above the general {general_min:g} %")
+            connection.send_error(
+                msg["id"],
+                "invalid_format",
+                f"min_soc must be above the general {general_min:g} %",
+                **_translated("set_min_above_general", set=item["id"], general=f"{general_min:g}"),
+            )
             return
         if item.get("max_soc") is not None:
             own_min = item["min_soc"] if "min_soc" in item else by_id[item["id"]].own.min_soc
@@ -389,12 +401,15 @@ def ws_sets_update(hass: HomeAssistant, connection: ActiveConnection, msg: dict[
             if item["max_soc"] >= general_max or item["max_soc"] < bottom + 10:
                 # §2: only below the general maximum, and at least 10 % above the minimum.
                 connection.send_error(
-                    msg["id"], "invalid_format", f"max_soc must be below the general {general_max:g} % and at least {bottom + 10:g} %"
+                    msg["id"],
+                    "invalid_format",
+                    f"max_soc must be below the general {general_max:g} % and at least {bottom + 10:g} %",
+                    **_translated("set_max_range", set=item["id"], general=f"{general_max:g}", bottom=f"{bottom + 10:g}"),
                 )
                 return
     asked = {item["id"]: item["use"] for item in msg["sets"] if "use" in item}
     if not any(asked.get(key, c.own.use) for key, c in by_id.items()):
-        connection.send_error(msg["id"], "invalid_format", "At least one set stays in use")
+        connection.send_error(msg["id"], "invalid_format", "At least one set stays in use", **_translated("set_one_in_use"))
         return
     changed = 0
     for item in msg["sets"]:
