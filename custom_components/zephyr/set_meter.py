@@ -370,6 +370,21 @@ class SetMeters:
             return None
         return er.async_get(self.hass).async_get_entity_id("sensor", DOMAIN, f"{coordinator.serial}_{suffix}")
 
+    def _power_sensor(self, entity: str | None, hours: int) -> dict[str, Any]:
+        """OPDRACHT-set1-vermogenssensor-uit §2/§4: why *RTE (set)* and standby are missing.
+        ``power_sensor``: ``missing`` (no such entity), ``off`` (turned off), ``no_statistics``
+        (on, but no hours yet) or ``ok``; ``power_hours``: hours with its mean this week."""
+        from homeassistant.helpers import entity_registry as er
+
+        item = er.async_get(self.hass).async_get(entity) if entity else None
+        if item is None:
+            state = "missing"
+        elif item.disabled_by is not None:
+            state = "off"
+        else:
+            state = "ok" if hours else "no_statistics"
+        return {"power_sensor": state, "power_entity": entity, "power_hours": hours}
+
     async def async_week(self, start: datetime, end: datetime) -> dict[str, Any]:
         """OPDRACHT-ac-meter-per-set §C: per set the efficiency from its report and from its meter,
         and the stand-by; ``together`` over the sets with a meter. From HA's hourly statistics."""
@@ -403,7 +418,14 @@ class SetMeters:
             coordinator = self.coordinators[key]
             capacity = coordinator.snapshot().capacity_kwh or None
             week = meter_week(hours, capacity, lambda m: m.astimezone(tz).date())
-            sets[key] = {"id": key, "number": coordinator.number, "name": coordinator.name_own, "meter": key in self.configs, **week}
+            sets[key] = {
+                "id": key,
+                "number": coordinator.number,
+                "name": coordinator.name_own,
+                "meter": key in self.configs,
+                **week,
+                **self._power_sensor(power, sum(1 for h in hours if h.set_w is not None)),
+            }
         metered = [s for s in sets.values() if s["meter"]]
         return {
             "sets": sets,

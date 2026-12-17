@@ -676,6 +676,10 @@
           }
         }
       }
+    },
+    "set_not_applying": {
+      "title": "Set {number} does not carry out the command",
+      "description": "Set {number} accepted ZEPHYR's command but changed nothing, also after ZEPHYR sent it again. This is not a second controller: ZEPHYR keeps controlling. With more sets ZEPHYR leaves this set out for a while and the others take over.\n\nIf this happens more often, check that the set can be reached and is not in a mode of its own (the Zendure app, an update). This message goes away as soon as the set carries out a command again."
     }
   },
   "options": {
@@ -1078,6 +1082,24 @@
     },
     "flexible_fields": {
       "message": "Give energy_kwh, deadline and max_w, or fixed_blocks."
+    },
+    "set_min_above_general": {
+      "message": "A set's own minimum must be above the general minimum of {general} %."
+    },
+    "set_max_range": {
+      "message": "A set's own maximum must be below the general maximum of {general} % and at least {bottom} %."
+    },
+    "set_one_in_use": {
+      "message": "At least one set stays in use."
+    },
+    "appliance_name_empty": {
+      "message": "Give the appliance a name."
+    },
+    "appliance_name_long": {
+      "message": "The name {name} is too long (at most 40 characters)."
+    },
+    "appliance_name_taken": {
+      "message": "The name {name} is already in use."
     }
   },
   "services": {

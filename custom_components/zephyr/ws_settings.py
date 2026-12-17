@@ -23,7 +23,7 @@ from .const import (
     DOMAIN,
     HVAC_MODE_CHOICES,
 )
-from .core.aircos import breaker_value
+from .core.aircos import breaker_value, default_not_from_battery
 from .core.degree_days import DEFAULT_COOLING_LIMIT_C
 from .core.devices import FLOORS as DEVICE_FLOORS
 from .language import text_language
@@ -574,7 +574,9 @@ def apply_aircos(
         item["temperature"] = bool(raw.get("temperature")) and item["kind"] not in ("ev", "quooker")
         # Default: an air conditioner and a charge point are not fed from the battery (as before for
         # the air conditioner); a heat pump or other may be.
-        item["not_from_battery"] = bool(raw["not_from_battery"]) if "not_from_battery" in raw else item["kind"] in ("airco", "ev")
+        item["not_from_battery"] = (
+            bool(raw["not_from_battery"]) if "not_from_battery" in raw else default_not_from_battery(str(item["kind"]))
+        )
         if item["kind"] == "airco":
             if "excluded_modes" in raw:
                 item["excluded_modes"] = [m for m in HVAC_MODE_CHOICES if m in raw["excluded_modes"]]
@@ -771,6 +773,11 @@ def ws_curtail_inverters_update(hass: HomeAssistant, connection: ActiveConnectio
     errors: dict[str, str] = {}
     items: list[dict[str, Any]] = []
     used: set[str] = set()
+    from .core.curtail_inverters import inverters_from_options
+
+    # REVIEW-audit-consistentie A1: an entity stored before and gone from HA since does not block
+    # saving the list (to remove or mend that inverter, or another one); only one chosen now must exist.
+    kept = {e for i in inverters_from_options(entry.options) for e in (i.entity, i.switch_entity) if e}
     for index, raw in enumerate(msg["inverters"]):
         ident = raw.get("id") or ""
         if not ident or ident in used:
@@ -784,7 +791,7 @@ def ws_curtail_inverters_update(hass: HomeAssistant, connection: ActiveConnectio
         entity = raw["entity"]
         if not entity.startswith(f"{domain}."):
             errors[f"{index}.entity"] = f"not_{domain}"
-        elif hass.states.get(entity) is None:
+        elif hass.states.get(entity) is None and entity not in kept:
             errors[f"{index}.entity"] = "not_found"
         rated = raw.get("rated_w") or None
         if raw["kind"] == "limit" and not rated:
@@ -795,7 +802,7 @@ def ws_curtail_inverters_update(hass: HomeAssistant, connection: ActiveConnectio
         if switch is not None and raw["kind"] == "limit":
             if not switch.startswith("switch."):
                 errors[f"{index}.switch_entity"] = "not_switch"
-            elif hass.states.get(switch) is None:
+            elif hass.states.get(switch) is None and switch not in kept:
                 errors[f"{index}.switch_entity"] = "not_found"
             item["switch_entity"] = switch
             if raw.get("min_w"):

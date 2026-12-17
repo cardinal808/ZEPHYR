@@ -247,7 +247,7 @@ def aircos_from_options(
         current = _text(item.get("power_entity"))
         kind = str(item["kind"]) if item.get("kind") in KINDS else AIRCO  # before 0.8.246: all air conditioners
         nfb = item.get("not_from_battery")
-        nfb_old = bool(nfb) if isinstance(nfb, bool) else kind in (AIRCO, EV)
+        nfb_old = bool(nfb) if isinstance(nfb, bool) else default_not_from_battery(kind)
         own = item.get("excluded_modes")
         modes: tuple[str, ...] = shared_modes if nfb_old else ()
         if isinstance(own, list):
@@ -301,6 +301,13 @@ def aircos_from_options(
             )
         )
     return out
+
+
+def default_not_from_battery(kind: str) -> bool:
+    """Whether a large consumer of ``kind`` is kept off the battery when nothing is chosen: an air
+    conditioner and a charge point are, a heat pump, water heater or other is not. The one definition
+    (REVIEW-audit-consistentie 3.5)."""
+    return kind in (AIRCO, EV)
 
 
 def not_from_battery(consumers: list[AircoConfig]) -> list[AircoConfig]:

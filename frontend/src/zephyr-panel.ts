@@ -39,6 +39,7 @@ import {
   blocksFor,
   blockSun,
   TINY_DEMAND_KWH,
+  dayKey,
   dayOffset,
   days,
   quartersOf,
@@ -50,6 +51,7 @@ import {
   type PlanView,
   type WhyNote,
 } from "./plan";
+import { hassNeedsDraw } from "./hass-draw";
 import { storedPeriod } from "./prices-plan";
 import "./prices-plan";
 import "./sets";
@@ -269,6 +271,27 @@ export class ZephyrPanel extends LitElement {
     window.clearTimeout(this.retryTimer);
     this.watch(undefined);
     void this.stop();
+  }
+
+  /** When the panel last drew for a change of HA's states alone (see `shouldUpdate`). */
+  private statesDrawnAt = 0;
+
+  /**
+   * HA gives the panel a new `hass` on every state change of any entity: with many sensors
+   * several times a second. ZEPHYR's own data comes through its subscription, so a change of the
+   * states alone does not redraw the panel; the entity pickers get fresh states at most every
+   * 5 s (OPDRACHT-SPOED-paneel-chrome-cpu-geheugen-loopt-op: the page did not respond).
+   */
+  protected override shouldUpdate(changed: PropertyValues<this>): boolean {
+    if (changed.size !== 1 || !changed.has("hass")) return true;
+    const at = Date.now();
+    const draw = hassNeedsDraw(
+      changed.get("hass") as HomeAssistant | undefined,
+      this.hass,
+      at - this.statesDrawnAt,
+    );
+    if (draw === "states") this.statesDrawnAt = at;
+    return draw !== false;
   }
 
   protected override updated(changed: PropertyValues<this>): void {
@@ -2224,10 +2247,9 @@ export class ZephyrPanel extends LitElement {
     if (!blocks.length) return null;
     const notes = view.why_notes ?? [];
     const shown = quartersOf(view.quarters, this.period, this.timeZone);
-    const dayOf = (iso: string) =>
-      new Intl.DateTimeFormat("en-CA", { timeZone: this.timeZone }).format(
-        new Date(iso),
-      );
+    // One formatter per moment, not a new Intl.DateTimeFormat per quarter (SPOED 17-12: ~1.5 s of
+    // each 4 s in Chrome with frequent updates).
+    const dayOf = (iso: string) => dayKey(iso, this.timeZone);
     const shownDays = new Set(shown.map((q) => dayOf(q.start)));
     const today = dayOf(new Date(this.clockMs).toISOString());
     const items = blocks.map((b) => {

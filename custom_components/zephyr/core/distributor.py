@@ -266,6 +266,16 @@ class Distributor:
             "rank": {"deliver": [s.number for s in self._rank(sets, -1)], "charge": [s.number for s in self._rank(sets, 1)]},
         }
 
+    def not_responding(self, key: str, now: float) -> None:
+        """A set that took a command but did not carry it out, also after it was sent again
+        (OPDRACHT-niet-uitgevoerd-commando §1): handled like a failed start, the others take over."""
+        state = self._state(key)
+        state.failed += 1
+        self.counts["failed_starts"] += 1
+        state.failed_at = [t for t in state.failed_at if now - t < 3600] + [now]
+        state.blocked_until = now + (BLOCK_FIRST_FAIL if len(state.failed_at) == 1 else BLOCK_AFTER_FAIL)
+        self._stop(key, now)
+
     def blocked(self, key: str, now: float) -> bool:
         """Blocked after a failed start (§4.6)."""
         state = self._states.get(key)

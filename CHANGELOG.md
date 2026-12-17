@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+### 0.8.656 — The panel no longer keeps Chrome busy on a Home Assistant with many sensors
+- Home Assistant hands the panel a new state of all entities on every change of any entity, with many sensors several times a second. The panel redrew itself completely each time, and each redraw cost about 30 ms (Why this plan created a new date formatter per quarter). Together the page stopped responding.
+- The panel now redraws only for changes that matter to it (ZEPHYR's own data, language, theme, user); a change of other entities alone redraws at most every 5 seconds. A redraw costs about 4 ms instead of 30.
+
+### 0.8.655 — The panel no longer freezes Chrome on the Now tab
+- The house picture measured where its boxes are right after each update and stored that, which gave the next update. When two positions kept alternating (rounding at some zoom levels or screen scales in Chrome), this never stopped: the page did not respond and its memory grew until Chrome gave up.
+- The picture now measures at most once per frame, recognises two positions that keep swapping, and measures at most ten times a second; it then keeps its last layout and writes one warning in the browser console.
+
+### 0.8.654 — A set that does not carry out a command is no longer a second controller
+- When a set accepted ZEPHYR's command but kept exactly its old values and did nothing, ZEPHYR took that for a second controller and went to shadow mode, for example for a whole night of planned charging. Another controller would set other values, so this is now handled as a set that does not respond: ZEPHYR sends the command once more; with more sets it leaves that set out for a while (like a failed start) and the others take over. ZEPHYR stays live.
+- A repair says *Set N does not carry out the command*; it goes as soon as the set carries out a command again. The log has `not_applied` events (sent and reported acMode) to see how often this happens.
+- A set that runs with power at its old values still counts as driven by something else.
+
+### 0.8.653 — Set 1 gets its efficiency and standby again after adding a second set
+- With one set ZEPHYR turns that set's own power sensors off (they duplicate the total). After adding a second set they stayed off for the first set, so *RTE (set)* and standby stayed empty for it. With two or more sets ZEPHYR now turns them on again, but only the ones it turned off itself; a sensor you turned off stays off.
+- *Efficiency per set* now says per set whether its power sensor is off or has no statistics yet (`power_sensor`, `power_hours`), also in the diagnostics, so the panel can show the reason instead of "–".
+
+### 0.8.652 — Shadow mode: a set is empty at its own minimum, as live
+- In shadow mode a set with its own, higher minimum counted as empty only at the general minimum; live it is empty at its own minimum. Now both use the set's own minimum.
+- Internal: one definition of which large consumers are kept off the battery when nothing is chosen (air conditioner and charge point), used everywhere.
+
+### 0.8.651 — Errors when saving sets and appliances can be shown in your language
+- Saving a set (own minimum or maximum, *at least one set in use*) and naming an appliance gave an English text from the backend. These errors now also carry a translation key with the values (nl/en), so the panel can show them in your language and at the right field.
+- The English text stays for an older panel.
+
+### 0.8.650 — Saving is no longer blocked by a sensor that has since disappeared
+- Inverters (Curtailing): when the entity of one inverter no longer exists in Home Assistant, the list could not be saved any more, not even to remove or mend that inverter. Now only an entity chosen just now has to exist.
+- Settings with a list of sensors (solar inverters, solar energy, meters for the cost log): one sensor that has disappeared no longer blocks adding another one; it is kept as it was.
+
 ### 0.8.649 — The HA options window no longer has the air conditioner fields
 - *Air conditioner: energy counter*, *climate entity* and *not from the battery when* are gone from the options window of the integration. Large consumers, air conditioners included, are set in the ZEPHYR panel under Consumers: one place for all of them.
 - An installation that still has these options keeps them; nothing changes for it.

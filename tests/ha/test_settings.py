@@ -682,3 +682,14 @@ def test_the_schema_and_core_have_the_same_standard_values() -> None:
         if field.key not in names or field.key in other_unit | automatic or field.default is None:
             continue
         assert float(getattr(core, field.key)) == float(field.default), field.key
+
+
+def test_a_stored_entity_gone_from_ha_does_not_block_its_list() -> None:
+    """REVIEW-audit-consistentie A2: one inverter gone from HA; adding another one is saved, the
+    gone one kept. A gone entity chosen just now is still refused."""
+    options = {**BASE, "solar_power_entities": ["sensor.old_inverter"]}
+    ok = lambda e: e != "sensor.old_inverter" and e != "sensor.typo"  # noqa: E731
+    result = apply_changes(options, {"solar_power_entities": ["sensor.old_inverter", "sensor.new_inverter"]}, entity_ok=ok)
+    assert not result.errors and result.options["solar_power_entities"] == ["sensor.old_inverter", "sensor.new_inverter"]
+    result = apply_changes(options, {"solar_power_entities": ["sensor.typo"]}, entity_ok=ok)
+    assert result.errors == {"solar_power_entities": "entity_missing"}

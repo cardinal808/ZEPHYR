@@ -275,6 +275,16 @@ class LiveChecksMixin(ControlBase):
                 # distributor blocked the set and moved on. Not a second controller.
                 self._checked_report[key] = report.timestamp
                 continue
+            if mismatch and still_old and not earlier and abs(report.ac_exchange) < FAILED_START_W:
+                # OPDRACHT-niet-uitgevoerd-commando §1: the set still shows exactly what it showed
+                # before ZEPHYR's command and does nothing: it did not carry it out. Another controller
+                # would show other values (or run the set), so this is no second controller: send it
+                # once more, then leave the set out. A set that runs at the old values still counts.
+                self._checked_report[key] = report.timestamp
+                self._not_carried_out(key, report, sent, writer, now)
+                continue
+            if not mismatch:
+                self._carried_out(key)
             if earlier:
                 # 28-11: ZEPHYR sent A and soon B; the set still shows A. That is ZEPHYR's own
                 # command, a set catching up, not a second controller: check the next report.
@@ -370,6 +380,51 @@ class LiveChecksMixin(ControlBase):
                     to_w=int(seen[2] if output else seen[1]),
                 )
             )
+
+    def _not_carried_out(self, key: str, report: Any, sent: Mapping[str, int], writer: Any, now: float) -> None:
+        """First time: the command once more (the same props, the acMode with it). Still nothing
+        after another ``NOT_APPLIED_AFTER``: the distributor leaves the set out like a failed start
+        (with more sets) and a repair says so; ZEPHYR stays live."""
+        number = self.runtime.coordinators[key].number
+        command = (sent.get("inputLimit"), sent.get("outputLimit"), writer.last_ac_mode)
+        state = self._not_applied.get(key)
+        if state is None or state["command"] != command:
+            state = self._not_applied[key] = {"command": command, "tries": 0, "since": now}
+        state["tries"] += 1
+        context = {
+            "set": number,
+            "reported": [report.input_limit, report.output_limit],
+            "sent": [command[0], command[1]],
+            "ac_mode_sent": command[2],
+            "ac_mode_reported": report.ac_mode,
+            "smart_mode_reported": report.smart_mode,
+            "try": state["tries"],
+        }
+        if state["tries"] == 1:
+            self._log_event("not_applied", stage="resend", **context)
+            LOGGER.info("Set %s did not carry out ZEPHYR's command; sending it once more", number)
+            writer.send(dict(writer.last_props or sent))
+            return
+        stage = "left_out" if len(self.runtime.coordinators) > 1 else "no_response"
+        if len(self.runtime.coordinators) > 1:
+            self.engine.distributor.not_responding(key, now)
+        self._log_event("not_applied", stage=stage, **context)
+        if state["tries"] == 2:
+            LOGGER.warning("Set %s does not carry out ZEPHYR's command (also after sending it again)", number)
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                f"set_not_applying_{key}",
+                is_fixable=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key="set_not_applying",
+                translation_placeholders={"number": str(number)},
+            )
+
+    def _carried_out(self, key: str) -> None:
+        """The set shows ZEPHYR's command: the repair goes."""
+        if self._not_applied.pop(key, None) is not None:
+            ir.async_delete_issue(self.hass, DOMAIN, f"set_not_applying_{key}")
 
     SMARTMODE_ISSUE_AT = 4
     """Fall-backs to smartMode 0 within an hour from which the user gets a repair (scan #4)."""
