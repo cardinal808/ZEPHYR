@@ -35,7 +35,6 @@ from .const import (
     CONF_EXCLUDED_AIRCOS,
     CONF_EXCLUDED_CLIMATE,
     CONF_EXCLUDED_ENERGY,
-    CONF_EXCLUDED_MODES,
     CONF_PLAN_ALLOW_EXPORT,
     CONF_PLAN_BUFFER,
     CONF_PLAN_BUFFER_RELEASE,
@@ -46,7 +45,6 @@ from .const import (
     CONF_PRICE_ENTITY,
     CONF_WORKDAY_ENTITY,
     CURTAIL_OFF,
-    DEFAULT_EXCLUDED_MODES,
     DEFAULT_PLAN_BUFFER_RELEASE,
     DEFAULT_PLAN_CHARGE_START_COST,
     DEFAULT_PLAN_GRID_CHARGE_COST,
@@ -206,7 +204,6 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         self.excluded_entity: str | None = ",".join(dict.fromkeys(a.energy_entity for a in self.aircos)) or None
         """Their energy counters (one: the counter itself, as before); a change fills the profile again."""
         self.excluded_climate: str | None = self.aircos[0].climate_entity if self.aircos else None
-        self.excluded_modes: list[str] = list(options.get(CONF_EXCLUDED_MODES, DEFAULT_EXCLUDED_MODES))
         self.excluded_profile = LoadProfile()
         """The air conditioners' and heat pumps' use per hour while excluded; the house profile is without it."""
         self.rare_profile = LoadProfile(sparse=True)

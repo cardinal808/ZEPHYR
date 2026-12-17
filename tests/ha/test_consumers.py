@@ -320,7 +320,9 @@ async def test_the_large_consumers_move_into_the_list_with_their_ids(
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     assert list(s.subentry_id for s in consumer_subentries(entry)) == ["airco", "laadpaal"]
-    assert entry.options.get("excluded_energy_entity") == "sensor.airco_kwh"  # airco 1's loose options stay
+    # Audit 5.6: airco 1's loose options went into the first consumer, not into the options.
+    assert "excluded_energy_entity" not in entry.options and "consumers_loose_seen" not in entry.options
+    assert consumer_subentries(entry)[0].data["energy_entity"] == "sensor.airco_kwh"
 
 
 async def test_the_same_meter_twice_is_merged_into_one(
