@@ -482,3 +482,28 @@ async def test_a_limit_with_its_own_switch_goes_off_and_on_by_the_switch(
     await hass.async_block_till_done()
     assert ("turn_on", big_sw) in calls and ("turn_on", small_sw) in calls and not restarted.switched_off
     assert hass.states.get("switch.user_inverter").state == "off"
+
+
+async def test_an_inverter_gone_from_ha_does_not_block_saving_the_list(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: Any
+) -> None:
+    """REVIEW-audit-consistentie A1: the limit of one inverter is gone from HA; the list can still
+    be saved (another one added, or that one removed). A new entity that does not exist still fails."""
+    client = await hass_ws_client(hass)
+    await _install_with_p1(hass, fake_sets)
+    hass.states.async_set(NUMBER, "100")
+    hass.states.async_set("switch.small_inverter", "on")
+    items = [{"name": "Groot", "kind": "limit", "entity": NUMBER, "rated_w": 3000}]
+    await client.send_json_auto_id({"type": "zephyr/curtail/inverters/update", "inverters": items})
+    assert (await client.receive_json())["result"]["ok"]
+    await hass.async_block_till_done()
+    hass.states.async_remove(NUMBER)
+    items = [*items, {"name": "Klein", "kind": "switch", "entity": "switch.small_inverter"}]
+    await client.send_json_auto_id({"type": "zephyr/curtail/inverters/update", "inverters": items})
+    reply = (await client.receive_json())["result"]
+    assert reply["ok"], reply
+    await hass.async_block_till_done()
+    items = [*items, {"name": "Nieuw", "kind": "switch", "entity": "switch.nope"}]
+    await client.send_json_auto_id({"type": "zephyr/curtail/inverters/update", "inverters": items})
+    reply = (await client.receive_json())["result"]
+    assert reply == {"ok": False, "errors": {"2.entity": "not_found"}}

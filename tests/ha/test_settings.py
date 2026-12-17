@@ -675,3 +675,14 @@ async def test_settings_send_what_zephyr_uses_when_empty(
     got = await fields()
     assert got["tariff_fixed_supply_offpeak"]["auto_value"] == 0.30
     assert entry.options["tariff_country"] == "BE"
+
+
+def test_a_stored_entity_gone_from_ha_does_not_block_its_list() -> None:
+    """REVIEW-audit-consistentie A2: one inverter gone from HA; adding another one is saved, the
+    gone one kept. A gone entity chosen just now is still refused."""
+    options = {**BASE, "solar_power_entities": ["sensor.old_inverter"]}
+    ok = lambda e: e != "sensor.old_inverter" and e != "sensor.typo"  # noqa: E731
+    result = apply_changes(options, {"solar_power_entities": ["sensor.old_inverter", "sensor.new_inverter"]}, entity_ok=ok)
+    assert not result.errors and result.options["solar_power_entities"] == ["sensor.old_inverter", "sensor.new_inverter"]
+    result = apply_changes(options, {"solar_power_entities": ["sensor.typo"]}, entity_ok=ok)
+    assert result.errors == {"solar_power_entities": "entity_missing"}

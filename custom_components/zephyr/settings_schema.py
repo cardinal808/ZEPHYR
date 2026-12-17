@@ -425,9 +425,15 @@ def _number(field: Field, value: Any) -> tuple[float | None, str | None]:
 
 
 def _check(
-    field: Field, value: Any, suppliers: Iterable[str], entity_ok: Callable[[str], bool], choices: Mapping[str, Iterable[str]] | None = None
+    field: Field,
+    value: Any,
+    suppliers: Iterable[str],
+    entity_ok: Callable[[str], bool],
+    choices: Mapping[str, Iterable[str]] | None = None,
+    kept: Any = None,
 ) -> tuple[Any, str | None]:
-    """The value to store for one field, or an error code."""
+    """The value to store for one field, or an error code. ``kept``: the stored value; an entity in
+    it is not checked again (REVIEW-audit-consistentie A2: one gone from HA does not block the field)."""
     if field.kind == "number":
         return _number(field, value)
     if field.kind == "date":
@@ -452,12 +458,13 @@ def _check(
             return [o for o in field.options if o in value], None
         return (value, None) if isinstance(value, str) and value in allowed else (None, "unknown_choice")
     ids = value if field.kind == "entities" else [value]
+    stored = set(kept) if isinstance(kept, list) else {kept} if isinstance(kept, str) else set()
     if not isinstance(ids, list) or any(not isinstance(e, str) for e in ids):
         return None, "not_an_entity"
     for entity_id in ids:
         if not _ENTITY_ID.match(entity_id) or entity_id.split(".", 1)[0] != field.domain:
             return None, "not_an_entity"
-        if not entity_ok(entity_id):
+        if not entity_ok(entity_id) and entity_id not in stored:
             return None, "entity_missing"
     if field.kind == "entities":
         return list(dict.fromkeys(ids)), None
@@ -522,7 +529,7 @@ def apply_changes(
             else:
                 errors[key] = "required"
             continue
-        stored, error = _check(field, value, supplier_keys, entity_ok, choices)
+        stored, error = _check(field, value, supplier_keys, entity_ok, choices, options.get(key))
         if error is not None:
             errors[key] = error
         else:
