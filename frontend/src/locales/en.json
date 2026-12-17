@@ -1398,7 +1398,8 @@
       "switch": "On/off switch (optional)",
       "switch_hint": "Does your inverter still deliver power at 0 %? Then also choose its switch. ZEPHYR limits first, and only switches it off when there is still a surplus at a negative price.",
       "min": "Power at 0 %",
-      "min_hint": "What the inverter still delivers at 0 %, for example 190 W. ZEPHYR only switches it on again when your house takes more than this from the grid, so it does not keep switching on and off."
+      "min_hint": "What the inverter still delivers at 0 %, for example 190 W. ZEPHYR only switches it on again when your house takes more than this from the grid, so it does not keep switching on and off.",
+      "pending": "Inverters changed, not saved yet"
     },
     "appl_name": "Name",
     "appl_name_hint": "No name of its own yet ({id}). Change it and save.",
@@ -1937,11 +1938,9 @@
     "self_use": "Solar used yourself",
     "own_source": "House use from own sources",
     "grid_battery_price": "Grid → battery, avg price",
-    "airco_title": "Air con today",
     "airco_sub": "Counts in the house, but the battery does not feed it",
     "airco_share": "{share} of the house use",
     "airco_fed": "Fed by",
-    "airco_cost": "Air con power from the grid",
     "airco_price": "Avg price",
     "reg_title": "Regulation · last 10 minutes",
     "reg_sub": "Whether ZEPHYR corrects fast enough and the battery does what it is asked",
@@ -2186,7 +2185,6 @@
   },
   "aircos": {
     "remove": "remove",
-    "pending": "Air conditioners changed, not saved yet",
     "floor_there": "Choose an air conditioner's floor at Large consumers.",
     "errors": {
       "required": "Choose an energy counter.",

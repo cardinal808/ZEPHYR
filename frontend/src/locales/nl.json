@@ -1398,7 +1398,8 @@
       "switch": "Aan/uit-schakelaar (optioneel)",
       "switch_hint": "Levert je omvormer op 0 % nog vermogen? Kies dan ook de schakelaar. ZEPHYR begrenst eerst, en zet hem pas uit als er bij een negatieve prijs nog overschot is.",
       "min": "Vermogen op 0 %",
-      "min_hint": "Wat de omvormer op 0 % nog levert, bijvoorbeeld 190 W. ZEPHYR zet hem pas weer aan als je huis meer dan dit van het net haalt, zodat hij niet steeds aan en uit gaat."
+      "min_hint": "Wat de omvormer op 0 % nog levert, bijvoorbeeld 190 W. ZEPHYR zet hem pas weer aan als je huis meer dan dit van het net haalt, zodat hij niet steeds aan en uit gaat.",
+      "pending": "Omvormers gewijzigd, nog niet opgeslagen"
     },
     "appl_name": "Naam",
     "appl_name_hint": "Nog zonder eigen naam ({id}). Pas aan en sla op.",
@@ -1937,11 +1938,9 @@
     "self_use": "Zelf gebruikt van de zon",
     "own_source": "Huisverbruik uit eigen bron",
     "grid_battery_price": "Net → accu, gem. prijs",
-    "airco_title": "Airco vandaag",
     "airco_sub": "Telt mee in het huis, maar de accu voedt hem niet",
     "airco_share": "{share} van het huisverbruik",
     "airco_fed": "Gevoed door",
-    "airco_cost": "Airco-stroom van het net",
     "airco_price": "Gem. prijs",
     "reg_title": "Regeling · laatste 10 minuten",
     "reg_sub": "Of ZEPHYR snel genoeg bijstuurt en de accu doet wat gevraagd wordt",
@@ -2186,7 +2185,6 @@
   },
   "aircos": {
     "remove": "verwijderen",
-    "pending": "Airco's gewijzigd, nog niet opgeslagen",
     "floor_there": "De verdieping van een airco kies je bij Verbruikers.",
     "errors": {
       "required": "Kies een energieteller.",
