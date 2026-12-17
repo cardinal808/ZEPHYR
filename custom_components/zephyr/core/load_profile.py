@@ -33,6 +33,11 @@ STEER_HALF_LIFE: Final = 2.0
 DAY_STEER_LIMITS: Final[tuple[float, float]] = (0.7, 1.6)
 """OPDRACHT-tweeling-soc-profiel §2.3.3: the day so far against the profile, for the rest of the day."""
 DAY_STEER_MIN_HOURS: Final = 4
+OUTLIER_FACTOR: Final = 4.0
+OUTLIER_MARGIN_KWH: Final = 3.0
+"""OPDRACHT-profiel-uitschieter §2: an hour above max(4 × expected, expected + 3 kWh) is learned at
+that bound. One counter jump (a meter that came back with everything at once) stood for weeks at
+16 kWh in the profile (a weight of 1/20 a workday)."""
 DAY_STEER_WEIGHT_HOURS: Final = 6.0
 """Weight of the day's ratio: hours / (hours + this); 6 hours at 2× (bounded 1.6) give 1.3×."""
 LOW_RATIO: Final = 1.3
@@ -69,6 +74,8 @@ class LoadProfile:
     present_counts: dict[str, list[int]] = field(default_factory=lambda: {WORKDAY: [0] * 24, WEEKEND: [0] * 24})
     tracked: dict[str, list[int]] = field(default_factory=lambda: {WORKDAY: [0] * 24, WEEKEND: [0] * 24})
     """Hours learned with the presence (an older stored profile has none: it keeps its mean)."""
+    outliers: deque[dict[str, Any]] = field(default_factory=lambda: deque(maxlen=20))
+    """§2: hours learned at the bound (diagnostics; not stored)."""
 
     def expected(self, day_type: str, hour: int) -> float:
         """Learned value for the hour; before that the other day type's hour, then the mean.
@@ -97,9 +104,22 @@ class LoadProfile:
             return None  # learned before the presence was (a stored profile): its mean, until tracked
         return 0.0  # young: a single run is no pattern
 
-    def learn(self, day_type: str, hour: int, kwh: float, day: str | None = None) -> None:
-        """Add a measured hour (house consumption without separately counted loads)."""
+    def _reference(self, day_type: str, hour: int) -> float | None:
+        """What an hour is compared with for the outlier bound; None while the profile is young."""
+        if self.counts[day_type][hour] >= MIN_COUNT[day_type]:
+            return self.values[day_type][hour]
+        return self.mean if self.mean_count >= 24 else None
+
+    def learn(self, day_type: str, hour: int, kwh: float, day: str | None = None, reference: float | None = None) -> None:
+        """Add a measured hour (house consumption without separately counted loads). ``reference``:
+        the value the outlier bound goes from (the median, when filling); else the profile's own."""
         expected = self.expected(day_type, hour)
+        ref = reference if reference is not None else (None if self.sparse else self._reference(day_type, hour))
+        if ref is not None:
+            bound = outlier_bound(ref)
+            if kwh > bound:
+                self.outliers.append({"day": day, "day_type": day_type, "hour": hour, "kwh": round(kwh, 2), "bound": round(bound, 2)})
+                kwh = bound
         if self.sparse:
             ran = kwh >= PRESENT_KWH
             t = self.tracked[day_type][hour]
@@ -192,6 +212,24 @@ class LoadProfile:
             "tracked": self.tracked,
         }
 
+    def repair_outliers(self) -> list[dict[str, Any]]:
+        """§2.3: a stored profile with an hour far above the other hours of its day type (learned
+        before the bound) gets that day type's median there. The changes made."""
+        fixed: list[dict[str, Any]] = []
+        if self.sparse:
+            return fixed
+        for kind in (WORKDAY, WEEKEND):
+            known = [v for v, c in zip(self.values[kind], self.counts[kind], strict=True) if c >= MIN_COUNT[kind]]
+            if len(known) < 12:
+                continue
+            middle = sorted(known)[len(known) // 2]
+            bound = outlier_bound(middle)
+            for hour, value in enumerate(self.values[kind]):
+                if value > bound:
+                    fixed.append({"day_type": kind, "hour": hour, "kwh": round(value, 2), "now": round(middle, 2)})
+                    self.values[kind][hour] = middle
+        return fixed
+
     @classmethod
     def from_dict(cls, data: Mapping[str, Any] | None) -> LoadProfile:
         profile = cls()
@@ -283,11 +321,29 @@ def profile_from_history(
     the house; ``rare``: the excluded load of the other consumers, in a sparse profile.
     """
     profile = LoadProfile(sparse=rare)
-    for hour in sorted(hours, key=lambda h: h.start):
-        kwh = hour.sparse_kwh if rare else hour.regular_kwh if excluded else hour.house_kwh
-        profile.learn(day_type_of(hour.start, workdays), hour.start.hour, kwh)
+    ordered = sorted(hours, key=lambda h: h.start)
+
+    def value(hour: HourEnergy) -> float:
+        return hour.sparse_kwh if rare else hour.regular_kwh if excluded else hour.house_kwh
+
+    # §2.2: the house's hours against the median of the same hour on the same kind of day (an
+    # excluded load like a car charger may really be big now and then: not bounded).
+    medians: dict[tuple[str, int], float] = {}
+    if not excluded and not rare:
+        groups: dict[tuple[str, int], list[float]] = {}
+        for hour in ordered:
+            groups.setdefault((day_type_of(hour.start, workdays), hour.start.hour), []).append(value(hour))
+        medians = {k: sorted(v)[len(v) // 2] for k, v in groups.items() if len(v) >= 3}
+    for hour in ordered:
+        kind = day_type_of(hour.start, workdays)
+        profile.learn(kind, hour.start.hour, value(hour), reference=medians.get((kind, hour.start.hour)))
     profile.recent.clear()  # steering is for the live hours only
     return profile
+
+
+def outlier_bound(reference: float) -> float:
+    """§2: the most an hour may count for, against what was expected for it."""
+    return max(OUTLIER_FACTOR * reference, reference + OUTLIER_MARGIN_KWH)
 
 
 def blocked_share(changes: Iterable[tuple[datetime, str | None]], start: datetime, end: datetime, blocked: Iterable[str]) -> float:

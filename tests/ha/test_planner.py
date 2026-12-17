@@ -1872,3 +1872,52 @@ async def test_the_planner_uses_the_efficiency_corrected_by_the_soc(
     await _tick(hass, freezer, 10)
     efficiency = sets_view(hass, entry)["sets"][0]["planner_efficiency"]
     assert efficiency["soc_correction_in"] == 0.97 and efficiency["soc_correction_out"] == 0.96 and efficiency["days"] == 3
+
+
+async def test_the_hour_after_a_counter_gap_is_not_learned(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """OPDRACHT-profiel-uitschieter §2.2: a meter counter without statistics for 8 hours gives the
+    whole gap in the hour after it (here 8 × 0.3 + 0.3 kWh); that hour is skipped."""
+    from custom_components.zephyr import planner_const
+
+    imp, exp, solar = "sensor.meter_import", "sensor.meter_export", "sensor.solar_energy"
+    gap_hours: list[float] = []
+
+    async def fake_stats(hass: HomeAssistant, start: datetime, end: datetime, ids: list[str]) -> dict[str, list[dict[str, Any]]]:
+        rows: dict[str, list[dict[str, Any]]] = {i: [] for i in ids}
+        t = start
+        n = 0
+        while t < end:
+            ts = dt_util.as_utc(t).timestamp()
+            in_gap = 100 <= n < 108
+            if not in_gap:
+                rows[imp].append({"start": ts, "change": 2.7 if n == 108 else 0.3})
+            if n == 108:
+                gap_hours.append(ts)
+            rows[exp].append({"start": ts, "change": 0.0})
+            rows[solar].append({"start": ts, "change": 0.0})
+            rows["sensor.zephyr_power"].append({"start": ts, "mean": 0.0})
+            t += timedelta(hours=1)
+            n += 1
+        return rows
+
+    monkeypatch.setattr(planner_const, "hourly_statistics", fake_stats)
+    hass.config.components.add("recorder")
+    _set_prices(hass)
+    entry = await _setup(
+        hass,
+        fake_sets,
+        freezer,
+        (7, 30),
+        price_entity=PRICE,
+        cost_import_counters=[imp],
+        cost_export_counters=[exp],
+        solar_energy_entities=[solar],
+    )
+    planner = entry.runtime_data.planner
+    assert gap_hours and planner.profile_source.startswith("recorder")
+    assert planner.profile_fill["gap_hours_skipped"] == 1
+    hour = dt_util.as_local(dt_util.utc_from_timestamp(gap_hours[0])).hour
+    for kind in ("workday", "weekend"):
+        assert planner.profile.expected(kind, hour) == pytest.approx(0.3, abs=0.05)

@@ -254,6 +254,9 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         self._save_after_load = False
         self._fill_task: asyncio.Task[None] | None = None
         self._fill_reason: str | None = None
+        self._gap_hours_skipped = 0
+        self.profile_repaired: list[dict[str, Any]] = []
+        """OPDRACHT-profiel-uitschieter §2.3: the hours of a stored profile set back to the median at load."""
         self._fill_waits_for_plugs = False
         self.profile_fill: dict[str, Any] = {}
         """The last fill attempt (OPDRACHT-snelle-opstart §2, §5): when, hours, why none, inputs."""
@@ -279,6 +282,10 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         self._loaded = True
         await self.price_forecast.async_load()
         self.profile = LoadProfile.from_dict(stored.get("profile"))
+        self.profile_repaired = self.profile.repair_outliers()
+        if self.profile_repaired:
+            LOGGER.info("Consumption profile: %s hour(s) far above the rest set to the median", len(self.profile_repaired))
+            self._save_after_load = True
         self.hour = dict(stored.get("hour") or {})
         self.reserve = _slots_from_store(stored.get("reserve"))
         self.profile_source = str(stored.get("profile_source") or ("stored" if self.profile.mean_count else "none"))
@@ -387,6 +394,7 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
     async def _fill_profile(self) -> None:
         """First fill (§2.3): the recorder, else the cost log if the profile is still empty."""
         self._fill_reason = None
+        self._gap_hours_skipped = 0
         try:
             filled = await self._learn_from_recorder()
         except Exception:  # the recorder is a nice-to-have: never block the planner
@@ -400,6 +408,9 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
             "last": dt_util.utcnow().isoformat(),
             "hours": filled,
             "reason": self._fill_reason,
+            "gap_hours_skipped": self._gap_hours_skipped,
+            "outliers": list(self.profile.outliers),
+            "repaired": self.profile_repaired,
             "inputs": self._fill_inputs(),
         }
         self._save(10)
