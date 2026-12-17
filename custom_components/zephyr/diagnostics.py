@@ -6,7 +6,7 @@ import dataclasses
 import re
 import time
 from collections.abc import Iterable, Mapping, Sequence
-from typing import Any
+from typing import Any, Final
 
 from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.const import Platform
@@ -36,6 +36,46 @@ def _redact_report(raw: dict[str, Any]) -> dict[str, Any]:
             if isinstance(p, dict)
         ]
     return report
+
+
+PACK_KNOWN: Final = frozenset(
+    {"sn", "packType", "socLevel", "state", "power", "maxTemp", "totalVol", "batcur", "maxVol", "minVol", "softVersion"}
+)
+"""The fields of a pack in ``packData`` before the firmware of 12-2026 (Mix): anything else is new."""
+PACK_HEALTH: Final = (
+    "batRateEngkWh",
+    "batRemAvlEngkWh",
+    "socePct",
+    "batSysSocPct",
+    "batCapDegRatePct",
+    "batInitRtePct",
+    "batRemRtePct",
+    "batRteFadePct",
+    "batCycleNbr",
+    "batCycleLifeNbr",
+    "batAccuChDischTotalEngkWh",
+    "initSelfDischRatePct",
+    "curSelfDischRatePct",
+    "batMaxAvlPowerW",
+    "batTempInforDegC",
+    "deepDischCountNbr",
+    "overChCountNbr",
+)
+"""Health of a pack as newer firmware reports it (capacity, efficiency, cycles, self-discharge)."""
+
+
+def _pack_health(raw: Mapping[str, Any]) -> dict[str, Any]:
+    """Per pack (by position, no serial): the health fields of newer firmware, and the fields that
+    ZEPHYR does not know yet, so a new firmware shows what it added."""
+    packs = [p for p in raw.get("packData") or [] if isinstance(p, Mapping)]
+    health = [{"pack": i + 1, "softVersion": p.get("softVersion"), **{k: p[k] for k in PACK_HEALTH if k in p}} for i, p in enumerate(packs)]
+    new = sorted({k for p in packs for k in p if k not in PACK_KNOWN and k not in PACK_HEALTH})
+    out: dict[str, Any] = {}
+    if any(len(h) > 2 for h in health):
+        out["pack_health"] = health
+    if new:
+        out["pack_new_fields"] = new
+    return out
 
 
 def _dsmr_version(hass: HomeAssistant, control: Any, counters: Sequence[str] = ()) -> str | None:
@@ -200,6 +240,7 @@ async def _diagnostics(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[st
                 if data and data.capacity
                 else None,
                 "report": _redact_report(dict(data.raw)) if data and data.raw else None,
+                **(_pack_health(data.raw) if data and data.raw else {}),
             }
         )
     control = runtime.control
