@@ -62,10 +62,18 @@ async def _setup(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTi
     await hass.config.async_set_time_zone("Europe/Amsterdam")
     freezer.move_to(datetime(2026, 11, 26, *at, 0, tzinfo=dt_util.get_default_time_zone()))
     entry = await _install_with_p1(hass, fake_sets)
+    # Airco 1's loose options are no longer in the options window: as an older installation has them.
+    loose = {k: options.pop(k) for k in list(options) if k in LOOSE_AIRCO}
+    if loose:
+        hass.config_entries.async_update_entry(entry, options={**entry.options, **loose})
+        await hass.async_block_till_done()
     result = await hass.config_entries.options.async_init(entry.entry_id)
     await hass.config_entries.options.async_configure(result["flow_id"], {"p1_entity": P1, **options})
     await hass.async_block_till_done()
     return entry
+
+
+LOOSE_AIRCO = ("excluded_energy_entity", "excluded_climate_entity", "excluded_hvac_modes")
 
 
 async def test_plan_in_shadow_mode(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
@@ -510,8 +518,7 @@ async def test_b41_existing_profile_is_filled_again_when_the_air_conditioner_is_
     assert planner.profile.mean_count >= 48 and planner.profile.expected("workday", 12) == pytest.approx(2.0)
     await planner._store.async_save(planner._data())  # as after a day of running
 
-    result = await hass.config_entries.options.async_init(entry.entry_id)
-    await hass.config_entries.options.async_configure(result["flow_id"], {"p1_entity": P1, **options, "excluded_energy_entity": airco})
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "excluded_energy_entity": airco})
     await hass.async_block_till_done()
     planner = entry.runtime_data.planner
     assert planner.profile.expected("workday", 12) == pytest.approx(0.5)  # without a climate entity: always aside

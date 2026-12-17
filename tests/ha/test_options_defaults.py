@@ -28,3 +28,17 @@ async def test_saving_the_options_window_keeps_defaults_unstored(hass: HomeAssis
     await hass.config_entries.options.async_configure(result["flow_id"], {"p1_entity": P1, "plan_charge_start_cost": 0.01})
     await hass.async_block_till_done()
     assert entry.options["plan_charge_start_cost"] == 0.01
+
+
+async def test_the_options_window_has_no_loose_air_conditioner_fields(hass: HomeAssistant, fake_sets: FakeSets) -> None:
+    """REVIEW-airco-als-verzamelnaam B: the large consumers are set in the panel only; an older
+    installation's loose options are kept when the window is saved."""
+    entry = await _install_with_p1(hass, fake_sets)
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "excluded_energy_entity": "sensor.airco_kwh"})
+    await hass.async_block_till_done()
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    fields = {str(key) for key in result["data_schema"].schema}
+    assert not fields & {"excluded_energy_entity", "excluded_climate_entity", "excluded_hvac_modes"}
+    await hass.config_entries.options.async_configure(result["flow_id"], {"p1_entity": P1})
+    await hass.async_block_till_done()
+    assert hass.config_entries.async_get_entry(entry.entry_id).options["excluded_energy_entity"] == "sensor.airco_kwh"

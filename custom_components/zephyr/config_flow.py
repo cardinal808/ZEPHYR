@@ -43,9 +43,6 @@ from .const import (
     CONF_CURTAIL_MODE,
     CONF_CURTAIL_SWITCH_OFF,
     CONF_EQUAL_POWER,
-    CONF_EXCLUDED_CLIMATE,
-    CONF_EXCLUDED_ENERGY,
-    CONF_EXCLUDED_MODES,
     CONF_FUSE_MARGIN,
     CONF_GRID_PHASES,
     CONF_GROUP_CURRENT,
@@ -131,7 +128,6 @@ from .const import (
     CONF_WORKDAY_ENTITY,
     CURTAIL_MODES,
     CURTAIL_OFF,
-    DEFAULT_EXCLUDED_MODES,
     DEFAULT_MIN_POWER_RESTART_MARGIN,
     DEFAULT_PLAN_BUFFER_RELEASE,
     DEFAULT_PLAN_CHARGE_START_COST,
@@ -141,7 +137,6 @@ from .const import (
     FORECAST_SOURCES,
     GRID_PHASES_ONE,
     GRID_PHASES_THREE,
-    HVAC_MODE_CHOICES,
     MAX_SETS,
     OFFPEAK_FROM,
     P1_SOURCE_PAIR,
@@ -783,8 +778,6 @@ class ZephyrOptionsFlow(OptionsFlow):
                     errors["base"] = "p1_pair_same"
             elif not user_input.get(CONF_P1_ENTITY):
                 errors["base"] = "p1_missing"
-            if not errors and user_input.get(CONF_EXCLUDED_CLIMATE) and not user_input.get(CONF_EXCLUDED_ENERGY):
-                errors["base"] = "excluded_needs_counter"
             if not errors:
                 data = {**self.config_entry.options, **user_input}
                 for key in (
@@ -799,8 +792,6 @@ class ZephyrOptionsFlow(OptionsFlow):
                     CONF_SOLAR_ENERGY,
                     CONF_SOLAR_POWER,
                     CONF_SOLAR_SHED,
-                    CONF_EXCLUDED_ENERGY,
-                    CONF_EXCLUDED_CLIMATE,
                     CONF_WORKDAY_ENTITY,
                     CONF_PRICE_ENTITY,
                     CONF_COST_IMPORT_COUNTERS,
@@ -913,15 +904,8 @@ class ZephyrOptionsFlow(OptionsFlow):
             vol.Optional(CONF_SOLAR_SHED, description={"suggested_value": options.get(CONF_SOLAR_SHED)}): (
                 selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.POWER, multiple=True))
             ),
-            vol.Optional(CONF_EXCLUDED_ENERGY, description={"suggested_value": options.get(CONF_EXCLUDED_ENERGY)}): (
-                selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.ENERGY))
-            ),
-            vol.Optional(CONF_EXCLUDED_CLIMATE, description={"suggested_value": options.get(CONF_EXCLUDED_CLIMATE)}): (
-                selector.EntitySelector(selector.EntitySelectorConfig(domain="climate"))
-            ),
-            vol.Optional(CONF_EXCLUDED_MODES, default=options.get(CONF_EXCLUDED_MODES, DEFAULT_EXCLUDED_MODES)): selector.SelectSelector(
-                selector.SelectSelectorConfig(options=HVAC_MODE_CHOICES, multiple=True, translation_key="hvac_modes")
-            ),
+            # The large consumers (air conditioners included) are set in the panel, under Consumers
+            # (REVIEW-airco-als-verzamelnaam B); an older installation keeps its loose options.
             vol.Required(CONF_MIN_SOC, default=options.get(CONF_MIN_SOC, defaults.min_soc)): _percent(5, 50),
             vol.Required(CONF_MAX_SOC, default=options.get(CONF_MAX_SOC, defaults.max_soc)): _percent(70, 100),
             **{
