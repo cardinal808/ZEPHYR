@@ -82,6 +82,7 @@ class PlanRunnerBase:
     workday_entity: str | None
     workdays: dict[date, bool]
     _fill_reason: str | None
+    _gap_hours_skipped: int
     _fill_waits_for_plugs: bool
     _markets_by_start: dict[datetime, float]
     hour: dict[str, Any]
