@@ -499,7 +499,7 @@ def ws_peak(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, An
         return
     totals = entry.runtime_data.totals()
     settings = control.engine.settings
-    usable = (totals.capacity_kwh or 0.0) * max(settings.max_soc - settings.min_soc, 0.0) / 100
+    usable = entry.runtime_data.usable_kwh(settings.min_soc, settings.max_soc)  # audit 3.7
     reserve, source = control.peak_reserve_kwh(usable, max(totals.sets_online, 1))
     view = panel_view(control.engine.peak_view(time.time()), control.peak_tariff())
     connection.send_result(
@@ -525,7 +525,7 @@ async def ws_battery_days(hass: HomeAssistant, connection: ActiveConnection, msg
     today = dt_util.now().date()
     records = await costs.async_records(today - timedelta(days=6), today)
     capacity = runtime.totals().capacity_kwh
-    usable = None if not capacity else capacity * max(settings.max_soc - settings.min_soc, 0) / 100
+    usable = runtime.usable_kwh(settings.min_soc, settings.max_soc) if capacity else None  # audit 3.7
     tz = dt_util.get_default_time_zone()
     result = battery_days(records, today, tz, usable, capacity or None)
     # OPDRACHT-ac-meter-per-set §C: the efficiency from the sets' own meters next to it.

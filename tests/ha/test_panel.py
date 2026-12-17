@@ -492,6 +492,11 @@ async def test_settings_per_set(hass: HomeAssistant, fake_sets: FakeSets, hass_w
     assert view.own_max_soc == 60.0
     diag = await async_get_config_entry_diagnostics(hass, entry)
     assert diag["sets"][0]["soc_limits"]["effective_limits"] == {"min": 30.0, "max": 60.0}
+    # Audit 3.7: the usable charge (learning, peak reserve, battery days) uses the own limits.
+    capacity = runtime.totals().capacity_kwh
+    assert runtime.usable_kwh(general.min_soc, general.max_soc) == pytest.approx(capacity * 0.30)
+    await client.send_json_auto_id({"type": "zephyr/battery_days"})
+    assert (await client.receive_json())["result"]["usable_kwh"] == pytest.approx(capacity * 0.30, abs=0.01)
     # Emptied: back to the device's own values.
     clear = {"id": key, "max_charge": None, "max_deliver": None, "min_soc": None, "max_soc": None, "capacity_kwh": None}
     await client.send_json_auto_id({"type": "zephyr/sets/update", "sets": [clear]})

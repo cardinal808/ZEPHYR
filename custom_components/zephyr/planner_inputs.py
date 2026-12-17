@@ -53,9 +53,12 @@ class InputsMixin(PlanRunnerBase):
         )
         energy = self.runtime.energy
         counters = list(energy.counters.sets.values()) if energy is not None else []
+        # Audit 3.7: the usable charge with the sets' own limits, as the planner uses them
+        # (without the calibration's 100 %).
+        usable = self.runtime.usable_kwh(settings.min_soc, settings.max_soc)
         # OPDRACHT-rendement-nieuwe-set §3.4: learned in full from 3 full cycles, mixed with the
         # default before (a few hours of a new set do not decide the plan).
-        full_kwh = LEARN_CYCLES * totals.capacity_kwh * max(settings.max_soc - settings.min_soc, 0.0) / 100
+        full_kwh = LEARN_CYCLES * usable
         eta_in, eta_out = effective_eta(counters, "in", full_kwh), effective_eta(counters, "out", full_kwh)
         self_use_w = self.runtime.costs.self_use_w()[0] if self.runtime.costs is not None else 0.0
         bands_in, bands_out = band_etas(counters, "in", full_kwh), band_etas(counters, "out", full_kwh)
@@ -102,9 +105,7 @@ class InputsMixin(PlanRunnerBase):
             # OPDRACHT-capaciteitstarief §4: a new monthly peak costs, and a reserve for peaks.
             peak_kw=peak.target_kw() if peak.enabled else None,
             peak_eur_per_kw=control.peak_tariff()["eur_per_kw_month"] if peak.enabled else 0.0,
-            peak_reserve_kwh=control.peak_reserve_kwh(
-                totals.capacity_kwh * max(settings.max_soc - settings.min_soc, 0.0) / 100, max(totals.sets_online, 1)
-            )[0],
+            peak_reserve_kwh=control.peak_reserve_kwh(usable, max(totals.sets_online, 1))[0],
         )
 
     def _solar(self) -> tuple[Callable[[datetime], float], str]:
