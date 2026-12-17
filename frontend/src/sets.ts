@@ -181,6 +181,25 @@ export interface SetInfo {
   offgrid?: OffGrid | null;
 }
 
+/** The line under the off-grid socket: who switched last and how often today. */
+export function offgridInfo(
+  og: OffGrid,
+  tr: (key: string, params?: Record<string, string | number>) => string,
+  clock: (d: Date) => string,
+): string[] {
+  const parts: string[] = [];
+  if (og.last_at && og.last_by)
+    parts.push(
+      tr(`sets.og.last_${og.last_by}`, {
+        state: tr(`sets.og.${og.mode}`).toLowerCase(),
+        time: clock(new Date(og.last_at)),
+      }),
+    );
+  if (og.switches_today != null)
+    parts.push(tr("sets.og.today", { n: og.switches_today }));
+  return parts;
+}
+
 export interface OffGrid {
   /** What the set reports: 0 = on, 1 = economic, 2 = off. */
   mode: "on" | "eco" | "off";
@@ -192,6 +211,13 @@ export interface OffGrid {
   failed_at?: string | null;
   /** Shadow mode: ZEPHYR writes nothing. */
   shadow?: boolean;
+  /** OPDRACHT-offgrid-stopcontact-als-schakelaar: the switch in Home Assistant; absent on an older backend. */
+  entity_id?: string | null;
+  /** Switched today (panel and switch together). */
+  switches_today?: number | null;
+  /** Who switched last: the panel, an automation (the switch), or the set/app itself. */
+  last_by?: "panel" | "automation" | "set" | null;
+  last_at?: string | null;
 }
 
 export interface ShortfallPeriod {
@@ -1301,6 +1327,7 @@ export class ZephyrSets extends LitElement {
             </p>`
           : nothing
       }
+      ${this.renderOffgridInfo(og)}
       ${
         og.shadow
           ? html`<p class="og-note muted">${this.tr("sets.og.shadow")}</p>`
@@ -1309,6 +1336,38 @@ export class ZephyrSets extends LitElement {
             : nothing
       }
     </div>`;
+  }
+
+  /** Last switched by whom, how often today, and the switch for automations. */
+  private renderOffgridInfo(og: OffGrid): TemplateResult | typeof nothing {
+    if (!og.entity_id && og.switches_today == null) return nothing;
+    const parts = offgridInfo(
+      og,
+      (k, p) => this.tr(k, p),
+      (d) => this.clock(d),
+    );
+    return html`<p class="og-note muted">${parts.join(" · ")}</p>
+      ${
+        og.entity_id
+          ? html`<details class="og-auto">
+              <summary>${this.tr("sets.og.auto_title")}</summary>
+              <p class="muted">${this.tr("sets.og.auto_text")}</p>
+              <code>${og.entity_id}</code>
+              <p class="muted">${this.tr("sets.og.auto_tip")}</p>
+              <a class="link" href="/config/automation/edit/new" target="_top"
+                >${this.tr("sets.og.auto_new")}</a
+              >
+            </details>`
+          : nothing
+      }`;
+  }
+
+  private clock(d: Date): string {
+    return d.toLocaleTimeString(this.locale, {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: this.timeZone,
+    });
   }
 
   private renderShortfall(s: SetInfo): TemplateResult | typeof nothing {
@@ -2324,6 +2383,29 @@ export class ZephyrSets extends LitElement {
     }
     .og-sub {
       font-size: 13px;
+    }
+    .og-auto {
+      margin-top: 8px;
+      font-size: 13px;
+    }
+    .og-auto summary {
+      cursor: pointer;
+      color: var(--z-charge);
+    }
+    .og-auto code {
+      display: inline-block;
+      margin: 4px 0;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--z-chip, rgba(127, 127, 127, 0.15));
+      font-size: 12px;
+      word-break: break-all;
+    }
+    .og-auto p {
+      margin: 4px 0;
+    }
+    .og-auto .link {
+      color: var(--z-charge);
     }
     .og-note {
       margin: 8px 0 0;

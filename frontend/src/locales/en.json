@@ -450,7 +450,15 @@
       "waiting": "Waiting for the set…",
       "failed": "The set did not take it and is still {state}. Try again or check the Zendure app.",
       "shadow": "Shadow mode: ZEPHYR does not switch the socket.",
-      "awake": "Delivering power: the set does not go into standby."
+      "awake": "Delivering power: the set does not go into standby.",
+      "last_panel": "{time} switched {state} in the panel",
+      "last_automation": "{time} switched {state} by an automation",
+      "last_set": "{time} switched {state} in the set or the app",
+      "today": "switched {n}× today",
+      "auto_title": "Use in an automation",
+      "auto_text": "The socket is also a switch in Home Assistant, for example for a fan that cools the sets:",
+      "auto_tip": "Tip: switch it on when the inverter temperature has been above 35 °C for 10 minutes and off when it has been below 30 °C for 15 minutes. That way it does not keep switching. ZEPHYR only switches while it is live.",
+      "auto_new": "New automation"
     },
     "sf": {
       "now_deliver": "Delivering {w} kW of {limit} kW, since {since}",

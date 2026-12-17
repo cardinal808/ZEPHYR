@@ -450,7 +450,15 @@
       "waiting": "Wacht op de set…",
       "failed": "De set nam het niet over en staat nog {state}. Probeer het opnieuw of kijk in de Zendure-app.",
       "shadow": "Schaduwmodus: ZEPHYR zet het stopcontact niet om.",
-      "awake": "Levert stroom: de set gaat niet in stand-by."
+      "awake": "Levert stroom: de set gaat niet in stand-by.",
+      "last_panel": "{time} {state} gezet in het paneel",
+      "last_automation": "{time} {state} gezet door een automatisering",
+      "last_set": "{time} {state} gezet in de set of de app",
+      "today": "vandaag {n}× geschakeld",
+      "auto_title": "Gebruiken in een automatisering",
+      "auto_text": "Het stopcontact is ook een schakelaar in Home Assistant, bijvoorbeeld voor een ventilator die de sets koelt:",
+      "auto_tip": "Tip: zet hem aan als de omvormertemperatuur 10 minuten boven 35 °C is en uit als die 15 minuten onder 30 °C is. Zo schakelt hij niet steeds. ZEPHYR schakelt alleen als hij live staat.",
+      "auto_new": "Nieuwe automatisering"
     },
     "sf": {
       "now_deliver": "Levert {w} kW van {limit} kW, sinds {since}",
