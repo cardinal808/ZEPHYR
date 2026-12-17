@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.8.665 — Error messages of sets, appliances and the off-grid socket in the panel's language
+- Saving a set or an appliance that ZEPHYR refuses now shows the reason in the panel's language (for example *De naam Wasmachine is al in gebruik.*) instead of an English message.
+- The *On*/*Off* buttons of the off-grid socket now say why a switch was refused (shadow mode, flash limit, the set did not take it) right under the buttons. Before, nothing was shown.
+
 ### 0.8.664 — Airco 1's loose options are removed
 - The counter and climate entity of the first air conditioner, and the shared list of blocked modes, were still stored as loose options next to the consumers list and kept equal in both directions. At the first start they move into the first consumer (a last change in them is taken over), and the loose options are removed. Nothing changes in what ZEPHYR does.
 - The three hidden settings are gone from the settings schema, and so is their status line.
