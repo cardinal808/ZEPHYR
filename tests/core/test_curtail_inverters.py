@@ -82,8 +82,8 @@ def test_a_positive_price_or_no_permission_brings_all_back() -> None:
     assert shedder.off
     off = list(shedder.off)
     assert shedder.step(500, False, -3000, units, True, 0, True, {}) == [(u, True) for u in reversed(off)] and not shedder.off
-    _run(shedder, 600, 200, -3000, 0, units)
-    assert shedder.off and shedder.step(900, True, -3000, units, False, 0, True, {})  # the knob off
+    _run(shedder, 800, 200, -3000, 0, units)  # after the start window of the switch (c)
+    assert shedder.off and shedder.step(1100, True, -3000, units, False, 0, True, {})  # the knob off
     assert not shedder.off
 
 
@@ -96,3 +96,63 @@ def test_the_old_single_inverter_becomes_the_list() -> None:
     inverters = inverters_from_options({"curtail_inverters": items})
     assert [i.id for i in inverters] == ["inverter_1", "inverter_2"]
     assert from_legacy({}) == []
+
+
+# OPDRACHT-omvormer-begrenzing-plus-aan-uit: two inverters, each with a limit and a switch.
+REG = Inverter("r", "Groot", "limit", "number.r", 3000.0, "switch.r", 190.0)
+UNIT = Inverter("u", "Klein", "limit", "number.u", 1500.0, "switch.u", 190.0)
+
+
+def _go(
+    shedder: Shedder, start: float, seconds: float, grid: float, percent: float | None, negative: bool = True
+) -> list[tuple[float, str, bool]]:
+    out = []
+    t = start
+    while t < start + seconds:
+        for unit_id, on in shedder.step(t, negative, grid, [UNIT], True, percent, True, {}, REG):
+            out.append((t, unit_id, on))
+        t += 10
+    return out
+
+
+def test_with_switches_the_small_one_goes_off_then_the_regulator_last() -> None:
+    from zephyr_core.curtail_inverters import MIN_OFF_S, START_WINDOW_S
+
+    shedder = Shedder()
+    # Regulator at 0 %, 380 W export (2 × 190 W at 0 %): first the small one, then the regulator.
+    changes = _go(shedder, 0, ESCALATE_S + 20, -380, 0)
+    assert [(u, on) for _, u, on in changes] == [("u", False)]
+    changes = _go(shedder, ESCALATE_S + 20, MIN_SWITCH_S + ESCALATE_S, -190, 0)
+    assert [(u, on) for _, u, on in changes] == [("r", False)] and shedder.off == ["u", "r"]
+    t = 2 * ESCALATE_S + MIN_SWITCH_S + 40
+    # The house takes 150 W: less than the regulator gives at 0 % (+ margin): stays off.
+    assert _go(shedder, t, MIN_OFF_S + BACK_ON_S, 150, 0) == []
+    t += MIN_OFF_S + BACK_ON_S
+    # 250 W: the regulator on first (250 > 190 + 50), then it starts up: no decision in the window.
+    changes = _go(shedder, t, BACK_ON_S + 20, 250, 0)
+    assert [(u, on) for _, u, on in changes] == [("r", True)] and shedder.starting("r", changes[0][0])
+    t += BACK_ON_S + 20
+    assert _go(shedder, t, START_WINDOW_S - 30, -1000, 0) == []
+    # A positive price: all on at once.
+    assert shedder.step(t + 400, False, -1000, [UNIT], True, 0, True, {}, REG) == [("u", True)] and not shedder.off
+
+
+def test_at_most_six_switch_changes_an_hour() -> None:
+    from zephyr_core.curtail_inverters import MAX_SWITCHES_PER_HOUR
+
+    shedder = Shedder()
+    shedder.switches["u"] = [float(t) for t in range(MAX_SWITCHES_PER_HOUR)]
+    assert _go(shedder, 100, ESCALATE_S + 20, -380, 0) == [] and "u" in shedder.limited
+
+
+def test_the_switch_and_minimum_from_the_options() -> None:
+    items = [
+        {"id": "a", "kind": "limit", "entity": "number.a", "rated_w": 3000, "switch_entity": "switch.a", "min_w": 190},
+        {"id": "b", "kind": "switch", "entity": "switch.b", "switch_entity": "switch.x", "min_w": 100},
+        {"id": "c", "kind": "limit", "entity": "number.c", "rated_w": 1000, "switch_entity": "number.wrong", "min_w": 5000},
+    ]
+    a, b, c = inverters_from_options({"curtail_inverters": items})
+    assert (a.switch_entity, a.min_w) == ("switch.a", 190.0)
+    assert (b.switch_entity, b.min_w) == (None, None)  # only with a limit
+    assert (c.switch_entity, c.min_w) == (None, None)
+    assert a.as_dict()["switch_entity"] == "switch.a" and "min_w" in c.as_dict()
