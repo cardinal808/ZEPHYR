@@ -2730,5 +2730,17 @@
     "verb_1": "is",
     "verb_n": "are",
     "withdrawn_live": "{name} blocks live again; ZEPHYR goes to shadow mode."
+  },
+  "ws_errors": {
+    "set_min_above_general": "A set's own minimum must be above the general minimum of {general} %.",
+    "set_max_range": "A set's own maximum must be below the general maximum of {general} % and at least {bottom} %.",
+    "set_one_in_use": "At least one set stays in use.",
+    "appliance_name_empty": "Give the appliance a name.",
+    "appliance_name_long": "The name {name} is too long (at most 40 characters).",
+    "appliance_name_taken": "The name {name} is already in use.",
+    "offgrid_shadow": "ZEPHYR writes nothing in shadow mode.",
+    "offgrid_not_supported": "This set has no off-grid socket, or cannot be reached.",
+    "offgrid_flash_limit": "The set's flash limit is reached; the socket is not switched. Try again later.",
+    "offgrid_not_sent": "The set did not take the command; the socket is not switched."
   }
 }

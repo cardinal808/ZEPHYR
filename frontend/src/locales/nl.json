@@ -2730,5 +2730,17 @@
     "verb_1": "staat",
     "verb_n": "staan",
     "withdrawn_live": "{name} blokkeert live weer; ZEPHYR gaat naar de schaduwmodus."
+  },
+  "ws_errors": {
+    "set_min_above_general": "Het eigen minimum van een set moet boven het algemene minimum van {general} % liggen.",
+    "set_max_range": "Het eigen maximum van een set moet onder het algemene maximum van {general} % liggen en minstens {bottom} % zijn.",
+    "set_one_in_use": "Minstens één set blijft in gebruik.",
+    "appliance_name_empty": "Geef het apparaat een naam.",
+    "appliance_name_long": "De naam {name} is te lang (maximaal 40 tekens).",
+    "appliance_name_taken": "De naam {name} is al in gebruik.",
+    "offgrid_shadow": "ZEPHYR schrijft niets in de schaduwmodus.",
+    "offgrid_not_supported": "Deze set heeft geen off-grid-stopcontact, of is niet bereikbaar.",
+    "offgrid_flash_limit": "De flashlimiet van de set is bereikt; het stopcontact is niet geschakeld. Probeer het later opnieuw.",
+    "offgrid_not_sent": "De set nam de opdracht niet aan; het stopcontact is niet geschakeld."
   }
 }
