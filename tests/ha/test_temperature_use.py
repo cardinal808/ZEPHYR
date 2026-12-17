@@ -17,6 +17,8 @@ from custom_components.zephyr.diagnostics import async_get_config_entry_diagnost
 from .conftest import FakeSets
 from .test_shadow import P1, _install_with_p1
 
+pytestmark = pytest.mark.usefixtures("aircos_list_save")  # audit 5.3: see list_save
+
 ENERGY = "sensor.airco_energy"
 CLIMATE = "climate.airco"
 WEATHER = "weather.forecast_home"

@@ -102,12 +102,23 @@ export type KindDefaults = Pick<
 > &
   Partial<Pick<Consumer, "time_mode" | "interruptible">>;
 
+/** Audit 5.3: the weather choice shows when a consumer follows the outdoor temperature, or when one
+ * was chosen (so it can be set back to automatic). */
+export function showsWeather(
+  weather: { chosen: string | null },
+  list: Pick<Consumer, "forecast">[],
+): boolean {
+  return Boolean(weather.chosen) || list.some((c) => c.forecast === "outdoor");
+}
+
 export interface ConsumersView {
   consumers: Consumer[];
   kinds: Partial<Record<Kind, KindDefaults>>;
   can_edit?: boolean;
   /** The user's own order; absent on a backend that does not keep it (then no *Order* button). */
   order?: ConsumerOrder | null;
+  /** Audit 5.3: the weather forecast for the outdoor temperature; chosen null = automatic (used). */
+  weather?: { chosen: string | null; used: string | null } | null;
 }
 
 /** Groups top to bottom, and per group the consumer ids top to bottom. Whatever is missing
@@ -502,6 +513,8 @@ export class ZephyrConsumers extends LitElement {
   private dragging: { group: string; id: string } | null = null;
   /** Per appliance id the error of its *Merge*. */
   @state() private mergeErr: Record<string, string> = {};
+  @state() private weatherBusy = false;
+  @state() private weatherErr: string | null = null;
 
   private tr(
     key: string,
@@ -579,7 +592,67 @@ export class ZephyrConsumers extends LitElement {
                     )}
                   </ul>`,
             )
-      }`;
+      }
+      ${this.ordering ? nothing : this.renderWeather(list)}`;
+  }
+
+  /** Audit 5.3: the weather forecast, under the list when a consumer follows the outdoor
+   * temperature or one is chosen. Saving reloads ZEPHYR (the forecast is read at the start). */
+  private renderWeather(list: Consumer[]): TemplateResult | typeof nothing {
+    const w = this.view?.weather;
+    if (!w || !showsWeather(w, list)) return nothing;
+    const options = Object.keys(this.states)
+      .filter((e) => e.startsWith("weather."))
+      .sort();
+    const label = (id: string): string =>
+      String(this.states[id]?.attributes?.friendly_name ?? id);
+    const auto = w.used && !w.chosen ? w.used : options[0];
+    const save = async (value: string): Promise<void> => {
+      if (!this.call) return;
+      this.weatherBusy = true;
+      this.weatherErr = null;
+      try {
+        const r = (await this.call({
+          type: "zephyr/consumers/weather",
+          weather_entity: value || null,
+        })) as { ok?: boolean; errors?: Record<string, string> } | null;
+        if (r && r.ok === false) {
+          this.weatherErr = r.errors?.weather_entity ?? "invalid";
+          return;
+        }
+        this.changed?.();
+      } catch (err) {
+        this.weatherErr = (err as { code?: string }).code ?? "invalid";
+      } finally {
+        this.weatherBusy = false;
+      }
+    };
+    return html`<div class="weather">
+      <label for="c-weather">${this.tr("aircos.weather")}</label>
+      <select
+        id="c-weather"
+        ?disabled=${this.view?.can_edit === false || this.weatherBusy}
+        @change=${(e: Event) =>
+          void save((e.target as HTMLSelectElement).value)}
+      >
+        <option value="" ?selected=${!w.chosen}>
+          ${this.tr("aircos.weather_auto", { name: auto ? label(auto) : "–" })}
+        </option>
+        ${options.map(
+          (o) =>
+            html`<option value=${o} ?selected=${o === w.chosen}>
+              ${label(o)}
+            </option>`,
+        )}
+      </select>
+      ${
+        this.weatherErr
+          ? html`<small class="warn" role="alert"
+              >${this.tr(`aircos.errors.${this.weatherErr}`)}</small
+            >`
+          : html`<span class="hint">${this.tr("aircos.weather_hint")}</span>`
+      }
+    </div>`;
   }
 
   private renderRow(c: Consumer): TemplateResult {
@@ -1804,6 +1877,14 @@ export class ZephyrConsumers extends LitElement {
       gap: 8px;
       align-items: center;
       flex-wrap: wrap;
+    }
+    .weather {
+      display: grid;
+      gap: 4px;
+      margin-top: 16px;
+    }
+    .weather select {
+      max-width: 360px;
     }
     .hint {
       grid-column: 2;

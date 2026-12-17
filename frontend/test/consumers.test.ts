@@ -7,6 +7,7 @@ import {
   learnedLost,
   missing,
   payload,
+  showsWeather,
   withDefaults,
 } from "../src/consumers";
 
@@ -138,5 +139,13 @@ describe("consumers payload", () => {
     expect(allowedModes("ev")).toEqual(["external"]);
     expect(allowedModes("boiler_electric")).toEqual(["none", "energy"]);
     expect(allowedModes("other")).toEqual(["none", "run", "energy"]);
+  });
+
+  it("shows the weather choice when a consumer follows the outdoor temperature or one is chosen", () => {
+    const learn = { ...base, forecast: "learn" as const };
+    const outdoor = { ...base, forecast: "outdoor" as const };
+    expect(showsWeather({ chosen: null }, [learn])).toBe(false);
+    expect(showsWeather({ chosen: null }, [learn, outdoor])).toBe(true);
+    expect(showsWeather({ chosen: "weather.home" }, [learn])).toBe(true);
   });
 });

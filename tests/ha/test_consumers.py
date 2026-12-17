@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import Any
 
+import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
@@ -12,6 +13,8 @@ from homeassistant.util import dt as dt_util
 from .conftest import FakeSets
 from .test_appliances import PLUG, _add
 from .test_planner import PRICE, _set_prices, _setup, _test_day  # noqa: F401 (_test_day: autouse)
+
+pytestmark = pytest.mark.usefixtures("aircos_list_save")  # audit 5.3: see list_save
 
 ENERGY = {"device_class": "energy", "unit_of_measurement": "kWh", "state_class": "total_increasing"}
 POWER = {"unit_of_measurement": "W", "device_class": "power"}
@@ -668,3 +671,33 @@ async def test_a_consumer_with_a_sensor_gone_does_not_block_saving_another(
         client, type="zephyr/consumers/update", consumer={"id": ev["id"], "kind": "ev", "entities": {"energy": "sensor.nope"}}
     )
     assert not reply["ok"] and reply["errors"] == {"entities.energy": "not_found"}
+
+
+async def test_the_weather_choice_lives_in_the_consumers_list(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: Any
+) -> None:
+    """Audit 5.3: the weather forecast is chosen in the consumers list; the old list is gone."""
+    hass.states.async_set("weather.home", "sunny")
+    hass.states.async_set("weather.other", "cloudy")
+    client, entry = await _start(hass, fake_sets, freezer, hass_ws_client)
+    view = await _ws(client, type="zephyr/consumers")
+    assert view["weather"] == {"chosen": None, "used": "weather.home"}
+    # Only a weather entity that exists.
+    assert await _ws(client, type="zephyr/consumers/weather", weather_entity="sensor.ev_kwh") == {
+        "ok": False,
+        "errors": {"weather_entity": "not_weather"},
+    }
+    reply = await _ws(client, type="zephyr/consumers/weather", weather_entity="weather.other")
+    assert reply == {"ok": True, "changed": True, "reload": True}
+    await hass.async_block_till_done()
+    entry = hass.config_entries.async_get_entry(entry.entry_id)
+    assert entry.options["weather_entity"] == "weather.other"
+    assert (await _ws(client, type="zephyr/consumers"))["weather"] == {"chosen": "weather.other", "used": "weather.other"}
+    # Back to automatic.
+    assert (await _ws(client, type="zephyr/consumers/weather", weather_entity=None))["changed"] is True
+    await hass.async_block_till_done()
+    assert "weather_entity" not in hass.config_entries.async_get_entry(entry.entry_id).options
+    # ZEPHYR itself no longer registers the old list's command (this file adds its own for tests).
+    from custom_components.zephyr import websocket_api as zephyr_ws
+
+    assert "ws_aircos_update" not in dir(zephyr_ws)
