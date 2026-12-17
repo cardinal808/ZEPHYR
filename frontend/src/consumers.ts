@@ -88,6 +88,9 @@ export interface Consumer {
   needs?: Record<string, string[]>;
   /** The other consumer on the same meter (on both of the pair), else null. Absent on an older backend. */
   duplicate?: { id: string; name: string } | null;
+  /** OPDRACHT-verbruiker-opslaan-faalt §3 (#720): keys of `entities` whose entity is not in Home
+   * Assistant (any more): energy, power, voltage, climate, switch, or `extra_energy.N`. */
+  missing_entities?: string[];
   /** On a merged appliance: the id of the large consumer inside it (no longer a row of its own). */
   merged_with?: string | null;
   /** Two large consumers on one device (#612): false on the one that does not count. */
@@ -232,6 +235,15 @@ export function learnedLost(
   if (wasRun === (draft.plan_mode === "run")) return null;
   const n = wasRun ? (saved.learned?.runs ?? 0) : (saved.learned?.days ?? 0);
   return n > 0 ? { what: wasRun ? "runs" : "days", n } : null;
+}
+
+/** OPDRACHT-verbruiker-opslaan-faalt §3: the meter kinds of the sensors that are gone, once each
+ * (an extra counter counts as an energy counter). */
+export function goneMeters(c: Pick<Consumer, "missing_entities">): string[] {
+  const kinds = (c.missing_entities ?? []).map((k) =>
+    k.startsWith("extra_energy.") ? "energy" : k,
+  );
+  return [...new Set(kinds)];
 }
 
 /** Whether a choice is possible: `needs` names what is missing for it. */
@@ -672,6 +684,7 @@ export class ZephyrConsumers extends LitElement {
                 >`
               : nothing
           }
+          ${this.renderGone(c)}
           <span class="chips">
             ${chips(c).map(
               (ch) =>
@@ -684,6 +697,18 @@ export class ZephyrConsumers extends LitElement {
         <span class="muted">›</span>
       </button>
     </li>`;
+  }
+
+  /** OPDRACHT-verbruiker-opslaan-faalt §3: a chosen sensor that is not in Home Assistant (any more). */
+  private renderGone(c: Consumer): TemplateResult | typeof nothing {
+    const gone = goneMeters(c);
+    if (!gone.length) return nothing;
+    const what = gone
+      .map((k) => this.tr(`consumers.meter_kind.${k}`))
+      .join(", ");
+    return html`<small class="warn" role="note"
+      >${this.tr("consumers.gone", { what })}</small
+    >`;
   }
 
   private startOrdering(list: Consumer[]): void {
@@ -955,6 +980,14 @@ export class ZephyrConsumers extends LitElement {
         ?disabled=${ro}
         @pick=${(e: CustomEvent<string>) => pick(e.detail || null)}
       ></zephyr-pick>
+      ${
+        // OPDRACHT-verbruiker-opslaan-faalt §3: the chosen sensor is not in Home Assistant (any more).
+        value && Object.keys(this.states).length && !this.states[value]
+          ? html`<small class="warn" role="note"
+              >${this.tr("consumers.gone_one")}</small
+            >`
+          : nothing
+      }
       ${
         ro || kind === "climate" || kind === "switch"
           ? nothing

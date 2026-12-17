@@ -2698,7 +2698,9 @@
     "remove_anyway_confirm": "{name} belongs to ZEPHYR Control. Remove anyway? If you turn Control on again later, it can register it again.",
     "not_before": "Not before",
     "not_before_on": "earliest start",
-    "chip_run_window": "Per run · {from}–{time}"
+    "chip_run_window": "Per run · {from}–{time}",
+    "gone": "{what} not found in Home Assistant: choose another sensor, or remove the consumer.",
+    "gone_one": "This sensor is not (or no longer) in Home Assistant."
   },
   "elsewhere": {
     "title": "Also in other integrations",
