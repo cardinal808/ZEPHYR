@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import copy
+from collections.abc import Callable
+from typing import Any
 
 import pytest
 
 from conftest import load_fixture
 from zephyr_core.engine import Action, Mode, ReasonCode, SetView, StepResult, ZephyrEngine
+from zephyr_core.planner import Action as PlanAction
 from zephyr_core.settings import Settings, SettingsError
 from zephyr_core.zensdk import parse_report
 
@@ -857,3 +860,77 @@ def test_a_full_battery_passing_a_little_solar_is_solar_to_the_house() -> None:
     assert bypass_kind(dataclasses.replace(full, solar_power=0.0)) == "other"
     assert bypass_kind(dataclasses.replace(full, soc=60.0, soc_limit_charge_stopped=False)) == "other"
     assert bypass_kind(dataclasses.replace(full, stale_power=True)) == "other"
+
+
+def _rest_day(hint: Callable[[float], Any]) -> int:
+    """A day at rest (2.9 kWh, minimum 10 %, 35 W own use, recharging 300 W, no demand) under H;
+    ``hint(t)`` gives the plan's recharge hint per moment. Returns the recharge starts."""
+    import dataclasses
+
+    from zephyr_core.engine import Mode
+
+    e = ZephyrEngine(Settings(min_soc=10, max_soc=95), Mode.FORECAST)
+    view = _at_soc(9)
+    soc, starts, charging = 9.9, 0, False
+    for t in range(0, 86400, 10):
+        e.p1_reported(t, 300)
+        assert view.report is not None
+        sv = dataclasses.replace(view, report=dataclasses.replace(view.report, soc=soc))
+        code = e.step(t, [sv], plan_action=PlanAction.HOLD, recharge_hint=hint(t)).reason.code
+        now_charging = code is ReasonCode.RECHARGE_MIN
+        starts += now_charging and not charging
+        charging = now_charging
+        soc += (300 * 0.9 if charging else -35) * 10 / 3600 / 2900 * 100
+    return starts
+
+
+def test_a_recharge_coupled_to_the_plan_goes_on_until_the_next_gain() -> None:
+    """OPDRACHT-bijladen-tot-minimum-pendelt §5.2/§5.3: with no gain in the plan a round goes to
+    10 % above the minimum: ≤ 4 rounds a day at rest (≤ 12 without the plan)."""
+    from zephyr_core.engine import RechargeHint
+
+    assert _rest_day(lambda t: RechargeHint(10.0)) <= 4
+    assert _rest_day(lambda t: None) <= 12
+
+
+def test_no_separate_recharge_when_the_plan_gains_energy_soon() -> None:
+    from zephyr_core.engine import Mode, RechargeHint
+
+    e = ZephyrEngine(Settings(min_soc=10, max_soc=95), Mode.FORECAST)
+    view = _at_soc(9)
+
+    def at(t: float, soc: float, hint: RechargeHint) -> ReasonCode:
+        import dataclasses
+
+        e.p1_reported(t, 300)
+        assert view.report is not None
+        sv = dataclasses.replace(view, report=dataclasses.replace(view.report, soc=soc))
+        return e.step(t, [sv], plan_action=PlanAction.HOLD, recharge_hint=hint).reason.code
+
+    soon = RechargeHint(3.0, wait=True)
+    assert at(0, 9.5, soon) is not ReasonCode.RECHARGE_MIN
+    assert at(10, 7.9, soon) is ReasonCode.RECHARGE_MIN  # deep below: still at once
+    seen = e.bypass_view("a")
+    assert seen is not None and seen["recharge_target"] == 3.0 and seen["recharge_wait"] is True
+
+
+def test_the_recharge_hint_from_the_plan() -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from zephyr_core.recharge_plan import recharge_hint
+
+    t0 = datetime(2026, 12, 17, 0, 0, tzinfo=UTC)
+    starts = [t0 + timedelta(minutes=15 * i) for i in range(48)]
+    flat = [1.0 - 0.01 * i for i in range(49)]
+    # no gain: the most in one round
+    hint = recharge_hint(t0, starts, flat[:-1], flat[1:], 0.035, 2.9)
+    assert hint is not None and hint.target == 10.0 and not hint.wait
+    # a charge at 06:00: 6 h × 35 W = 0.21 kWh = 7.2 % (+1)
+    after = list(flat[1:])
+    after[24] = flat[24] + 1.0
+    hint = recharge_hint(t0, starts, flat[:-1], after, 0.035, 2.9)
+    assert hint is not None and hint.target == pytest.approx(8.2, abs=0.1) and not hint.wait
+    # half an hour before it: wait
+    hint = recharge_hint(t0 + timedelta(hours=5, minutes=30), starts, flat[:-1], after, 0.035, 2.9)
+    assert hint is not None and hint.wait and hint.target == 3.0
+    assert recharge_hint(t0 + timedelta(hours=13), starts, flat[:-1], after, 0.035, 2.9) is None
