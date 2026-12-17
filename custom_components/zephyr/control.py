@@ -200,6 +200,21 @@ def _group_kind(group: MeterGroup) -> str:
     return group.members[0].kind if group.members else "airco"
 
 
+SOLAR_NIGHT_W: Final = 15.0
+"""OPDRACHT-mix3000-nacht-zon §2: below this an inverter's power is no solar (an Enphase meter shows
+± 11 W at night; 14 night hours made ± 0.15 kWh a day)."""
+
+
+def _solar_w(state: Any) -> float | None:
+    """One inverter's power (W); a small reading (night) counts as 0."""
+    if state is None:
+        return None
+    value = watts(state.state, state.attributes.get("unit_of_measurement"))
+    if value is None:
+        return None
+    return 0.0 if value < SOLAR_NIGHT_W else value
+
+
 class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, MeasureMixin, LiveChecksMixin, ControlBase):
     """Owns the engine and feeds it."""
 
@@ -807,8 +822,7 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
         registry = er.async_get(self.hass)
         ids = [e for e in self.solar_power_entities if (entry := registry.async_get(e)) is None or entry.platform != DOMAIN]
         if ids:
-            states = [self.hass.states.get(e) for e in ids]
-            return total([None if s is None else watts(s.state, s.attributes.get("unit_of_measurement")) for s in states]), False
+            return total([_solar_w(self.hass.states.get(e)) for e in ids]), False
         if self.solar_energy:
             return self.solar_counter.power(time.monotonic()), True
         return None, False
@@ -818,8 +832,7 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
         ids = [e for e in self.solar_power_entities if e in self.solar_shed_entities]
         if not ids:
             return None
-        states = [self.hass.states.get(e) for e in ids]
-        return total([None if s is None else watts(s.state, s.attributes.get("unit_of_measurement")) for s in states])
+        return total([_solar_w(self.hass.states.get(e)) for e in ids])
 
     def _devices_of(self, groups: list[MeterGroup]) -> dict[str, str | None]:
         from homeassistant.helpers import entity_registry as er
