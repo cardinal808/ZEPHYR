@@ -49,8 +49,9 @@ def _starts(setpoints: list[int]) -> int:
 
 def test_a_small_surplus_does_not_start() -> None:
     house = _House()
-    assert set(house.run(120, 150.0)) == {0}
-    assert house.controller.solar_waiting is not None and 110 <= house.controller.solar_waiting <= 130  # 150 W − the 30 W charging target
+    # 200 W: above the minimum + restart margin (150 W), below the solar start power (250 W).
+    assert set(house.run(120, 200.0)) == {0}
+    assert house.controller.solar_waiting is not None and 160 <= house.controller.solar_waiting <= 180  # 200 W − the 30 W charging target
 
 
 def test_a_lasting_surplus_starts_after_the_window() -> None:
