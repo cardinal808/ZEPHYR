@@ -108,6 +108,7 @@ class ControlBase:
     _shadow_limits: dict[str, tuple[int | None, int, int]]
     _self_use_store: Store[dict[str, Any]]
     _reverted: dict[str, bool]
+    _not_applied: dict[str, dict[str, Any]]
     _restart_rewritten: dict[str, float]
     _restart_rewrites: dict[str, deque[float]]
     _report_seen: dict[str, tuple[float, int | None]]
