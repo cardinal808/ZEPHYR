@@ -48,7 +48,10 @@ class Settings:
     standby_after: float = 300.0
     """s without a setpoint before a set goes to standby."""
     recharge_below_min_power: int = 300
-    """W used to recharge when the SOC dropped below the minimum."""
+    """W used at least to recharge when the SOC dropped below the minimum."""
+    recharge_share: float = 0.15
+    """Audit 1.5: a set recharges with this share of its own maximum charge power when that is
+    more than ``recharge_below_min_power`` (2400 W → 360 W, 3800 W → 570 W)."""
 
     # Controller (advanced)
     target_grid_deliver: float = 5.0
@@ -179,6 +182,7 @@ class Settings:
             "max_soc": (70, 100),
             "standby_after": (30, 3600),
             "recharge_below_min_power": (50, 2400),
+            "recharge_share": (0.0, 0.5),
             "target_grid_deliver": (-200, 200),
             "target_grid_charge": (-500, 100),
             "gain_import": (0.1, 1.0),

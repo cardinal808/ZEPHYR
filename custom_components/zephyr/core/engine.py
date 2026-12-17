@@ -578,6 +578,13 @@ GRID_REVERSE_TRIES: Final = 3
 GRID_REVERSE_PAUSE: Final = 3600.0
 
 
+def recharge_power(settings: Settings, own_max: float) -> int:
+    """W to recharge a set below its minimum (audit 1.5): a share of its own maximum charge power,
+    at least ``recharge_below_min_power``, never above that maximum; rounded down to 10 W."""
+    power = max(float(settings.recharge_below_min_power), settings.recharge_share * own_max)
+    return int(min(power, own_max)) // 10 * 10
+
+
 class ZephyrEngine:
     """Decides what every set should do. Keep one instance per installation."""
 
@@ -1912,7 +1919,7 @@ class ZephyrEngine:
         if low and charge > 0:
             for v in low:
                 own, _, _ = self._limits(v, blocked)
-                self._recharge[v.key] = int(min(s.recharge_below_min_power, own)) // 10 * 10
+                self._recharge[v.key] = recharge_power(s, own)
             others = [v for v in usable if v.key not in self._recharge]
             if self._group is None or not others:
                 power = int(min(sum(self._recharge.values()), charge)) // 10 * 10
