@@ -119,6 +119,16 @@ class SetWriter:
         """ZEPHYR's own recent limit commands: the confirmed ones and the uncertain ones."""
         return [*self.recent, *self.uncertain]
 
+    def assume_adopted(self, props: Mapping[str, int], at: float) -> None:
+        """OPDRACHT-mix3000-nacht-zon §6.3: ZEPHYR took a still set over without writing to it; its
+        state then counts as ZEPHYR's last command, so a set that later changes its limits by
+        itself (a restart that brings back an old limit) is checked like any other."""
+        self.last_props = dict(props)
+        self.last_at = at
+        self.last_limits = dict(props)
+        self.limits_at = at
+        self.limits_before = None
+
     def newest_uncertain(self) -> tuple[float, int, int] | None:
         """The last limits written without an answer, if newer than the last confirmed ones."""
         if not self.uncertain:

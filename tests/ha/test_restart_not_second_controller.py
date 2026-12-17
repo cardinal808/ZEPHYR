@@ -237,3 +237,54 @@ async def test_a_second_input_limit_after_the_pv_start_still_counts(
         own = control.writers[key].last_limits or {}
         await _report(hass, freezer, answer, 1796000200 + 10 * i, 30 + i, inputLimit=2400, outputLimit=int(own.get("outputLimit", 0)))
     assert hass.states.get("switch.zephyr_control").state == "off"
+
+
+async def test_a_set_taken_over_in_standby_is_checked_after_its_own_restart(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """OPDRACHT-mix3000-nacht-zon §6.3 (diagnosis 16-12): live began with the set in standby, so
+    ZEPHYR wrote nothing. The set restarted and charged 380 W at its own limit for 10 minutes: it was
+    not checked without a "last command". Now the taken-over state counts: one rewrite of 0/0."""
+    await _install_with_p1(hass, fake_sets)
+    answer = fake_sets.answers["10.0.0.10"]
+    assert isinstance(answer, dict)
+    answer["properties"].update(
+        {"smartMode": 0, "inputLimit": 0, "outputLimit": 0, "outputHomePower": 0, "outputPackPower": 0, "packInputPower": 0}
+    )
+    for _ in range(3):  # the reports show the set in standby
+        freezer.tick(timedelta(seconds=10))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+        await _p1(hass, freezer, 0)
+    await _switch(hass, True)
+    for _ in range(3):
+        await _p1(hass, freezer, 0)
+    control = hass.config_entries.async_entries(DOMAIN)[0].runtime_data.control
+    key = next(iter(hass.config_entries.async_entries(DOMAIN)[0].runtime_data.coordinators))
+    assert control.engine.adopted.get(key) == "standby"
+    writes_before = len(fake_sets.writes)
+    restarted = copy.deepcopy(answer)
+    fake_sets.fail("10.0.0.10")  # the set restarts: minutes without reports
+    for _ in range(24):
+        freezer.tick(timedelta(seconds=10))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+    restarted["properties"].update({"smartMode": 1, "inputLimit": 380, "outputLimit": 0, "outputPackPower": 380, "gridInputPower": 380})
+    restarted["messageId"] = 3
+    fake_sets.answers["10.0.0.10"] = restarted
+    for i in range(6):  # one minute
+        restarted["timestamp"] = 1796000000 + i
+        freezer.tick(timedelta(seconds=10))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+        await _p1(hass, freezer, 380)
+        if any(e.get("event") == "restart_rewrite" for e in control.log):
+            # The set takes ZEPHYR's rewrite, as a set that just restarted does.
+            written = fake_sets.writes[-1][1]
+            restarted["properties"].update({k: written[k] for k in ("inputLimit", "outputLimit") if k in written})
+            restarted["properties"].update({"outputPackPower": 0, "gridInputPower": 0})
+    rewrites = [e for e in control.log if e.get("event") == "restart_rewrite"]
+    assert len(rewrites) == 1 and rewrites[0]["reported"] == [380, 0] and rewrites[0]["sent"] == [0, 0]
+    written = [w for _, w in fake_sets.writes[writes_before:]]
+    assert any(w.get("inputLimit") == 0 and w.get("outputLimit") == 0 for w in written)
+    assert hass.states.get("switch.zephyr_control").state == "on"

@@ -136,6 +136,12 @@ class LiveChecksMixin(ControlBase):
         for key, writer in self.writers.items():
             data = self.runtime.coordinators[key].data
             report = data.report if data and data.online else None
+            if report is not None and writer.last_props is None and self.engine.adopted.get(key) in ("standby", "idle"):
+                # OPDRACHT-mix3000-nacht-zon §6.3 (diagnosis 16-12): taken over still, without a write
+                # (limits 0/0). Without a "last command" the set was not checked at all: it restarted,
+                # charged 380 W at its own limit for 10 min while ZEPHYR held.
+                smart = 0 if self.engine.adopted[key] == "standby" else 1
+                writer.assume_adopted({"inputLimit": 0, "outputLimit": 0, "smartMode": smart}, now)
             if report is None or writer.last_props is None or writer.last_at is None:
                 continue
             if not self.runtime.coordinators[key].own.use:
