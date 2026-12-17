@@ -1318,7 +1318,9 @@
       "unknown": "nog niet te controleren",
       "not_supported_yet": "nog niet ondersteund",
       "supplier_all_in": "prijs van de leverancier, all-in",
-      "currency": "geen euro"
+      "currency": "geen euro",
+      "converts_vat": "ZEPHYR haalt de btw eraf",
+      "converts_cents": "ZEPHYR rekent centen om"
     },
     "src_change": "Andere bron kiezen ({n} gevonden)",
     "grid_area_region_first": "Kies eerst het gewest.",
@@ -1457,7 +1459,9 @@
       "auto": "Automatisch",
       "light": "Licht",
       "dark": "Donker"
-    }
+    },
+    "src_why_grey": "Niet te kiezen ({label}): ZEPHYR wil de kale marktprijs en telt opslag, belasting en btw zelf op.",
+    "src_none_bare": "Geen kale prijsbron gevonden. De Nord Pool-integratie die in Home Assistant zelf zit, geeft altijd de kale prijs: Instellingen → Apparaten & diensten → Integratie toevoegen → Nord Pool."
   },
   "airco": {
     "blocked": "{name} {kw} · niet uit de accu",
