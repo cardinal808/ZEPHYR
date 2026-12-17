@@ -18,6 +18,7 @@ from typing import Any
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.const import STATE_ON
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_track_time_interval
@@ -25,8 +26,11 @@ from homeassistant.helpers.restore_state import ExtraStoredData, RestoredExtraDa
 
 from . import ZephyrConfigEntry, ZephyrRuntime
 from .const import CONF_LIVE_OFF_AFTER_RESTART, DOMAIN, LOGGER
+from .control_offgrid import OffgridMixin
+from .coordinator import SetCoordinator
+from .core.zensdk import GRID_OFF_OFF
 from .elsewhere import ISSUE_LIVE_WAITS, integration_title
-from .entity import ZephyrControlEntity, ZephyrVacationEntity
+from .entity import ZephyrControlEntity, ZephyrSetEntity, ZephyrVacationEntity
 from .vacation import VacationManager
 
 RESUME_EVERY = timedelta(seconds=5)
@@ -46,6 +50,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrConfigEntry, async
         entities.append(ZephyrForceChargeSwitch(entry.runtime_data, entry))
     if peak_possible(entry.runtime_data):  # OPDRACHT-capaciteitstarief: only in Flanders
         entities.append(ZephyrPeakSwitch(entry.runtime_data, entry))
+    # OPDRACHT-offgrid-stopcontact-entiteit: only for a set that reports an off-grid socket.
+    for key, coordinator in entry.runtime_data.coordinators.items():
+        report = coordinator.data.report if coordinator.data is not None else None
+        if report is not None and report.grid_off_mode is not None:
+            entities.append(ZephyrOffgridSwitch(key, coordinator, entry))
     async_add_entities(entities)
 
 
@@ -257,3 +266,48 @@ class ZephyrForceChargeSwitch(SwitchEntity):
     async def async_turn_off(self, **kwargs: Any) -> None:
         if self._runtime.planner is not None:
             self._runtime.planner.set_force_charge(False)
+
+
+class ZephyrOffgridSwitch(ZephyrSetEntity, SwitchEntity):
+    """OPDRACHT-offgrid-stopcontact-entiteit: the off-grid socket of a set, for automations (a fan
+    on the inverter temperature, say). The state is what the set reports (*eco* counts as on);
+    switching goes the panel's way: only live, within the set's flash limit, checked after 15 s."""
+
+    def __init__(self, key: str, coordinator: SetCoordinator, entry: ZephyrConfigEntry) -> None:
+        super().__init__(coordinator, entry, "off_grid_socket", "switch")
+        self._key = key
+        self._runtime = entry.runtime_data
+
+    def _mode(self) -> int | None:
+        data = self.coordinator.data
+        return data.report.grid_off_mode if data is not None and data.report is not None else None
+
+    @property
+    def is_on(self) -> bool | None:
+        mode = self._mode()
+        return None if mode is None else mode != GRID_OFF_OFF
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        mode = self._mode()
+        control = self._runtime.control
+        state = control.offgrid.get(self._key, {}) if control is not None else {}
+        return {
+            "mode": None if mode is None else OffgridMixin.OFFGRID_MODES.get(mode, str(mode)),
+            "pending": state.get("pending"),
+        }
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self._switch("on")
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self._switch("off")
+
+    async def _switch(self, mode: str) -> None:
+        control = self._runtime.control
+        if control is None:
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="offgrid_not_supported")
+        why = await control.async_set_offgrid(self._key, mode, source="switch")
+        if why is not None:
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key=f"offgrid_{why}")
+        self.async_write_ha_state()

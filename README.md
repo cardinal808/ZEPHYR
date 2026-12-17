@@ -119,6 +119,34 @@ compact: false         # turns labels, axis, summary, legend and the SOC lines o
 height: 96             # 60–480 px
 ```
 
+## Off-grid socket in automations
+
+A set with an off-grid socket gets a switch `switch.zephyr_set_<n>_off_grid_socket`. It shows what the set reports (*eco* counts as on; the attribute `mode` is `on`, `eco` or `off`) and switches the socket the same way as the panel. For example a fan that cools the sets when the inverter gets warm, with some hysteresis:
+
+```yaml
+alias: Fan for the sets on inverter temperature
+mode: single
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.zephyr_set_1_inverter_temperature
+    above: 34.9
+    for: { minutes: 10 }
+    id: "on"
+  - trigger: numeric_state
+    entity_id: sensor.zephyr_set_1_inverter_temperature
+    below: 30.1
+    for: { minutes: 15 }
+    id: "off"
+actions:
+  - action: "switch.turn_{{ trigger.id }}"
+    target:
+      entity_id: switch.zephyr_set_1_off_grid_socket
+```
+
+- ZEPHYR switches the socket only when it controls the batteries (live); in shadow mode the action gives an error and nothing is written.
+- Each switch is stored in the set's memory (flash) and counts towards the set's flash limit (10 an hour, 50 a day, shared with ZEPHYR's own standby writes). Above it the socket is not switched and the action gives an error. So do not switch more often than needed: keep the hysteresis and the `for:` times.
+- Switching to the state the socket already has writes nothing.
+
 ## Recorder
 
 ZEPHYR keeps its own history (consumption profile, cost log, counters) in its own storage; it does not read its entities back from the recorder. What the recorder stores is only for your graphs.

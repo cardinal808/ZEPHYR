@@ -35,23 +35,35 @@ class OffgridMixin(ControlBase):
     OFFGRID_TRIES: Final = 2
     OFFGRID_MODES: Final = {0: "on", 1: "eco", 2: "off"}
 
-    async def async_set_offgrid(self, key: str, mode: str) -> str | None:
-        """The user switches the off-grid socket ``on`` or ``off``; None when written, else why not
-        (``shadow``: ZEPHYR writes nothing; ``not_supported``: offline or no socket)."""
+    async def async_set_offgrid(self, key: str, mode: str, source: str = "panel") -> str | None:
+        """The user switches the off-grid socket ``on`` or ``off`` (from the panel or the switch,
+        ``source``); None when written or already so, else why not: ``shadow`` (ZEPHYR writes
+        nothing), ``not_supported`` (offline or no socket), ``flash_limit`` (the set's flash limit is
+        reached, OPDRACHT-offgrid-stopcontact-entiteit) or ``not_sent`` (the write failed)."""
         coordinator = self.runtime.coordinators.get(key)
         data = coordinator.data if coordinator is not None else None
         report = data.report if data is not None and data.online else None
         if report is None or report.grid_off_mode is None or key not in self.writers:
             return "not_supported"
+        number = coordinator.number if coordinator else None
         if self.shadow:
-            self._log_event("offgrid", set=coordinator.number if coordinator else None, mode=mode, written=False, why="shadow")
+            self._log_event("offgrid", set=number, mode=mode, written=False, why="shadow", source=source)
             return "shadow"
+        # Already so: *eco* (1) counts as on. Writing would cost a flash write, and "on" would turn
+        # *eco* into *normal* (HA calls turn_on also for a switch that is on).
+        if (mode == "on" and report.grid_off_mode != GRID_OFF_OFF) or (mode == "off" and report.grid_off_mode == GRID_OFF_OFF):
+            self._log_event("offgrid", set=number, mode=mode, written=False, why="already", source=source)
+            return None
+        if not self.engine.flash_ok(key, time.monotonic()):
+            self._log_event("offgrid", set=number, mode=mode, written=False, why="flash_limit", source=source)
+            return "flash_limit"
         state = self.offgrid.setdefault(key, {"writes": 0})
-        state.update({"wanted": GRID_OFF_ON if mode == "on" else GRID_OFF_OFF, "pending": mode, "tries": 0, "failed_at": None})
-        await self._offgrid_write(key)
-        return None
+        state.update(
+            {"wanted": GRID_OFF_ON if mode == "on" else GRID_OFF_OFF, "pending": mode, "tries": 0, "failed_at": None, "source": source}
+        )
+        return None if await self._offgrid_write(key) else "not_sent"
 
-    async def _offgrid_write(self, key: str) -> None:
+    async def _offgrid_write(self, key: str) -> bool:
         state = self.offgrid[key]
         props = offgrid_command(state["wanted"] == GRID_OFF_ON)
         # In flash, probably: counted as such (B33), and within the flash limit.
@@ -59,8 +71,23 @@ class OffgridMixin(ControlBase):
         state["tries"] += 1
         state["writes"] += 1
         state["last_write"] = {"at": dt_util.utcnow().isoformat(timespec="seconds"), "value": state["wanted"], "sent": ok}
-        self._log_event("offgrid", set=self.runtime.coordinators[key].number, mode=state["pending"], written=ok, attempt=state["tries"])
+        self._log_event(
+            "offgrid",
+            set=self.runtime.coordinators[key].number,
+            mode=state["pending"],
+            written=ok,
+            attempt=state["tries"],
+            source=state.get("source", "panel"),
+        )
+        LOGGER.info(
+            "Set %s: off-grid socket %s (%s)%s",
+            self.runtime.coordinators[key].number,
+            state["pending"],
+            state.get("source", "panel"),
+            "" if ok else ", not written",
+        )
         async_call_later(self.hass, self.OFFGRID_CHECK_S, partial(self._offgrid_check, key))
+        return ok
 
     @callback
     def _offgrid_check(self, key: str, _now: Any) -> None:

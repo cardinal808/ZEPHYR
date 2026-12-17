@@ -467,6 +467,22 @@
       },
       "force_charge": {
         "name": "Laden forceren"
+      },
+      "off_grid_socket": {
+        "name": "Off-grid-stopcontact",
+        "state_attributes": {
+          "mode": {
+            "name": "Stand",
+            "state": {
+              "on": "Aan",
+              "eco": "Eco",
+              "off": "Uit"
+            }
+          },
+          "pending": {
+            "name": "Wordt geschakeld"
+          }
+        }
       }
     },
     "datetime": {
@@ -1100,6 +1116,18 @@
     },
     "appliance_name_taken": {
       "message": "De naam {name} is al in gebruik."
+    },
+    "offgrid_shadow": {
+      "message": "ZEPHYR schrijft niets in de schaduwmodus."
+    },
+    "offgrid_not_supported": {
+      "message": "Deze set heeft geen off-grid-stopcontact, of is niet bereikbaar."
+    },
+    "offgrid_flash_limit": {
+      "message": "De flashlimiet van de set is bereikt; het stopcontact is niet geschakeld. Probeer het later opnieuw."
+    },
+    "offgrid_not_sent": {
+      "message": "De set nam de opdracht niet aan; het stopcontact is niet geschakeld."
     }
   },
   "services": {
