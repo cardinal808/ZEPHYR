@@ -85,6 +85,8 @@ def ws_appliances_update(hass: HomeAssistant, connection: ActiveConnection, msg:
                 )
                 return
     changed = 0
+    renamed: dict[str, str] = {}
+    """Audit 2.6: appliances where only the name changed; applied live, without a reload."""
     for item in msg["appliances"]:
         subentry = appliances[item["id"]]
         data = dict(subentry.data)
@@ -106,12 +108,23 @@ def ws_appliances_update(hass: HomeAssistant, connection: ActiveConnection, msg:
             data[CONF_APPLIANCE_PARTS] = [p for p in ("morning", "afternoon", "evening", "night") if p in item["parts"]]
             data.pop(CONF_APPLIANCE_FROM, None)
             data.pop(CONF_APPLIANCE_UNTIL, None)
-        if data != dict(subentry.data) or title != subentry.title:
+        if data == dict(subentry.data) and title == subentry.title:
+            continue
+        changed += 1
+        old = {k: v for k, v in subentry.data.items() if k != CONF_APPLIANCE_NAME}
+        if old == {k: v for k, v in data.items() if k != CONF_APPLIANCE_NAME}:
+            renamed[item["id"]] = title
+            entry.runtime_data.quiet_updates += 1
+            if not hass.config_entries.async_update_subentry(entry, subentry, data=data, title=title):
+                entry.runtime_data.quiet_updates -= 1
+        else:
             hass.config_entries.async_update_subentry(entry, subentry, data=data, title=title)
-            changed += 1
-    if changed:
+    manager = entry.runtime_data.appliances
+    live = manager is not None and all(manager.rename(ident, name) for ident, name in renamed.items())
+    reload = changed > len(renamed) or not live
+    if reload:
         hass.config_entries.async_schedule_reload(entry.entry_id)
-    connection.send_result(msg["id"], {"changed": changed, "reload": bool(changed)})
+    connection.send_result(msg["id"], {"changed": changed, "reload": reload})
 
 
 @websocket_command({vol.Required("type"): "zephyr/appliances/remove", vol.Required("appliance_id"): str})
