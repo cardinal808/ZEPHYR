@@ -881,7 +881,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrConfigEntry) -> bo
 
     from .curtail import CurtailManager
 
-    runtime.curtail = CurtailManager(hass, dict(entry.options), runtime)
+    runtime.curtail = CurtailManager(hass, dict(entry.options), runtime, entry.entry_id)
     entry.async_on_unload(await runtime.curtail.async_start())
     from .pack_recorder import PackRecorder
 

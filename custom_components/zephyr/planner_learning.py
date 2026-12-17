@@ -234,11 +234,17 @@ class LearningMixin(PlanRunnerBase):
         aside_ids = linked | self._double_ids()  # not in the sparse part: already aside
         excluded_rows = {g.key: by_hour(g.energy_entity, "change") for g in groups}
         hours: list[HourEnergy] = []
+        # OPDRACHT-profiel-uitschieter §2.2: the hour after a gap in a meter counter holds all that was
+        # used during the gap (one hour of 16 kWh): skipped, like the gap itself.
+        first = min(min(rows) for rows in imports + exports if rows) if any(imports + exports) else None
         for key, mean_w in battery_rows.items():
             parts = [rows.get(key) for rows in imports + exports]
             suns = [rows.get(key) for rows in solar_parts]
             sun = None if any(s is None for s in suns) else sum(s for s in suns if s is not None)
             if any(p is None for p in parts) or sun is None:
+                continue
+            if first is not None and key > first and any(rows and key - 3600 not in rows for rows in imports + exports):
+                self._gap_hours_skipped += 1
                 continue
             begin = dt_util.utc_from_timestamp(key)
             vacation = self.runtime.vacation

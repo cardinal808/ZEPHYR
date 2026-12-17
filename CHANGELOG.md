@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+### 0.8.646 — Saving a consumer is no longer blocked by another one whose sensor is gone
+- When the sensor of one large consumer no longer exists in Home Assistant (renamed or removed), saving any other consumer failed with "Not found: 7.entities.energy". Now only the consumer you save is checked; the others are kept as they were.
+- A sensor that was already stored and has since disappeared no longer blocks saving the whole list in the settings either; a sensor that does not exist and is chosen just now still gives an error on its own field.
+- The list of consumers says per large consumer which of its sensors are missing (`missing_entities`), for a warning on its card.
+
+### 0.8.645 — Curtailing: an inverter with a limit can have its on/off switch too
+- Per inverter with a power limit you can now also choose an on/off switch and what it still gives at 0 % (its minimum). Many inverters still give 150–200 W at 0 %.
+- At a negative price ZEPHYR first limits on the meter. With surplus left, it switches the inverters off one by one with their switch, the largest (the one that limits finely) last.
+- An inverter goes on again only when the house takes more than its minimum (plus a margin), and not within 10 minutes of going off. After going on it gets 5 minutes to start up before the next decision. At most 6 switch changes an hour per inverter (an event `zephyr_inverter_switch_limit` above that).
+- ZEPHYR remembers which switches it turned off itself, also over a restart. They go on at a positive price, when curtailing or switching off is turned off, in shadow mode and when ZEPHYR is unloaded or reloaded. A switch you turned off yourself is left alone.
+
+### 0.8.644 — Recharging below the minimum follows the plan
+- Below the minimum a set now recharges in one round what the sets use in standby until the plan next gains energy (a planned charge or solar): at least 3 % and at most 10 % above the minimum. Before, it was always 3 %, so a small battery with a large standby use started again every few hours.
+- When the plan charges or gets solar soon (within 2 hours), there is no separate recharge; below 2 % under the minimum it still recharges at once.
+- Only with Dynamic Forecasting; the diagnostics show the target and whether it waits per set.
+
+### 0.8.643 — Consumption profile: one impossible hour no longer stays for weeks
+- An hour far above what is expected (more than 4 × and 3 kWh above) counts at that bound when learning. One jump of a meter counter stood for weeks at 16 kWh in the profile.
+- Filling the profile from the recorder compares each hour with the same hour on the same kind of day, and skips the hour after a gap in a meter counter (it holds everything used during the gap).
+- A stored profile with such an hour gets the usual value of that kind of day there once.
+- The diagnostics list these hours.
+
 ### 0.8.642 — Live waiting for another integration after a restart says so in Home Assistant
 - When live control was on before a restart but the sets are also in another integration that is not confirmed as only reading, Home Assistant shows a repair that asks it, with the confirmation as its fix. ZEPHYR then goes live by itself. This works without opening the ZEPHYR panel.
 

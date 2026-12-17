@@ -398,3 +398,87 @@ async def test_after_a_restart_the_old_curtailing_is_undone_once(
     calls.clear()
     await entry.runtime_data.curtail.async_check()  # only once
     assert [c for c in calls if c[1] in (small, SWITCH)] == []
+
+
+async def test_a_limit_with_its_own_switch_goes_off_and_on_by_the_switch(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: Any
+) -> None:
+    """OPDRACHT-omvormer-begrenzing-plus-aan-uit: two inverters with a limit and a switch, each still
+    190 W at 0 %. At a negative price first the small one off with its switch, then the regulator;
+    kept over a restart; on again at a positive price."""
+    from custom_components.zephyr.core.curtail_inverters import ESCALATE_S, MIN_SWITCH_S
+    from custom_components.zephyr.curtail import CurtailManager
+
+    small_n, big_sw, small_sw = "number.small_inverter", "switch.big_inverter", "switch.small_inverter"
+    calls: list[tuple[str, str]] = []
+
+    async def set_value(call: ServiceCall) -> None:
+        hass.states.async_set(call.data["entity_id"], str(call.data["value"]))
+
+    async def record(call: ServiceCall) -> None:
+        calls.append((call.service, call.data["entity_id"]))
+        hass.states.async_set(call.data["entity_id"], "on" if call.service == "turn_on" else "off")
+
+    client = await hass_ws_client(hass)
+    await hass.config.async_set_time_zone("Europe/Amsterdam")
+    freezer.move_to(datetime(2026, 11, 25, 11, 59, 50, tzinfo=dt_util.get_default_time_zone()))
+    entry = await _install_with_p1(hass, fake_sets)
+    hass.states.async_set("sensor.inverter_power", "380", {"unit_of_measurement": "W"})
+    for entity, state in ((NUMBER, "100"), (small_n, "100"), (big_sw, "on"), (small_sw, "on")):
+        hass.states.async_set(entity, state)
+    _prices(hass, -0.50)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {
+            "p1_entity": P1,
+            "price_entity": PRICE,
+            "solar_power_entities": ["sensor.inverter_power"],
+            "curtail_negative": "curtail_zephyr",
+            "curtail_in_shadow": True,
+            "curtail_switch_off": True,
+        },
+    )
+    await hass.async_block_till_done()
+    items = [
+        {"name": "Groot", "kind": "limit", "entity": NUMBER, "rated_w": 3000, "switch_entity": big_sw, "min_w": 190},
+        {"name": "Klein", "kind": "limit", "entity": small_n, "rated_w": 1500, "switch_entity": "number.wrong"},
+    ]
+    await client.send_json_auto_id({"type": "zephyr/curtail/inverters/update", "inverters": items})
+    reply = (await client.receive_json())["result"]
+    assert not reply["ok"] and reply["errors"] == {"1.switch_entity": "not_switch"}
+    items[1] |= {"switch_entity": small_sw, "min_w": 190}
+    await client.send_json_auto_id({"type": "zephyr/curtail/inverters/update", "inverters": items})
+    assert (await client.receive_json())["result"]["ok"]
+    await hass.async_block_till_done()
+    await client.send_json_auto_id({"type": "zephyr/settings/get"})
+    read = (await client.receive_json())["result"]["curtail_inverters"]
+    assert [(i["switch_entity"], i["min_w"]) for i in read] == [(big_sw, 190.0), (small_sw, 190.0)]
+    hass.services.async_register("number", "set_value", set_value)
+    hass.services.async_register("switch", "turn_on", record)
+    hass.services.async_register("switch", "turn_off", record)
+    curtail = entry.runtime_data.curtail
+    curtail._charge_room = lambda: 0.0  # type: ignore[method-assign]
+    # 380 W export with both at 0 %: the small one off, then the regulator.
+    hass.states.async_set(NUMBER, "0")
+    hass.states.async_set(small_n, "0")
+    await _run(hass, freezer, int(ESCALATE_S) + 30, watts=-380.0)
+    assert calls == [("turn_off", small_sw)]
+    await _run(hass, freezer, int(MIN_SWITCH_S + ESCALATE_S) + 30, watts=-190.0)
+    assert calls == [("turn_off", small_sw), ("turn_off", big_sw)]
+    view = {i["name"]: i for i in now_snapshot(hass, entry)["curtail"]["inverters"]}
+    assert view["Groot"]["off_by_zephyr"] and view["Klein"]["off_by_zephyr"] and view["Groot"]["has_switch"]
+    diag = await async_get_config_entry_diagnostics(hass, entry)
+    assert all(i["switch_entity"] is None and i["has_switch"] for i in diag["curtail"]["inverters"])
+    # A restart (no unload): what ZEPHYR turned off is known again, and goes on at a positive price.
+    await _run(hass, freezer, 5, watts=0.0)
+    restarted = CurtailManager(hass, dict(entry.options), entry.runtime_data, entry.entry_id)
+    await restarted._load_switched()
+    assert set(restarted.switched_off) == {"inverter_1", "inverter_2"} and set(restarted.shedder.off) == set(restarted.switched_off)
+    # The user turns a third, own switch off: not ZEPHYR's, so it is left alone.
+    hass.states.async_set("switch.user_inverter", "off")
+    _prices(hass, 0.10)
+    await restarted.async_check()
+    await hass.async_block_till_done()
+    assert ("turn_on", big_sw) in calls and ("turn_on", small_sw) in calls and not restarted.switched_off
+    assert hass.states.get("switch.user_inverter").state == "off"

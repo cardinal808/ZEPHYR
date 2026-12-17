@@ -191,3 +191,42 @@ def test_a_stored_profile_without_presence_keeps_its_mean() -> None:
     migrated = LoadProfile.from_dict(old.as_dict())
     migrated.sparse = True
     assert migrated.expected(WORKDAY, 19) == pytest.approx(1.5)
+
+
+def test_a_counter_jump_is_learned_at_the_bound() -> None:
+    """OPDRACHT-profiel-uitschieter §2: one hour of 60 kWh between days of 1 kWh stood for weeks; it
+    now counts at max(4 × expected, expected + 3) and is noted."""
+    profile = LoadProfile()
+    _days(profile, WORKDAY, 10, [1.0] * 24)
+    profile.learn(WORKDAY, 7, 60.0, day="2026-12-16")
+    assert profile.expected(WORKDAY, 7) < 1.3  # was 1 + 59/20 ≈ 4 kWh
+    assert profile.outliers[-1]["hour"] == 7 and profile.outliers[-1]["bound"] == 4.0
+    profile.learn(WORKDAY, 8, 3.5)  # a busy hour, not an outlier
+    assert not [o for o in profile.outliers if o["hour"] == 8]
+
+
+def test_a_stored_profile_with_an_outlier_is_repaired() -> None:
+    profile = LoadProfile()
+    _days(profile, WORKDAY, 10, [1.0] * 24)
+    profile.values[WORKDAY][7] = 16.0  # learned before the bound
+    fixed = profile.repair_outliers()
+    assert fixed == [{"day_type": WORKDAY, "hour": 7, "kwh": 16.0, "now": 1.0}]
+    assert profile.values[WORKDAY][7] == 1.0
+    assert profile.repair_outliers() == []
+
+
+def test_the_first_fill_bounds_an_hour_against_its_median() -> None:
+    from datetime import datetime, timedelta
+
+    from zephyr_core.load_profile import HourEnergy, profile_from_history
+
+    start = datetime(2026, 12, 1)  # a Tuesday
+    hours = []
+    for d in range(14):
+        for h in range(24):
+            t = start + timedelta(days=d, hours=h)
+            kwh = 16.0 if (d == 3 and h == 7) else 1.0
+            hours.append(HourEnergy(start=t, import_kwh=kwh, export_kwh=0.0, solar_kwh=0.0, battery_kwh=0.0))
+    profile = profile_from_history(hours)
+    assert profile.expected(WORKDAY, 7) == pytest.approx(1.0, abs=0.3)
+    assert profile.outliers and profile.outliers[0]["hour"] == 7

@@ -638,3 +638,33 @@ async def test_the_place_is_stored_for_appliances_and_large_consumers(
     assert reply["ok"], reply
     listed, drawn = await places()
     assert listed["Laadpaal"] == "basement" and drawn["Laadpaal"] == "basement"
+
+
+async def test_a_consumer_with_a_sensor_gone_does_not_block_saving_another(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: Any
+) -> None:
+    """OPDRACHT-verbruiker-opslaan-faalt-door-andere-verbruiker: one large consumer whose counter is
+    gone from HA; another one moved → saved; the broken one is kept and shows what is missing."""
+    client, _entry = await _start(hass, fake_sets, freezer, hass_ws_client)
+    gone = "sensor.dryer_kwh"
+    hass.states.async_set(gone, "12.5", {"unit_of_measurement": "kWh", "device_class": "energy"})
+    reply = await _ws(
+        client, type="zephyr/consumers/update", consumer={"name": "Ontvochtiger", "kind": "other", "entities": {"energy": gone}}
+    )
+    assert reply["ok"], reply
+    await hass.async_block_till_done()
+    rows = [c for c in (await _ws(client, type="zephyr/consumers"))["consumers"] if c["store"] == "consumer"]
+    ev = next(c for c in rows if c["name"] == "Laadpaal")
+    broken = next(c for c in rows if c["name"] == "Ontvochtiger")
+    hass.states.async_remove(gone)
+    reply = await _ws(client, type="zephyr/consumers/update", consumer={"id": ev["id"], "kind": "ev", "floor": "basement"})
+    assert reply["ok"], reply
+    await hass.async_block_till_done()
+    rows = {c["id"]: c for c in (await _ws(client, type="zephyr/consumers"))["consumers"]}
+    assert rows[broken["id"]]["entities"]["energy"] == gone and "energy" in rows[broken["id"]]["missing_entities"]
+    assert rows[ev["id"]]["missing_entities"] == []
+    # A sensor that does not exist, chosen just now, still fails — on its own field.
+    reply = await _ws(
+        client, type="zephyr/consumers/update", consumer={"id": ev["id"], "kind": "ev", "entities": {"energy": "sensor.nope"}}
+    )
+    assert not reply["ok"] and reply["errors"] == {"entities.energy": "not_found"}

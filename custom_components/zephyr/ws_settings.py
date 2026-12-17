@@ -525,8 +525,15 @@ def ws_aircos_update(hass: HomeAssistant, connection: ActiveConnection, msg: dic
     connection.send_result(msg["id"], apply_aircos(hass, entry, msg["aircos"], msg))
 
 
-def apply_aircos(hass: HomeAssistant, entry: ZephyrConfigEntry, aircos: list[dict[str, Any]], msg: Mapping[str, Any]) -> dict[str, Any]:
-    """Check and store the list of large consumers (also for ``zephyr/consumers/update``):
+def apply_aircos(
+    hass: HomeAssistant,
+    entry: ZephyrConfigEntry,
+    aircos: list[dict[str, Any]],
+    msg: Mapping[str, Any],
+    check: set[int] | None = None,
+) -> dict[str, Any]:
+    """Check and store the list of large consumers (also for ``zephyr/consumers/update``). ``check``:
+    only these indexes may fail (None: all):
     ``{ok, errors}`` or ``{ok, changed, reload, aircos}``. ``msg`` may carry ``weather_entity``."""
     from .const import CONF_EXCLUDED_AIRCOS, CONF_EXCLUDED_CLIMATE, CONF_EXCLUDED_ENERGY, CONF_WEATHER_ENTITY
     from .core.aircos import FIRST_ID, meter_kind
@@ -581,12 +588,15 @@ def apply_aircos(hass: HomeAssistant, entry: ZephyrConfigEntry, aircos: list[dic
         item["energy_entities"] = [item["energy_entity"], *extra]
         if item["kind"] != "airco":
             item["climate_entity"] = None  # only an air conditioner has a climate entity and modes
+        # OPDRACHT-verbruiker-opslaan-faalt-door-andere-verbruiker §1: a sensor that is gone only
+        # blocks when it was just chosen; one stored before is kept as it was.
+        kept_extra = set(before.get("energy_entities") or [])
         for n, extra_entity in enumerate(extra):
-            if hass.states.get(extra_entity) is None:
+            if hass.states.get(extra_entity) is None and extra_entity not in kept_extra:
                 errors[f"{index}.energy_entities.{n + 1}"] = "not_found"
         for key in ("energy_entity", "power_entity", "voltage_entity", "climate_entity", "outdoor_entity"):
             value = item[key]
-            if value and hass.states.get(str(value)) is None:
+            if value and hass.states.get(str(value)) is None and before.get(key) != value:
                 errors[f"{index}.{key}"] = "not_found"
         if item["climate_entity"] and not item["climate_entity"].startswith("climate."):
             errors[f"{index}.climate_entity"] = "not_climate"
@@ -611,13 +621,20 @@ def apply_aircos(hass: HomeAssistant, entry: ZephyrConfigEntry, aircos: list[dic
         )
         item["switch_entity"] = raw.get("switch_entity") or None
         item["switch_by_zephyr"] = bool(raw.get("switch_by_zephyr")) and bool(item["switch_entity"])
-        if item["switch_entity"] and hass.states.get(item["switch_entity"]) is None:
+        if (
+            item["switch_entity"]
+            and hass.states.get(item["switch_entity"]) is None
+            and before.get("switch_entity") != item["switch_entity"]
+        ):
             errors[f"{index}.switch_entity"] = "not_found"
         if item["plan_mode"] == "energy" and not item["power_entity"]:
             errors[f"{index}.plan_mode"] = "needs_meter"
         if before.get("by"):
             item["by"] = before["by"]  # Z5: registered by ZEPHYR Control (the panel does not send it)
         items.append(item)
+    if check is not None:
+        # §1/§2: saving one consumer is not blocked by another (that one is stored as it was).
+        errors = {k: v for k, v in errors.items() if int(k.split(".", 1)[0]) in check}
     if errors:
         return {"ok": False, "errors": errors}
     weather = msg.get("weather_entity")
@@ -733,6 +750,8 @@ def _curtail_inverters_view(entry: ZephyrConfigEntry) -> list[dict[str, Any]]:
                 vol.Required("kind"): vol.In(["limit", "switch", "export_limit"]),
                 vol.Required("entity"): str,
                 vol.Optional("rated_w"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=100000))),
+                vol.Optional("switch_entity"): vol.Any(None, str),
+                vol.Optional("min_w"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=2000))),
             }
         ],
     }
@@ -770,7 +789,18 @@ def ws_curtail_inverters_update(hass: HomeAssistant, connection: ActiveConnectio
         rated = raw.get("rated_w") or None
         if raw["kind"] == "limit" and not rated:
             errors[f"{index}.rated_w"] = "required"  # a % needs the rated power
-        items.append({"id": ident, "name": raw.get("name", ""), "kind": raw["kind"], "entity": entity, "rated_w": rated})
+        item = {"id": ident, "name": raw.get("name", ""), "kind": raw["kind"], "entity": entity, "rated_w": rated}
+        # OPDRACHT-omvormer-begrenzing-plus-aan-uit §3.1: a limit may have its on/off switch too.
+        switch = raw.get("switch_entity") or None
+        if switch is not None and raw["kind"] == "limit":
+            if not switch.startswith("switch."):
+                errors[f"{index}.switch_entity"] = "not_switch"
+            elif hass.states.get(switch) is None:
+                errors[f"{index}.switch_entity"] = "not_found"
+            item["switch_entity"] = switch
+            if raw.get("min_w"):
+                item["min_w"] = raw["min_w"]
+        items.append(item)
     if errors:
         connection.send_result(msg["id"], {"ok": False, "errors": errors})
         return

@@ -9,6 +9,7 @@ store (a new id; what was learned starts over, as the panel says).
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Final
 
@@ -279,8 +280,17 @@ def _consumer_rows(hass: HomeAssistant, entry: ZephyrConfigEntry, weather: str |
                 "counted": True,
                 "control_gone": False,
                 "needs": _needs(entities, weather),
+                # §3: chosen sensors that are not (any longer) in Home Assistant.
+                "missing_entities": _missing(hass, entities),
             }
         )
+    return out
+
+
+def _missing(hass: HomeAssistant, entities: Mapping[str, Any]) -> list[str]:
+    """The keys of ``entities`` whose entity does not exist (``extra_energy.N`` for the extra counters)."""
+    out = [key for key, value in entities.items() if isinstance(value, str) and value and hass.states.get(value) is None]
+    out += [f"extra_energy.{n}" for n, e in enumerate(entities.get("extra_energy") or []) if e and hass.states.get(e) is None]
     return out
 
 
@@ -556,7 +566,7 @@ def ws_consumers_update(hass: HomeAssistant, connection: ActiveConnection, msg: 
             rest = [a for i, a in enumerate(aircos) if i != in_aircos]
             former = entry.subentries[ident]
             hass.config_entries.async_update_subentry(entry, former, data={**data, "role": ROLE_APPLIANCE}, title=name)
-            result = apply_aircos(hass, entry, rest, {})
+            result = apply_aircos(hass, entry, rest, {}, check=set())
             if not result["ok"]:
                 hass.config_entries.async_update_subentry(entry, entry.subentries[ident], data=dict(former.data), title=former.title)
                 connection.send_result(msg["id"], {"ok": False, "errors": result["errors"]})
@@ -588,7 +598,7 @@ def ws_consumers_update(hass: HomeAssistant, connection: ActiveConnection, msg: 
         else:
             aircos[in_aircos] = new
             index = in_aircos
-        result = apply_aircos(hass, entry, aircos, msg)
+        result = apply_aircos(hass, entry, aircos, msg, check={index})
         if not result["ok"]:
             prefix = f"{index}."
             mapped = {
@@ -654,7 +664,7 @@ def _update_partner(
     if not new.get("energy_entity"):
         return {"entities.energy": "needs_meter"}
     aircos = [*aircos[:index], new, *aircos[index + 1 :]]
-    result = apply_aircos(hass, entry, aircos, {})
+    result = apply_aircos(hass, entry, aircos, {}, check={index})
     if result["ok"]:
         return {}
     prefix = f"{index}."
@@ -764,7 +774,7 @@ def ws_consumers_remove(hass: HomeAssistant, connection: ActiveConnection, msg: 
     if found.get("by") and not (msg["force"] and not control_loaded(hass)):
         connection.send_error(msg["id"], "owned_by_control", "Registered by ZEPHYR Control: remove it there")
         return
-    result = apply_aircos(hass, entry, [a for a in aircos if a.get("id") != ident], {})
+    result = apply_aircos(hass, entry, [a for a in aircos if a.get("id") != ident], {}, check=set())
     if not result["ok"]:
         connection.send_result(msg["id"], {"ok": False, "errors": result["errors"]})
         return

@@ -154,6 +154,21 @@ used itself below the minimum again and recharged anew: 90–160 starts a day)."
 RECHARGE_PAUSE_S: Final = 1800.0
 """After a recharge no new one for this long, unless the SOC is ``RECHARGE_DEEP`` below the minimum."""
 RECHARGE_DEEP: Final = 2.0
+RECHARGE_MAX: Final = 10.0
+"""%-points above the minimum that a recharge coupled to the plan goes on to at most."""
+
+
+@dataclass(frozen=True, slots=True)
+class RechargeHint:
+    """The plan's view on recharging below the minimum (OPDRACHT-bijladen-tot-minimum-pendelt §5.2):
+    ``target`` %-points above the minimum (what the sets use in standby until the plan next gains
+    energy, at least ``RECHARGE_HYSTERESIS``, at most ``RECHARGE_MAX``); ``wait``: the plan gains
+    energy soon, so no separate recharge unless the SOC is ``RECHARGE_DEEP`` below the minimum."""
+
+    target: float
+    wait: bool = False
+
+
 DELIBERATE_CHARGE = frozenset({ReasonCode.FAST_CHARGE, ReasonCode.RECHARGE_MIN, ReasonCode.RESERVE_CHARGE, ReasonCode.PLAN_CHARGE})
 """Reasons for charging from the grid on purpose (not counted as the battery working against the meter)."""
 
@@ -657,6 +672,7 @@ class ZephyrEngine:
         self.tally_measured = GridTally()
         self._plan: PlanAction | None = None
         self._hold_buffer = 0.0
+        self._recharge_hint: RechargeHint | None = None
         self._excluded_load = 0.0
         self.aligner = ExclusionAligner()
         """The excluded load lined up with the P1 (OPDRACHT-niet-uit-accu-sync-met-p1)."""
@@ -892,12 +908,14 @@ class ZephyrEngine:
         phases: Sequence[PhaseReading] | None = None,
         report_age: float | None = None,
         hold_buffer: float = 0.0,
+        recharge_hint: RechargeHint | None = None,
     ) -> StepResult:
         """One control step.
 
         ``hold_buffer``: %-points above each set's minimum the plan keeps for now (N or X in a quarter
         that does not use the buffer; OPDRACHT-buffer-motor-levert-uit-buffer). Zero-meter control
-        does not deliver below it (as H); 0 = down to the minimum.
+        does not deliver below it (as H); 0 = down to the minimum. ``recharge_hint``: how far to
+        recharge below the minimum, from the plan (None: ``RECHARGE_HYSTERESIS``, no waiting).
 
         Zero-meter control delivers what the battery has and charges only from solar surplus,
         whatever the prices (1-12; the price window and reserve of PLAN-M4b §2.6 are gone).
@@ -916,6 +934,7 @@ class ZephyrEngine:
         self._price_block = None
         self._plan = plan_action if self.mode is Mode.FORECAST else None
         self._hold_buffer = max(0.0, hold_buffer) if self._plan in (PlanAction.DELIVER, PlanAction.EXPORT) else 0.0
+        self._recharge_hint = recharge_hint if self._plan is not None else None
         self._excluded_load = max(0.0, excluded_load)
         self._excluded_now = 0.0
         self._stepped = True
@@ -1474,6 +1493,8 @@ class ZephyrEngine:
             "nudged_s_ago": None if state.bypass_nudged_at < 0 else round(now - state.bypass_nudged_at),
             # OPDRACHT-bijladen-tot-minimum-pendelt §3.5
             "recharge_min_starts_24h": sum(1 for t in state.recharge_starts if now - t <= 86400),
+            "recharge_target": None if self._recharge_hint is None else round(self._recharge_hint.target, 1),
+            "recharge_wait": None if self._recharge_hint is None else self._recharge_hint.wait,
         }
 
     def own_limits(self, v: SetView) -> tuple[float, float]:
@@ -1837,17 +1858,18 @@ class ZephyrEngine:
         # other sets delivering for the whole recharge (B24); open in OPDRACHT-bijladen-tot-minimum-pendelt.
         floor = self.settings.min_soc
         now = self._now
+        hint = self._recharge_hint
+        target = RECHARGE_HYSTERESIS if hint is None else min(max(hint.target, RECHARGE_HYSTERESIS), RECHARGE_MAX)
         if state.recharging:
-            if r.soc >= floor + RECHARGE_HYSTERESIS:
+            if r.soc >= floor + target:
                 state.recharging = False
                 state.recharge_stopped_at = now
         elif r.soc < floor:
-            paused = (
-                state.recharge_stopped_at is not None
-                and now - state.recharge_stopped_at < RECHARGE_PAUSE_S
-                and r.soc >= floor - RECHARGE_DEEP
-            )
-            if not paused:
+            deep = r.soc < floor - RECHARGE_DEEP
+            paused = state.recharge_stopped_at is not None and now - state.recharge_stopped_at < RECHARGE_PAUSE_S and not deep
+            # §5.2: the plan gains energy soon (a charge or solar): wait for it, not a separate round.
+            waiting = hint is not None and hint.wait and not deep
+            if not paused and not waiting:
                 state.recharging = True
                 state.recharge_starts.append(now)
                 state.recharge_starts[:] = [t for t in state.recharge_starts if now - t <= 86400]
