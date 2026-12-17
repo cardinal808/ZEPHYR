@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.668 — A consumer whose sensor is gone says so
+In *Settings → Consumers*, a large consumer whose chosen energy counter, power meter or other sensor no longer exists in Home Assistant now shows a warning on its row, so it can be fixed or removed. In the form, a sensor that is gone says so under its field.
+
 ### 0.8.667 — Efficiency per set says why a set has no figure
 Under *Efficiency per set*, a set without its own efficiency or stand-by now says why: its power sensor is switched off (with a link that opens the sensor, where it can be switched on), there is too little data yet, or the set has no power sensor.
 
