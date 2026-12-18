@@ -12,6 +12,7 @@ import pytest
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
@@ -506,3 +507,56 @@ async def test_the_first_sets_power_sensors_go_on_with_a_second_set(hass: HomeAs
         assert item is not None and item.disabled_by is None, key
     assert registry.async_get("sensor.zephyr_set_1_setpoint").disabled_by is er.RegistryEntryDisabler.USER
     assert registry.async_get("sensor.zephyr_set_2_power").disabled_by is None
+
+
+async def _two_sets(hass: HomeAssistant, fake_sets: FakeSets) -> config_entries.ConfigEntry[Any]:
+    fake_sets.add("10.0.0.10", "deliver_760")
+    fake_sets.add("10.0.0.11", "charge_2400", serial=SERIAL_2, electricLevel=20)
+    entry = await _install(hass)
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    await hass.config_entries.flow.async_configure(result["flow_id"], {"host": "10.0.0.11"})
+    await hass.async_block_till_done()
+    return entry
+
+
+def _set_device(hass: HomeAssistant, serial: str) -> dr.DeviceEntry:
+    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, serial)})
+    assert device is not None
+    return device
+
+
+async def test_offgrid_switch_sits_under_the_sets_subentry(hass: HomeAssistant, fake_sets: FakeSets) -> None:
+    """SPOED set-entiteiten-verdwenen: the off-grid switch is added under its set's subentry, so the
+    set's device stays linked to that subentry only."""
+    entry = await _two_sets(hass, fake_sets)
+    registry = er.async_get(hass)
+    for number, serial in ((1, SERIAL_1), (2, SERIAL_2)):
+        switch = registry.async_get(f"switch.zephyr_set_{number}_off_grid_socket")
+        assert switch is not None and switch.config_subentry_id is not None
+        assert _set_device(hass, serial).config_entries_subentries == {entry.entry_id: {switch.config_subentry_id}}
+
+
+async def test_set_entities_come_back_after_the_offgrid_switch_mixup(hass: HomeAssistant, fake_sets: FakeSets) -> None:
+    """0.8.671–0.8.674: the switch without subentry linked the set's device to the main entry, and HA
+    could drop the set's entities. After a restart they come back with the same entity ids."""
+    entry = await _two_sets(hass, fake_sets)
+    registry = er.async_get(hass)
+    devices = dr.async_get(hass)
+    before = {e.entity_id for e in er.async_entries_for_config_entry(registry, entry.entry_id)}
+    # The broken state: switch on the main entry, device on the main entry only (set entities gone).
+    switch = registry.async_get("switch.zephyr_set_1_off_grid_socket")
+    assert switch is not None and switch.config_subentry_id is not None
+    sub = switch.config_subentry_id
+    registry.async_update_entity(switch.entity_id, config_subentry_id=None)
+    device = _set_device(hass, SERIAL_1)
+    devices.async_update_device(device.id, add_config_entry_id=entry.entry_id, add_config_subentry_id=None)
+    devices.async_update_device(device.id, remove_config_entry_id=entry.entry_id, remove_config_subentry_id=sub)
+    await hass.async_block_till_done()
+    assert registry.async_get("sensor.zephyr_set_1_state_of_charge") is None
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    after = {e.entity_id for e in er.async_entries_for_config_entry(registry, entry.entry_id)}
+    assert after == before
+    assert registry.async_get("switch.zephyr_set_1_off_grid_socket").config_subentry_id == sub  # type: ignore[union-attr]
+    assert _set_device(hass, SERIAL_1).config_entries_subentries == {entry.entry_id: {sub}}
+    assert hass.states.get("sensor.zephyr_set_1_state_of_charge") is not None
