@@ -6167,6 +6167,7 @@ function fn(e) {
 	switch (e.power_sensor) {
 		case "off": return "eff_power_off";
 		case "no_statistics": return "eff_power_wait";
+		case "ok": return e.efficiency == null || e.meter !== !1 && e.standby_w == null ? "eff_power_wait" : null;
 		case "missing": return "eff_power_missing";
 		default: return null;
 	}

@@ -551,6 +551,7 @@ async def ws_battery_days(hass: HomeAssistant, connection: ActiveConnection, msg
                         "power_sensor",
                         "power_entity",
                         "power_hours",
+                        "meter",
                     )
                 }
                 for s in week["sets"].values()

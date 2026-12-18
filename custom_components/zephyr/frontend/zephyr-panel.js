@@ -3437,7 +3437,7 @@ function ft(e, t) {
 	return r && dt.has(r) ? F(t, `ws_errors.${r}`, n.translation_placeholders ?? {}) : n.message ?? String(e);
 }
 // src/build.ts
-var pt = "zephyr-build:4c26ecca1501", mt = pt.slice(13);
+var pt = "zephyr-build:2b3f683bf969", mt = pt.slice(13);
 function ht(e) {
 	return !!e && mt !== "dev" && e !== mt;
 }
@@ -6376,6 +6376,7 @@ function Xn(e) {
 	switch (e.power_sensor) {
 		case "off": return "eff_power_off";
 		case "no_statistics": return "eff_power_wait";
+		case "ok": return e.efficiency == null || e.meter !== !1 && e.standby_w == null ? "eff_power_wait" : null;
 		case "missing": return "eff_power_missing";
 		default: return null;
 	}
