@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.8.681 — Planner settings: 72 hours view and better visible switches
+- The 72 hours view of prices and plan is now a switch under the planner settings, no longer under the experimental section. It applies to this browser and at once.
+- The switches in the planner settings come after the numbers.
+- Switches in the settings are better visible when off, and line up with the input fields.
+
 ### 0.8.680 — Plan: one card to schedule appliances and the charge point
 - The appliance buttons and the charge point tile share one card under the chart, with a heading and a short explanation. The charge point tile is no longer inside the chart card.
 
