@@ -354,6 +354,11 @@ export class ZephyrAppliances extends LitElement {
     :host {
       display: block;
     }
+    /* In the plan card the buttons share one row with the charge point tiles. */
+    :host([inline]),
+    :host([inline]) .row {
+      display: contents;
+    }
     .row {
       display: flex;
       flex-wrap: wrap;

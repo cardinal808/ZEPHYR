@@ -840,7 +840,9 @@ var qe = {
 		day_after_source: "forecast of {name}, not yet known",
 		all72: "72 hours",
 		title_all72: "today to the day after tomorrow",
-		forecast_both: "Tomorrow's prices are not known yet: the plan uses the forecast of {name} for tomorrow (striped). From {date} only the forecast is shown; the plan does not use it yet. The prices come around 13:00."
+		forecast_both: "Tomorrow's prices are not known yet: the plan uses the forecast of {name} for tomorrow (striped). From {date} only the forecast is shown; the plan does not use it yet. The prices come around 13:00.",
+		plan_card_title: "Schedule",
+		plan_card_sub: "Tap an appliance to plan a run. For the charge point you set a reservation."
 	},
 	blocks: {
 		title: "Blocks",
@@ -2198,7 +2200,9 @@ var qe = {
 			day_after_source: "verwachting van {name}, nog niet bekend",
 			all72: "72 uur",
 			title_all72: "vandaag t/m overmorgen",
-			forecast_both: "De prijzen van morgen zijn nog niet bekend: het plan rekent morgen met de verwachting van {name} (gestreept). Vanaf {date} staat alleen de verwachting erbij; daar rekent het plan nog niet mee. De prijzen komen rond 13:00."
+			forecast_both: "De prijzen van morgen zijn nog niet bekend: het plan rekent morgen met de verwachting van {name} (gestreept). Vanaf {date} staat alleen de verwachting erbij; daar rekent het plan nog niet mee. De prijzen komen rond 13:00.",
+			plan_card_title: "Inplannen",
+			plan_card_sub: "Tik op een apparaat om een programma te plannen. Bij de laadpaal leg je een reservering vast."
 		},
 		blocks: {
 			title: "Blokken",
@@ -3918,7 +3922,6 @@ var J = class extends I {
       ${this.notes(e, o)}${this.forecastNotes(e, t)}
       ${t.length ? this.chart(t) : A`<p class="empty">${this.tr("plan.no_quarters")}</p>`}
       ${this.legend(t)}
-      <slot></slot>
     </section>`;
 	}
 	renderEmbedded(e, t) {

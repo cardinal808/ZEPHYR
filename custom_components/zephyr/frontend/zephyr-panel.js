@@ -915,7 +915,9 @@ var ot = {
 		day_after_source: "forecast of {name}, not yet known",
 		all72: "72 hours",
 		title_all72: "today to the day after tomorrow",
-		forecast_both: "Tomorrow's prices are not known yet: the plan uses the forecast of {name} for tomorrow (striped). From {date} only the forecast is shown; the plan does not use it yet. The prices come around 13:00."
+		forecast_both: "Tomorrow's prices are not known yet: the plan uses the forecast of {name} for tomorrow (striped). From {date} only the forecast is shown; the plan does not use it yet. The prices come around 13:00.",
+		plan_card_title: "Schedule",
+		plan_card_sub: "Tap an appliance to plan a run. For the charge point you set a reservation."
 	},
 	blocks: {
 		title: "Blocks",
@@ -2273,7 +2275,9 @@ var ot = {
 			day_after_source: "verwachting van {name}, nog niet bekend",
 			all72: "72 uur",
 			title_all72: "vandaag t/m overmorgen",
-			forecast_both: "De prijzen van morgen zijn nog niet bekend: het plan rekent morgen met de verwachting van {name} (gestreept). Vanaf {date} staat alleen de verwachting erbij; daar rekent het plan nog niet mee. De prijzen komen rond 13:00."
+			forecast_both: "De prijzen van morgen zijn nog niet bekend: het plan rekent morgen met de verwachting van {name} (gestreept). Vanaf {date} staat alleen de verwachting erbij; daar rekent het plan nog niet mee. De prijzen komen rond 13:00.",
+			plan_card_title: "Inplannen",
+			plan_card_sub: "Tik op een apparaat om een programma te plannen. Bij de laadpaal leg je een reservering vast."
 		},
 		blocks: {
 			title: "Blokken",
@@ -3437,7 +3441,7 @@ function ft(e, t) {
 	return r && dt.has(r) ? F(t, `ws_errors.${r}`, n.translation_placeholders ?? {}) : n.message ?? String(e);
 }
 // src/build.ts
-var pt = "zephyr-build:2b3f683bf969", mt = pt.slice(13);
+var pt = "zephyr-build:dfd53ee305d4", mt = pt.slice(13);
 function ht(e) {
 	return !!e && mt !== "dev" && e !== mt;
 }
@@ -4133,7 +4137,6 @@ var z = class extends C {
       ${this.notes(e, a)}${this.forecastNotes(e, t)}
       ${t.length ? this.chart(t) : b`<p class="empty">${this.tr("plan.no_quarters")}</p>`}
       ${this.legend(t)}
-      <slot></slot>
     </section>`;
 	}
 	renderEmbedded(e, t) {
@@ -10449,6 +10452,11 @@ var yi = class extends C {
 		this.styles = p`
     :host {
       display: block;
+    }
+    /* In the plan card the buttons share one row with the charge point tiles. */
+    :host([inline]),
+    :host([inline]) .row {
+      display: contents;
     }
     .row {
       display: flex;
@@ -23797,6 +23805,7 @@ var $ = class extends C {
 		let r = null;
 		e.mode === "dynamic_forecasting" ? e.live || (r = this.tr("plan.shadow_note")) : r = this.tr("plan.mode_note", { mode: this.tr(`mode.${e.mode}`) });
 		let i = b`<zephyr-appliances
+      inline
       .view=${this.appliancesView}
       .quarters=${this.planView?.quarters ?? []}
       .uiLang=${this.uiLang}
@@ -23805,12 +23814,16 @@ var $ = class extends C {
       .clockMs=${this.minuteMs()}
       .plan=${this.planAppliance}
       .clear=${this.clearAppliance}
-    ></zephyr-appliances>`, a = n("appliances") || !ui(this.appliancesView?.appliances ?? []).length ? S : b`<section class="card appl-card ${t}">${i}</section>`, o = n("tiles") ? S : this.renderReserveTiles(), s = this.planView && !(n("blocks") && n("why")) ? b`<section class="duo ${t}">
+    ></zephyr-appliances>`, a = !n("appliances") && ui(this.appliancesView?.appliances ?? []).length > 0, o = n("tiles") ? S : this.renderReserveTiles(), s = a || o !== S ? b`<section class="card appl-card ${t}">
+            <h2>${this.tr("plan.plan_card_title")}</h2>
+            <p class="muted appl-sub">${this.tr("plan.plan_card_sub")}</p>
+            <div class="appl-row">${a ? i : S} ${o}</div>
+          </section>` : S, c = this.planView && !(n("blocks") && n("why")) ? b`<section class="duo ${t}">
             ${n("blocks") ? S : this.renderBlocks(this.planView)}
             ${n("why") ? S : this.renderWhy(this.planView)}
           </section>` : S;
 		return n("chart") ? b`${r ? b`<div class="banner info" role="note">${r}</div>` : S}
-      ${a} ${o} ${s}` : b`${r ? b`<div class="banner info" role="note">${r}</div>` : S}
+      ${s} ${c}` : b`${r ? b`<div class="banner info" role="note">${r}</div>` : S}
       <zephyr-prices-plan
         class=${t}
         .view=${this.planView}
@@ -23827,9 +23840,8 @@ var $ = class extends C {
         @zephyr-open-settings=${(e) => {
 			this.openGroup = e.detail, this.show("settings");
 		}}
-        >${o}</zephyr-prices-plan
-      >
-      ${a} ${s}`;
+      ></zephyr-prices-plan>
+      ${s} ${c}`;
 	}
 	bonusLines(e) {
 		return e.filter((e) => e.code === "no_export_bonus").map((e) => {
@@ -24487,11 +24499,24 @@ var $ = class extends C {
 	}
 	static {
 		this.styles = [un, p`
-      .reserve-row {
+      .appl-sub {
+        margin: 4px 0 10px;
+        font-size: 13px;
+      }
+      .appl-row {
         display: flex;
         flex-wrap: wrap;
+        align-items: stretch;
         gap: 10px;
-        margin-top: 10px;
+        margin-top: 14px;
+      }
+      .appl-row .reserve-row {
+        display: contents;
+      }
+      @media (max-width: 600px) {
+        .appl-row .rtile {
+          flex: 1 1 100%;
+        }
       }
       .rwarn,
       .rbetter {
