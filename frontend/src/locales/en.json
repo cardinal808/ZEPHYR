@@ -1457,8 +1457,7 @@
     "experimental": {
       "intro": "Functions to try before they are finished. They can change or disappear again.",
       "hide": "Hide Experimental",
-      "plan72": "72 hours in Prices and plan",
-      "plan72_help": "A 72 hours button with today, tomorrow and the day after. The day after is the forecast (striped); the plan does not count it yet."
+      "none": "There is nothing to try right now."
     },
     "theme": {
       "label": "Theme",
@@ -1468,7 +1467,11 @@
       "dark": "Dark"
     },
     "src_why_grey": "Cannot be chosen ({label}): ZEPHYR wants the bare market price and adds markup, tax and VAT itself.",
-    "src_none_bare": "No bare price source found. The Nord Pool integration that comes with Home Assistant always gives the bare price: Settings → Devices & services → Add integration → Nord Pool."
+    "src_none_bare": "No bare price source found. The Nord Pool integration that comes with Home Assistant always gives the bare price: Settings → Devices & services → Add integration → Nord Pool.",
+    "plan72": {
+      "label": "72 hours in Prices and plan",
+      "help": "A 72 hours button with today, tomorrow and the day after. The day after is a forecast (striped). Applies to this browser and at once, without saving."
+    }
   },
   "airco": {
     "blocked": "{name} {kw} · not from the battery",
