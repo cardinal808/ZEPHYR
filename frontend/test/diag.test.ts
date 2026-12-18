@@ -355,6 +355,10 @@ describe("appliance buttons", () => {
     expect(estimateCostCached([...quarters], washer, now, "UTC")).not.toBe(
       first,
     );
+    // A later moment in the same quarter (every "now" message moves the clock): kept.
+    expect(estimateCostCached(quarters, washer, now + 7 * 60_000, "UTC")).toBe(
+      first,
+    );
     const longer = { ...washer, minutes: 90 };
     expect(estimateCostCached(quarters, longer, now, "UTC")).toBe(
       estimateCost(quarters, longer, now, "UTC"),

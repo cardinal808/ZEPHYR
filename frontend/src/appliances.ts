@@ -135,7 +135,7 @@ const mins = (hhmm: string): number => {
  * Only quarters still to come count; null when the window has no known prices.
  */
 /** SPOED Chrome 159.0.8154.108: the estimate per appliance is kept until the plan, the appliance
- * or the clock (30 s) changes, instead of computed again on every draw. */
+ * or the running quarter changes, instead of computed again on every draw. */
 const estimates = new WeakMap<Quarter[], Map<string, number | null>>();
 
 export function estimateCostCached(
@@ -144,15 +144,18 @@ export function estimateCostCached(
   nowMs: number,
   timeZone: string,
 ): number | null {
+  // Every "now" message moves the clock; only the running quarter matters for the estimate (it
+  // skips quarters that are over), so the cache is keyed on that quarter.
+  const quarterMs = nowMs - (nowMs % (15 * 60_000));
   let perPlan = estimates.get(quarters);
   if (!perPlan) {
     perPlan = new Map();
     estimates.set(quarters, perPlan);
   }
-  const key = `${a.id}|${a.kwh}|${a.minutes}|${a.window.from}|${a.window.until}|${a.profile_w?.length ?? 0}|${nowMs}|${timeZone}`;
+  const key = `${a.id}|${a.kwh}|${a.minutes}|${a.window.from}|${a.window.until}|${a.profile_w?.length ?? 0}|${quarterMs}|${timeZone}`;
   if (perPlan.has(key)) return perPlan.get(key) ?? null;
   if (perPlan.size > 200) perPlan.clear();
-  const cost = estimateCost(quarters, a, nowMs, timeZone);
+  const cost = estimateCost(quarters, a, quarterMs, timeZone);
   perPlan.set(key, cost);
   return cost;
 }

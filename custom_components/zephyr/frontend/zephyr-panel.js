@@ -3437,7 +3437,7 @@ function ft(e, t) {
 	return r && dt.has(r) ? F(t, `ws_errors.${r}`, n.translation_placeholders ?? {}) : n.message ?? String(e);
 }
 // src/build.ts
-var pt = "zephyr-build:13105142f545", mt = pt.slice(13);
+var pt = "zephyr-build:4c26ecca1501", mt = pt.slice(13);
 function ht(e) {
 	return !!e && mt !== "dev" && e !== mt;
 }
@@ -10328,13 +10328,13 @@ var hi = (e) => {
 	return t * 60 + n;
 }, gi = /* @__PURE__ */ new WeakMap();
 function _i(e, t, n, r) {
-	let i = gi.get(e);
-	i || (i = /* @__PURE__ */ new Map(), gi.set(e, i));
-	let a = `${t.id}|${t.kwh}|${t.minutes}|${t.window.from}|${t.window.until}|${t.profile_w?.length ?? 0}|${n}|${r}`;
-	if (i.has(a)) return i.get(a) ?? null;
-	i.size > 200 && i.clear();
-	let o = vi(e, t, n, r);
-	return i.set(a, o), o;
+	let i = n - n % 9e5, a = gi.get(e);
+	a || (a = /* @__PURE__ */ new Map(), gi.set(e, a));
+	let o = `${t.id}|${t.kwh}|${t.minutes}|${t.window.from}|${t.window.until}|${t.profile_w?.length ?? 0}|${i}|${r}`;
+	if (a.has(o)) return a.get(o) ?? null;
+	a.size > 200 && a.clear();
+	let s = vi(e, t, i, r);
+	return a.set(o, s), s;
 }
 function vi(e, t, n, r) {
 	let i = E("en-GB", {
@@ -23179,6 +23179,9 @@ var $ = class extends C {
 			}
 		}
 	}
+	minuteMs() {
+		return this.clockMs - this.clockMs % 6e4;
+	}
 	runInputs() {
 		if (n("runs")) return dc;
 		let e = this.appliancesView;
@@ -23798,7 +23801,7 @@ var $ = class extends C {
       .uiLang=${this.uiLang}
       .locale=${this.locale}
       .timeZone=${this.timeZone}
-      .clockMs=${this.clockMs}
+      .clockMs=${this.minuteMs()}
       .plan=${this.planAppliance}
       .clear=${this.clearAppliance}
     ></zephyr-appliances>`, a = n("appliances") || !ui(this.appliancesView?.appliances ?? []).length ? S : b`<section class="card appl-card ${t}">${i}</section>`, o = n("tiles") ? S : this.renderReserveTiles(), s = this.planView && !(n("blocks") && n("why")) ? b`<section class="duo ${t}">
