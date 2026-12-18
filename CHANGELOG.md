@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.675 — Panel: the appliance estimate is kept for the running quarter
+Chrome 159.0.8154.108 and .113 could still hang on the Plan tab with 0.8.674. Every message from Zephyr moved the panel clock, so the cost estimate on the appliance buttons was computed again each time: the cache was keyed on the exact millisecond. It is now keyed on the running quarter, and the appliance buttons get the clock to the minute, so they are not drawn again on every message.
+
 ### 0.8.674 — Panel: the plan chart no longer redraws on every message
 The Plan tab still hung in Chrome 159.0.8154.108 with the appliance buttons in their own card. The chart got a new list of planned appliance runs on every message from Zephyr and drew itself again each time; the list now stays the same until the appliances change. The cost estimate on the appliance buttons is kept until the plan, the appliance or the clock changes. Two extra test switches for `?zephyr_off=`: `runs` and `estimate`.
 
