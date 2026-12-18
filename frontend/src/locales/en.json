@@ -221,7 +221,9 @@
     "day_after_source": "forecast of {name}, not yet known",
     "all72": "72 hours",
     "title_all72": "today to the day after tomorrow",
-    "forecast_both": "Tomorrow's prices are not known yet: the plan uses the forecast of {name} for tomorrow (striped). From {date} only the forecast is shown; the plan does not use it yet. The prices come around 13:00."
+    "forecast_both": "Tomorrow's prices are not known yet: the plan uses the forecast of {name} for tomorrow (striped). From {date} only the forecast is shown; the plan does not use it yet. The prices come around 13:00.",
+    "plan_card_title": "Schedule",
+    "plan_card_sub": "Tap an appliance to plan a run. For the charge point you set a reservation."
   },
   "blocks": {
     "title": "Blocks",

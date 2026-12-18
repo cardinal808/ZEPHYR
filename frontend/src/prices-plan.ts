@@ -346,7 +346,6 @@ export class ZephyrPricesPlan extends LitElement {
       ${this.notes(view, tomorrow)}${this.forecastNotes(view, quarters)}
       ${quarters.length ? this.chart(quarters) : html`<p class="empty">${this.tr("plan.no_quarters")}</p>`}
       ${this.legend(quarters)}
-      <slot></slot>
     </section>`;
   }
 

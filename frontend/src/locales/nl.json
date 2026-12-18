@@ -221,7 +221,9 @@
     "day_after_source": "verwachting van {name}, nog niet bekend",
     "all72": "72 uur",
     "title_all72": "vandaag t/m overmorgen",
-    "forecast_both": "De prijzen van morgen zijn nog niet bekend: het plan rekent morgen met de verwachting van {name} (gestreept). Vanaf {date} staat alleen de verwachting erbij; daar rekent het plan nog niet mee. De prijzen komen rond 13:00."
+    "forecast_both": "De prijzen van morgen zijn nog niet bekend: het plan rekent morgen met de verwachting van {name} (gestreept). Vanaf {date} staat alleen de verwachting erbij; daar rekent het plan nog niet mee. De prijzen komen rond 13:00.",
+    "plan_card_title": "Inplannen",
+    "plan_card_sub": "Tik op een apparaat om een programma te plannen. Bij de laadpaal leg je een reservering vast."
   },
   "blocks": {
     "title": "Blokken",

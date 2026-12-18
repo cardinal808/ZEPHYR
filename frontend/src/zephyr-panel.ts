@@ -1791,6 +1791,7 @@ export class ZephyrPanel extends LitElement {
       note = this.tr("plan.mode_note", { mode: this.tr(`mode.${now.mode}`) });
     else if (!now.live) note = this.tr("plan.shadow_note");
     const parts = html`<zephyr-appliances
+      inline
       .view=${this.appliancesView}
       .quarters=${this.planView?.quarters ?? []}
       .uiLang=${this.uiLang}
@@ -1802,12 +1803,19 @@ export class ZephyrPanel extends LitElement {
     ></zephyr-appliances>`;
     // SPOED Chrome 159.0.8154.108: the appliance list inside the chart card (as slotted content)
     // made that Chrome build hang in a garbage collection. It gets a card of its own below it.
-    const appliances =
-      planOff("appliances") ||
-      !plannable(this.appliancesView?.appliances ?? []).length
-        ? nothing
-        : html`<section class="card appl-card ${stale}">${parts}</section>`;
+    // The charge point tiles left the chart's slot too, into the same card with a heading.
+    const showParts =
+      !planOff("appliances") &&
+      plannable(this.appliancesView?.appliances ?? []).length > 0;
     const tiles = planOff("tiles") ? nothing : this.renderReserveTiles();
+    const appliances =
+      showParts || tiles !== nothing
+        ? html`<section class="card appl-card ${stale}">
+            <h2>${this.tr("plan.plan_card_title")}</h2>
+            <p class="muted appl-sub">${this.tr("plan.plan_card_sub")}</p>
+            <div class="appl-row">${showParts ? parts : nothing} ${tiles}</div>
+          </section>`
+        : nothing;
     const duo =
       this.planView && !(planOff("blocks") && planOff("why"))
         ? html`<section class="duo ${stale}">
@@ -1817,7 +1825,7 @@ export class ZephyrPanel extends LitElement {
         : nothing;
     if (planOff("chart"))
       return html`${note ? html`<div class="banner info" role="note">${note}</div>` : nothing}
-      ${appliances} ${tiles} ${duo}`;
+      ${appliances} ${duo}`;
     return html`${note ? html`<div class="banner info" role="note">${note}</div>` : nothing}
       <zephyr-prices-plan
         class=${stale}
@@ -1837,8 +1845,7 @@ export class ZephyrPanel extends LitElement {
           this.openGroup = e.detail;
           this.show("settings");
         }}
-        >${tiles}</zephyr-prices-plan
-      >
+      ></zephyr-prices-plan>
       ${appliances} ${duo}`;
   }
 
@@ -2993,11 +3000,24 @@ export class ZephyrPanel extends LitElement {
   static override styles = [
     theme,
     css`
-      .reserve-row {
+      .appl-sub {
+        margin: 4px 0 10px;
+        font-size: 13px;
+      }
+      .appl-row {
         display: flex;
         flex-wrap: wrap;
+        align-items: stretch;
         gap: 10px;
-        margin-top: 10px;
+        margin-top: 14px;
+      }
+      .appl-row .reserve-row {
+        display: contents;
+      }
+      @media (max-width: 600px) {
+        .appl-row .rtile {
+          flex: 1 1 100%;
+        }
       }
       .rwarn,
       .rbetter {
