@@ -271,7 +271,12 @@ describe("consumers today", () => {
   });
 });
 
-import { estimateCost, tapAction, type ApplianceItem } from "../src/appliances";
+import {
+  estimateCost,
+  estimateCostCached,
+  tapAction,
+  type ApplianceItem,
+} from "../src/appliances";
 import { runBars, type Quarter as PQ } from "../src/plan";
 
 describe("appliance buttons", () => {
@@ -337,6 +342,23 @@ describe("appliance buttons", () => {
         "UTC",
       ),
     ).toBeCloseTo(0.3);
+  });
+  it("keeps the estimate until the plan, the appliance or the clock changes", () => {
+    const quarters = [0, 1, 2, 3, 4, 5, 6, 7].map((i) =>
+      q(new Date(Date.UTC(2026, 10, 28, 10, i * 15)).toISOString(), 0.2),
+    );
+    const now = Date.UTC(2026, 10, 28, 6, 0);
+    const first = estimateCostCached(quarters, washer, now, "UTC");
+    expect(first).toBeCloseTo(estimateCost(quarters, washer, now, "UTC") ?? -1);
+    quarters[0] = q(quarters[0].start, 0.05); // same list: kept
+    expect(estimateCostCached(quarters, washer, now, "UTC")).toBe(first);
+    expect(estimateCostCached([...quarters], washer, now, "UTC")).not.toBe(
+      first,
+    );
+    const longer = { ...washer, minutes: 90 };
+    expect(estimateCostCached(quarters, longer, now, "UTC")).toBe(
+      estimateCost(quarters, longer, now, "UTC"),
+    );
   });
   it("draws runs as bars, overlapping ones on a new row", () => {
     const quarters = [0, 1, 2, 3, 4, 5, 6, 7].map((i) =>

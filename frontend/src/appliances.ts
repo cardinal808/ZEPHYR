@@ -1,5 +1,6 @@
 // Plan screen: three buttons under "Prijzen en plan" (B36, 27-11): tap to plan a run, again for a second
 // wash, again to clear. The window and "after the washing" are set in Instellingen → Apparaten.
+import { planOff } from "./plan-off";
 import { element } from "./define";
 import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
@@ -133,6 +134,29 @@ const mins = (hhmm: string): number => {
  * appliance's window, at the quarter buy prices, with the learned profile or an even spread.
  * Only quarters still to come count; null when the window has no known prices.
  */
+/** SPOED Chrome 159.0.8154.108: the estimate per appliance is kept until the plan, the appliance
+ * or the clock (30 s) changes, instead of computed again on every draw. */
+const estimates = new WeakMap<Quarter[], Map<string, number | null>>();
+
+export function estimateCostCached(
+  quarters: Quarter[],
+  a: ApplianceItem,
+  nowMs: number,
+  timeZone: string,
+): number | null {
+  let perPlan = estimates.get(quarters);
+  if (!perPlan) {
+    perPlan = new Map();
+    estimates.set(quarters, perPlan);
+  }
+  const key = `${a.id}|${a.kwh}|${a.minutes}|${a.window.from}|${a.window.until}|${a.profile_w?.length ?? 0}|${nowMs}|${timeZone}`;
+  if (perPlan.has(key)) return perPlan.get(key) ?? null;
+  if (perPlan.size > 200) perPlan.clear();
+  const cost = estimateCost(quarters, a, nowMs, timeZone);
+  perPlan.set(key, cost);
+  return cost;
+}
+
 export function estimateCost(
   quarters: Quarter[],
   a: ApplianceItem,
@@ -261,7 +285,9 @@ export class ZephyrAppliances extends LitElement {
     let line: string;
     let extra: string | null = null;
     if (!on) {
-      const est = estimateCost(this.quarters, a, this.clockMs, this.timeZone);
+      const est = planOff("estimate")
+        ? null
+        : estimateCostCached(this.quarters, a, this.clockMs, this.timeZone);
       line =
         est === null
           ? this.tr("appl.tap")
