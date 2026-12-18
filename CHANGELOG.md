@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.672 — Panel: test switch to leave parts of the Plan tab out
+Chrome 159.0.8154.108 can hang on the Plan tab (a garbage collection that never ends; other tabs and other browsers work). To find which part triggers it, `?zephyr_off=` in the address bar leaves parts out: `cards`, `chart`, `appliances`, `tiles`, `blocks`, `why` or `all`, comma-separated.
+
 ### 0.8.671 — Panel: every number and date formatter comes from one cache
 Chrome 159 could get stuck in a garbage collection on the Plan tab and stop responding to clicks. Many panel views created a new number or date formatter for every value on every redraw. Such formatters are heavy objects outside the normal JavaScript memory. All of them now come from the shared cache in `format.ts`, and a test keeps it that way.
 
