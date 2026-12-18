@@ -249,7 +249,10 @@ def meter_week(hours: list[MeterHour], capacity_kwh: float | None, day_of: Any) 
     reported = [h for h in hours if h.set_w is not None]
     set_in = sum(max(h.set_w or 0.0, 0.0) for h in reported) / 1000
     set_out = sum(max(-(h.set_w or 0.0), 0.0) for h in reported) / 1000
-    eff_set = round_trip(set_in, set_out, soc_first, soc_last, capacity_kwh) if reported else None
+    # The SoC at the ends of the hours the set's power covers, not of the whole week: a power sensor
+    # that was off (one set) or gone (0.8.671) covers only the last part (CHECK rendement-set-leeg).
+    covered = [h for h in socs if reported and reported[0].start <= h.start <= reported[-1].start]
+    eff_set = round_trip(set_in, set_out, covered[0].soc, covered[-1].soc, capacity_kwh) if covered else None
     rest = [h for h in metered if h.set_w is not None and abs(h.set_w) < STANDBY_SET_W]
     standby = None
     if len(rest) >= STANDBY_HOURS:
