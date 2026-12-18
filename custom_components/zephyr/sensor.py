@@ -278,31 +278,34 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrConfigEntry, async
     if not single:
         _enable_per_set_power(hass, runtime)
     for subentry_id, coordinator in runtime.coordinators.items():
-        if energy is not None:
-            report = coordinator.data.report if coordinator.data is not None else None
+        try:
+            if energy is not None:
+                report = coordinator.data.report if coordinator.data is not None else None
+                async_add_entities(
+                    (
+                        ZephyrSetEnergySensor(coordinator, entry, energy, counter)
+                        for counter in ENERGY_SET_SENSORS
+                        if counter != "solar" or (report is not None and report.solar_power_inputs)
+                    ),
+                    config_subentry_id=subentry_id,
+                )
+            if energy is not None:
+                async_add_entities([ZephyrSetCyclesSensor(coordinator, entry, runtime, energy)], config_subentry_id=subentry_id)
+            _add_pack_sensors(coordinator, entry, async_add_entities, subentry_id)
             async_add_entities(
-                (
-                    ZephyrSetEnergySensor(coordinator, entry, energy, counter)
-                    for counter in ENERGY_SET_SENSORS
-                    if counter != "solar" or (report is not None and report.solar_power_inputs)
-                ),
+                [
+                    *(ZephyrSetSensor(coordinator, entry, d, single) for d in SET_SENSORS),
+                    ZephyrSetSetpointSensor(coordinator, entry, runtime.control, single),
+                    ZephyrSetRoomSensor(coordinator, entry, runtime.control, "energy_available"),
+                    ZephyrSetRoomSensor(coordinator, entry, runtime.control, "energy_to_full"),
+                    ZephyrSetCounterSensor(coordinator, entry, runtime.control, "write_count"),
+                    ZephyrSetCounterSensor(coordinator, entry, runtime.control, "switch_count"),
+                    ZephyrSetCounterSensor(coordinator, entry, runtime.control, "status_switch_count"),
+                ],
                 config_subentry_id=subentry_id,
             )
-        if energy is not None:
-            async_add_entities([ZephyrSetCyclesSensor(coordinator, entry, runtime, energy)], config_subentry_id=subentry_id)
-        _add_pack_sensors(coordinator, entry, async_add_entities, subentry_id)
-        async_add_entities(
-            [
-                *(ZephyrSetSensor(coordinator, entry, d, single) for d in SET_SENSORS),
-                ZephyrSetSetpointSensor(coordinator, entry, runtime.control, single),
-                ZephyrSetRoomSensor(coordinator, entry, runtime.control, "energy_available"),
-                ZephyrSetRoomSensor(coordinator, entry, runtime.control, "energy_to_full"),
-                ZephyrSetCounterSensor(coordinator, entry, runtime.control, "write_count"),
-                ZephyrSetCounterSensor(coordinator, entry, runtime.control, "switch_count"),
-                ZephyrSetCounterSensor(coordinator, entry, runtime.control, "status_switch_count"),
-            ],
-            config_subentry_id=subentry_id,
-        )
+        except Exception:
+            LOGGER.exception("Sensors of set %s could not be added", coordinator.number)
     _flexible_entities(runtime, entry, async_add_entities)
 
 

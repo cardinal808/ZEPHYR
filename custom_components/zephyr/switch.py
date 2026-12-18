@@ -19,6 +19,8 @@ from homeassistant.components.switch import SwitchEntity
 from homeassistant.const import STATE_ON
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_track_time_interval
@@ -50,12 +52,38 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrConfigEntry, async
         entities.append(ZephyrForceChargeSwitch(entry.runtime_data, entry))
     if peak_possible(entry.runtime_data):  # OPDRACHT-capaciteitstarief: only in Flanders
         entities.append(ZephyrPeakSwitch(entry.runtime_data, entry))
-    # OPDRACHT-offgrid-stopcontact-entiteit: only for a set that reports an off-grid socket.
+    async_add_entities(entities)
+    # OPDRACHT-offgrid-stopcontact-entiteit: only for a set that reports an off-grid socket. Under
+    # the set's subentry (SPOED set-entiteiten-verdwenen): without it the set's device got linked to
+    # the main entry too, and with that HA could drop the set's other entities.
     for key, coordinator in entry.runtime_data.coordinators.items():
         report = coordinator.data.report if coordinator.data is not None else None
         if report is not None and report.grid_off_mode is not None:
-            entities.append(ZephyrOffgridSwitch(key, coordinator, entry))
-    async_add_entities(entities)
+            _offgrid_back_to_subentry(hass, entry, key, coordinator)
+            async_add_entities([ZephyrOffgridSwitch(key, coordinator, entry)], config_subentry_id=key)
+
+
+def _offgrid_back_to_subentry(hass: HomeAssistant, entry: ZephyrConfigEntry, subentry_id: str, coordinator: SetCoordinator) -> None:
+    """0.8.671–0.8.674 added the off-grid switch without its subentry: move it to the set's subentry
+    and unlink the set's device from the main entry again, when nothing else of ZEPHYR uses that link."""
+    entities = er.async_get(hass)
+    entity_id = entities.async_get_entity_id("switch", DOMAIN, f"{coordinator.serial}_off_grid_socket")
+    old = entities.async_get(entity_id) if entity_id else None
+    if old is not None and old.config_entry_id == entry.entry_id and old.config_subentry_id != subentry_id:
+        entities.async_update_entity(old.entity_id, config_subentry_id=subentry_id)
+    devices = dr.async_get(hass)
+    device = devices.async_get_device(identifiers={(DOMAIN, coordinator.serial)})
+    if device is None or None not in device.config_entries_subentries.get(entry.entry_id, set()):
+        return
+    if subentry_id not in device.config_entries_subentries[entry.entry_id]:
+        devices.async_update_device(device.id, add_config_entry_id=entry.entry_id, add_config_subentry_id=subentry_id)
+    if any(
+        e.config_entry_id == entry.entry_id and e.config_subentry_id is None
+        for e in er.async_entries_for_device(entities, device.id, include_disabled_entities=True)
+    ):
+        return
+    devices.async_update_device(device.id, remove_config_entry_id=entry.entry_id, remove_config_subentry_id=None)
+    LOGGER.info("Off-grid socket switch of a set moved back under the set's subentry")
 
 
 class ZephyrControlSwitch(ZephyrControlEntity, SwitchEntity, RestoreEntity):
