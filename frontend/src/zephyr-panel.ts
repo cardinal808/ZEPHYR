@@ -495,6 +495,12 @@ export class ZephyrPanel extends LitElement {
   /** Planned runs for the chart: name, start (fixed or advised) and duration. */
   /** SPOED Chrome 159.0.8154.108: the same list as long as the appliances did not change, so the
    * chart does not draw itself again on every message from Zephyr. */
+  /** The clock to the minute: every "now" message sets ``clockMs``, and the appliance buttons need
+   * no more than minutes, so they are not drawn again (with their estimate) on every message. */
+  private minuteMs(): number {
+    return this.clockMs - (this.clockMs % 60_000);
+  }
+
   private runsFor?: AppliancesView;
   private runsCache: RunInput[] = [];
 
@@ -1790,7 +1796,7 @@ export class ZephyrPanel extends LitElement {
       .uiLang=${this.uiLang}
       .locale=${this.locale}
       .timeZone=${this.timeZone}
-      .clockMs=${this.clockMs}
+      .clockMs=${this.minuteMs()}
       .plan=${this.planAppliance}
       .clear=${this.clearAppliance}
     ></zephyr-appliances>`;
