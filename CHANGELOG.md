@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### 0.8.679 — Efficiency per set says it is still waiting when the power sensor has too few hours
+A set whose power sensor is on but has only a few hours of data (it was off with one set, or gone in 0.8.671–0.8.674) showed "– (set)" without a reason. It now shows the existing line that there is too little data from the power sensor yet. A set without its own meter never has a stand-by, so for such a set only a missing efficiency counts.
+
+### 0.8.678 — Efficiency (set) takes the change in storage over the hours its power sensor covers
+The set's own efficiency compared the power sensor's hours with the SOC change over the whole week. When the power sensor covered only part of the week (it was off with one set, or the set's entities were gone in 0.8.671–0.8.674), the change in storage did not match and the efficiency stayed empty. It now uses the SOC at the start and end of the hours with power data.
+
+### 0.8.677 — Test: every entity of a set sits under that set's subentry
+A test now checks, for every platform, that each entity on a set's device belongs to that set's subentry, so a new set entity added without it is caught before a release.
+
 ### 0.8.676 — Sets get their entities back after the off-grid socket switch
 Since 0.8.671 the off-grid socket switch of a set was added without the set's subentry. Home Assistant then linked the set's device to the main entry ("Devices that don't belong to a sub-entry", with one entity) and dropped the set's other entities. The switch now sits under its set; after updating and one restart, the set's device moves back under its set and its sensors return with the same entity ids, so their history continues. Do not clean up the old statistics (for example with Spook) before updating. One set that fails to set up its sensors no longer stops the sensors of the other sets.
 
