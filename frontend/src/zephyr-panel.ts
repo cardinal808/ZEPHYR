@@ -75,6 +75,7 @@ import { type FlexLoad, loadKey } from "./reservation";
 import "./diagnostics";
 import "./savings";
 import "./appliances";
+import { plannable } from "./appliances";
 import type { AppliancesView, PlanOptions } from "./appliances";
 import "./stroom";
 import type { StroomView } from "./stroom";
@@ -1782,7 +1783,13 @@ export class ZephyrPanel extends LitElement {
       .plan=${this.planAppliance}
       .clear=${this.clearAppliance}
     ></zephyr-appliances>`;
-    const appliances = planOff("appliances") ? nothing : parts;
+    // SPOED Chrome 159.0.8154.108: the appliance list inside the chart card (as slotted content)
+    // made that Chrome build hang in a garbage collection. It gets a card of its own below it.
+    const appliances =
+      planOff("appliances") ||
+      !plannable(this.appliancesView?.appliances ?? []).length
+        ? nothing
+        : html`<section class="card appl-card ${stale}">${parts}</section>`;
     const tiles = planOff("tiles") ? nothing : this.renderReserveTiles();
     const duo =
       this.planView && !(planOff("blocks") && planOff("why"))
@@ -1813,9 +1820,9 @@ export class ZephyrPanel extends LitElement {
           this.openGroup = e.detail;
           this.show("settings");
         }}
-        >${appliances}${tiles}</zephyr-prices-plan
+        >${tiles}</zephyr-prices-plan
       >
-      ${duo}`;
+      ${appliances} ${duo}`;
   }
 
   /** OPDRACHT-zonnebonus-geen-accu-export: no battery export in the bonus window. */
