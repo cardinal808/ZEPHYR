@@ -87,6 +87,19 @@ def test_round_trip_from_the_meter() -> None:
     assert round_trip(1.0, 0.9, 50.0, 50.0, 10.0) is None  # too little
 
 
+def test_set_efficiency_uses_the_soc_of_the_hours_its_power_covers() -> None:
+    """The set's power only for the last part of the week (sensor off or gone before): the change in
+    storage is taken over those hours, not from the SoC at the start of the week."""
+    early = _hours(24, soc=20.0)  # no power data: SoC 20 %
+    late = [
+        MeterHour(early[-1].start + (i + 1) * (early[1].start - early[0].start), soc=soc, set_w=w)
+        for i, (soc, w) in enumerate([(80.0, 2000.0), (90.0, 1000.0), (90.0, -2000.0), (70.0, -1400.0), (60.0, 0.0)])
+    ]
+    # Over the covered hours: in 3.0 kWh, out 3.4 kWh, SoC 80 → 60 % (2 kWh less stored): 3.4 / 5.0.
+    assert meter_week([*early, *late], 10.0, lambda m: m.date())["efficiency"] == 0.68
+    assert meter_week(early, 10.0, lambda m: m.date())["efficiency"] is None  # no power data at all
+
+
 def test_stand_by_from_the_rest_hours() -> None:
     hours = _hours(8, meter_in=0.011, meter_out=0.0, soc=50.0, set_w=0.0)
     assert meter_week(hours, 10.0, lambda m: m.date())["standby_w"] == 11
