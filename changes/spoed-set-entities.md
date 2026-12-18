@@ -1,3 +1,0 @@
-### Sets get their entities back after the off-grid socket switch
-
-Since 0.8.671 the off-grid socket switch of a set was added without the set's subentry. Home Assistant then linked the set's device to the main entry ("Devices that don't belong to a sub-entry", with one entity) and dropped the set's other entities. The switch now sits under its set; after updating and one restart, the set's device moves back under its set and its sensors return with the same entity ids, so their history continues. Do not clean up the old statistics (for example with Spook) before updating. One set that fails to set up its sensors no longer stops the sensors of the other sets.

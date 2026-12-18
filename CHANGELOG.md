@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.676 — Sets get their entities back after the off-grid socket switch
+Since 0.8.671 the off-grid socket switch of a set was added without the set's subentry. Home Assistant then linked the set's device to the main entry ("Devices that don't belong to a sub-entry", with one entity) and dropped the set's other entities. The switch now sits under its set; after updating and one restart, the set's device moves back under its set and its sensors return with the same entity ids, so their history continues. Do not clean up the old statistics (for example with Spook) before updating. One set that fails to set up its sensors no longer stops the sensors of the other sets.
+
 ### 0.8.675 — Panel: the appliance estimate is kept for the running quarter
 Chrome 159.0.8154.108 and .113 could still hang on the Plan tab with 0.8.674. Every message from Zephyr moved the panel clock, so the cost estimate on the appliance buttons was computed again each time: the cache was keyed on the exact millisecond. It is now keyed on the running quarter, and the appliance buttons get the clock to the minute, so they are not drawn again on every message.
 
