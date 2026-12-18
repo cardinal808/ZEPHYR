@@ -19,6 +19,7 @@ import {
   sameDay,
   signedWatts,
   watts,
+  numberFormat,
 } from "./format";
 import { t, type Lang } from "./i18n";
 import { wsErrorText } from "./ws-error";
@@ -654,7 +655,7 @@ export class ZephyrSets extends LitElement {
   }
 
   private num(value: number, digits = 0): string {
-    return new Intl.NumberFormat(this.locale, {
+    return numberFormat(this.locale, {
       minimumFractionDigits: digits,
       maximumFractionDigits: digits,
     }).format(value);
@@ -1355,10 +1356,10 @@ export class ZephyrSets extends LitElement {
     const kw = (w: number | null): string =>
       w === null
         ? "–"
-        : (w / 1000).toLocaleString(this.locale, {
+        : numberFormat(this.locale, {
             minimumFractionDigits: 1,
             maximumFractionDigits: 1,
-          });
+          }).format(w / 1000);
     const temps = (p: ShortfallPeriod): string =>
       [
         p.inv_temp_max_c !== null

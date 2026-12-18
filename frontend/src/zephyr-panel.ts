@@ -29,6 +29,7 @@ import {
   watts,
   number,
   numberFormat,
+  dateFormat,
 } from "./format";
 import { language, t, type Lang } from "./i18n";
 import { wsErrorText } from "./ws-error";
@@ -1945,7 +1946,7 @@ export class ZephyrPanel extends LitElement {
   private dayWord(offset: number, iso: string): string {
     if (offset === 0) return "";
     if (offset === 1) return `${this.tr("blocks.tomorrow")} `;
-    return `${new Date(iso).toLocaleDateString(this.locale, { weekday: "short", timeZone: this.timeZone })} `;
+    return `${dateFormat(this.locale, { weekday: "short", timeZone: this.timeZone }).format(new Date(iso))} `;
   }
 
   private range(b: PlanBlock): string {
@@ -2228,10 +2229,10 @@ export class ZephyrPanel extends LitElement {
       )
         out.push(
           this.tr("why.b.hold_for_forecast", {
-            day: new Date(hold.at).toLocaleDateString(this.locale, {
+            day: dateFormat(this.locale, {
               weekday: "long",
               timeZone: this.timeZone,
-            }),
+            }).format(new Date(hold.at)),
             forecast: e(hold.forecast_price),
             margin: `${Math.round(hold.margin * 100)} ct`,
             known: e(hold.known_price),
@@ -2820,7 +2821,7 @@ export class ZephyrPanel extends LitElement {
           ? this.tr("battery.eta_hm", { h, m })
           : this.tr("battery.eta_m", { m: Math.max(1, m) });
     const at = new Date(Date.now() + eta.minutes * 60000);
-    const clockAt = new Intl.DateTimeFormat(this.locale, {
+    const clockAt = dateFormat(this.locale, {
       hour: "2-digit",
       minute: "2-digit",
       timeZone: this.timeZone,

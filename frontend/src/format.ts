@@ -10,7 +10,7 @@ const numberFormats = new Map<string, Intl.NumberFormat>();
 /** A cached ``Intl.DateTimeFormat``. */
 export function dateFormat(
   locale: string,
-  options: Intl.DateTimeFormatOptions,
+  options: Intl.DateTimeFormatOptions = {},
 ): Intl.DateTimeFormat {
   const key = `${locale}|${JSON.stringify(options)}`;
   let f = dateFormats.get(key);
@@ -24,7 +24,7 @@ export function dateFormat(
 /** A cached ``Intl.NumberFormat``. */
 export function numberFormat(
   locale: string,
-  options: Intl.NumberFormatOptions,
+  options: Intl.NumberFormatOptions = {},
 ): Intl.NumberFormat {
   const key = `${locale}|${JSON.stringify(options)}`;
   let f = numberFormats.get(key);

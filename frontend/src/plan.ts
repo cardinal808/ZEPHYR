@@ -1,5 +1,5 @@
 // Calculations for the chart "Prijzen en plan" (SPEC-ui §4.2). Pure functions, tested with vitest.
-import { dateFormat } from "./format";
+import { dateFormat, numberFormat } from "./format";
 import type { PlanAction } from "./types";
 
 export interface Quarter {
@@ -932,7 +932,7 @@ export interface DaySpread {
 
 /** Cents with one decimal: 0.142 → "14,2 ct". */
 export function cents(value: number, locale: string): string {
-  return `${(value * 100).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ct`;
+  return `${numberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value * 100)} ct`;
 }
 
 /**

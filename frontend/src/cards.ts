@@ -1,5 +1,6 @@
 // Dashboard cards (mock 04-12): prices and plan, and the sets. Loaded on demand by
 // zephyr-cards.js (the small loader that HA loads on every page); this module is the real work.
+import { numberFormat } from "./format";
 import { cardShows } from "./prices-plan";
 import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
@@ -253,11 +254,11 @@ export class ZephyrSetsCardBody extends ZephyrCardBase {
   }
 
   private w(v: number): string {
-    return `${new Intl.NumberFormat(this.locale, { maximumFractionDigits: 0 }).format(Math.abs(Math.round(v)))} W`;
+    return `${numberFormat(this.locale, { maximumFractionDigits: 0 }).format(Math.abs(Math.round(v)))} W`;
   }
 
   private n(v: number, d = 1): string {
-    return new Intl.NumberFormat(this.locale, {
+    return numberFormat(this.locale, {
       minimumFractionDigits: d,
       maximumFractionDigits: d,
     }).format(v);

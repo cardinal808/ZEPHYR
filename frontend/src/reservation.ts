@@ -5,7 +5,14 @@ import { property, state } from "lit/decorators.js";
 
 import { element } from "./define";
 
-import { clock, euro, kwh as kwhText, watts } from "./format";
+import {
+  clock,
+  euro,
+  kwh as kwhText,
+  watts,
+  numberFormat,
+  dateFormat,
+} from "./format";
 import { type Lang, t } from "./i18n";
 
 export type ReserveBattery = "free" | "no_charge" | "hold" | "limit";
@@ -111,7 +118,7 @@ export function loadKey(consumerId: string): string {
 
 /** Local "YYYY-MM-DDTHH:MM" of a moment, for an <input type="datetime-local">. */
 export function localInput(ms: number, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
+  const parts = dateFormat("en-CA", {
     timeZone,
     year: "numeric",
     month: "2-digit",
@@ -290,7 +297,7 @@ export class ZephyrReservation extends LitElement {
     if (lim)
       return this.tr(
         lim.perSet ? "reserve.limit_now_set" : "reserve.limit_now_total",
-        { w: `${new Intl.NumberFormat(this.locale).format(lim.w)} W` },
+        { w: `${numberFormat(this.locale).format(lim.w)} W` },
       );
     return this.tr(`reserve.battery_${s.battery ?? "free"}`);
   }

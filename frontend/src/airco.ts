@@ -1,5 +1,5 @@
 // The air conditioner that may not run on the battery, in the card Now (SPEC-ui-airco §3.1, UI-A1).
-import { watts } from "./format";
+import { watts, numberFormat } from "./format";
 import { t, type Lang } from "./i18n";
 
 export interface Excluded {
@@ -172,7 +172,7 @@ export function aircoLine(
     const estimate =
       ex.quality === "fading" || ex.quality === "starting"
         ? t(lang, "airco.estimate_more", {
-            kwh: new Intl.NumberFormat(locale, {
+            kwh: numberFormat(locale, {
               maximumFractionDigits: 2,
             }).format(ex.last_step_kwh || 0.25),
           })

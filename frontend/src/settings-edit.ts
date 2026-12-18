@@ -1,4 +1,5 @@
 // Changing settings from the panel (SPEC-ui §3.4, UI-7): pure helpers, tested in test/settings-edit.test.ts.
+import { numberFormat } from "./format";
 
 export interface EntityChoice {
   id: string;
@@ -16,9 +17,7 @@ export interface SetResult {
 export function parseNumber(text: string, locale: string): number | null {
   let s = text.trim().replace(/\s/g, "");
   if (!s) return null;
-  const decimal = new Intl.NumberFormat(locale).format(1.5).includes(",")
-    ? ","
-    : ".";
+  const decimal = numberFormat(locale).format(1.5).includes(",") ? "," : ".";
   if (decimal === ",")
     s = s.replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".");
   else s = s.replace(/,(?=\d{3}(\D|$))/g, "");
@@ -91,7 +90,7 @@ export function toggleChoice(
 /** Seconds as "8,5 min" or "40 s". */
 export function stepInterval(seconds: number, locale: string): string {
   if (seconds < 90) return `${Math.round(seconds)} s`;
-  return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(seconds / 60)} min`;
+  return `${numberFormat(locale, { maximumFractionDigits: 1 }).format(seconds / 60)} min`;
 }
 
 /**

@@ -6,7 +6,7 @@ import { property, state } from "lit/decorators.js";
 
 import "./house";
 import "./scheme";
-import { euro, kwh, percent, watts } from "./format";
+import { euro, kwh, percent, watts, numberFormat, dateFormat } from "./format";
 import { t, type Lang } from "./i18n";
 import type { Now } from "./types";
 
@@ -408,7 +408,7 @@ export function linePath(
 /** Axis label with sign: +600 W, 0 W, −1.250 W. */
 export function signedW(v: number, locale: string): string {
   const n = Math.round(v);
-  return `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toLocaleString(locale)} W`;
+  return `${n > 0 ? "+" : n < 0 ? "−" : ""}${numberFormat(locale).format(Math.abs(n))} W`;
 }
 
 /** Symmetric axis limit for the P1 deviation chart: at least 200 W, rounded up to 100 W. */
@@ -619,13 +619,11 @@ export class ZephyrStroom extends LitElement {
   private renderRoutes(d: StroomToday): TemplateResult {
     const max = Math.max(0.5, ...Object.values(d.routes));
     const until = d.last_quarter
-      ? new Date(
-          new Date(d.last_quarter).getTime() + 15 * 60_000,
-        ).toLocaleTimeString(this.locale, {
+      ? dateFormat(this.locale, {
           hour: "2-digit",
           minute: "2-digit",
           timeZone: this.timeZone,
-        })
+        }).format(new Date(new Date(d.last_quarter).getTime() + 15 * 60_000))
       : null;
     return html`<section class="card tight" aria-labelledby="rt-title">
       <div>
@@ -814,7 +812,7 @@ export class ZephyrStroom extends LitElement {
                 <span
                   ><span class="k-l">${this.tr("stroom.reg_recovery")}</span
                   ><b
-                    >${r.recovery_s === null ? "–" : this.tr("stroom.reg_seconds", { s: r.recovery_s.toLocaleString(this.locale) })}</b
+                    >${r.recovery_s === null ? "–" : this.tr("stroom.reg_seconds", { s: numberFormat(this.locale).format(r.recovery_s) })}</b
                   ></span
                 >
                 <span
