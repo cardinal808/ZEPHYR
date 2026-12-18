@@ -249,6 +249,15 @@ export function nextTaps(taps: number[], now: number): number[] {
   return [...taps.filter((t) => now - t < TAP_WINDOW_MS), now];
 }
 
+/** *Planner → Plan*: the switches under the numbers, next to the panel's own *72 uur*. */
+export function toggleLast(fields: SettingField[]): SettingField[] {
+  if (!fields.some((f) => f.kind === "bool")) return fields;
+  return [
+    ...fields.filter((f) => f.kind !== "bool"),
+    ...fields.filter((f) => f.kind === "bool"),
+  ];
+}
+
 function experimentalOn(): boolean {
   try {
     return window.localStorage.getItem(EXPERIMENTAL_KEY) === "1";
@@ -1099,6 +1108,7 @@ export class ZephyrSettings extends LitElement {
         <ul>
           ${this.renderFields(this.sectionFields(current))}
           ${current.key === "general" && this.firstSection(current) ? this.renderTheme() : nothing}
+          ${current.key === "planner" && [null, "plan"].includes(this.activeSection(current)) ? this.renderPlan72() : nothing}
         </ul>
         ${
           // OPDRACHT-ui-verbruikers-een-lijst §Menu: the house picture lives under *General*.
@@ -1228,23 +1238,35 @@ export class ZephyrSettings extends LitElement {
     </li>`;
   }
 
+  /** *72 uur* under *Planner → Plan*: per browser, applies at once (no save, no restart). */
+  private renderPlan72(): TemplateResult {
+    return html`<li>
+      <div class="text">
+        <div class="labelrow">
+          <label id="plan72-label">${this.tr("settings.plan72.label")}</label>
+        </div>
+        <span class="help">${this.tr("settings.plan72.help")}</span>
+      </div>
+      <div class="control">
+        <button
+          type="button"
+          role="switch"
+          class="switch"
+          aria-labelledby="plan72-label"
+          aria-checked=${this.plan72 ? "true" : "false"}
+          @click=${() => this.setPlan72(!this.plan72)}
+        >
+          <span></span>
+        </button>
+      </div>
+    </li>`;
+  }
+
   /** *Experimental*: functions to try before they are finished. */
   private renderExperimental(): TemplateResult {
     return html`<div class="about">
       <p>${this.tr("settings.experimental.intro")}</p>
-      <label class="exp">
-        <input
-          type="checkbox"
-          .checked=${this.plan72}
-          @change=${(e: Event) => this.setPlan72((e.target as HTMLInputElement).checked)}
-        />
-        <span>
-          <b>${this.tr("settings.experimental.plan72")}</b>
-          <small class="muted"
-            >${this.tr("settings.experimental.plan72_help")}</small
-          >
-        </span>
-      </label>
+      <p class="muted">${this.tr("settings.experimental.none")}</p>
       <button
         type="button"
         class="linkish"
@@ -1264,7 +1286,10 @@ export class ZephyrSettings extends LitElement {
 
   private sectionFields(g: SettingsGroup): SettingField[] {
     const active = this.activeSection(g);
-    return active ? g.fields.filter((f) => f.section === active) : g.fields;
+    const shown = active
+      ? g.fields.filter((f) => f.section === active)
+      : g.fields;
+    return g.key === "planner" && active === "plan" ? toggleLast(shown) : shown;
   }
 
   /** The group's name: *Large consumers* is *Consumers* once the one list is there. */
@@ -5503,32 +5528,40 @@ export class ZephyrSettings extends LitElement {
       background: var(--z-text);
       color: var(--z-on-text);
     }
+    /* Off: an outlined track like the input fields, with a muted knob; on: the accent colour. The
+       right edge lines up with the input fields (the unit column is 44 px + 6 px gap). */
     .switch {
       width: 48px;
       height: 28px;
+      margin-right: 50px;
       padding: 0;
       border-radius: 999px;
-      border: 0;
+      border: 1px solid var(--z-border);
       background: var(--z-track);
       position: relative;
       cursor: pointer;
+      box-sizing: border-box;
     }
     .switch span {
       position: absolute;
       top: 3px;
       left: 3px;
-      width: 22px;
-      height: 22px;
+      width: 20px;
+      height: 20px;
       border-radius: 50%;
-      background: var(--z-card);
+      background: var(--z-text);
+      opacity: 0.55;
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
       transition: left 0.15s;
     }
     .switch[aria-checked="true"] {
       background: var(--z-charge);
+      border-color: var(--z-charge);
     }
     .switch[aria-checked="true"] span {
       left: 23px;
+      background: #fff;
+      opacity: 1;
     }
     :disabled {
       cursor: not-allowed;

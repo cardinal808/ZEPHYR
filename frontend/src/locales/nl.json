@@ -1457,8 +1457,7 @@
     "experimental": {
       "intro": "Hier staan functies om uit te proberen voordat ze af zijn. Ze kunnen veranderen of weer verdwijnen.",
       "hide": "Experimenteel verbergen",
-      "plan72": "72 uur in Prijzen en plan",
-      "plan72_help": "Een knop 72 uur met vandaag, morgen en overmorgen. Overmorgen is de verwachting (gestreept); het plan rekent er nog niet mee."
+      "none": "Er is nu niets om uit te proberen."
     },
     "theme": {
       "label": "Thema",
@@ -1468,7 +1467,11 @@
       "dark": "Donker"
     },
     "src_why_grey": "Niet te kiezen ({label}): ZEPHYR wil de kale marktprijs en telt opslag, belasting en btw zelf op.",
-    "src_none_bare": "Geen kale prijsbron gevonden. De Nord Pool-integratie die in Home Assistant zelf zit, geeft altijd de kale prijs: Instellingen → Apparaten & diensten → Integratie toevoegen → Nord Pool."
+    "src_none_bare": "Geen kale prijsbron gevonden. De Nord Pool-integratie die in Home Assistant zelf zit, geeft altijd de kale prijs: Instellingen → Apparaten & diensten → Integratie toevoegen → Nord Pool.",
+    "plan72": {
+      "label": "72 uur in Prijzen en plan",
+      "help": "Een knop 72 uur met vandaag, morgen en overmorgen. Overmorgen is een verwachting (gestreept). Geldt voor deze browser en meteen, zonder opslaan."
+    }
   },
   "airco": {
     "blocked": "{name} {kw} · niet uit de accu",
