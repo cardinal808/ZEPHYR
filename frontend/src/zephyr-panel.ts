@@ -1,5 +1,6 @@
 // ZEPHYR panel (M6, SPEC-ui). UI-1: header, menu and the three cards of *Now* on the Plan screen.
 import { planOff } from "./plan-off";
+import type { RunInput } from "./plan";
 import type { ForecastPanelView } from "./forecast-quality";
 import {
   type LinkEvent,
@@ -124,6 +125,8 @@ import type {
   PlanNow,
   SubscribeEvent,
 } from "./types";
+
+const NO_RUNS: RunInput[] = [];
 
 type View = "plan" | "stroom" | "sets" | "savings" | "settings" | "diagnostics";
 type Status = LinkStatus;
@@ -490,14 +493,22 @@ export class ZephyrPanel extends LitElement {
   };
 
   /** Planned runs for the chart: name, start (fixed or advised) and duration. */
-  private runInputs(): {
-    name: string;
-    start: string;
-    minutes: number;
-    fixed: boolean;
-  }[] {
+  /** SPOED Chrome 159.0.8154.108: the same list as long as the appliances did not change, so the
+   * chart does not draw itself again on every message from Zephyr. */
+  private runsFor?: AppliancesView;
+  private runsCache: RunInput[] = [];
+
+  private runInputs(): RunInput[] {
+    if (planOff("runs")) return NO_RUNS;
     const v = this.appliancesView;
-    if (!v) return [];
+    if (v === this.runsFor) return this.runsCache;
+    this.runsFor = v;
+    this.runsCache = this.buildRunInputs(v);
+    return this.runsCache;
+  }
+
+  private buildRunInputs(v: AppliancesView | undefined): RunInput[] {
+    if (!v) return NO_RUNS;
     const names = new Map(v.appliances.map((a) => [a.id, a]));
     return v.planned.flatMap((p) => {
       const start = p.fixed_start ?? p.best_start;
