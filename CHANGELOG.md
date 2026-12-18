@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.671 — Panel: every number and date formatter comes from one cache
+Chrome 159 could get stuck in a garbage collection on the Plan tab and stop responding to clicks. Many panel views created a new number or date formatter for every value on every redraw. Such formatters are heavy objects outside the normal JavaScript memory. All of them now come from the shared cache in `format.ts`, and a test keeps it that way.
+
 ### 0.8.670 — The "incomplete" tip in Power speaks of every consumer
 The tooltip at a consumer whose figure for today is incomplete said it was about the air conditioner, also for a charge point, a Quooker or an appliance. It now speaks of the consumer itself.
 
