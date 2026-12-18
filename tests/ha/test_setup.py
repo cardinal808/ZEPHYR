@@ -560,3 +560,20 @@ async def test_set_entities_come_back_after_the_offgrid_switch_mixup(hass: HomeA
     assert registry.async_get("switch.zephyr_set_1_off_grid_socket").config_subentry_id == sub  # type: ignore[union-attr]
     assert _set_device(hass, SERIAL_1).config_entries_subentries == {entry.entry_id: {sub}}
     assert hass.states.get("sensor.zephyr_set_1_state_of_charge") is not None
+
+
+async def test_every_entity_of_a_set_sits_under_that_sets_subentry(hass: HomeAssistant, fake_sets: FakeSets) -> None:
+    """Every entity on a set's device, on every platform, belongs to that set's subentry; else HA
+    links the device to the main entry too and can drop the set's entities (SPOED 18-12)."""
+    entry = await _two_sets(hass, fake_sets)
+    registry = er.async_get(hass)
+    for serial in (SERIAL_1, SERIAL_2):
+        device = _set_device(hass, serial)
+        subs = device.config_entries_subentries[entry.entry_id]
+        assert len(subs) == 1 and None not in subs
+        wrong = [
+            e.entity_id
+            for e in er.async_entries_for_device(registry, device.id, include_disabled_entities=True)
+            if e.config_subentry_id not in subs
+        ]
+        assert wrong == []
