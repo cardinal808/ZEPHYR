@@ -416,6 +416,8 @@ export interface BatteryDaysSet {
   power_sensor?: "missing" | "off" | "no_statistics" | "ok";
   power_entity?: string | null;
   power_hours?: number;
+  /** The set has its own AC meter; stand-by comes from that meter, so without one it stays empty. */
+  meter?: boolean;
 }
 
 /** OPDRACHT-set1-vermogenssensor-uit §2: why a set shows no *RTE (set)* or stand-by (the text key),
@@ -427,6 +429,12 @@ export function powerSensorReason(s: BatteryDaysSet): string | null {
       return "eff_power_off";
     case "no_statistics":
       return "eff_power_wait";
+    case "ok":
+      // CHECK rendement-set-leeg: the sensor is fine but has too few hours yet (it was off or gone).
+      // Without its own meter a set never has a stand-by, so only a missing efficiency counts then.
+      return s.efficiency == null || (s.meter !== false && s.standby_w == null)
+        ? "eff_power_wait"
+        : null;
     case "missing":
       return "eff_power_missing";
     default:
