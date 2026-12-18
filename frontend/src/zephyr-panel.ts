@@ -1,4 +1,5 @@
 // ZEPHYR panel (M6, SPEC-ui). UI-1: header, menu and the three cards of *Now* on the Plan screen.
+import { planOff } from "./plan-off";
 import type { ForecastPanelView } from "./forecast-quality";
 import {
   type LinkEvent,
@@ -1730,33 +1731,40 @@ export class ZephyrPanel extends LitElement {
     const stale = this.status === "ok" ? "" : "stale";
     const replaced = priceReplaced(this.settingsView);
     return html`${
-        replaced
-          ? html`<div class="banner" role="alert">
-              ${
-                replaced.to
-                  ? this.tr("settings.src_replaced", {
-                      from: replaced.from ?? "",
-                      to: replaced.to,
-                    })
-                  : this.tr("settings.src_replaced_none", {
-                      from: replaced.from ?? "",
-                    })
-              }
-              <button
-                type="button"
-                class="link"
-                @click=${() => this.show("settings")}
-              >
-                ${this.tr("settings.src_choose_other")}
-              </button>
-            </div>`
-          : nothing
-      }
-      <section class="cards ${stale}" aria-label=${this.tr("now.title")}>
-        ${this.renderNow(now)} ${this.renderBattery(now)}
-        ${this.renderNext(now)}
-      </section>
-      ${now.price_entity ? this.renderPlanParts(now, stale) : nothing}`;
+      replaced
+        ? html`<div class="banner" role="alert">
+            ${
+              replaced.to
+                ? this.tr("settings.src_replaced", {
+                    from: replaced.from ?? "",
+                    to: replaced.to,
+                  })
+                : this.tr("settings.src_replaced_none", {
+                    from: replaced.from ?? "",
+                  })
+            }
+            <button
+              type="button"
+              class="link"
+              @click=${() => this.show("settings")}
+            >
+              ${this.tr("settings.src_choose_other")}
+            </button>
+          </div>`
+        : nothing
+    }
+    ${
+      planOff("cards")
+        ? nothing
+        : html`<section
+            class="cards ${stale}"
+            aria-label=${this.tr("now.title")}
+          >
+            ${this.renderNow(now)} ${this.renderBattery(now)}
+            ${this.renderNext(now)}
+          </section>`
+    }
+    ${now.price_entity ? this.renderPlanParts(now, stale) : nothing}`;
   }
 
   private renderPlanParts(now: Now, stale: string): TemplateResult {
@@ -1764,6 +1772,28 @@ export class ZephyrPanel extends LitElement {
     if (now.mode !== "dynamic_forecasting")
       note = this.tr("plan.mode_note", { mode: this.tr(`mode.${now.mode}`) });
     else if (!now.live) note = this.tr("plan.shadow_note");
+    const parts = html`<zephyr-appliances
+      .view=${this.appliancesView}
+      .quarters=${this.planView?.quarters ?? []}
+      .uiLang=${this.uiLang}
+      .locale=${this.locale}
+      .timeZone=${this.timeZone}
+      .clockMs=${this.clockMs}
+      .plan=${this.planAppliance}
+      .clear=${this.clearAppliance}
+    ></zephyr-appliances>`;
+    const appliances = planOff("appliances") ? nothing : parts;
+    const tiles = planOff("tiles") ? nothing : this.renderReserveTiles();
+    const duo =
+      this.planView && !(planOff("blocks") && planOff("why"))
+        ? html`<section class="duo ${stale}">
+            ${planOff("blocks") ? nothing : this.renderBlocks(this.planView)}
+            ${planOff("why") ? nothing : this.renderWhy(this.planView)}
+          </section>`
+        : nothing;
+    if (planOff("chart"))
+      return html`${note ? html`<div class="banner info" role="note">${note}</div>` : nothing}
+      ${appliances} ${tiles} ${duo}`;
     return html`${note ? html`<div class="banner info" role="note">${note}</div>` : nothing}
       <zephyr-prices-plan
         class=${stale}
@@ -1783,19 +1813,9 @@ export class ZephyrPanel extends LitElement {
           this.openGroup = e.detail;
           this.show("settings");
         }}
-        ><zephyr-appliances
-          .view=${this.appliancesView}
-          .quarters=${this.planView?.quarters ?? []}
-          .uiLang=${this.uiLang}
-          .locale=${this.locale}
-          .timeZone=${this.timeZone}
-          .clockMs=${this.clockMs}
-          .plan=${this.planAppliance}
-          .clear=${this.clearAppliance}
-        ></zephyr-appliances
-        >${this.renderReserveTiles()}</zephyr-prices-plan
+        >${appliances}${tiles}</zephyr-prices-plan
       >
-      ${this.planView ? html`<section class="duo ${stale}">${this.renderBlocks(this.planView)} ${this.renderWhy(this.planView)}</section>` : nothing}`;
+      ${duo}`;
   }
 
   /** OPDRACHT-zonnebonus-geen-accu-export: no battery export in the bonus window. */
