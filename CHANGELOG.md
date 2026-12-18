@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.674 — Panel: the plan chart no longer redraws on every message
+The Plan tab still hung in Chrome 159.0.8154.108 with the appliance buttons in their own card. The chart got a new list of planned appliance runs on every message from Zephyr and drew itself again each time; the list now stays the same until the appliances change. The cost estimate on the appliance buttons is kept until the plan, the appliance or the clock changes. Two extra test switches for `?zephyr_off=`: `runs` and `estimate`.
+
 ### 0.8.673 — Panel: the appliance buttons get their own card under the plan chart
 Chrome 159.0.8154.108 hung on the Plan tab: with the appliance buttons inside the chart card, a garbage collection in that Chrome build never finished. The buttons now sit in a card of their own directly below the chart; the card is left out when there are no appliances to plan.
 
