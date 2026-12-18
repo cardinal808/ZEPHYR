@@ -53,7 +53,17 @@ import {
   type DiagSet,
 } from "./diag";
 import { iconKey } from "./appliances";
-import { clock, day, euro, kwh, number, percent, sameDay } from "./format";
+import {
+  clock,
+  day,
+  euro,
+  kwh,
+  number,
+  percent,
+  sameDay,
+  numberFormat,
+  dateFormat,
+} from "./format";
 import {
   QUALITY_ROWS,
   bestSource,
@@ -797,7 +807,7 @@ export class ZephyrDiagnostics extends LitElement {
       (d) =>
         html`<li class=${d.used === false ? "unused" : ""}>
           ${day(`${d.day}T12:00:00Z`, this.locale, this.timeZone)} ·
-          ${this.tr("selfuse.day_row", { kwh: d.drain_kwh.toLocaleString(this.locale, { maximumFractionDigits: 2 }), h: d.hours.toLocaleString(this.locale) })}${d.recalibrated ? html` <small>${this.tr("selfuse.recalibrated")}</small>` : nothing}${
+          ${this.tr("selfuse.day_row", { kwh: numberFormat(this.locale, { maximumFractionDigits: 2 }).format(d.drain_kwh), h: numberFormat(this.locale).format(d.hours) })}${d.recalibrated ? html` <small>${this.tr("selfuse.recalibrated")}</small>` : nothing}${
             d.used === false
               ? html` <small
                   >${this.tr(d.why === "first_day" || d.why === "outlier" ? `selfuse.not_counted_${d.why}` : "selfuse.not_counted")}</small
@@ -810,7 +820,7 @@ export class ZephyrDiagnostics extends LitElement {
       (p) =>
         html`<li>
           ${this.when(p.start)} – ${this.when(p.end)} ·
-          ${this.tr("selfuse.period_row", { h: Math.round(p.hours).toLocaleString(this.locale), w: Math.round(p.w) })}
+          ${this.tr("selfuse.period_row", { h: numberFormat(this.locale).format(Math.round(p.hours)), w: Math.round(p.w) })}
           <small>${this.tr(`selfuse.period_${p.kind}`)}</small>
         </li>`,
     );
@@ -948,9 +958,7 @@ export class ZephyrDiagnostics extends LitElement {
       return html`<h2 id="wr-title">${this.tr("diag.counters")}</h2>
         <p class="muted">${this.tr("diag.no_sets")}</p>`;
     const n = (v: number | null | undefined) =>
-      v === null || v === undefined
-        ? "–"
-        : new Intl.NumberFormat(this.locale).format(v);
+      v === null || v === undefined ? "–" : numberFormat(this.locale).format(v);
     return html`<h2 id="wr-title">
         ${this.tr(view.shadow ? "diag.counters_shadow" : "diag.counters")}
       </h2>
@@ -1086,7 +1094,7 @@ export class ZephyrDiagnostics extends LitElement {
   }
 
   private renderPeaks(days: PeakDay[]): TemplateResult {
-    const today = new Intl.DateTimeFormat("en-CA", {
+    const today = dateFormat("en-CA", {
       timeZone: this.timeZone,
     }).format(new Date());
     const st = peakStats(days, today);
@@ -1130,7 +1138,7 @@ export class ZephyrDiagnostics extends LitElement {
                       style="height:${Math.max(2, (d.kwh / max) * 100)}%"
                     ></i>
                     <span
-                      >${new Intl.DateTimeFormat(this.locale, { day: "numeric", timeZone: "UTC" }).format(new Date(`${d.day}T12:00:00Z`))}</span
+                      >${dateFormat(this.locale, { day: "numeric", timeZone: "UTC" }).format(new Date(`${d.day}T12:00:00Z`))}</span
                     >
                   </div>`,
               )}
@@ -1211,7 +1219,7 @@ export class ZephyrDiagnostics extends LitElement {
     const all = this.runsOpen.has(a.id);
     const shown = all ? runs : runs.slice(0, 5);
     const w = (v: number) =>
-      `${new Intl.NumberFormat(this.locale).format(Math.round(v))} W`;
+      `${numberFormat(this.locale).format(Math.round(v))} W`;
     return html`${
       runs.length
         ? html`<table class="aruns">
@@ -1315,24 +1323,24 @@ export class ZephyrDiagnostics extends LitElement {
     const k = (v: number | undefined) =>
       v === undefined
         ? "–"
-        : new Intl.NumberFormat(this.locale, {
+        : numberFormat(this.locale, {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
           }).format(v);
     const time = (iso: string) =>
-      new Date(iso).toLocaleString(this.locale, {
+      dateFormat(this.locale, {
         day: "numeric",
         month: "short",
         hour: "2-digit",
         minute: "2-digit",
         timeZone: this.timeZone,
-      });
+      }).format(new Date(iso));
     const dur = (s: number) =>
       s < 120
         ? `${Math.round(s)} s`
         : s < 7200
           ? `${Math.round(s / 60)} min`
-          : `${(s / 3600).toLocaleString(this.locale, { maximumFractionDigits: 1 })} h`;
+          : `${numberFormat(this.locale, { maximumFractionDigits: 1 }).format(s / 3600)} h`;
     const every = allGaps(e);
     const gaps = this.allGapsOpen ? every : every.slice(0, GAPS_SHOWN);
     const multi = e.sets.length > 1;
@@ -1445,8 +1453,8 @@ export class ZephyrDiagnostics extends LitElement {
       const s = sign && v > 0 ? "+" : v < 0 ? "−" : "";
       const a = Math.abs(v);
       return m === "cost"
-        ? `${s}€ ${new Intl.NumberFormat(this.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(a)}`
-        : `${s}${new Intl.NumberFormat(this.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(a)} kWh`;
+        ? `${s}€ ${numberFormat(this.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(a)}`
+        : `${s}${numberFormat(this.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(a)} kWh`;
     };
     const days = pc.days.filter((d) => d[this.metric]);
     const top = Math.max(
@@ -1555,7 +1563,7 @@ export class ZephyrDiagnostics extends LitElement {
   }
 
   private checkDay(iso: string): string {
-    return new Intl.DateTimeFormat(this.locale, {
+    return dateFormat(this.locale, {
       weekday: "short",
       day: "numeric",
       timeZone: "UTC",
@@ -1590,7 +1598,7 @@ export class ZephyrDiagnostics extends LitElement {
     const kwh = (v: number | null | undefined, sign = false) =>
       v === null || v === undefined
         ? "–"
-        : `${sign && v > 0 ? "+" : v < 0 ? "−" : ""}${new Intl.NumberFormat(
+        : `${sign && v > 0 ? "+" : v < 0 ? "−" : ""}${numberFormat(
             this.locale,
             { minimumFractionDigits: 1, maximumFractionDigits: 1 },
           ).format(Math.abs(v))} kWh`;
@@ -1665,7 +1673,7 @@ export class ZephyrDiagnostics extends LitElement {
                           c.degree_days !== undefined
                             ? html` <small
                                 >${this.tr("diag.cons_dd", {
-                                  n: new Intl.NumberFormat(this.locale, {
+                                  n: numberFormat(this.locale, {
                                     maximumFractionDigits: 1,
                                   }).format(c.degree_days),
                                 })}</small
@@ -1788,7 +1796,7 @@ export class ZephyrDiagnostics extends LitElement {
   /** The house against the outdoor temperature: kWh per day by degree days, with the learned line. */
   private renderHouseTemp(h: HouseTemperature): TemplateResult {
     const nf = (v: number, digits = 1) =>
-      new Intl.NumberFormat(this.locale, {
+      numberFormat(this.locale, {
         minimumFractionDigits: digits,
         maximumFractionDigits: digits,
       }).format(v);
@@ -1882,7 +1890,7 @@ export class ZephyrDiagnostics extends LitElement {
                   (p) =>
                     svg`<circle class=${`pt ${p.kind}${p.removed ? " removed" : ""}`} cx=${sx(p.x)} cy=${sy(p.kwh)} r="4">
                     <title>${this.tr("diag.ht_point", {
-                      date: new Intl.DateTimeFormat(this.locale, {
+                      date: dateFormat(this.locale, {
                         day: "numeric",
                         month: "short",
                         timeZone: this.timeZone,
@@ -1922,7 +1930,7 @@ export class ZephyrDiagnostics extends LitElement {
     const d = p[this.dayKind];
     const st = profileStats(d);
     const nf = (v: number, digits = 1) =>
-      new Intl.NumberFormat(this.locale, {
+      numberFormat(this.locale, {
         minimumFractionDigits: digits,
         maximumFractionDigits: digits,
       }).format(v);

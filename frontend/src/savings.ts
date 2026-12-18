@@ -12,7 +12,7 @@ import {
   type Bill,
 } from "./bill";
 import { consumerName } from "./airco";
-import { euro, kwh, number } from "./format";
+import { euro, kwh, number, numberFormat, dateFormat } from "./format";
 import { t, type Lang } from "./i18n";
 import {
   choiceLabel,
@@ -502,7 +502,7 @@ export class ZephyrSavings extends LitElement {
 
   /** Card *Energierekening* (OPDRACHT-energierekening, mock 30-11). */
   private renderBill(b: Bill): TemplateResult {
-    const monthName = new Intl.DateTimeFormat(this.locale, {
+    const monthName = dateFormat(this.locale, {
       month: "long",
       timeZone: "UTC",
     }).format(new Date(`${b.month}-15T00:00:00Z`));
@@ -679,7 +679,7 @@ export class ZephyrSavings extends LitElement {
       }
     </div>`;
     const first = b.month + "-01";
-    const until = new Intl.DateTimeFormat(this.locale, {
+    const until = dateFormat(this.locale, {
       day: "numeric",
       month: "short",
       timeZone: "UTC",
@@ -1267,7 +1267,7 @@ export class ZephyrSavings extends LitElement {
   }
 
   private date(iso: string): string {
-    return new Intl.DateTimeFormat(this.locale, {
+    return dateFormat(this.locale, {
       day: "numeric",
       month: "long",
       year: "numeric",
@@ -1370,7 +1370,7 @@ export class ZephyrSavings extends LitElement {
     const span = top - bottom;
     const zero = (top / span) * 100;
     const fmtDay = (d: string) =>
-      new Intl.DateTimeFormat(this.locale, {
+      dateFormat(this.locale, {
         weekday: "short",
         day: "numeric",
         month: "short",
@@ -1500,7 +1500,7 @@ export class ZephyrSavings extends LitElement {
           ${days.map((d, i) =>
             i % 7 === 0 && days.length - i > 3
               ? html`<span style="left:${((i + 0.5) / days.length) * 100}%"
-                  >${new Intl.DateTimeFormat(this.locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d.day}T12:00:00Z`))}</span
+                  >${dateFormat(this.locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d.day}T12:00:00Z`))}</span
                 >`
               : nothing,
           )}
@@ -1528,7 +1528,7 @@ export class ZephyrSavings extends LitElement {
   /** Quarters as time: "45 min" or "1,5 uur". */
   private quarterTime(q: number): string {
     if (q < 4) return `${q * 15} min`;
-    const h = new Intl.NumberFormat(this.locale, {
+    const h = numberFormat(this.locale, {
       maximumFractionDigits: 2,
     }).format(q / 4);
     return this.tr("savings.hours", { h });

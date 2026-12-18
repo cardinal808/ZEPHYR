@@ -1,6 +1,6 @@
 // Screen "Diagnose" and the controls (SPEC-ui §4.1, §4.2 point 4, §4.5; UI-8). Pure helpers.
 import { kindText } from "./airco";
-import { signedWatts, watts } from "./format";
+import { signedWatts, watts, numberFormat } from "./format";
 import { t, type Lang } from "./i18n";
 import type { Localized } from "./types";
 
@@ -243,7 +243,7 @@ export function eventText(
       });
     case "test":
       return t(lang, "diag.event.test", {
-        power: new Intl.NumberFormat(locale).format(e.power ?? 0),
+        power: numberFormat(locale).format(e.power ?? 0),
       });
     case "excluded_on":
       return t(lang, "diag.event.excluded_on", {
@@ -267,9 +267,7 @@ export function eventText(
       return maxLimitText(e, lang, locale, names);
     case "packs": {
       const kwhFmt = (v: number | undefined) =>
-        new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(
-          v ?? 0,
-        );
+        numberFormat(locale, { maximumFractionDigits: 2 }).format(v ?? 0);
       return t(lang, "diag.event.packs", {
         set: setText(e.set, lang, names),
         from: String(e.packs?.[0] ?? "–"),
@@ -296,7 +294,7 @@ export function maxLimitText(
   names: Record<number, string> = {},
 ): string {
   const n = (v: number | null) =>
-    v === null ? "–" : new Intl.NumberFormat(locale).format(v);
+    v === null ? "–" : numberFormat(locale).format(v);
   const parts = (["charge", "deliver"] as const)
     .filter((k) => e[k])
     .map((k) => {

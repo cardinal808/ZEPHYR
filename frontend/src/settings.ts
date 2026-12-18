@@ -1,5 +1,6 @@
 // Screen "Instellingen" (SPEC-ui §4.4; UI-6 reading, UI-7 changing).
 // Live fields save at once; sources and corrections are collected and saved together, because ZEPHYR restarts for them.
+import { numberFormat, dateFormat } from "./format";
 import "./consumers";
 import type { ConsumersView } from "./consumers";
 import type { HouseTemperature } from "./house-temp";
@@ -650,7 +651,7 @@ export function formatNumber(
       : step === "any"
         ? 5
         : 0;
-  return new Intl.NumberFormat(locale, {
+  return numberFormat(locale, {
     minimumFractionDigits: 0,
     maximumFractionDigits: digits,
   }).format(value);
@@ -1693,7 +1694,7 @@ export class ZephyrSettings extends LitElement {
               <span class="sm"
                 >${s.model}${short ? ` · ${short}` : ""}${!many && s.packs.length ? ` · ${packs(s.packs.length)}` : ""}${
                   !many && s.capacity_kwh
-                    ? ` · ${new Intl.NumberFormat(this.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(s.capacity_kwh)} kWh`
+                    ? ` · ${numberFormat(this.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(s.capacity_kwh)} kWh`
                     : ""
                 }${s.online ? "" : ` · ${this.tr("sets.status.offline").toLowerCase()}`}</span
               >
@@ -1752,7 +1753,7 @@ export class ZephyrSettings extends LitElement {
 
   private renderVacation(v: VacationView, canEdit: boolean): TemplateResult {
     const fmt = (iso: string) =>
-      new Intl.DateTimeFormat(this.locale, {
+      dateFormat(this.locale, {
         weekday: "short",
         day: "numeric",
         month: "long",
@@ -2845,7 +2846,7 @@ export class ZephyrSettings extends LitElement {
         this.change(ent, w.price_forecast_entity);
     };
     const nf = (x: number) =>
-      new Intl.NumberFormat(this.locale, {
+      numberFormat(this.locale, {
         minimumFractionDigits: 3,
         maximumFractionDigits: 3,
       }).format(x);
@@ -3146,8 +3147,8 @@ export class ZephyrSettings extends LitElement {
                     >${
                       opt.checked
                         ? ` · ${this.tr("settings.tariff_option_checked", {
-                            date: new Date(opt.checked).toLocaleDateString(
-                              this.locale,
+                            date: dateFormat(this.locale).format(
+                              new Date(opt.checked),
                             ),
                           })}`
                         : ""
@@ -3202,7 +3203,7 @@ export class ZephyrSettings extends LitElement {
     const use = bonusUse(b);
     if (!use) return nothing;
     const nf = (v: number, d: number) =>
-      new Intl.NumberFormat(this.locale, {
+      numberFormat(this.locale, {
         minimumFractionDigits: d,
         maximumFractionDigits: d,
       }).format(v);
@@ -3259,7 +3260,7 @@ export class ZephyrSettings extends LitElement {
     if (t.checked)
       parts.push(
         this.tr("settings.table_checked", {
-          date: new Intl.DateTimeFormat(this.locale, {
+          date: dateFormat(this.locale, {
             dateStyle: "short",
           }).format(new Date(`${t.checked.slice(0, 10)}T12:00:00`)),
         }),
@@ -3341,10 +3342,11 @@ export class ZephyrSettings extends LitElement {
     if (f.kind === "number")
       return `${formatNumber(Number(value), f.step, this.locale)}${f.unit ? ` ${f.unit}` : ""}`;
     if (f.kind === "date")
-      return new Date(`${String(value)}T12:00:00`).toLocaleDateString(
-        this.locale,
-        { day: "numeric", month: "long", year: "numeric" },
-      );
+      return dateFormat(this.locale, {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      }).format(new Date(`${String(value)}T12:00:00`));
     if (f.kind === "select") {
       if (f.key === "tariff_supplier")
         return (

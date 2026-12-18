@@ -11,7 +11,7 @@ import {
 import { property, state } from "lit/decorators.js";
 
 import { element } from "./define";
-import { percent, signedWatts } from "./format";
+import { percent, signedWatts, numberFormat, dateFormat } from "./format";
 import { t, type Lang } from "./i18n";
 import { wsErrorText } from "./ws-error";
 import {
@@ -475,11 +475,11 @@ export class ZephyrSetEdit extends LitElement {
       d.power_out_entity !== saved.power_out_entity;
     const energyParams = (since: string | null | undefined) => ({
       since: since
-        ? new Date(since).toLocaleDateString(this.locale, {
+        ? dateFormat(this.locale, {
             day: "numeric",
             month: "short",
             year: "numeric",
-          })
+          }).format(new Date(since))
         : "",
     });
     return html`<details
@@ -633,9 +633,9 @@ export class ZephyrSetEdit extends LitElement {
     const lo = Math.min(...months.map((m) => m.efficiency), 1);
     const floor = Math.max(0, Math.floor(lo * 10) / 10 - 0.1);
     const monthName = (m: string) =>
-      new Date(`${m}-15T12:00:00Z`).toLocaleDateString(this.locale, {
-        month: "short",
-      });
+      dateFormat(this.locale, { month: "short" }).format(
+        new Date(`${m}-15T12:00:00Z`),
+      );
     return html`<div class="hist">
       <h4>${this.tr("meter.history.title")}</h4>
       <p class="hint">${this.tr("meter.history.intro")}</p>
@@ -674,10 +674,9 @@ export class ZephyrSetEdit extends LitElement {
                     h.standby_w == null
                       ? ""
                       : this.tr("meter.history.per_day", {
-                          kwh: ((h.standby_w * 24) / 1000).toLocaleString(
-                            this.locale,
-                            { maximumFractionDigits: 2 },
-                          ),
+                          kwh: numberFormat(this.locale, {
+                            maximumFractionDigits: 2,
+                          }).format((h.standby_w * 24) / 1000),
                         })
                   }</span
                 >

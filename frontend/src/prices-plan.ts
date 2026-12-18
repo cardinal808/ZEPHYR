@@ -746,7 +746,7 @@ export class ZephyrPricesPlan extends LitElement {
     const x = Math.max(...scales);
     return html`<p class="fcline muted">
       ${this.tr("plan.fc_band_low", {
-        x: new Intl.NumberFormat(this.locale, {
+        x: numberFormat(this.locale, {
           maximumFractionDigits: 1,
         }).format(x),
       })}
