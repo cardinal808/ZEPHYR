@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.686 — Menu button on narrow screens
+- The Home Assistant menu button now shows in the ZEPHYR panel on narrow screens (phone in portrait), so the sidebar can be opened again.
+
 ### 0.8.685 — No more Home Assistant deprecation warnings about the device registry
 The repair step for the off-grid socket switch and renaming an appliance used device-registry calls that Home Assistant has deprecated since 2026.8 (they stop working in 2027.8 and 2027.10). They now use the new calls where Home Assistant has them, and the old ones only on older versions.
 
