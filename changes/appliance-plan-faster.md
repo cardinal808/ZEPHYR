@@ -1,3 +1,0 @@
-### Planning appliances takes far less computing
-
-Every planned run tried every quarter in its window with a full plan, so a few runs could keep Home Assistant busy for many seconds. Now a run is judged every two hours, at the starts a quick estimate finds cheapest, and then per quarter around the best one: in tests just as cheap, with about a quarter of the full plans. A preview only searches for the new run (the planned ones stay where they are) and gives the same answer for a minute. A replan keeps the chosen starts while the wish and the known prices stay the same, and only one placement runs at a time. The diagnostics show how many full plans the last search took and how long.
