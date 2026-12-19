@@ -93,7 +93,94 @@ export interface BlockWhy {
 }
 
 /** A note on the whole plan (``why_notes``). */
+/** One fixed block of a flexible load in the plan (OPDRACHT-externe-laadblokken-zichtbaar-in-plan). */
+export interface FlexBlock {
+  key: string;
+  /** The charge point's name, else the key or ``planned_by``. */
+  name: string;
+  /** Who planned it, e.g. ``evcc``; null = ZEPHYR itself. */
+  planned_by: string | null;
+  start: string;
+  end: string;
+  kw: number;
+  kwh: number;
+  /** Expected cost at the planner's prices, €. */
+  cost: number | null;
+  /** What the battery does in the block: ``free``, ``no_charge`` or ``hold``. */
+  battery: "free" | "no_charge" | "hold";
+  /** The parts when the block has gaps (#766); absent = one part from ``start`` to ``end``. */
+  blocks?: { start: string; end: string; power_w: number }[];
+}
+
+export interface FlexBar {
+  block: FlexBlock;
+  left: number;
+  width: number;
+  row: number;
+}
+
+/** Fixed blocks as bars on the time axis, like the appliance runs; overlapping blocks get their own row. */
+export function flexBars(quarters: Quarter[], flex: FlexBlock[]): FlexBar[] {
+  if (!quarters.length || !flex.length) return [];
+  const t0 = new Date(quarters[0].start).getTime();
+  const n = quarters.length;
+  const q = 15 * 60_000;
+  const out: FlexBar[] = [];
+  const rowsEnd: number[] = [];
+  const parts = flex.flatMap((b) =>
+    (b.blocks?.length ? b.blocks : [b]).map((p) => ({
+      b,
+      start: p.start,
+      end: p.end,
+    })),
+  );
+  for (const { b, start, end } of parts.sort((a, c) =>
+    a.start.localeCompare(c.start),
+  )) {
+    const left = (new Date(start).getTime() - t0) / q;
+    const right = (new Date(end).getTime() - t0) / q;
+    if (right <= 0 || left >= n) continue;
+    const from = Math.max(0, left);
+    const to = Math.min(n, right);
+    let row = rowsEnd.findIndex((end) => end <= from);
+    if (row < 0) row = rowsEnd.length;
+    rowsEnd[row] = to;
+    out.push({ block: b, left: from, width: to - from, row });
+  }
+  return out;
+}
+
+/** The fixed blocks that cover this quarter (for the tooltip). */
+export function flexAt(q: Quarter, flex: FlexBlock[]): FlexBlock[] {
+  const t = new Date(q.start).getTime();
+  return flex.filter((b) =>
+    (b.blocks?.length ? b.blocks : [b]).some(
+      (p) => new Date(p.start).getTime() <= t && t < new Date(p.end).getTime(),
+    ),
+  );
+}
+
 export type WhyNote =
+  | {
+      code: "moved_for_flex";
+      key?: string;
+      name: string;
+      planned_by: string | null;
+      from: string;
+      /** Where it charges instead; null = nowhere else. */
+      to: string | null;
+      kwh?: number;
+    }
+  | {
+      code: "hold_for_flex";
+      key?: string;
+      name: string;
+      planned_by: string | null;
+      /** ``hold``: no charging or delivering; ``no_charge``: no charging from the grid. */
+      rule?: "hold" | "no_charge";
+      from: string;
+      to: string;
+    }
   | { code: "limit_full"; at: string; soc: number | null }
   | { code: "earlier_dearer"; before: string; price: number }
   | { code: "buffer"; from: string; buffer_pct: number; min_soc: number }
@@ -212,6 +299,8 @@ export interface PlanView {
   force_charge_at?: string | null;
   /** OPDRACHT-ui-prijsverschil-maat: the price difference the battery can use, per day; null without known prices. */
   spread?: { today: DaySpread | null; tomorrow: DaySpread | null };
+  /** OPDRACHT-externe-laadblokken: fixed blocks from the flexible load API (EVCC, automations, Control). */
+  flex?: FlexBlock[];
   /** OPDRACHT-horizon-overmorgen §1: the estimated day (its quarters are indicative, not in the totals). */
   estimate_day?: {
     date: string;

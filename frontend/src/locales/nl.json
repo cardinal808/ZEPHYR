@@ -224,7 +224,15 @@
     "title_all72": "vandaag t/m overmorgen",
     "forecast_both": "De prijzen van morgen zijn nog niet bekend: het plan rekent morgen met de verwachting van {name} (gestreept). Vanaf {date} staat alleen de verwachting erbij; daar rekent het plan nog niet mee. De prijzen komen rond 13:00.",
     "plan_card_title": "Inplannen",
-    "plan_card_sub": "Tik op een apparaat om een programma te plannen. Bij de laadpaal leg je een reservering vast."
+    "plan_card_sub": "Tik op een apparaat om een programma te plannen. Bij de laadpaal leg je een reservering vast.",
+    "flex_label": "Laadreserveringen",
+    "flex_title": "Laadreserveringen van buiten ZEPHYR",
+    "flex_line": "{name} · {from}–{to} · {kw} kW · {kwh} · ± {cost}",
+    "flex_line_via": "{name} · {from}–{to} · {kw} kW · {kwh} · ± {cost} · via {via}",
+    "flex_battery_waits": "de accu laadt niet in dit blok",
+    "tip_flex": "Laadreservering {name}: {kw} kW (via {via})",
+    "tip_flex_hold": "Laadreservering {name}: {kw} kW (via {via}); de accu laadt niet",
+    "legend_flex": "Laadreservering"
   },
   "blocks": {
     "title": "Blokken",
@@ -325,7 +333,15 @@
       "export_best_only": "Terugleveren om {at}: {sell}, met +{pct} % zonnebonus.",
       "sun_export": "De zon dekt het huis; de accu hoeft niets te leveren. Het overschot gaat naar het net voor {price} per kWh.",
       "sun_hold": "De zon dekt het huis; de accu hoeft niets te leveren.",
-      "tiny_demand": "Het huis vraagt nu heel weinig (±{w} W); leveren levert bijna niets op."
+      "tiny_demand": "Het huis vraagt nu heel weinig (±{w} W); leveren levert bijna niets op.",
+      "moved_for_flex": "Accu laden verschoven van {from} naar {to} voor de laadreservering van {name} (via {via}).",
+      "moved_for_flex_plain": "Accu laden verschoven van {from} naar {to} voor de laadreservering van {name}.",
+      "hold_for_flex": "{from}–{to}: de accu laadt niet uit het net tijdens de laadreservering van {name} (via {via}).",
+      "hold_for_flex_plain": "{from}–{to}: de accu laadt niet uit het net tijdens de laadreservering van {name}.",
+      "moved_for_flex_none": "De accu laadt niet om {from}, vanwege de laadreservering van {name} (via {via}).",
+      "moved_for_flex_none_plain": "De accu laadt niet om {from}, vanwege de laadreservering van {name}.",
+      "hold_for_flex_hold": "{from}–{to}: de accu laadt en levert niet tijdens de laadreservering van {name} (via {via}).",
+      "hold_for_flex_hold_plain": "{from}–{to}: de accu laadt en levert niet tijdens de laadreservering van {name}."
     },
     "title_all": "Waarom dit plan"
   },

@@ -54,6 +54,7 @@ import {
   type PlanBlock,
   type PlanView,
   type WhyNote,
+  type FlexBlock,
 } from "./plan";
 import { hassNeedsDraw } from "./hass-draw";
 import { storedPeriod } from "./prices-plan";
@@ -925,6 +926,71 @@ export class ZephyrPanel extends LitElement {
   }
 
   /** One tile per charge point under the appliances; a tap opens the reservation. */
+  /** OPDRACHT-externe-laadblokken §5: one line per fixed block from the API, also without a charge point tile. */
+  private renderFlexList(flex: FlexBlock[]): TemplateResult | typeof nothing {
+    if (!flex.length) return nothing;
+    const n = (v: number) =>
+      numberFormat(this.locale, { maximumFractionDigits: 1 }).format(v);
+    return html`<div class="flexlist">
+      <b>${this.tr("plan.flex_title")}</b>
+      <ul>
+        ${flex.map(
+          (b) =>
+            html`<li>
+              <i class="flexdot" aria-hidden="true"></i>
+              <span
+                >${this.tr(
+                  b.planned_by ? "plan.flex_line_via" : "plan.flex_line",
+                  {
+                    name: b.name,
+                    from: clock(b.start, this.locale, this.timeZone),
+                    to: clock(b.end, this.locale, this.timeZone),
+                    kw: n(b.kw),
+                    kwh: kwh(b.kwh, this.locale, 1),
+                    cost: b.cost != null ? euro(b.cost, this.locale) : "–",
+                    via: b.planned_by ?? "",
+                  },
+                )}${
+                  b.battery !== "free"
+                    ? html`<span class="muted">
+                        · ${this.tr("plan.flex_battery_waits")}</span
+                      >`
+                    : nothing
+                }</span
+              >
+            </li>`,
+        )}
+      </ul>
+    </div>`;
+  }
+
+  /** OPDRACHT-externe-laadblokken §6: the battery plan moved or held for a fixed block. */
+  private flexWhyLines(notes: WhyNote[]): TemplateResult[] {
+    return notes
+      .filter(
+        (
+          n,
+        ): n is Extract<
+          WhyNote,
+          { code: "moved_for_flex" | "hold_for_flex" }
+        > => n.code === "moved_for_flex" || n.code === "hold_for_flex",
+      )
+      .map(
+        (n) =>
+          html`<p class="why-foot">
+            ${this.tr(
+              `why.b.${n.code}${n.code === "moved_for_flex" && !n.to ? "_none" : ""}${n.code === "hold_for_flex" && n.rule === "hold" ? "_hold" : ""}${n.planned_by ? "" : "_plain"}`,
+              {
+                name: n.name,
+                via: n.planned_by ?? "",
+                from: clock(n.from, this.locale, this.timeZone),
+                to: n.to ? clock(n.to, this.locale, this.timeZone) : "",
+              },
+            )}
+          </p>`,
+      );
+  }
+
   private renderReserveTiles(): TemplateResult | typeof nothing {
     const evs = this.evConsumers();
     if (!evs.length) return nothing;
@@ -1836,12 +1902,14 @@ export class ZephyrPanel extends LitElement {
       !planOff("appliances") &&
       plannable(this.appliancesView?.appliances ?? []).length > 0;
     const tiles = planOff("tiles") ? nothing : this.renderReserveTiles();
+    const flex = planOff("tiles") ? [] : (this.planView?.flex ?? []);
     const appliances =
-      showParts || tiles !== nothing
+      showParts || tiles !== nothing || flex.length
         ? html`<section class="card appl-card ${stale}">
             <h2>${this.tr("plan.plan_card_title")}</h2>
             <p class="muted appl-sub">${this.tr("plan.plan_card_sub")}</p>
             <div class="appl-row">${showParts ? parts : nothing} ${tiles}</div>
+            ${this.renderFlexList(flex)}
           </section>`
         : nothing;
     const duo =
@@ -2511,9 +2579,9 @@ export class ZephyrPanel extends LitElement {
         ${items}
       </ul>
       ${roomLines} ${this.pausedLines(notes)} ${this.exportBestLines(notes)}
-      ${this.houseTempLines(notes)} ${this.bonusLines(notes)}
-      ${this.boilerShortLines(notes)} ${this.skipStartLines(notes)}
-      ${this.renderForceCharge(view)}
+      ${this.flexWhyLines(notes)} ${this.houseTempLines(notes)}
+      ${this.bonusLines(notes)} ${this.boilerShortLines(notes)}
+      ${this.skipStartLines(notes)} ${this.renderForceCharge(view)}
       ${savings.map(
         (n) =>
           html`<p class="why-foot">
@@ -2608,6 +2676,7 @@ export class ZephyrPanel extends LitElement {
       </ul>
       ${this.pausedLines(view.why_notes ?? [])}
       ${this.exportBestLines(view.why_notes ?? [])}
+      ${this.flexWhyLines(view.why_notes ?? [])}
       ${this.bonusLines(view.why_notes ?? [])}
       ${this.houseTempLines(view.why_notes ?? [])}
       ${this.boilerShortLines(view.why_notes ?? [])}
@@ -3031,6 +3100,28 @@ export class ZephyrPanel extends LitElement {
       .appl-sub {
         margin: 4px 0 10px;
         font-size: 13px;
+      }
+      .flexlist {
+        margin-top: 14px;
+        font-size: 13.5px;
+      }
+      .flexlist ul {
+        list-style: none;
+        margin: 6px 0 0;
+        padding: 0;
+      }
+      .flexlist li {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        padding: 3px 0;
+      }
+      .flexdot {
+        flex: none;
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        background: var(--z-flex);
       }
       .appl-row {
         display: flex;
