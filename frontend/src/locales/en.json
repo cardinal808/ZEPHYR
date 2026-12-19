@@ -336,8 +336,12 @@
       "tiny_demand": "The house asks very little now (±{w} W); delivering brings almost nothing.",
       "moved_for_flex": "Battery charging moved from {from} to {to} for the charging reservation of {name} (via {via}).",
       "moved_for_flex_plain": "Battery charging moved from {from} to {to} for the charging reservation of {name}.",
-      "hold_for_flex": "{from}–{to}: the battery does not charge during the charging reservation of {name} (via {via}).",
-      "hold_for_flex_plain": "{from}–{to}: the battery does not charge during the charging reservation of {name}."
+      "hold_for_flex": "{from}–{to}: the battery does not charge from the grid during the charging reservation of {name} (via {via}).",
+      "hold_for_flex_plain": "{from}–{to}: the battery does not charge from the grid during the charging reservation of {name}.",
+      "moved_for_flex_none": "The battery does not charge at {from}, because of the charging reservation of {name} (via {via}).",
+      "moved_for_flex_none_plain": "The battery does not charge at {from}, because of the charging reservation of {name}.",
+      "hold_for_flex_hold": "{from}–{to}: the battery does not charge or deliver during the charging reservation of {name} (via {via}).",
+      "hold_for_flex_hold_plain": "{from}–{to}: the battery does not charge or deliver during the charging reservation of {name}."
     },
     "title_all": "Why this plan"
   },

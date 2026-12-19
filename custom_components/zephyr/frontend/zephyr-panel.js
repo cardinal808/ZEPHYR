@@ -1030,8 +1030,12 @@ var at = {
 			tiny_demand: "The house asks very little now (±{w} W); delivering brings almost nothing.",
 			moved_for_flex: "Battery charging moved from {from} to {to} for the charging reservation of {name} (via {via}).",
 			moved_for_flex_plain: "Battery charging moved from {from} to {to} for the charging reservation of {name}.",
-			hold_for_flex: "{from}–{to}: the battery does not charge during the charging reservation of {name} (via {via}).",
-			hold_for_flex_plain: "{from}–{to}: the battery does not charge during the charging reservation of {name}."
+			hold_for_flex: "{from}–{to}: the battery does not charge from the grid during the charging reservation of {name} (via {via}).",
+			hold_for_flex_plain: "{from}–{to}: the battery does not charge from the grid during the charging reservation of {name}.",
+			moved_for_flex_none: "The battery does not charge at {from}, because of the charging reservation of {name} (via {via}).",
+			moved_for_flex_none_plain: "The battery does not charge at {from}, because of the charging reservation of {name}.",
+			hold_for_flex_hold: "{from}–{to}: the battery does not charge or deliver during the charging reservation of {name} (via {via}).",
+			hold_for_flex_hold_plain: "{from}–{to}: the battery does not charge or deliver during the charging reservation of {name}."
 		},
 		title_all: "Why this plan"
 	},
@@ -2403,8 +2407,12 @@ var at = {
 				tiny_demand: "Het huis vraagt nu heel weinig (±{w} W); leveren levert bijna niets op.",
 				moved_for_flex: "Accu laden verschoven van {from} naar {to} voor de laadreservering van {name} (via {via}).",
 				moved_for_flex_plain: "Accu laden verschoven van {from} naar {to} voor de laadreservering van {name}.",
-				hold_for_flex: "{from}–{to}: de accu laadt niet tijdens de laadreservering van {name} (via {via}).",
-				hold_for_flex_plain: "{from}–{to}: de accu laadt niet tijdens de laadreservering van {name}."
+				hold_for_flex: "{from}–{to}: de accu laadt niet uit het net tijdens de laadreservering van {name} (via {via}).",
+				hold_for_flex_plain: "{from}–{to}: de accu laadt niet uit het net tijdens de laadreservering van {name}.",
+				moved_for_flex_none: "De accu laadt niet om {from}, vanwege de laadreservering van {name} (via {via}).",
+				moved_for_flex_none_plain: "De accu laadt niet om {from}, vanwege de laadreservering van {name}.",
+				hold_for_flex_hold: "{from}–{to}: de accu laadt en levert niet tijdens de laadreservering van {name} (via {via}).",
+				hold_for_flex_hold_plain: "{from}–{to}: de accu laadt en levert niet tijdens de laadreservering van {name}."
 			},
 			title_all: "Waarom dit plan"
 		},
@@ -3467,7 +3475,7 @@ function dt(e, t) {
 	return r && ut.has(r) ? I(t, `ws_errors.${r}`, n.translation_placeholders ?? {}) : n.message ?? String(e);
 }
 // src/build.ts
-var ft = "zephyr-build:88d741659b4e", pt = ft.slice(13);
+var ft = "zephyr-build:56b599cc402a", pt = ft.slice(13);
 function mt(e) {
 	return !!e && pt !== "dev" && e !== pt;
 }
@@ -3542,23 +3550,27 @@ function Ct(e, t, n = !1) {
 // src/plan.ts
 function wt(e, t) {
 	if (!e.length || !t.length) return [];
-	let n = new Date(e[0].start).getTime(), r = e.length, i = 9e5, a = [], o = [];
-	for (let e of [...t].sort((e, t) => e.start.localeCompare(t.start))) {
-		let t = (new Date(e.start).getTime() - n) / i, s = (new Date(e.end).getTime() - n) / i;
-		if (s <= 0 || t >= r) continue;
-		let c = Math.max(0, t), l = Math.min(r, s), u = o.findIndex((e) => e <= c);
-		u < 0 && (u = o.length), o[u] = l, a.push({
+	let n = new Date(e[0].start).getTime(), r = e.length, i = 9e5, a = [], o = [], s = t.flatMap((e) => (e.blocks?.length ? e.blocks : [e]).map((t) => ({
+		b: e,
+		start: t.start,
+		end: t.end
+	})));
+	for (let { b: e, start: t, end: c } of s.sort((e, t) => e.start.localeCompare(t.start))) {
+		let s = (new Date(t).getTime() - n) / i, l = (new Date(c).getTime() - n) / i;
+		if (l <= 0 || s >= r) continue;
+		let u = Math.max(0, s), d = Math.min(r, l), f = o.findIndex((e) => e <= u);
+		f < 0 && (f = o.length), o[f] = d, a.push({
 			block: e,
-			left: c,
-			width: l - c,
-			row: u
+			left: u,
+			width: d - u,
+			row: f
 		});
 	}
 	return a;
 }
 function Tt(e, t) {
 	let n = new Date(e.start).getTime();
-	return t.filter((e) => new Date(e.start).getTime() <= n && n < new Date(e.end).getTime());
+	return t.filter((e) => (e.blocks?.length ? e.blocks : [e]).some((e) => new Date(e.start).getTime() <= n && n < new Date(e.end).getTime()));
 }
 function Et(e, t) {
 	if (!e.length || !t?.length) return e;
@@ -23504,11 +23516,11 @@ var $ = class extends w {
 	}
 	flexWhyLines(e) {
 		return e.filter((e) => e.code === "moved_for_flex" || e.code === "hold_for_flex").map((e) => b`<p class="why-foot">
-            ${this.tr(`why.b.${e.code}${e.planned_by ? "" : "_plain"}`, {
+            ${this.tr(`why.b.${e.code}${e.code === "moved_for_flex" && !e.to ? "_none" : ""}${e.code === "hold_for_flex" && e.rule === "hold" ? "_hold" : ""}${e.planned_by ? "" : "_plain"}`, {
 			name: e.name,
 			via: e.planned_by ?? "",
 			from: P(e.from, this.locale, this.timeZone),
-			to: P(e.to, this.locale, this.timeZone)
+			to: e.to ? P(e.to, this.locale, this.timeZone) : ""
 		})}
           </p>`);
 	}

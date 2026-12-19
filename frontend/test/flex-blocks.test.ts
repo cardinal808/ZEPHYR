@@ -43,3 +43,29 @@ describe("fixed blocks from the flexible load API in the plan", () => {
     expect(flexAt(quarters[4], f)).toHaveLength(0);
   });
 });
+
+describe("a block with gaps (#766)", () => {
+  it("draws and finds each part", () => {
+    const b: FlexBlock = {
+      ...block("2026-12-19T22:00:00Z", "2026-12-19T24:00:00Z"),
+      blocks: [
+        {
+          start: "2026-12-19T22:00:00Z",
+          end: "2026-12-19T22:30:00Z",
+          power_w: 11000,
+        },
+        {
+          start: "2026-12-19T23:15:00Z",
+          end: "2026-12-19T23:45:00Z",
+          power_w: 11000,
+        },
+      ],
+    };
+    expect(flexBars(quarters, [b]).map((x) => [x.left, x.width])).toEqual([
+      [0, 2],
+      [5, 2],
+    ]);
+    expect(flexAt(quarters[3], [b])).toHaveLength(0);
+    expect(flexAt(quarters[5], [b])).toHaveLength(1);
+  });
+});

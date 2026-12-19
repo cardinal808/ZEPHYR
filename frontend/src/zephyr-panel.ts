@@ -978,12 +978,15 @@ export class ZephyrPanel extends LitElement {
       .map(
         (n) =>
           html`<p class="why-foot">
-            ${this.tr(`why.b.${n.code}${n.planned_by ? "" : "_plain"}`, {
-              name: n.name,
-              via: n.planned_by ?? "",
-              from: clock(n.from, this.locale, this.timeZone),
-              to: clock(n.to, this.locale, this.timeZone),
-            })}
+            ${this.tr(
+              `why.b.${n.code}${n.code === "moved_for_flex" && !n.to ? "_none" : ""}${n.code === "hold_for_flex" && n.rule === "hold" ? "_hold" : ""}${n.planned_by ? "" : "_plain"}`,
+              {
+                name: n.name,
+                via: n.planned_by ?? "",
+                from: clock(n.from, this.locale, this.timeZone),
+                to: n.to ? clock(n.to, this.locale, this.timeZone) : "",
+              },
+            )}
           </p>`,
       );
   }

@@ -108,6 +108,8 @@ export interface FlexBlock {
   cost: number | null;
   /** What the battery does in the block: ``free``, ``no_charge`` or ``hold``. */
   battery: "free" | "no_charge" | "hold";
+  /** The parts when the block has gaps (#766); absent = one part from ``start`` to ``end``. */
+  blocks?: { start: string; end: string; power_w: number }[];
 }
 
 export interface FlexBar {
@@ -125,9 +127,18 @@ export function flexBars(quarters: Quarter[], flex: FlexBlock[]): FlexBar[] {
   const q = 15 * 60_000;
   const out: FlexBar[] = [];
   const rowsEnd: number[] = [];
-  for (const b of [...flex].sort((a, c) => a.start.localeCompare(c.start))) {
-    const left = (new Date(b.start).getTime() - t0) / q;
-    const right = (new Date(b.end).getTime() - t0) / q;
+  const parts = flex.flatMap((b) =>
+    (b.blocks?.length ? b.blocks : [b]).map((p) => ({
+      b,
+      start: p.start,
+      end: p.end,
+    })),
+  );
+  for (const { b, start, end } of parts.sort((a, c) =>
+    a.start.localeCompare(c.start),
+  )) {
+    const left = (new Date(start).getTime() - t0) / q;
+    const right = (new Date(end).getTime() - t0) / q;
     if (right <= 0 || left >= n) continue;
     const from = Math.max(0, left);
     const to = Math.min(n, right);
@@ -142,23 +153,31 @@ export function flexBars(quarters: Quarter[], flex: FlexBlock[]): FlexBar[] {
 /** The fixed blocks that cover this quarter (for the tooltip). */
 export function flexAt(q: Quarter, flex: FlexBlock[]): FlexBlock[] {
   const t = new Date(q.start).getTime();
-  return flex.filter(
-    (b) => new Date(b.start).getTime() <= t && t < new Date(b.end).getTime(),
+  return flex.filter((b) =>
+    (b.blocks?.length ? b.blocks : [b]).some(
+      (p) => new Date(p.start).getTime() <= t && t < new Date(p.end).getTime(),
+    ),
   );
 }
 
 export type WhyNote =
   | {
       code: "moved_for_flex";
+      key?: string;
       name: string;
       planned_by: string | null;
       from: string;
-      to: string;
+      /** Where it charges instead; null = nowhere else. */
+      to: string | null;
+      kwh?: number;
     }
   | {
       code: "hold_for_flex";
+      key?: string;
       name: string;
       planned_by: string | null;
+      /** ``hold``: no charging or delivering; ``no_charge``: no charging from the grid. */
+      rule?: "hold" | "no_charge";
       from: string;
       to: string;
     }
