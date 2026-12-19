@@ -224,7 +224,15 @@
     "title_all72": "today to the day after tomorrow",
     "forecast_both": "Tomorrow's prices are not known yet: the plan uses the forecast of {name} for tomorrow (striped). From {date} only the forecast is shown; the plan does not use it yet. The prices come around 13:00.",
     "plan_card_title": "Schedule",
-    "plan_card_sub": "Tap an appliance to plan a run. For the charge point you set a reservation."
+    "plan_card_sub": "Tap an appliance to plan a run. For the charge point you set a reservation.",
+    "flex_label": "Charging reservations",
+    "flex_title": "Charging reservations from outside ZEPHYR",
+    "flex_line": "{name} · {from}–{to} · {kw} kW · {kwh} · ± {cost}",
+    "flex_line_via": "{name} · {from}–{to} · {kw} kW · {kwh} · ± {cost} · via {via}",
+    "flex_battery_waits": "the battery does not charge in this block",
+    "tip_flex": "Charging reservation {name}: {kw} kW (via {via})",
+    "tip_flex_hold": "Charging reservation {name}: {kw} kW (via {via}); the battery does not charge",
+    "legend_flex": "Charging reservation"
   },
   "blocks": {
     "title": "Blocks",
@@ -325,7 +333,11 @@
       "export_best_only": "Exporting at {at}: {sell}, with +{pct} % solar bonus.",
       "sun_export": "The sun covers the house; the battery has nothing to deliver. The surplus goes to the grid for {price} per kWh.",
       "sun_hold": "The sun covers the house; the battery has nothing to deliver.",
-      "tiny_demand": "The house asks very little now (±{w} W); delivering brings almost nothing."
+      "tiny_demand": "The house asks very little now (±{w} W); delivering brings almost nothing.",
+      "moved_for_flex": "Battery charging moved from {from} to {to} for the charging reservation of {name} (via {via}).",
+      "moved_for_flex_plain": "Battery charging moved from {from} to {to} for the charging reservation of {name}.",
+      "hold_for_flex": "{from}–{to}: the battery does not charge during the charging reservation of {name} (via {via}).",
+      "hold_for_flex_plain": "{from}–{to}: the battery does not charge during the charging reservation of {name}."
     },
     "title_all": "Why this plan"
   },

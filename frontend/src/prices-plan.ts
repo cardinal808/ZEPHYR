@@ -48,6 +48,9 @@ import {
   negativeAhead,
   runBars,
   type RunInput,
+  flexAt,
+  flexBars,
+  type FlexBlock,
 } from "./plan";
 import { actionFill } from "./theme";
 
@@ -964,7 +967,7 @@ export class ZephyrPricesPlan extends LitElement {
               ></div>`,
           )}
         </div>
-        ${this.embedded ? nothing : html`${this.sun(quarters)} ${this.runLane(quarters)}`}
+        ${this.embedded ? nothing : html`${this.sun(quarters)} ${this.runLane(quarters)} ${this.flexLane(quarters)}`}
         <div class="ticks" aria-hidden="true">
           ${tickIdx.map((i) => html`<span style="left:${pct(i)}">${clock(quarters[i].start, this.locale, this.timeZone)}</span>`)}
         </div>
@@ -994,6 +997,45 @@ export class ZephyrPricesPlan extends LitElement {
           </div>`,
       )}
     </div>`;
+  }
+
+  /** OPDRACHT-externe-laadblokken: fixed blocks (EVCC, automations) as bars in their own colour. */
+  private flexLane(quarters: Quarter[]): TemplateResult | typeof nothing {
+    const bars = flexBars(quarters, this.view?.flex ?? []);
+    if (!bars.length) return nothing;
+    const n = quarters.length;
+    const rows = Math.max(...bars.map((b) => b.row)) + 1;
+    return html`<div
+      class="runlane"
+      style="height:${rows * 20}px"
+      aria-label=${this.tr("plan.flex_label")}
+    >
+      ${bars.map(
+        (b) =>
+          html`<div
+            class="run flex${b.block.battery !== "free" ? " hold" : ""}"
+            style="left:${((b.left / n) * 100).toFixed(3)}%;width:${((b.width / n) * 100).toFixed(3)}%;top:${b.row * 20}px"
+            title=${this.flexTitle(b.block)}
+          >
+            ${b.block.name} ·
+            ${numberFormat(this.locale, { maximumFractionDigits: 1 }).format(b.block.kw)}
+            kW
+          </div>`,
+      )}
+    </div>`;
+  }
+
+  /** "EVCC laadpaal · 23:15–00:00 · 11 kW · 8,3 kWh · ±€ 2,40 · via evcc". */
+  flexTitle(b: FlexBlock): string {
+    return this.tr(b.planned_by ? "plan.flex_line_via" : "plan.flex_line", {
+      name: b.name,
+      from: clock(b.start, this.locale, this.timeZone),
+      to: clock(b.end, this.locale, this.timeZone),
+      kw: numberFormat(this.locale, { maximumFractionDigits: 1 }).format(b.kw),
+      kwh: kwh(b.kwh, this.locale, 1),
+      cost: b.cost != null ? euro(b.cost, this.locale) : "–",
+      via: b.planned_by ?? "",
+    });
   }
 
   /** Lane under the action band: solar per quarter as a small bar (design A, 26-11); a green top = solar to spare. */
@@ -1096,6 +1138,12 @@ export class ZephyrPricesPlan extends LitElement {
       ${this.skippedForStart(q) ? html`<span>${this.tr("plan.tip_skip_start_cost")}</span>` : nothing}
       ${q.excluded ? html`<span>${this.tr("plan.tip_airco", { kwh: kwh(q.excluded, this.locale, 2) })}</span>` : nothing}
       ${q.appliances ? html`<span>${this.tr("plan.tip_appliances", { kwh: kwh(q.appliances, this.locale, 2) })}</span>` : nothing}
+      ${flexAt(q, this.view?.flex ?? []).map(
+        (b) =>
+          html`<span
+            >${this.tr(b.battery === "free" ? "plan.tip_flex" : "plan.tip_flex_hold", { name: b.name, kw: numberFormat(this.locale, { maximumFractionDigits: 1 }).format(b.kw), via: b.planned_by ?? "ZEPHYR" })}</span
+          >`,
+      )}
       ${
         q.breaker_charge_cap_w != null && !q.past
           ? html`<span
@@ -1155,6 +1203,7 @@ export class ZephyrPricesPlan extends LitElement {
       ${item("var(--z-solar-over)", "plan.legend_solar_over")}
       ${negative ? item("var(--z-red, #d64545)", "plan.legend_negative") : nothing}
       ${quarters.some((q) => q.bonus_pct) ? item("var(--z-bonus)", "plan.legend_bonus", "sw thin") : nothing}
+      ${(this.view?.flex ?? []).length ? item("var(--z-flex)", "plan.legend_flex") : nothing}
       <span class="li"
         ><span class="line solid"></span
         >${this.tr("plan.legend_soc_past")}</span
@@ -1742,6 +1791,19 @@ export class ZephyrPricesPlan extends LitElement {
         white-space: nowrap;
         text-overflow: ellipsis;
         box-sizing: border-box;
+      }
+      /* OPDRACHT-externe-laadblokken: a fixed block in its own colour; a dashed edge when the battery waits. */
+      .run.flex {
+        background: color-mix(in srgb, var(--z-flex) 28%, transparent);
+        border-color: color-mix(in srgb, var(--z-flex) 70%, transparent);
+      }
+      .run.flex.hold {
+        border-style: dashed;
+      }
+      /* A short block (45 min in 48 h) keeps its label readable next to the bar. */
+      .run.flex {
+        overflow: visible;
+        text-overflow: clip;
       }
       .sunlane {
         display: flex;
