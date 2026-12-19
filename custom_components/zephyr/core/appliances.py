@@ -421,6 +421,8 @@ class PlannedRun:
     """Parts of the day the run must lie in (empty: anywhere in the window)."""
     signalled_at: datetime | None = None
     """When ZEPHYR said "start now" (B36 automatic start); the start is fixed from then on."""
+    setting: str | None = None
+    """The appliance's *Wanneer* setting the run was planned with; another one rebuilds it."""
 
     @property
     def start(self) -> datetime | None:
@@ -436,6 +438,7 @@ class PlannedRun:
             "after": self.after,
             "parts": list(self.parts),
             "signalled_at": None if self.signalled_at is None else self.signalled_at.isoformat(),
+            "setting": self.setting,
         }
 
     @classmethod
@@ -450,6 +453,7 @@ class PlannedRun:
             data.get("after"),
             parts=tuple(data.get("parts") or ()),
             signalled_at=None if signalled is None else datetime.fromisoformat(signalled),
+            setting=data.get("setting"),
         )
 
 
@@ -630,6 +634,13 @@ def ready_window(now: datetime, not_before: str | None, ready: str) -> tuple[dat
     if now >= end:
         start, end = start + day, end + day
     return max(start, now), end
+
+
+def not_before_for(deadline: datetime, not_before: str) -> datetime:
+    """The last ``not_before`` (HH:MM, in ``deadline``'s time zone) before ``deadline``."""
+    hour, minute = (int(x) for x in not_before.split(":")[:2])
+    start = deadline.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    return start - timedelta(days=1) if start >= deadline else start
 
 
 START_GRACE = timedelta(minutes=30)
