@@ -87,6 +87,10 @@ plan_appliance:
       default: false
       selector:
         boolean:
+    replace:
+      default: false
+      selector:
+        boolean:
 clear_appliance:
   fields:
     appliance:

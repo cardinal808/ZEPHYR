@@ -676,3 +676,42 @@ async def test_get_appliances_gives_the_entities_and_the_device(
     assert {k: dryer[k] for k in ("switch_entity", "power_entity", "energy_entity", "device_id")} == dict.fromkeys(
         ("switch_entity", "power_entity", "energy_entity", "device_id")
     )
+
+
+async def test_planning_again_with_replace_changes_the_plan_instead_of_adding(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """OPDRACHT-zephyr-api-plan-snelheid: changing a plan three times gave 9 washes and 2 dryers.
+    With ``replace`` the runs that have not started are replaced, the dryer along with them too."""
+    _set_prices(hass)
+    entry = await _setup(hass, fake_sets, freezer, (9, 0), price_entity=PRICE)
+    await _add(hass, entry, "Wasmachine", "washer", window_from="08:00:00", window_until="20:00:00")
+    await _add(hass, entry, "Droger", "dryer_condenser", window_from="08:00:00", window_until="20:00:00", after_washer=True)
+    await _tick(hass, freezer, 5)
+    manager = entry.runtime_data.appliances
+    for _ in range(3):
+        await hass.services.async_call("zephyr", "plan_appliance", {"appliance": "Wasmachine", "runs": 2, "replace": True}, blocking=True)
+    kinds = sorted(p.appliance for p in manager.planned)
+    washer = manager.by_name("Wasmachine").id
+    dryer = manager.by_name("Droger").id
+    assert kinds.count(washer) == 2 and kinds.count(dryer) == 1
+
+    # A run that has started stays; the new runs come next to it.
+    manager.planned[0].signalled_at = dt_util.utcnow()
+    await hass.services.async_call("zephyr", "plan_appliance", {"appliance": "Wasmachine", "replace": True}, blocking=True)
+    assert sum(p.appliance == washer for p in manager.planned) == 2
+    assert any(p.signalled_at is not None for p in manager.planned)
+
+
+async def test_without_replace_at_most_five_runs_of_one_appliance_wait(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    _set_prices(hass)
+    entry = await _setup(hass, fake_sets, freezer, (9, 0), price_entity=PRICE)
+    await _add(hass, entry, "Wasmachine", "washer", window_from="08:00:00", window_until="20:00:00")
+    await _tick(hass, freezer, 5)
+    for _ in range(4):
+        await hass.services.async_call("zephyr", "plan_appliance", {"appliance": "Wasmachine", "runs": 2}, blocking=True)
+    assert len(entry.runtime_data.appliances.planned) == 5
+    api = await hass.services.async_call("zephyr", "get_api", {}, blocking=True, return_response=True)
+    assert api is not None and "appliance_replace" in api["features"]

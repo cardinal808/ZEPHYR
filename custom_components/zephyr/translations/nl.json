@@ -1208,6 +1208,10 @@
         "preview": {
           "name": "Voorbeeld",
           "description": "Alleen de start en de kosten berekenen; er wordt niets gepland."
+        },
+        "replace": {
+          "name": "Vervangen",
+          "description": "De beurten van dit apparaat die nog niet gestart zijn vervangen, in plaats van deze erbij te zetten."
         }
       }
     },
