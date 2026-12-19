@@ -64,6 +64,8 @@ MIN_RUNS: Final = 3
 RUNS_KEPT: Final = 20
 CHEAPER_BY: Final = 0.02
 """A later start must save at least this much (€) over the earliest good one (ease of use)."""
+TIE: Final = 0.005
+"""Starts within this much (€) of the cheapest count as equally cheap: the earliest of them wins."""
 
 
 def _segments(*parts: tuple[int, float]) -> list[float]:
@@ -520,6 +522,17 @@ def _search(options: Sequence[datetime], judge: Callable[[datetime], float], ran
     return chosen
 
 
+def _choose(judged: Mapping[datetime, float], first: datetime) -> tuple[float, datetime]:
+    """The start to plan: the earliest (``first``, "now") unless a later one saves CHEAPER_BY;
+    then the earliest start within TIE of the cheapest (OPDRACHT-apparaat-start-trap: compared
+    with the cheapest, not step by step with each cheaper start, which got stuck halfway)."""
+    cheapest = min(judged.values())
+    if judged[first] - cheapest < CHEAPER_BY:
+        return judged[first], first
+    start = min(t for t, value in judged.items() if value <= cheapest + TIE)
+    return judged[start], start
+
+
 def place_runs(
     runs: Sequence[PlannedRun],
     profiles: Mapping[str, Sequence[float]],
@@ -566,14 +579,9 @@ def place_runs(
 
         for start in _search(options, judge, ranked if rank is not None else None):
             judge(start)
-        # The earliest start is the comparison ("now"); a later one must be cheaper by CHEAPER_BY.
-        best: tuple[float, datetime] | None = None
-        for start in sorted(judged):
-            value = judged[start]
-            if best is None or value < best[0] - CHEAPER_BY:
-                best = (value, start)
         first_cost = judge(options[0])
-        assert best is not None
+        cheapest = min(sorted(judged), key=lambda t: judged[t])
+        best = _choose(judged, options[0])
         run.best_start = best[1]
         run.details = {
             "cost": round(best[0] - before, 4),
@@ -581,6 +589,9 @@ def place_runs(
             "saving": round(first_cost - best[0], 4),
             "kwh": round(profile_kwh(profile), 3),
             "minutes": minutes,
+            # OPDRACHT-apparaat-start-trap: the cheapest start judged, to compare with the choice.
+            "cheapest_start": cheapest.isoformat(),
+            "cheapest_cost": round(judged[cheapest] - before, 4),
         }
         for quarter, kwh in quarter_energy(profile, best[1]).items():
             extra[quarter] = extra.get(quarter, 0.0) + kwh
