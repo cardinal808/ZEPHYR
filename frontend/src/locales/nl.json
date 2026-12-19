@@ -7,7 +7,8 @@
     "settings": "Instellingen",
     "diagnostics": "Diagnose",
     "savings": "Besparing",
-    "stroom": "Stroom"
+    "stroom": "Stroom",
+    "sidebar": "Menu van Home Assistant"
   },
   "header": {
     "live": "Actief",
