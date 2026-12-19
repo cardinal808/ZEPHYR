@@ -1492,6 +1492,13 @@ async def test_fixed_blocks_of_evcc_are_planned_around_and_not_learned_twice(
     assert plan["flexible"]["loads"]["ev"]["fixed"] is True
     timeline = {q["start"]: q for q in plan["timeline"]}
     assert timeline[dt_util.as_utc(start).isoformat()]["excluded"] >= 0.92  # 3.7 kW for a quarter, not fed
+    # OPDRACHT-externe-laadblokken-zichtbaar-in-plan: the panel's plan view lists the block (no
+    # charger tile needed) and marks its quarters.
+    view = entry.runtime_data.planner.view()
+    assert [(f["key"], f["planned_by"], f["kw"]) for f in view["flex"]] == [("ev", "evcc", 3.7)]
+    assert view["flex"][0]["kwh"] == pytest.approx(11.1) and view["flex"][0]["cost"] > 0
+    quarters = {datetime.fromisoformat(q["start"]): q for q in view["quarters"]}
+    assert quarters[dt_util.as_utc(start)]["flex"] == [{"key": "ev", "kw": 3.7}]
     # Appliances are placed on a horizon that has the fixed blocks already (they do not move).
     seen = {s.start: s for s in entry.runtime_data.planner._appliance_inputs[0]}
     assert seen[dt_util.as_utc(start)].excluded_kwh >= 0.92

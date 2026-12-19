@@ -15,6 +15,7 @@ cost. Energy already in the battery at the start has no known cost.
 from __future__ import annotations
 
 from collections import deque
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import timedelta, tzinfo
 from itertools import pairwise
@@ -668,3 +669,66 @@ def _held_for_forecast(outcome: PlanOutcome, reserve: float, tz: tzinfo) -> dict
 
 def _money(value: float) -> float:
     return round(value, 4)
+
+
+def flex_notes(
+    slots: Sequence[Any],
+    with_fixed: Sequence[Any],
+    without_fixed: Sequence[Any] | None,
+    plans: Mapping[str, Any],
+    names: Mapping[str, str | None],
+) -> list[dict[str, Any]]:
+    """OPDRACHT-externe-laadblokken-zichtbaar-in-plan §2: what fixed blocks of another planner (EVCC …)
+    changed in the battery plan.
+
+    * ``hold_for_flex``: their battery rule (``hold``/``no_charge``) keeps the battery from charging
+      from the grid (and with ``hold`` from delivering) in the block.
+    * ``moved_for_flex``: without the blocks the plan would charge from the grid in a quarter of a
+      block, with them it does not: charging moved ``from`` → ``to`` (the first quarter it charges
+      instead; None when it charges nowhere else).
+
+    ``with_fixed``/``without_fixed``: the planner's steps with and without the blocks."""
+    fixed = {k: p for k, p in plans.items() if getattr(p, "fixed", False) and p.quarters}
+    notes: list[dict[str, Any]] = []
+
+    def who(key: str, load: Any) -> dict[str, Any]:
+        return {"key": key, "name": names.get(key) or load.origin or key, "planned_by": load.origin}
+
+    for key, load in sorted(fixed.items(), key=lambda kv: min(kv[1].quarters)):
+        if load.battery in ("hold", "no_charge"):
+            starts = sorted(load.quarters)
+            notes.append(
+                {
+                    "code": "hold_for_flex",
+                    **who(key, load),
+                    "rule": load.battery,
+                    "from": starts[0].isoformat(),
+                    "to": (starts[-1] + QUARTER).isoformat(),
+                }
+            )
+    if not fixed or without_fixed is None:
+        return notes
+    n = min(len(slots), len(with_fixed), len(without_fixed))
+    known = [i for i in range(n) if not slots[i].indicative]
+
+    def charges(steps: Sequence[Any], i: int) -> bool:
+        return bool(steps[i].grid_charged > EPS_KWH)
+
+    lost = [i for i in known if charges(without_fixed, i) and not charges(with_fixed, i)]
+    gained = [i for i in known if charges(with_fixed, i) and not charges(without_fixed, i)]
+    in_block = [i for i in lost if any(slots[i].start in p.quarters for p in fixed.values())]
+    if not in_block:
+        return notes
+    first = in_block[0]
+    key, load = next((k, p) for k, p in fixed.items() if slots[first].start in p.quarters)
+    to = next((i for i in gained if i > first), gained[0] if gained else None)
+    notes.append(
+        {
+            "code": "moved_for_flex",
+            **who(key, load),
+            "from": slots[first].start.isoformat(),
+            "to": None if to is None else slots[to].start.isoformat(),
+            "kwh": round(sum(without_fixed[i].grid_charged for i in in_block), 2),
+        }
+    )
+    return notes

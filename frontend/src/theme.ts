@@ -22,6 +22,7 @@ export const theme = css`
     --z-import: #c62828;
     --z-solar: #f2c230;
     --z-bonus: #e6b800;
+    --z-flex: #8e5fc7;
     --z-warn-bg: #fdebd5;
     --z-warn-text: #5c3300;
     --z-info-bg: #eef3fb;
@@ -62,6 +63,7 @@ export const theme = css`
     --z-import: #ff7a7a;
     --z-solar: #c5ab59;
     --z-bonus: #ffd43b;
+    --z-flex: #b18ae6;
     --z-solar-over: #a9a16b;
     --z-warn-bg: #3a2a14;
     --z-warn-text: #f7d4a8;

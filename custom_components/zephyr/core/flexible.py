@@ -635,6 +635,60 @@ def place_all(
     return out, plans
 
 
+def fixed_view(plans: Mapping[str, FlexPlan], names: Mapping[str, str | None]) -> list[dict[str, Any]]:
+    """OPDRACHT-externe-laadblokken-zichtbaar-in-plan §1: every fixed block another planner gave
+    (EVCC, ZEPHYR Control, an automation) as the plan counts it, the earliest first. ``name``: the
+    consumer it belongs to, else who planned it, else the load's key (never a consumer's id)."""
+    out: list[dict[str, Any]] = []
+    for key, plan in plans.items():
+        if not plan.fixed or not plan.quarters:
+            continue
+        starts = sorted(plan.quarters)
+        out.append(
+            {
+                "key": key,
+                "name": names.get(key) or plan.origin or key,
+                "planned_by": plan.origin,
+                "battery": plan.battery,
+                "start": starts[0].isoformat(),
+                "end": (starts[-1] + QUARTER).isoformat(),
+                "kw": round(max(plan.quarters.values()) / HOURS, 2),
+                "kwh": round(plan.kwh, 3),
+                "cost": round(plan.cost, 2),
+                "blocks": plan.blocks(),
+            }
+        )
+    return sorted(out, key=lambda item: item["start"])
+
+
+def fixed_per_quarter(plans: Mapping[str, FlexPlan]) -> dict[datetime, list[dict[str, Any]]]:
+    """Per quarter the fixed blocks in it: ``[{key, kw}]`` (§1, for the chart)."""
+    out: dict[datetime, list[dict[str, Any]]] = {}
+    for key, plan in plans.items():
+        if not plan.fixed:
+            continue
+        for start, kwh in plan.quarters.items():
+            if kwh > 0:
+                out.setdefault(start, []).append({"key": key, "kw": round(kwh / HOURS, 2)})
+    return out
+
+
+def without_fixed(slots: Sequence[HorizonSlot], plans: Mapping[str, FlexPlan]) -> list[HorizonSlot]:
+    """The horizon as it would be without the fixed blocks and their battery rules: to see what
+    they changed in the battery plan (§2)."""
+    extra: dict[datetime, float] = {}
+    for plan in plans.values():
+        if plan.fixed:
+            for start, kwh in plan.quarters.items():
+                extra[start] = extra.get(start, 0.0) + kwh
+    out = []
+    for s in slots:
+        if s.start in extra or s.battery_rule is not None:
+            s = replace(s, excluded_kwh=max(s.excluded_kwh - extra.get(s.start, 0.0), 0.0), battery_rule=None, rule_charge_cap_kw=None)
+        out.append(s)
+    return out
+
+
 def expired(req: FlexRequest, now: datetime) -> bool:
     return req.deadline <= now - timedelta(minutes=1)
 
