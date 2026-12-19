@@ -33,6 +33,7 @@ from .coordinator import SetCoordinator
 from .core.zensdk import GRID_OFF_OFF
 from .elsewhere import ISSUE_LIVE_WAITS, integration_title
 from .entity import ZephyrControlEntity, ZephyrSetEntity, ZephyrVacationEntity
+from .registry_compat import device_by_identifier, device_subentries, move_device_to_subentry
 from .vacation import VacationManager
 
 RESUME_EVERY = timedelta(seconds=5)
@@ -72,17 +73,15 @@ def _offgrid_back_to_subentry(hass: HomeAssistant, entry: ZephyrConfigEntry, sub
     if old is not None and old.config_entry_id == entry.entry_id and old.config_subentry_id != subentry_id:
         entities.async_update_entity(old.entity_id, config_subentry_id=subentry_id)
     devices = dr.async_get(hass)
-    device = devices.async_get_device(identifiers={(DOMAIN, coordinator.serial)})
-    if device is None or None not in device.config_entries_subentries.get(entry.entry_id, set()):
-        return
-    if subentry_id not in device.config_entries_subentries[entry.entry_id]:
-        devices.async_update_device(device.id, add_config_entry_id=entry.entry_id, add_config_subentry_id=subentry_id)
+    device = device_by_identifier(devices, (DOMAIN, coordinator.serial), entry.entry_id)
+    if device is None or None not in device_subentries(device, entry.entry_id):
+        return  # under its set (on HA ≥ 2026.8 a device has one subentry): nothing to repair
     if any(
         e.config_entry_id == entry.entry_id and e.config_subentry_id is None
         for e in er.async_entries_for_device(entities, device.id, include_disabled_entities=True)
     ):
-        return
-    devices.async_update_device(device.id, remove_config_entry_id=entry.entry_id, remove_config_subentry_id=None)
+        return  # something else of ZEPHYR still uses the link with the entry itself
+    move_device_to_subentry(devices, device.id, entry.entry_id, subentry_id)
     LOGGER.info("Off-grid socket switch of a set moved back under the set's subentry")
 
 
