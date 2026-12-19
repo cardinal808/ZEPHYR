@@ -1925,7 +1925,27 @@ export class ZephyrSettings extends LitElement {
    * own control (OPDRACHT-prijsverwachting-bron-blijft-niet-staan: the forecast sensor was dropped). */
   private savable(key: string): boolean {
     const f = this.fieldByKey(key);
-    return !f || this.visible(f) || CHOSEN_IN_A_LIST.includes(key);
+    return (
+      !f ||
+      this.visible(f) ||
+      this.visibleBefore(f) ||
+      CHOSEN_IN_A_LIST.includes(key)
+    );
+  }
+
+  /** Visible without its own change: a field that only shows because it was set (*Deze bron is al
+   * all-in*, the multi-set options, the smallest powers) hides once it is set back, and that
+   * change must still be saved (OPDRACHT-ui-al-all-in-uitzetten-wordt-niet-opgeslagen). Hidden by
+   * another field's change, it is not saved, as before. */
+  private visibleBefore(f: SettingField): boolean {
+    if (!(f.key in this.draft)) return false;
+    const own = this.draft[f.key];
+    delete this.draft[f.key];
+    try {
+      return this.visible(f);
+    } finally {
+      this.draft[f.key] = own;
+    }
   }
 
   private visible(f: SettingField): boolean {
@@ -1939,7 +1959,8 @@ export class ZephyrSettings extends LitElement {
     // all-in also takes markup and energy tax off, so the price would be far too low (#721
     // takes the VAT off by itself).
     if (f.key === "price_all_in") {
-      if (this.shown(f)) return true;
+      // On while stored on, also once switched off and not yet saved: the switch stays in view.
+      if (this.shown(f) || f.value === true) return true;
       const v = this.sourceList();
       const cur = v?.candidates.find((c) => c.entity === v.current);
       return allInApplies(cur);
@@ -1955,7 +1976,7 @@ export class ZephyrSettings extends LitElement {
       onlyWithMoreSets(
         f.key,
         this.sets?.sets.length ?? 0,
-        this.isModified(f) || filledEntity(f, this.shown(f)),
+        this.isModified(f) || f.modified || filledEntity(f, this.shown(f)),
       )
     )
       return false;
@@ -1964,7 +1985,8 @@ export class ZephyrSettings extends LitElement {
     if (
       (f.key === "min_power_deliver" || f.key === "min_power_charge") &&
       f.auto_source === "model" &&
-      !this.isModified(f)
+      !this.isModified(f) &&
+      !f.modified
     )
       return false;
     return fieldVisible(f, (key) => {

@@ -152,6 +152,12 @@ async def test_a_bare_sensor_marked_all_in_gets_its_own_repair_issue(
     issue = issues.async_get_issue(DOMAIN, ISSUE_ALL_IN_BARE)
     assert issue is not None and issue.translation_placeholders == {"entity": BARE}
     assert issues.async_get_issue(DOMAIN, ISSUE_NOT_BARE) is None
+    # OPDRACHT-ui-al-all-in-uitzetten-wordt-niet-opgeslagen: until it is switched off, the bare price
+    # is taken as it is, not turned back a second time (margin, energy tax and VAT off).
+    from custom_components.zephyr.prices import is_all_in, price_state
+
+    state = price_state(hass, BARE)
+    assert not is_all_in(BARE) and state is not None and "all_in_sensor" not in state.attributes
     # A real all-in sensor (here: with VAT) marked all-in: no issue at all.
     entry = hass.config_entries.async_get_entry(entry.entry_id)
     hass.config_entries.async_update_entry(entry, options={**entry.options, "price_entity": WITH_VAT})
