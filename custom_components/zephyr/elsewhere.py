@@ -84,12 +84,10 @@ def _domains(device: dr.DeviceEntry) -> set[str]:
 
 
 def _entry_ids(device: dr.DeviceEntry) -> list[str]:
-    """The device's config entries: ``config_entry_id`` on newer HA (``config_entries`` is
-    deprecated, a device belongs to one entry there), ``config_entries`` on older."""
-    one = getattr(device, "config_entry_id", None)
-    if one:
-        return [one]
-    return list(getattr(device, "config_entries", ()) or ())
+    """The device's config entries (``registry_compat``: newer and older HA)."""
+    from .registry_compat import device_entry_ids
+
+    return device_entry_ids(device)
 
 
 def _matches(device: dr.DeviceEntry, serial: str) -> bool:

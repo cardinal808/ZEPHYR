@@ -370,9 +370,10 @@ class ApplianceManager:
         from homeassistant.helpers import device_registry as dr
 
         from .const import DOMAIN
+        from .registry_compat import device_by_identifier
 
         registry = dr.async_get(self.hass)
-        device = registry.async_get_device(identifiers={(DOMAIN, appliance_id)})
+        device = device_by_identifier(registry, (DOMAIN, appliance_id), self.entry.entry_id)
         if device is not None:
             registry.async_update_device(device.id, name=name)
         self._changed(replan=False)
