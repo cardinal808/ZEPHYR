@@ -4,7 +4,7 @@ import type {
   PlannerEfficiency,
   SetMeterView,
 } from "./set-meter";
-import { plannerEtaParts } from "./set-meter";
+import { plannerEtaBasis, plannerEtaParts } from "./set-meter";
 import { element } from "./define";
 import "./set-edit";
 import { LitElement, css, html, nothing, type TemplateResult } from "lit";
@@ -1672,7 +1672,11 @@ export class ZephyrSets extends LitElement {
       class="text small"
       title=${this.tr("sets.planner_eta_title")}
     >
-      ${this.tr((pe.days ?? 14) === 1 ? "sets.planner_eta_one" : "sets.planner_eta", { in: p.in, out: p.out, rte: p.rte, days: pe.days ?? 14 })}${drain}
+      ${this.tr("sets.planner_eta", { in: p.in, out: p.out, rte: p.rte })}${plannerEtaBasis(
+        pe,
+      )
+        .map((b) => this.tr(`sets.${b.key}`, { n: b.n ?? 0 }))
+        .join("")}${drain}
     </p>`;
   }
 

@@ -1879,6 +1879,10 @@ async def test_the_planner_uses_the_efficiency_corrected_by_the_soc(
     await _tick(hass, freezer, 10)
     efficiency = sets_view(hass, entry)["sets"][0]["planner_efficiency"]
     assert efficiency["soc_correction_in"] == 0.97 and efficiency["soc_correction_out"] == 0.96 and efficiency["days"] == 3
+    # OPDRACHT-ui-planner-rekent-met-over-0-dagen: the days η was measured on, apart from the SOC days.
+    counters = entry.runtime_data.energy.counters.sets
+    assert efficiency["days_learned"] == (len(next(iter(counters.values())).bands) if counters else None)
+    assert ("outside_bands_kwh" in efficiency) == bool(counters)  # the counter is found by serial
 
 
 async def test_the_hour_after_a_counter_gap_is_not_learned(
