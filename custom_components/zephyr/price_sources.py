@@ -265,7 +265,12 @@ async def async_check(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str
     # UNKNOWN (no reference today): the last known conversion stays.
     if all_in:
         # Marked all-in: ZEPHYR turns it back into the market price, so "not bare" is right. A sensor
-        # that is bare all the same would lose margin, energy tax and VAT a second time.
+        # that is bare all the same would lose margin, energy tax and VAT a second time: then it is
+        # taken as it is until the setting is off (the repair asks for that).
+        from .prices import set_checked_bare
+
+        if status is not None and status != UNKNOWN:
+            set_checked_bare(current, status == BARE)
         ir.async_delete_issue(hass, DOMAIN, ISSUE_NOT_BARE)
         if status == BARE:
             ir.async_create_issue(

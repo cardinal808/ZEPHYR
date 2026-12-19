@@ -158,3 +158,22 @@ async def test_an_all_in_sensor_gives_its_own_price_as_import_price(
     await hass.async_block_till_done()
     twice = market_price(price_state(hass, ALL_IN), dt_util.now())
     assert twice == pytest.approx(0.5232) and tariffs.buy(twice) > 0.7
+
+
+async def test_another_price_sensor_switches_all_in_off_and_keeps_the_supplier(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: WebSocketGenerator
+) -> None:
+    """OPDRACHT-ui-al-all-in-uitzetten-wordt-niet-opgeslagen: from Tibber's sensor (supplier taken from
+    the sensor, all-in on) to a market sensor: all-in goes off, Tibber stays the supplier."""
+    client = await hass_ws_client(hass)
+    entry = await _setup(hass, fake_sets, freezer)
+    entry = await _use_tibber(hass, entry, price_all_in=True)
+    assert entry.runtime_data.tariffs.from_sensor and entry.runtime_data.tariffs.supplier == "tibber"
+    hass.states.async_set("sensor.market", "0.10", {"unit_of_measurement": "EUR/kWh"})
+    await client.send_json_auto_id({"type": "zephyr/settings/set", "changes": {"price_entity": "sensor.market"}})
+    msg = await client.receive_json()
+    assert msg["result"]["ok"] is True, msg
+    await hass.async_block_till_done()
+    options = hass.config_entries.async_get_entry(entry.entry_id).options
+    assert options["price_entity"] == "sensor.market"
+    assert options["price_all_in"] is False and options["tariff_supplier"] == "tibber"

@@ -3443,7 +3443,7 @@ function ft(e, t) {
 	return r && dt.has(r) ? F(t, `ws_errors.${r}`, n.translation_placeholders ?? {}) : n.message ?? String(e);
 }
 // src/build.ts
-var pt = "zephyr-build:ab3e9b6b8741", mt = pt.slice(13);
+var pt = "zephyr-build:8e95e72cd949", mt = pt.slice(13);
 function ht(e) {
 	return !!e && mt !== "dev" && e !== mt;
 }
@@ -15302,16 +15302,26 @@ var Y = class extends C {
 	}
 	savable(e) {
 		let t = this.fieldByKey(e);
-		return !t || this.visible(t) || Po.includes(e);
+		return !t || this.visible(t) || this.visibleBefore(t) || Po.includes(e);
+	}
+	visibleBefore(e) {
+		if (!(e.key in this.draft)) return !1;
+		let t = this.draft[e.key];
+		delete this.draft[e.key];
+		try {
+			return this.visible(e);
+		} finally {
+			this.draft[e.key] = t;
+		}
 	}
 	visible(e) {
 		if (e.key === "price_forecast_entity" && this.loadForecastSources || e.key === "solar_shed_entities") return !1;
 		if (e.key === "price_all_in") {
-			if (this.shown(e)) return !0;
+			if (this.shown(e) || e.value === !0) return !0;
 			let t = this.sourceList(), n = t?.candidates.find((e) => e.entity === t.current);
 			return Vo(n);
 		}
-		return e.tariff && this.supplier() === "fixed" || e.key === "tariff_markup_export_in_saldo" && jo(this.view) || Oo(e.key, this.sets?.sets.length ?? 0, this.isModified(e) || Ao(e, this.shown(e))) || (e.key === "min_power_deliver" || e.key === "min_power_charge") && e.auto_source === "model" && !this.isModified(e) ? !1 : _o(e, (e) => {
+		return e.tariff && this.supplier() === "fixed" || e.key === "tariff_markup_export_in_saldo" && jo(this.view) || Oo(e.key, this.sets?.sets.length ?? 0, this.isModified(e) || e.modified || Ao(e, this.shown(e))) || (e.key === "min_power_deliver" || e.key === "min_power_charge") && e.auto_source === "model" && !this.isModified(e) && !e.modified ? !1 : _o(e, (e) => {
 			let t = this.fieldByKey(e);
 			return t ? this.shown(t) : void 0;
 		});

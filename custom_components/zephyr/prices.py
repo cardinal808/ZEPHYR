@@ -159,12 +159,23 @@ def set_all_in(entity: str | None, tariffs_for: Callable[[date], Any] | None) ->
     def undo() -> None:
         if _ALL_IN.get(entity) is tariffs_for:
             _ALL_IN.pop(entity, None)
+            _CHECKED_BARE.discard(entity)
 
     return undo
 
 
 def is_all_in(entity: str | None) -> bool:
-    return bool(entity) and entity in _ALL_IN
+    return bool(entity) and entity in _ALL_IN and entity not in _CHECKED_BARE
+
+
+_CHECKED_BARE: set[str] = set()
+"""Marked all-in, but the source check finds the bare market price: taken as it is, not turned back
+a second time (OPDRACHT-ui-al-all-in-uitzetten-wordt-niet-opgeslagen; the repair still asks)."""
+
+
+def set_checked_bare(entity: str | None, bare: bool) -> None:
+    if entity:
+        (_CHECKED_BARE.add if bare else _CHECKED_BARE.discard)(entity)
 
 
 def bare_from_all_in(value: float, tariffs: Any) -> float:
@@ -333,7 +344,7 @@ def price_state(hass: HomeAssistant, entity: str | None) -> State | None:
         raw = hass.states.get(entity) if entity else None
         return None if raw is None else _supplier_state(raw, ahead)
     state = _price_state(hass, entity)
-    tariffs_for = _ALL_IN.get(entity) if entity else None
+    tariffs_for = _ALL_IN.get(entity) if entity and entity not in _CHECKED_BARE else None
     if state is None:
         return state
     if tariffs_for is not None:

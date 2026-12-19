@@ -1,0 +1,3 @@
+### Switching "This source is already all-in" off is saved, and a new price sensor resets it
+
+A setting that only shows because it is on or changed hid itself once switched back, and that change was not saved: *This source is already all-in* kept coming back on, so a bare market price was taken as all-in and prices came out far too low. The same held for the smallest powers and the multi-set options. Such a change is now saved, and the switch stays in view until then. Choosing another price sensor switches all-in off (it belonged to the old sensor), and a supplier taken from a supplier's sensor (Tibber …) is kept for the tariffs. A source marked all-in that the check finds bare is taken as it is until the setting is off.

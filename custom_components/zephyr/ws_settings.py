@@ -401,6 +401,29 @@ def ws_tariff_options(hass: HomeAssistant, connection: ActiveConnection, msg: di
     connection.send_result(msg["id"], {"ok": True, "tariff_options": provider.options_view()})
 
 
+def _with_source_switch(hass: HomeAssistant, options: Mapping[str, Any], changes: Mapping[str, Any], provider: Any) -> dict[str, Any]:
+    """Another price sensor (OPDRACHT-ui-al-all-in-uitzetten-wordt-niet-opgeslagen): *Deze bron is
+    al all-in* belonged to the old one and goes off, unless set in the same save; and a supplier
+    taken from the old supplier's sensor (Tibber …) is kept, unless a supplier is chosen."""
+    from .const import CONF_PRICE_ALL_IN, CONF_PRICE_ENTITY, CONF_TARIFF_SUPPLIER
+    from .price_sources import is_supplier
+
+    out = dict(changes)
+    if CONF_PRICE_ENTITY not in out or out[CONF_PRICE_ENTITY] == options.get(CONF_PRICE_ENTITY):
+        return out
+    if options.get(CONF_PRICE_ALL_IN) and CONF_PRICE_ALL_IN not in out:
+        out[CONF_PRICE_ALL_IN] = False
+    new = out[CONF_PRICE_ENTITY]
+    if (
+        provider is not None
+        and getattr(provider, "from_sensor", False)
+        and CONF_TARIFF_SUPPLIER not in out
+        and not (new and is_supplier(hass, str(new)))
+    ):
+        out[CONF_TARIFF_SUPPLIER] = provider.supplier
+    return out
+
+
 @websocket_command(
     {
         vol.Required("type"): "zephyr/settings/set",
@@ -426,9 +449,10 @@ async def ws_settings_set(hass: HomeAssistant, connection: ActiveConnection, msg
     if table is not None:
         suppliers += [c["value"] for c in table.supplier_choices()]
         areas = [a["value"] for region in table.grid_areas().values() for a in region]
+    changes = _with_source_switch(hass, entry.options, msg["changes"], provider)
     result = apply_changes(
         entry.options,
-        msg["changes"],
+        changes,
         msg["reset"],
         suppliers=suppliers,
         entity_ok=lambda entity_id: hass.states.get(entity_id) is not None,
