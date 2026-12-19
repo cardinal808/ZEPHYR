@@ -312,3 +312,39 @@ def test_effective_cuts_the_blocks_at_the_release() -> None:
     assert FlexRequest.from_dict(done.as_dict()).released_at == done.released_at
     early = FlexRequest(**{**{f: getattr(req, f) for f in req.__dataclass_fields__}, "released_at": start - timedelta(minutes=1)})
     assert early.effective().fixed_blocks == ()
+
+
+def test_the_plan_says_what_fixed_blocks_changed_and_shows_them() -> None:
+    """OPDRACHT-externe-laadblokken-zichtbaar-in-plan: EVCC charges 20:00–22:00 with ``hold`` in the
+    cheap evening; the battery would have charged there and now charges in the next cheap stretch.
+    The notes say so (``hold_for_flex``, ``moved_for_flex``), the view lists the block per quarter."""
+    from zephyr_core.flexible import fixed_per_quarter, fixed_view, with_battery_rules, without_fixed
+    from zephyr_core.forecast_plan import BatteryInput, make_plan
+    from zephyr_core.plan_why import flex_notes
+    from zephyr_core.planner import PlannerSettings
+
+    prices = [0.30] * 8 + [0.10] * 8 + [0.30] * 8 + [0.12] * 8 + [0.45] * 16  # 18:00 … 06:00
+    bat = BatteryInput(capacity_kwh=5.0, soc=10.0, min_soc=10.0, max_soc=95.0, charge_kw=2.4, deliver_kw=2.4)
+    ev = _fixed(8, 16, battery="hold")
+    slots, plans = place_all(_slots(prices), [ev], (), NOW)
+    slots = with_battery_rules(slots, [ev])
+    settings = PlannerSettings()
+    with_ev = make_plan(slots, bat, NOW, settings)
+    without = make_plan(without_fixed(slots, plans), bat, NOW, settings)
+    assert any(st.grid_charged > 0.01 for st in without.plan.steps[8:16])  # it would charge in the block
+    notes = flex_notes(slots, with_ev.plan.steps, without.plan.steps, plans, {})
+    codes = [n["code"] for n in notes]
+    assert codes == ["hold_for_flex", "moved_for_flex"]
+    hold, moved = notes
+    assert hold["name"] == "evcc" and hold["planned_by"] == "evcc" and hold["rule"] == "hold"
+    assert hold["from"] == (NOW + 8 * QUARTER).isoformat() and hold["to"] == (NOW + 16 * QUARTER).isoformat()
+    assert (NOW + 8 * QUARTER).isoformat() <= moved["from"] < (NOW + 16 * QUARTER).isoformat() and moved["kwh"] > 0
+    assert moved["to"] is not None and moved["to"] >= (NOW + 16 * QUARTER).isoformat()
+    # A consumer's name wins over who planned it.
+    assert flex_notes(slots, with_ev.plan.steps, None, plans, {"ev": "Laadpaal"})[0]["name"] == "Laadpaal"
+
+    view = fixed_view(plans, {})
+    assert len(view) == 1 and view[0]["kw"] == 3.7 and view[0]["kwh"] == pytest.approx(7.4) and view[0]["battery"] == "hold"
+    assert view[0]["start"] == (NOW + 8 * QUARTER).isoformat() and view[0]["end"] == (NOW + 16 * QUARTER).isoformat()
+    assert view[0]["cost"] == pytest.approx(plans["ev"].cost, abs=0.01)
+    assert fixed_per_quarter(plans)[NOW + 8 * QUARTER] == [{"key": "ev", "kw": 3.7}]

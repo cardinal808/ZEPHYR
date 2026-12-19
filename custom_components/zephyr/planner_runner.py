@@ -663,7 +663,34 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         view["plan_change"] = self.plan_change
         latest = self.plan_summaries[-1] if self.plan_summaries else {}
         view["load_by_day"] = latest.get("load", {})
+        # OPDRACHT-externe-laadblokken-zichtbaar-in-plan §1: the fixed blocks of another planner, also
+        # without a charger consumer, as a list and per quarter.
+        flexible = self.runtime.flexible
+        plans = flexible.plans if flexible is not None else {}
+        from .core.flexible import fixed_per_quarter, fixed_view
+
+        view["flex"] = fixed_view(plans, self._flex_names())
+        per_quarter = fixed_per_quarter(plans)
+        if per_quarter:
+            for item in view["quarters"]:
+                loads = per_quarter.get(datetime.fromisoformat(item["start"]))
+                if loads:
+                    item["flex"] = loads
         return view
+
+    def _flex_names(self) -> dict[str, str | None]:
+        """A flexible load's key → the name of the consumer it belongs to (its ``consumer``, or a
+        reservation ``reservering_<consumer id>`` made in the panel)."""
+        flexible, use = self.runtime.flexible, self.runtime.temperature_use
+        if flexible is None or use is None:
+            return {}
+        names = {c.id: c.name or None for c in use.consumers}
+        out: dict[str, str | None] = {}
+        for key, req in flexible.requests.items():
+            consumer = req.consumer or (key.removeprefix("reservering_") if key.startswith("reservering_") else None)
+            if consumer is not None and names.get(consumer):
+                out[key] = names[consumer]
+        return out
 
     def _with_pattern_margin(self, slots: list[Any]) -> list[Any]:
         """OPDRACHT-horizon-overmorgen §1: an indicative quarter from the pattern of the day before
@@ -818,6 +845,16 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         boilers, flexible = self.runtime.boilers, self.runtime.flexible
         if boilers is not None and flexible is not None:
             outcome.why_notes.extend(boilers.short_notes(flexible.plans))
+        if flexible is not None and any(p.fixed and p.quarters for p in flexible.plans.values()):
+            # OPDRACHT-externe-laadblokken-zichtbaar-in-plan §2: what the fixed blocks (EVCC …) changed
+            # in the battery plan: the same plan once more without them (only when there are some).
+            from .core.flexible import without_fixed
+            from .core.plan_why import flex_notes
+
+            other = await self.hass.async_add_executor_job(
+                make_plan, without_fixed(outcome.slots, flexible.plans), battery, now, settings, prev_action
+            )
+            outcome.why_notes.extend(flex_notes(outcome.slots, outcome.plan.steps, other.plan.steps, flexible.plans, self._flex_names()))
         self._note_bonus_window(outcome, settings)
         self._note_export_best(outcome)
         outcome.duration_s = time.perf_counter() - began
