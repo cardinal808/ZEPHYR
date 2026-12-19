@@ -73,6 +73,7 @@ the best start(s) together with the batteries.
 | `start_after` | not before (datetime, optional) |
 | `done_before` | finished by (datetime, optional; otherwise its standard window) |
 | `fixed_start` | start exactly then (datetime, optional): ZEPHYR does not choose, but counts it |
+| `replace` | `true`: these runs **replace** the appliance's runs that have not started yet (and the dryer runs planned along with a washer), instead of being added (feature `appliance_replace`, default `false`). Use it when the user changes a plan. Without it at most 5 runs of one appliance wait; beyond that the oldest is dropped |
 
 | `preview` | `true`: only calculate (feature `appliance_preview`), see below |
 

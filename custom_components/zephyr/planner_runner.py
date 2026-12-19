@@ -551,15 +551,18 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
             return
         self._task = self.hass.async_create_task(self._run(), "zephyr: plan")
 
-    async def async_preview_appliance(self, runs: list[Any]) -> bool:
+    async def async_preview_appliance(self, runs: list[Any], replacing: str | None = None) -> bool:
         """Place ``runs`` (not stored) on the last plan, with the planned runs as they are; the
-        planned runs themselves are not touched. False: no plan yet to place them on."""
+        planned runs themselves are not touched. ``replacing``: an appliance whose runs ``runs``
+        would replace (``plan_appliance`` with ``replace``), left out. False: no plan yet."""
         appliances = self.runtime.appliances
         inputs = self._appliance_inputs
         if appliances is None or inputs is None:
             return False
         slots, battery, settings, prev_action = inputs
-        existing = [dataclasses.replace(r, details=dict(r.details)) for r in appliances.planned]
+        now = dt_util.utcnow()
+        kept = [r for r in appliances.planned if replacing is None or not appliances.replaceable(r, replacing, now)]
+        existing = [dataclasses.replace(r, details=dict(r.details)) for r in kept]
         await self.hass.async_add_executor_job(
             plan_appliances, slots, battery, dt_util.utcnow(), settings, [*existing, *runs], appliances.planning_profiles(), prev_action
         )
