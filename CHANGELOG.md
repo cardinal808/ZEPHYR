@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### 0.8.689 — Plan: charging reservations from outside ZEPHYR
+- Fixed charging blocks sent through the flexible load API (for example by EVCC) show in the plan chart in their own colour, in the tooltip, and as a line with power, energy and expected cost in the scheduling card, also without a charge point set up in ZEPHYR.
+- The explanation of the plan says when battery charging was moved or held for such a block. Needs the backend to send the blocks.
+
+### 0.8.688 — The plan shows charging blocks of other planners and why the battery plan moved for them
+Charging blocks another planner hands over (EVCC, ZEPHYR Control, an automation, via `zephyr.plan_flexible` with `fixed_blocks`) were counted in the plan, but only visible for a charger set up as a consumer. The plan view now lists every such block (name, who planned it, power, energy, expected cost, battery rule) and marks its quarters. *Why this plan* gets two new notes: the battery does not charge (or deliver) in a block because of its battery rule, and battery charging moved because of a block.
+
 ### 0.8.687 — Switching "This source is already all-in" off is saved, and a new price sensor resets it
 A setting that only shows because it is on or changed hid itself once switched back, and that change was not saved: *This source is already all-in* kept coming back on, so a bare market price was taken as all-in and prices came out far too low. The same held for the smallest powers and the multi-set options. Such a change is now saved, and the switch stays in view until then. Choosing another price sensor switches all-in off (it belonged to the old sensor), and a supplier taken from a supplier's sensor (Tibber …) is kept for the tariffs. A source marked all-in that the check finds bare is taken as it is until the setting is off.
 
