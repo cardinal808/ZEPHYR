@@ -16,6 +16,7 @@ from homeassistant.core import HomeAssistant
 from .core.aircos import AircoConfig
 from .core.calibration import Calibration
 from .core.forecast_plan import (
+    ApplianceCache,
     PlanOutcome,
 )
 from .core.load_profile import LoadProfile
@@ -49,6 +50,7 @@ class PlanRunnerBase:
     buffer_alert: dict[str, Any] | None
     by_quarter: dict[str, tuple[str, float, float | None]]
     calibration: Calibration
+    _appliance_cache: ApplianceCache
     changed_by: dict[str, str]
     plan_change: dict[str, Any] | None
     plan_summaries: list[dict[str, Any]]

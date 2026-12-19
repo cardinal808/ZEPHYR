@@ -139,6 +139,8 @@ FORCE_CHARGE_FULL: Final = 99.5
 """% of the sets together at which *Force charging* is done."""
 FORCE_CHARGE_FOR: Final = timedelta(hours=48)
 """Off after this at the latest (a set that never reports 100 %)."""
+PREVIEW_KEEP_S: Final = 60.0
+"""A preview of the same runs on the same plan gives the same answer for this long (seconds)."""
 
 
 def _forecast_compare(without: PlanOutcome, with_forecast: PlanOutcome) -> dict[str, Any]:
@@ -177,6 +179,10 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         """The first planned charging quarter while forced (OPDRACHT-laden-forceren-alleen-bekende-prijzen)."""
         self.used_settings: PlannerSettings | None = None
         self._appliance_cache = ApplianceCache()
+        self._appliance_lock = asyncio.Lock()
+        """One placement of appliance runs at a time: each is many full plans (OPDRACHT-zephyr-api-plan-snelheid §4)."""
+        self._previews: dict[Any, tuple[float, list[tuple[Any, dict[str, Any]]]]] = {}
+        """The same preview within ``PREVIEW_KEEP_S`` on the same plan: the same answer (§2)."""
         self._avoid_cache = AvoidCache()
         """The last best starts of the planned appliances, reused within a quarter."""
         self.forecast_margins: dict[str, float] = {}
@@ -561,11 +567,26 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
             return False
         slots, battery, settings, prev_action = inputs
         now = dt_util.utcnow()
-        kept = [r for r in appliances.planned if replacing is None or not appliances.replaceable(r, replacing, now)]
-        existing = [dataclasses.replace(r, details=dict(r.details)) for r in kept]
-        await self.hass.async_add_executor_job(
-            plan_appliances, slots, battery, dt_util.utcnow(), settings, [*existing, *runs], appliances.planning_profiles(), prev_action
+        key = (
+            id(inputs),
+            replacing,
+            tuple((r.appliance, r.window_start, r.window_end, r.fixed_start, r.after, r.parts) for r in runs),
+            tuple((r.appliance, r.start) for r in appliances.planned),
         )
+        cached = self._previews.get(key)
+        if cached is not None and time.monotonic() - cached[0] < PREVIEW_KEEP_S:
+            for run, (start, details) in zip(runs, cached[1], strict=True):
+                run.best_start, run.details = start, dict(details)
+        else:
+            kept = [r for r in appliances.planned if replacing is None or not appliances.replaceable(r, replacing, now)]
+            # The planned runs stay where they were placed: only the new runs search (§2).
+            existing = [dataclasses.replace(r, details=dict(r.details), fixed_start=r.fixed_start or r.best_start) for r in kept]
+            async with self._appliance_lock:
+                await self.hass.async_add_executor_job(
+                    plan_appliances, slots, battery, now, settings, [*existing, *runs], appliances.planning_profiles(), prev_action
+                )
+            self._previews = {k: v for k, v in self._previews.items() if time.monotonic() - v[0] < PREVIEW_KEEP_S}
+            self._previews[key] = (time.monotonic(), [(r.best_start, dict(r.details)) for r in runs])
         appliances.full_use(runs)
         return True
 
@@ -938,16 +959,17 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         appliances = self.runtime.appliances
         if appliances is not None and appliances.planned:
             # B36: best start of every planned run on the whole plan, then plan with them.
-            extra = await self.hass.async_add_executor_job(
-                self._appliance_cache.plan,
-                slots,
-                battery,
-                now,
-                settings,
-                list(appliances.planned),
-                appliances.planning_profiles(),
-                prev_action,
-            )
+            async with self._appliance_lock:
+                extra = await self.hass.async_add_executor_job(
+                    self._appliance_cache.plan,
+                    slots,
+                    battery,
+                    now,
+                    settings,
+                    list(appliances.planned),
+                    appliances.planning_profiles(),
+                    prev_action,
+                )
             slots = with_appliances(slots, extra, appliances.excluded_run_energy())
             appliances.published()
         if requests:
