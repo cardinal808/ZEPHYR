@@ -478,12 +478,50 @@ def candidates(run: PlannedRun, minutes: int, now: datetime, not_before: datetim
 CostFn = Callable[[Mapping[datetime, float]], float]
 """Cost of the whole plan with this extra use per quarter (kWh)."""
 
+RankFn = Callable[[Mapping[datetime, float]], float]
+"""A quick estimate of the same cost (no full plan), only to choose which starts to judge."""
+
+FULL_SEARCH: Final = 12
+"""Up to this many starts every start is judged with the whole plan; above it a coarse search."""
+COARSE_STEP: Final = 8
+"""The coarse search judges every 8th start (two hours) ..."""
+RANKED: Final = 6
+"""... plus the 6 starts the quick estimate finds cheapest ..."""
+REFINE: Final = 2
+"""... and then every quarter up to 2 quarters around the best one (OPDRACHT-zephyr-api-plan-snelheid:
+in tests as good as judging every start, with less than a third of the full plans)."""
+
+
+def _search(options: Sequence[datetime], judge: Callable[[datetime], float], rank: Callable[[datetime], float] | None) -> list[datetime]:
+    """The starts to judge, in order; ``judge`` is called on each (it remembers the costs).
+
+    Every start for a short list; otherwise every two hours, the quick estimate's cheapest few, and then
+    the quarters around the best of those."""
+    if len(options) <= FULL_SEARCH:
+        return list(options)
+    chosen = list(options[::COARSE_STEP])
+    if options[-1] not in chosen:
+        chosen.append(options[-1])
+    if rank is not None:
+        for start in sorted(options, key=rank)[:RANKED]:
+            if start not in chosen:
+                chosen.append(start)
+    costs = {start: judge(start) for start in chosen}
+    best = min(chosen, key=lambda t: (costs[t], options.index(t)))
+    at = options.index(best)
+    for i in range(max(at - REFINE, 0), min(at + REFINE + 1, len(options))):
+        if options[i] not in costs:
+            costs[options[i]] = judge(options[i])
+            chosen.append(options[i])
+    return chosen
+
 
 def place_runs(
     runs: Sequence[PlannedRun],
     profiles: Mapping[str, Sequence[float]],
     now: datetime,
     cost: CostFn,
+    rank: RankFn | None = None,
 ) -> dict[datetime, float]:
     """Choose the best start of every run, one after another; returns the total extra use.
 
@@ -493,25 +531,45 @@ def place_runs(
     extra: dict[datetime, float] = {}
     ends: dict[str, datetime] = {}
     ordered = sorted(runs, key=lambda r: (r.after is not None, r.window_start))  # stable: announce order
+    placed: float | None = None  # the cost with the runs placed so far (judged already)
     for run in ordered:
         profile = profiles.get(run.appliance) or default_profile(OTHER)
         minutes = len(profile)
         # Not before the end of this appliance's previous run, nor of the one it waits for.
         waits = [t for t in (ends.get(run.appliance), ends.get(run.after) if run.after else None) if t is not None]
         options = candidates(run, minutes, now, max(waits) if waits else None)
-        before = cost(dict(extra))  # the plan without this run: its own cost is the difference
-        best: tuple[float, datetime] | None = None
-        first_cost: float | None = None
-        for start in options:
-            trial = dict(extra)
+        # The plan without this run (its own cost is the difference): the last run's best, if any.
+        before = placed if placed is not None else cost(dict(extra))
+
+        def trial(start: datetime, profile: Sequence[float] = profile) -> dict[datetime, float]:
+            out = dict(extra)
             for quarter, kwh in quarter_energy(profile, start).items():
-                trial[quarter] = trial.get(quarter, 0.0) + kwh
-            value = cost(trial)
-            if first_cost is None:
-                first_cost = value
+                out[quarter] = out.get(quarter, 0.0) + kwh
+            return out
+
+        judged: dict[datetime, float] = {}
+
+        def judge(
+            start: datetime, judged: dict[datetime, float] = judged, trial: Callable[[datetime], dict[datetime, float]] = trial
+        ) -> float:
+            if start not in judged:
+                judged[start] = cost(trial(start))
+            return judged[start]
+
+        def ranked(start: datetime, trial: Callable[[datetime], dict[datetime, float]] = trial) -> float:
+            assert rank is not None
+            return rank(trial(start))
+
+        for start in _search(options, judge, ranked if rank is not None else None):
+            judge(start)
+        # The earliest start is the comparison ("now"); a later one must be cheaper by CHEAPER_BY.
+        best: tuple[float, datetime] | None = None
+        for start in sorted(judged):
+            value = judged[start]
             if best is None or value < best[0] - CHEAPER_BY:
                 best = (value, start)
-        assert best is not None and first_cost is not None
+        first_cost = judge(options[0])
+        assert best is not None
         run.best_start = best[1]
         run.details = {
             "cost": round(best[0] - before, 4),
@@ -522,6 +580,7 @@ def place_runs(
         }
         for quarter, kwh in quarter_energy(profile, best[1]).items():
             extra[quarter] = extra.get(quarter, 0.0) + kwh
+        placed = best[0]
         ends[run.appliance] = best[1] + timedelta(minutes=minutes)
     return extra
 

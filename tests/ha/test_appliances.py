@@ -63,6 +63,9 @@ async def test_plan_a_wash_with_the_button(hass: HomeAssistant, fake_sets: FakeS
     diag = await async_get_config_entry_diagnostics(hass, entry)
     names = {a["name"] for a in diag["appliances"]["appliances"]}
     assert names == {"Wasmachine", "Droger"} and len(diag["appliances"]["planned"]) == 3
+    # OPDRACHT-zephyr-api-plan-snelheid §5: how many full plans the last search took, and how long.
+    search = diag["planner"]["appliance_search"]
+    assert search["misses"] >= 1 and search["last"]["plans"] > 0 and search["last"]["seconds"] >= 0
 
     await hass.services.async_call("button", "press", {"entity_id": "button.zephyr_wasmachine_clear"}, blocking=True)
     assert hass.states.get("sensor.zephyr_wasmachine_planned").state == "0"
