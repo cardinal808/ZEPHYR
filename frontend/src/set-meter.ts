@@ -57,10 +57,37 @@ export interface MeterHistory {
 export interface PlannerEfficiency {
   eta_in: number;
   eta_out: number;
-  source: "set" | "meter" | "history";
-  /** S4 (builder): the days measured and the self-use at rest the planner counts apart. */
+  source: "set" | "meter" | "history" | "meter+history";
+  /** The days of the SOC correction (OPDRACHT-planner-rendement-celverlies §2.4), not of η. */
   days?: number;
+  /** The days the set's own bands were measured on (at most 14). */
+  days_learned?: number | null;
+  meter_basis?: { live_days?: number | null } | null;
   drain_w?: number | null;
+}
+
+/** OPDRACHT-ui-planner-rekent-met-over-0-dagen: what the efficiency rests on, and the SOC
+ * correction only when it counts: the text keys after "Planner rekent met: …". */
+export function plannerEtaBasis(
+  pe: PlannerEfficiency,
+): { key: string; n?: number }[] {
+  const out: { key: string; n?: number }[] = [];
+  if (pe.source === "set") {
+    const n = pe.days_learned ?? 0;
+    if (n === 1) out.push({ key: "planner_eta_set_day" });
+    else if (n > 1) out.push({ key: "planner_eta_set_days", n });
+  } else {
+    const n = pe.meter_basis?.live_days ?? 0;
+    out.push(
+      n > 0
+        ? { key: "planner_eta_meter_days", n }
+        : { key: "planner_eta_meter" },
+    );
+  }
+  const soc = pe.days ?? 0;
+  if (soc === 1) out.push({ key: "planner_eta_soc_one" });
+  else if (soc > 1) out.push({ key: "planner_eta_soc", n: soc });
+  return out;
 }
 
 /** S4: "laden 95 %, leveren 94 % (heen en terug 89 %)" from what the planner uses. */

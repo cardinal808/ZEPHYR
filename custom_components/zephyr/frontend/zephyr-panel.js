@@ -1039,7 +1039,7 @@ var at = {
 		},
 		title_all: "Why this plan"
 	},
-	sets: /* @__PURE__ */ JSON.parse("{\"none\":\"No set found yet.\",\"summary\":\"Summary\",\"batteries\":\"Batteries\",\"all_online\":\"{n} · all online\",\"some_offline\":\"{n} · not all online\",\"soc_spread\":\"SOC spread\",\"cell_spread_today\":\"Cell spread today\",\"set\":\"Set {n}\",\"packs_n\":\"{n} batteries\",\"power\":\"Power\",\"solar\":\"Solar\",\"inverter\":\"Inverter\",\"last_full\":\"Last 100 %\",\"today\":\"today\",\"unknown\":\"unknown\",\"switches\":\"Switches\",\"switches_n\":\"{n} in 24 h\",\"switches_tip\":\"of which asked by ZEPHYR: {n}\",\"limits\":\"Limits in the set\",\"add\":\"+ Add set\",\"max_sets\":\"At most 6 sets\",\"in_set\":\"Batteries in the set\",\"pack_power_note\":\"Power on the battery side · − = delivering\",\"built_in\":\"Built-in\",\"pack\":\"Battery {n}\",\"unknown_type\":\"unknown type\",\"temp\":\"Temperature\",\"cells\":\"Cells\",\"cell_delta\":\"Cell difference\",\"cell\":{\"good\":\"Good\",\"balancing\":\"Balancing\",\"imbalance\":\"Imbalance\",\"null\":\"–\"},\"cell_note\":\"Cell difference = highest minus lowest cell voltage in the battery (the set reports per 10 mV). In the middle of the charge it says little: the voltage of LiFePO4 is flat there. It is judged when the battery is (nearly) full with a small current (at most 0.1 C): up to 30 mV Good, up to 100 mV Balancing (normal near full; the set works it away), above that Imbalance.\",\"activity_title\":\"What the set did · last 24 hours\",\"no_activity\":\"No quarters in the cost log yet.\",\"status\":{\"offline\":\"Offline\",\"fault\":\"Fault\",\"calibrating\":\"Calibrating\",\"bypass\":\"Bypass\",\"standby\":\"Standby\",\"charging\":\"Charging\",\"discharging\":\"Delivering\",\"full\":\"Full\",\"empty\":\"Empty\",\"unused\":\"Off\"},\"not_judged\":\"judged when full\",\"not_judged_title\":\"The cell difference is judged when the battery is (nearly) full and the current is small.\",\"days_title\":\"What the battery did per day · last 7 days\",\"days_solar\":\"charged from solar\",\"days_grid\":\"charged from grid\",\"days_house\":\"delivered to house\",\"days_export\":\"delivered to grid\",\"days_note\":\"kWh at the battery side of the inverter (AC) · today so far\",\"days_up\":\"charged ↑\",\"days_down\":\"delivered ↓\",\"days_charged\":\"Charged\",\"days_charged_sub\":\"solar + grid\",\"days_delivered\":\"Delivered\",\"days_delivered_sub\":\"house + grid\",\"days_cycles\":\"Cycles\",\"days_soc\":\"SoC\",\"days_soc_sub\":\"lowest – highest\",\"days_week\":\"Week\",\"days_week_charged\":\"charged {kwh} kWh (solar {solar} · grid {grid})\",\"days_week_delivered\":\"delivered {kwh} kWh\",\"days_week_cycles\":\"{n} cycles\",\"days_week_efficiency\":\"efficiency {pct}\",\"days_week_price\":\"from grid avg. {price}/kWh\",\"days_explain\":\"Cycles = delivered ÷ usable capacity ({usable} kWh between the limits). Efficiency = delivered ÷ charged over the week, corrected for the change in SoC. From the cost log, per closed quarter.\",\"days_n\":\"{n} days\",\"edit_aria\":\"Edit {name}\",\"phase_unknown\":\"phase ?\",\"phases\":\"Phases\",\"phase_unknown_note\":\"Phase unknown: ZEPHYR then assumes the worst case.\",\"edit_title\":\"Edit {name}\",\"close\":\"Close\",\"name\":\"Name\",\"phase\":\"Phase\",\"phase_dont_know\":\"Don't know\",\"recognise\":\"Recognise\",\"model\":\"Model\",\"serial\":\"Serial number\",\"copy\":\"copy\",\"copied\":\"copied\",\"ip\":\"IP address\",\"power_now\":\"Power now\",\"live\":\"live\",\"recognise_help\":\"The serial number is on the inverter's rating plate and in the Zendure app. To recognise a set: switch something on and see which set's power changes. The phase is needed to protect the main fuse when charging from the grid.\",\"cancel\":\"Cancel\",\"save\":\"Save\",\"packs_1\":\"1 battery\",\"max_charge\":\"Charge max {w}\",\"max_deliver\":\"Deliver max {w}\",\"model_max\":\"(model: {w})\",\"limits_more\":\"More about the maximum power\",\"limits_lower\":\"The set itself reports {w}. That was probably set in the Zendure app or by another system. ZEPHYR keeps to what the set reports.\",\"blocked_charge\":\"Charging blocked (0 W): the set reports max charge 0 W.\",\"blocked_deliver\":\"Delivering blocked (0 W): the set reports max deliver 0 W.\",\"limit_changed_charge\":\"charge changed at {time} (was {w})\",\"limit_changed_deliver\":\"deliver changed at {time} (was {w})\",\"together\":\"Together\",\"asked\":\"asked {w}\",\"asked_label\":\"Asked\",\"dist_active\":\"active\",\"dist_rest\":\"resting\",\"dist_blocked\":\"Start failed, skipped for a while ({min} min).\",\"start_time\":\"Start time\",\"start_time_v\":\"cold {cold} s, awake {awake} s\",\"og\":{\"title\":\"Off-grid socket\",\"on\":\"On\",\"off\":\"Off\",\"eco\":\"Economic\",\"power_now\":\"{w} now\",\"off_now\":\"Switched off\",\"waiting\":\"Waiting for the set…\",\"failed\":\"The set did not take it and is still {state}. Try again or check the Zendure app.\",\"shadow\":\"Shadow mode: ZEPHYR does not switch the socket.\",\"awake\":\"Delivering power: the set does not go into standby.\"},\"sf\":{\"now_deliver\":\"Delivering {w} kW of {limit} kW, since {since}\",\"now_charge\":\"Charging {w} kW of {limit} kW, since {since}\",\"cause_heat\":\"Probably too warm: {temps}.\",\"cause_low_soc\":\"Battery nearly empty; the set limits itself.\",\"cause_unknown\":\"The set gives no reason.\",\"inv\":\"inverter {c} °C\",\"pack\":\"battery {c} °C\",\"holds\":\"ZEPHYR asks no more than the set reaches.\",\"past_1\":\"Last 24 h once less than asked:\",\"past_n\":\"Last 24 h {n} times less than asked, last:\",\"last\":\"{from}–{until}, avg {mean} of {limit} kW ({cause}).\",\"short_heat\":\"heat\",\"short_low_soc\":\"nearly empty\",\"short_unknown\":\"reason unknown\",\"holds_heat\":\"ZEPHYR asks no more than the set reaches and goes back up as it cools down.\",\"cause_stuck\":\"The set seems stuck: its power does not follow the command. Restart the set: off with the button (6 s), wait 3 minutes, on again.\",\"short_stuck\":\"seems stuck\",\"cause_pack_low\":\"Limited: one battery is nearly empty or full ({min}–{max} %); the set follows that battery. A restart does not help.\",\"cause_pack_imbalance\":\"Limited: the batteries are apart ({min}–{max} %); the set balances them. A restart does not help.\",\"short_pack_low\":\"one battery nearly empty/full\",\"short_pack_imbalance\":\"balancing batteries\",\"cause_near_full\":\"Battery nearly full: the set slows down charging itself. A restart does not help.\",\"short_near_full\":\"nearly full\",\"cause_set_limit\":\"The set does not charge faster than this, likely because of its number of batteries. ZEPHYR learns it and plans with it. A restart does not help.\",\"short_set_limit\":\"the set's own maximum\"},\"cycles_before\":\"Cycles before ZEPHYR\",\"cycles_before_help\":\"ZEPHYR counts from its installation. Fill in what the set already had (e.g. from the Zendure app) if you want to see the total. Another integration may count cycles differently; small differences are normal. Empty = 0.\",\"cycles_before_bad\":\"Enter a number between 0 and 100,000.\",\"cal_short\":\"Calibrating · delivering waits until {until} at the latest\",\"cal_latest\":\"delivering again by {until}\",\"cal_what\":\"The set adjusts its state of charge and does not deliver meanwhile; charging is allowed. Then ZEPHYR delivers by the plan again.\",\"calibrating_packs\":\"While calibrating, a battery may rest or show another state of charge; that is part of it.\",\"cal_stat\":\"Calibration\",\"cal_stat_v\":\"running · until {until} at the latest\",\"calibrating_since\":\"Calibrating since {since}\",\"calibrating_note\":\"The set is correcting its state of charge. Delivering waits until it is done, at the latest until {until}; charging is allowed.\",\"pack_idle\":\"Not taking part\",\"pack_idle_deliver\":\"The set is delivering, but this battery is resting (0 W). If it stays like this while the set delivers less than asked, restart the set.\",\"pack_idle_charge\":\"The set is charging, but this battery is resting (0 W).\",\"pref_first\":\"first\",\"pref_after\":\"after\",\"pref_title\":\"Preferred set: delivers and charges first when one set is enough\",\"rank\":\"Order\",\"rank_v\":\"delivering {deliver} · charging {charge}\",\"group\":\"Circuit\",\"group_by_phase\":\"By phase\",\"group_hint_phase\":\"Are sets on the same phase on different circuits in the fuse box? Give sets on the same circuit the same letter, and sets on another circuit another letter. All on one circuit? Leave it at By phase: sets on the same phase share a 16 A circuit.\",\"group_hint_own\":\"Sets with letter {group} share one circuit; fill in its fuse in Settings (empty: 16 A). Sets on the same phase but another circuit get another letter.\",\"fuse_phase\":\"on {phase}\",\"fuse_group\":\"circuit {group}\",\"fuse_unknown\":\"sets without a phase\",\"fuse_all\":\"all sets together\",\"fuse_capped\":\"{sets}: together at most {w}, {a} A circuit {where}.\",\"fuse_capped_default\":\"{sets}: together at most {w}, {a} A circuit {where} (default; change per set or in Settings).\",\"switches_today_n\":\"{n} today\",\"switches_today_tip\":\"started charging: {charge} · started delivering: {deliver} · asked by ZEPHYR: {own}\",\"days_week_efficiency_meter\":\"efficiency {meter} (meter) · {set} (set)\",\"eff_title\":\"Efficiency per set\",\"eff_note\":\"Last 7 days. Meter: at the socket, stand-by included. Set: what the set reports itself.\",\"eff_both\":\"{meter} (meter) · {set} (set)\",\"eff_no_meter\":\"no meter · {set} (set)\",\"eff_standby\":\"stand-by {w} W\",\"eff_together\":\"Together\",\"eff_together_value\":\"{meter} (meter, {n} sets) · {set} (set)\",\"read_only_elsewhere\":\"Also in Zendure-HA (read only). Do not change settings of the set there. When Operation is no longer Off, ZEPHYR goes back to shadow.\",\"ceiling\":\"Charges up to about {w}\",\"ceiling_learned\":\"(learned)\",\"ceiling_limit\":\"(learned; limit {limit})\",\"ceiling_title\":\"This set charged no faster than about {w}, {n} times on {days} days, also when cool and well below full. Probably because of the number of batteries. ZEPHYR plans with it.\",\"breaker_limiting\":\"Breaker shared with {names} ({w}): sets charge at most {room} per phase.\",\"breaker_calm\":\"Breaker shared with {names} ({w}).\",\"breaker_stale\":\"Meter {name} gives no value: ZEPHYR counts 0 W.\",\"breaker_sensors\":\"other consumers on the circuit\",\"own\":{\"title\":\"Use and limits\",\"use\":\"Use this set\",\"use_on\":\"ZEPHYR drives this set and counts it.\",\"use_off\":\"Off: ZEPHYR does not drive or count this set, for example when you switch it off for the winter. What the set learned is kept.\",\"min_soc\":\"Own minimum\",\"max_soc\":\"Own maximum\",\"max_charge\":\"Charge max.\",\"max_deliver\":\"Deliver max.\",\"capacity_kwh\":\"Capacity\",\"general\":\"general {v} %\",\"as_set\":\"as the set\",\"auto\":\"auto {v}\",\"soc_help\":\"Stricter than the general limit; written to this set when ZEPHYR is live.\",\"firmware_range\":\"The set itself only knows 0–50 % and 70–100 %; ZEPHYR keeps this limit itself.\",\"err_range_min\":\"Between 5 and 90 %.\",\"err_above_general\":\"Above the general minimum ({min} %), or empty.\",\"err_range_max\":\"Between 50 and 100 %.\",\"err_below_general\":\"Below the general maximum ({max} %), or empty.\",\"err_gap\":\"At least 10 % above the minimum.\",\"err_range_w\":\"Between 0 and 10,000 W, or empty.\",\"err_range_kwh\":\"Between 0.1 and 100 kWh, or empty.\"},\"one_off\":\"{n} · 1 set off\",\"some_off\":\"{n} · {off} sets off\",\"acpv\":{\"title\":\"Inverter on the PV-IN AC port\",\"auto_found\":\"Automatic (found)\",\"auto_none\":\"Automatic (not seen)\",\"yes\":\"Yes\",\"no\":\"No\",\"help\":\"Only with an inverter on that port does ZEPHYR warn when the port is closed. Panels on the MPPT inputs do not count here.\"},\"planner_eta\":\"The planner counts with: charging {in} %, delivering {out} % (round trip {rte} %), over {days} days\",\"planner_eta_drain\":\"; self-use at rest {w} W apart\",\"planner_eta_title\":\"The planner counts charging and delivering apart, per power, over the last 14 days, and the self-use at rest apart. The 7-day efficiency above includes that self-use; that is why it is lower.\",\"days_cycles_n\":\"{n} cycles\",\"days_idle\":\"idle\",\"days_tile_charged\":\"solar {solar} · grid {grid}\",\"days_tile_eff\":\"Efficiency\",\"days_tile_eff_meter\":\"meter; set {set}\",\"days_tile_price\":\"Charging from grid\",\"days_tile_price_sub\":\"avg. per kWh\",\"planner_eta_one\":\"The planner counts with: charging {in} %, delivering {out} % (round trip {rte} %), over 1 day\",\"eff_power_off\":\"No efficiency (set) and stand-by: this set's power sensor is switched off.\",\"eff_power_open\":\"Open the sensor\",\"eff_power_wait\":\"No efficiency (set) and stand-by: too little data from the power sensor yet.\",\"eff_power_missing\":\"No efficiency (set) and stand-by: this set has no power sensor.\"}"),
+	sets: /* @__PURE__ */ JSON.parse("{\"none\":\"No set found yet.\",\"summary\":\"Summary\",\"batteries\":\"Batteries\",\"all_online\":\"{n} · all online\",\"some_offline\":\"{n} · not all online\",\"soc_spread\":\"SOC spread\",\"cell_spread_today\":\"Cell spread today\",\"set\":\"Set {n}\",\"packs_n\":\"{n} batteries\",\"power\":\"Power\",\"solar\":\"Solar\",\"inverter\":\"Inverter\",\"last_full\":\"Last 100 %\",\"today\":\"today\",\"unknown\":\"unknown\",\"switches\":\"Switches\",\"switches_n\":\"{n} in 24 h\",\"switches_tip\":\"of which asked by ZEPHYR: {n}\",\"limits\":\"Limits in the set\",\"add\":\"+ Add set\",\"max_sets\":\"At most 6 sets\",\"in_set\":\"Batteries in the set\",\"pack_power_note\":\"Power on the battery side · − = delivering\",\"built_in\":\"Built-in\",\"pack\":\"Battery {n}\",\"unknown_type\":\"unknown type\",\"temp\":\"Temperature\",\"cells\":\"Cells\",\"cell_delta\":\"Cell difference\",\"cell\":{\"good\":\"Good\",\"balancing\":\"Balancing\",\"imbalance\":\"Imbalance\",\"null\":\"–\"},\"cell_note\":\"Cell difference = highest minus lowest cell voltage in the battery (the set reports per 10 mV). In the middle of the charge it says little: the voltage of LiFePO4 is flat there. It is judged when the battery is (nearly) full with a small current (at most 0.1 C): up to 30 mV Good, up to 100 mV Balancing (normal near full; the set works it away), above that Imbalance.\",\"activity_title\":\"What the set did · last 24 hours\",\"no_activity\":\"No quarters in the cost log yet.\",\"status\":{\"offline\":\"Offline\",\"fault\":\"Fault\",\"calibrating\":\"Calibrating\",\"bypass\":\"Bypass\",\"standby\":\"Standby\",\"charging\":\"Charging\",\"discharging\":\"Delivering\",\"full\":\"Full\",\"empty\":\"Empty\",\"unused\":\"Off\"},\"not_judged\":\"judged when full\",\"not_judged_title\":\"The cell difference is judged when the battery is (nearly) full and the current is small.\",\"days_title\":\"What the battery did per day · last 7 days\",\"days_solar\":\"charged from solar\",\"days_grid\":\"charged from grid\",\"days_house\":\"delivered to house\",\"days_export\":\"delivered to grid\",\"days_note\":\"kWh at the battery side of the inverter (AC) · today so far\",\"days_up\":\"charged ↑\",\"days_down\":\"delivered ↓\",\"days_charged\":\"Charged\",\"days_charged_sub\":\"solar + grid\",\"days_delivered\":\"Delivered\",\"days_delivered_sub\":\"house + grid\",\"days_cycles\":\"Cycles\",\"days_soc\":\"SoC\",\"days_soc_sub\":\"lowest – highest\",\"days_week\":\"Week\",\"days_week_charged\":\"charged {kwh} kWh (solar {solar} · grid {grid})\",\"days_week_delivered\":\"delivered {kwh} kWh\",\"days_week_cycles\":\"{n} cycles\",\"days_week_efficiency\":\"efficiency {pct}\",\"days_week_price\":\"from grid avg. {price}/kWh\",\"days_explain\":\"Cycles = delivered ÷ usable capacity ({usable} kWh between the limits). Efficiency = delivered ÷ charged over the week, corrected for the change in SoC. From the cost log, per closed quarter.\",\"days_n\":\"{n} days\",\"edit_aria\":\"Edit {name}\",\"phase_unknown\":\"phase ?\",\"phases\":\"Phases\",\"phase_unknown_note\":\"Phase unknown: ZEPHYR then assumes the worst case.\",\"edit_title\":\"Edit {name}\",\"close\":\"Close\",\"name\":\"Name\",\"phase\":\"Phase\",\"phase_dont_know\":\"Don't know\",\"recognise\":\"Recognise\",\"model\":\"Model\",\"serial\":\"Serial number\",\"copy\":\"copy\",\"copied\":\"copied\",\"ip\":\"IP address\",\"power_now\":\"Power now\",\"live\":\"live\",\"recognise_help\":\"The serial number is on the inverter's rating plate and in the Zendure app. To recognise a set: switch something on and see which set's power changes. The phase is needed to protect the main fuse when charging from the grid.\",\"cancel\":\"Cancel\",\"save\":\"Save\",\"packs_1\":\"1 battery\",\"max_charge\":\"Charge max {w}\",\"max_deliver\":\"Deliver max {w}\",\"model_max\":\"(model: {w})\",\"limits_more\":\"More about the maximum power\",\"limits_lower\":\"The set itself reports {w}. That was probably set in the Zendure app or by another system. ZEPHYR keeps to what the set reports.\",\"blocked_charge\":\"Charging blocked (0 W): the set reports max charge 0 W.\",\"blocked_deliver\":\"Delivering blocked (0 W): the set reports max deliver 0 W.\",\"limit_changed_charge\":\"charge changed at {time} (was {w})\",\"limit_changed_deliver\":\"deliver changed at {time} (was {w})\",\"together\":\"Together\",\"asked\":\"asked {w}\",\"asked_label\":\"Asked\",\"dist_active\":\"active\",\"dist_rest\":\"resting\",\"dist_blocked\":\"Start failed, skipped for a while ({min} min).\",\"start_time\":\"Start time\",\"start_time_v\":\"cold {cold} s, awake {awake} s\",\"og\":{\"title\":\"Off-grid socket\",\"on\":\"On\",\"off\":\"Off\",\"eco\":\"Economic\",\"power_now\":\"{w} now\",\"off_now\":\"Switched off\",\"waiting\":\"Waiting for the set…\",\"failed\":\"The set did not take it and is still {state}. Try again or check the Zendure app.\",\"shadow\":\"Shadow mode: ZEPHYR does not switch the socket.\",\"awake\":\"Delivering power: the set does not go into standby.\"},\"sf\":{\"now_deliver\":\"Delivering {w} kW of {limit} kW, since {since}\",\"now_charge\":\"Charging {w} kW of {limit} kW, since {since}\",\"cause_heat\":\"Probably too warm: {temps}.\",\"cause_low_soc\":\"Battery nearly empty; the set limits itself.\",\"cause_unknown\":\"The set gives no reason.\",\"inv\":\"inverter {c} °C\",\"pack\":\"battery {c} °C\",\"holds\":\"ZEPHYR asks no more than the set reaches.\",\"past_1\":\"Last 24 h once less than asked:\",\"past_n\":\"Last 24 h {n} times less than asked, last:\",\"last\":\"{from}–{until}, avg {mean} of {limit} kW ({cause}).\",\"short_heat\":\"heat\",\"short_low_soc\":\"nearly empty\",\"short_unknown\":\"reason unknown\",\"holds_heat\":\"ZEPHYR asks no more than the set reaches and goes back up as it cools down.\",\"cause_stuck\":\"The set seems stuck: its power does not follow the command. Restart the set: off with the button (6 s), wait 3 minutes, on again.\",\"short_stuck\":\"seems stuck\",\"cause_pack_low\":\"Limited: one battery is nearly empty or full ({min}–{max} %); the set follows that battery. A restart does not help.\",\"cause_pack_imbalance\":\"Limited: the batteries are apart ({min}–{max} %); the set balances them. A restart does not help.\",\"short_pack_low\":\"one battery nearly empty/full\",\"short_pack_imbalance\":\"balancing batteries\",\"cause_near_full\":\"Battery nearly full: the set slows down charging itself. A restart does not help.\",\"short_near_full\":\"nearly full\",\"cause_set_limit\":\"The set does not charge faster than this, likely because of its number of batteries. ZEPHYR learns it and plans with it. A restart does not help.\",\"short_set_limit\":\"the set's own maximum\"},\"cycles_before\":\"Cycles before ZEPHYR\",\"cycles_before_help\":\"ZEPHYR counts from its installation. Fill in what the set already had (e.g. from the Zendure app) if you want to see the total. Another integration may count cycles differently; small differences are normal. Empty = 0.\",\"cycles_before_bad\":\"Enter a number between 0 and 100,000.\",\"cal_short\":\"Calibrating · delivering waits until {until} at the latest\",\"cal_latest\":\"delivering again by {until}\",\"cal_what\":\"The set adjusts its state of charge and does not deliver meanwhile; charging is allowed. Then ZEPHYR delivers by the plan again.\",\"calibrating_packs\":\"While calibrating, a battery may rest or show another state of charge; that is part of it.\",\"cal_stat\":\"Calibration\",\"cal_stat_v\":\"running · until {until} at the latest\",\"calibrating_since\":\"Calibrating since {since}\",\"calibrating_note\":\"The set is correcting its state of charge. Delivering waits until it is done, at the latest until {until}; charging is allowed.\",\"pack_idle\":\"Not taking part\",\"pack_idle_deliver\":\"The set is delivering, but this battery is resting (0 W). If it stays like this while the set delivers less than asked, restart the set.\",\"pack_idle_charge\":\"The set is charging, but this battery is resting (0 W).\",\"pref_first\":\"first\",\"pref_after\":\"after\",\"pref_title\":\"Preferred set: delivers and charges first when one set is enough\",\"rank\":\"Order\",\"rank_v\":\"delivering {deliver} · charging {charge}\",\"group\":\"Circuit\",\"group_by_phase\":\"By phase\",\"group_hint_phase\":\"Are sets on the same phase on different circuits in the fuse box? Give sets on the same circuit the same letter, and sets on another circuit another letter. All on one circuit? Leave it at By phase: sets on the same phase share a 16 A circuit.\",\"group_hint_own\":\"Sets with letter {group} share one circuit; fill in its fuse in Settings (empty: 16 A). Sets on the same phase but another circuit get another letter.\",\"fuse_phase\":\"on {phase}\",\"fuse_group\":\"circuit {group}\",\"fuse_unknown\":\"sets without a phase\",\"fuse_all\":\"all sets together\",\"fuse_capped\":\"{sets}: together at most {w}, {a} A circuit {where}.\",\"fuse_capped_default\":\"{sets}: together at most {w}, {a} A circuit {where} (default; change per set or in Settings).\",\"switches_today_n\":\"{n} today\",\"switches_today_tip\":\"started charging: {charge} · started delivering: {deliver} · asked by ZEPHYR: {own}\",\"days_week_efficiency_meter\":\"efficiency {meter} (meter) · {set} (set)\",\"eff_title\":\"Efficiency per set\",\"eff_note\":\"Last 7 days. Meter: at the socket, stand-by included. Set: what the set reports itself.\",\"eff_both\":\"{meter} (meter) · {set} (set)\",\"eff_no_meter\":\"no meter · {set} (set)\",\"eff_standby\":\"stand-by {w} W\",\"eff_together\":\"Together\",\"eff_together_value\":\"{meter} (meter, {n} sets) · {set} (set)\",\"read_only_elsewhere\":\"Also in Zendure-HA (read only). Do not change settings of the set there. When Operation is no longer Off, ZEPHYR goes back to shadow.\",\"ceiling\":\"Charges up to about {w}\",\"ceiling_learned\":\"(learned)\",\"ceiling_limit\":\"(learned; limit {limit})\",\"ceiling_title\":\"This set charged no faster than about {w}, {n} times on {days} days, also when cool and well below full. Probably because of the number of batteries. ZEPHYR plans with it.\",\"breaker_limiting\":\"Breaker shared with {names} ({w}): sets charge at most {room} per phase.\",\"breaker_calm\":\"Breaker shared with {names} ({w}).\",\"breaker_stale\":\"Meter {name} gives no value: ZEPHYR counts 0 W.\",\"breaker_sensors\":\"other consumers on the circuit\",\"own\":{\"title\":\"Use and limits\",\"use\":\"Use this set\",\"use_on\":\"ZEPHYR drives this set and counts it.\",\"use_off\":\"Off: ZEPHYR does not drive or count this set, for example when you switch it off for the winter. What the set learned is kept.\",\"min_soc\":\"Own minimum\",\"max_soc\":\"Own maximum\",\"max_charge\":\"Charge max.\",\"max_deliver\":\"Deliver max.\",\"capacity_kwh\":\"Capacity\",\"general\":\"general {v} %\",\"as_set\":\"as the set\",\"auto\":\"auto {v}\",\"soc_help\":\"Stricter than the general limit; written to this set when ZEPHYR is live.\",\"firmware_range\":\"The set itself only knows 0–50 % and 70–100 %; ZEPHYR keeps this limit itself.\",\"err_range_min\":\"Between 5 and 90 %.\",\"err_above_general\":\"Above the general minimum ({min} %), or empty.\",\"err_range_max\":\"Between 50 and 100 %.\",\"err_below_general\":\"Below the general maximum ({max} %), or empty.\",\"err_gap\":\"At least 10 % above the minimum.\",\"err_range_w\":\"Between 0 and 10,000 W, or empty.\",\"err_range_kwh\":\"Between 0.1 and 100 kWh, or empty.\"},\"one_off\":\"{n} · 1 set off\",\"some_off\":\"{n} · {off} sets off\",\"acpv\":{\"title\":\"Inverter on the PV-IN AC port\",\"auto_found\":\"Automatic (found)\",\"auto_none\":\"Automatic (not seen)\",\"yes\":\"Yes\",\"no\":\"No\",\"help\":\"Only with an inverter on that port does ZEPHYR warn when the port is closed. Panels on the MPPT inputs do not count here.\"},\"planner_eta\":\"The planner counts with: charging {in} %, delivering {out} % (round trip {rte} %)\",\"planner_eta_set_days\":\", measured over the last {n} days\",\"planner_eta_set_day\":\", measured over the last day\",\"planner_eta_meter\":\", from the set's meter\",\"planner_eta_meter_days\":\", from the set's meter ({n} days)\",\"planner_eta_soc\":\", SOC correction over {n} days\",\"planner_eta_soc_one\":\", SOC correction over 1 day\",\"planner_eta_drain\":\"; self-use at rest {w} W apart\",\"planner_eta_title\":\"The planner counts charging and delivering apart, per power, over the last 14 days, and the self-use at rest apart. The 7-day efficiency above includes that self-use; that is why it is lower.\",\"days_cycles_n\":\"{n} cycles\",\"days_idle\":\"idle\",\"days_tile_charged\":\"solar {solar} · grid {grid}\",\"days_tile_eff\":\"Efficiency\",\"days_tile_eff_meter\":\"meter; set {set}\",\"days_tile_price\":\"Charging from grid\",\"days_tile_price_sub\":\"avg. per kWh\",\"eff_power_off\":\"No efficiency (set) and stand-by: this set's power sensor is switched off.\",\"eff_power_open\":\"Open the sensor\",\"eff_power_wait\":\"No efficiency (set) and stand-by: too little data from the power sensor yet.\",\"eff_power_missing\":\"No efficiency (set) and stand-by: this set has no power sensor.\"}"),
 	settings: /* @__PURE__ */ JSON.parse("{\"title\":\"Settings\",\"groups\":{\"general\":\"General\",\"battery\":\"Battery and limits\",\"sources\":\"Sources\",\"tariffs\":\"Tariffs\",\"planner\":\"Planner\",\"corrections\":\"Large consumers\",\"testing\":\"Test phase\",\"vacation\":\"Vacation\",\"house\":\"Appliances\",\"about\":\"About ZEPHYR\",\"consumers\":\"Consumers\",\"experimental\":\"Experimental\"},\"default\":\"standard: {value}\",\"none\":\"empty\",\"yes\":\"on\",\"no\":\"off\",\"more\":\"More about {label}\",\"readonly\":\"Only an administrator can change settings.\",\"reload_note\":\"All changes in this group are saved together. ZEPHYR then restarts briefly.\",\"supplier_note\":\"With a supplier the amounts come from the tariff table ({source}). An empty field follows the table; fill in an amount of your own to override it.\",\"status\":{\"unset\":\"not set\",\"missing\":\"not found: {entities}\",\"ok\":\"working\",\"interval\":\"reports every {s} s\",\"slots\":\"{n} prices in the sensor\",\"unavailable\":\"unavailable\",\"climate\":\"{mode} · {action}\",\"no_step\":\"no measurement yet\",\"steps\":\"a step of {kwh} kWh every {every}\",\"no_prices\":\"This sensor has no prices for today/tomorrow; the planner cannot plan.\",\"supplier_all_in\":\"This is your supplier's all-in price. ZEPHYR needs the bare market price (Nord Pool, ENTSO-E or EnergyZero) and calculates your supplier's price itself. Choose a market source, and your supplier under Tariffs.\"},\"own\":\"Own tariffs\",\"options\":{\"single\":\"One sensor (import − export)\",\"import_export\":\"Two sensors (import and export)\",\"heat\":\"Heating\",\"cool\":\"Cooling\",\"dry\":\"Drying\",\"fan_only\":\"Fan\",\"heat_cool\":\"Heating/cooling\",\"auto\":\"Auto\",\"off\":\"Off\",\"curtail_off\":\"Off (exported, costs money)\",\"curtail_external\":\"Another system curtails\",\"curtail_zephyr\":\"ZEPHYR curtails\",\"indicative\":\"Indicative (show only)\",\"use\":\"Take into account\",\"low\":\"Low (careful)\",\"mid\":\"Middle\",\"1\":\"1 phase\",\"3\":\"3 phases\",\"23\":\"23:00–07:00 (most used)\",\"21\":\"21:00–07:00\",\"NL\":\"Netherlands\",\"BE\":\"Belgium\",\"VL\":\"Flanders\",\"WAL\":\"Wallonia\",\"BRU\":\"Brussels\",\"sensor\":\"Sensor (jeroen.nl)\",\"dyntarnl\":\"DynTarNL\",\"epex\":\"EpexPredictor\",\"ha\":\"As Home Assistant\",\"nl\":\"Nederlands\",\"en\":\"English\"},\"fields\":{\"min_soc\":{\"label\":\"Minimum state of charge\",\"help\":\"Below this the battery stops delivering.\",\"more\":\"Default 10 %, as Zendure advises. Lower gives more usable energy, but the battery may then have trouble charging.\"},\"max_soc\":{\"label\":\"Maximum state of charge\",\"help\":\"Above this the battery stops charging.\",\"more\":\"Default 100 %: the whole battery is usable and the set reaches 100 % regularly by itself, which resets its SOC reading and balances the cells.\"},\"p1_source\":{\"label\":\"Grid measurement\",\"help\":\"One sensor with net power, or import and export separately.\",\"more\":\"The meter of your connection: a P1 dongle (HomeWizard, DSMR), CT clamps (Shelly 3EM, Zendure 3CT) or another kWh meter with power. Choose One sensor if your meter gives one power that goes negative when exporting (usually a P1 dongle such as HomeWizard, or CT clamps). Choose Import and export with two separate sensors (DSMR integration). The more often the meter reports, the better: DSMR 5 reports every second, DSMR 4 every 10 s. If the meter is silent for more than 10 s, ZEPHYR stops safely.\"},\"p1_entity\":{\"label\":\"Grid meter (net)\",\"help\":\"Grid power: + = import, − = export.\",\"more\":\"A power sensor in W or kW, positive when importing. For example Active power of a HomeWizard P1 meter, or Total power of a Shelly 3EM. Not the kWh counter.\"},\"p1_import_entity\":{\"label\":\"Grid meter import\",\"help\":\"Power from the grid.\",\"more\":\"For example Power consumption of the DSMR integration (in kW or W). ZEPHYR uses import − export.\"},\"p1_export_entity\":{\"label\":\"Grid meter export\",\"help\":\"Power to the grid.\",\"more\":\"For example Power production of the DSMR integration. Must belong to the same meter as the import sensor.\"},\"price_entity\":{\"label\":\"Price sensor\",\"help\":\"Choose the bare market price (without VAT and margin): Nord Pool, ENTSO-e or EnergyZero. Your supplier and its margin you choose under Tariffs.\",\"more\":\"For example the Nord Pool integration (Marketplace), HA's own Nord Pool integration, or the ENTSO-e integration (Marketplace; the sensor *Average electricity price*, with VAT 0 and no price template). Area NL, prices per quarter without taxes: ZEPHYR adds markup, tax and VAT itself. Tomorrow's prices arrive around 13:00. Without a price sensor ZEPHYR makes no plan and only keeps the meter at zero.\"},\"solar_forecast_entity\":{\"label\":\"Solar forecast\",\"help\":\"Solcast: pick one sensor (today or tomorrow); ZEPHYR finds the other days itself. With half-hour detail. Empty: the solar forecast of HA's Energy dashboard.\",\"more\":\"Recommended: Solcast (free for home use), most precise per half hour. Pick Forecast today or Forecast tomorrow; ZEPHYR adds the other day itself. Not Forecast remaining today (no half-hour detail). Leaving it empty works with any source in HA's Energy dashboard (Forecast.Solar, Open-Meteo …), per hour. Without a forecast the planner uses yesterday's yield.\"},\"cost_import_counters\":{\"label\":\"Import counters\",\"help\":\"The kWh counters of your smart meter (tariff 1 and 2).\",\"more\":\"Choose both kWh counters of your smart meter: Energy consumption (tarif 1) and (tarif 2). This is more precise than adding up power; for the cost log and savings.\"},\"cost_export_counters\":{\"label\":\"Export counters\",\"help\":\"The kWh counters for export (tariff 1 and 2).\",\"more\":\"Choose both export counters: Energy production (tarif 1) and (tarif 2). For the cost log.\"},\"tariff_supplier\":{\"label\":\"Energy supplier\",\"help\":\"Your supplier from the central tariff table, or own tariffs.\",\"more\":\"If your supplier is in the list, pick it: energy tax, VAT, margins and solar bonus come from the table and follow new tariffs. Every margin below can be overridden. If it is not in the list, pick Own tariffs and fill in your margins.\"},\"tariff_markup_import\":{\"label\":\"Import margin\",\"help\":\"On top of the market price, excl. VAT. Empty = the table.\",\"more\":\"What the supplier charges per kWh on top of the market price, excl. VAT. Empty: your supplier's value from the table (shown with source and date). With own tariffs: empty = 0.\"},\"tariff_markup_export\":{\"label\":\"Export margin\",\"help\":\"Added to the market price (negative = a fee), excl. VAT. Empty = the table.\",\"more\":\"What you get per exported kWh outside net metering on top of the market price, excl. VAT. If your supplier keeps a fee, enter it negative, e.g. −0.02. Empty: the table's value.\"},\"tariff_markup_export_in_saldo\":{\"label\":\"Export margin within net metering\",\"help\":\"Until 2027, excl. VAT. Empty = the table.\",\"more\":\"What you get per exported kWh within net metering on top of the market price, excl. VAT. Usually the import margin (the supplier gives it back). Empty: the table's value, otherwise the import margin.\"},\"tariff_solar_bonus\":{\"label\":\"Solar bonus (%)\",\"help\":\"Your own percentage of your supplier's solar bonus, as on the bill. Empty = the table.\",\"more\":\"Only with a supplier that has a solar bonus (e.g. Frank Energie with Slim Terugleveren: about 15 %, not a fixed percentage). If your bill shows another percentage, fill it in here. Empty: the table's value.\"},\"tariff_contract_start\":{\"label\":\"Contract start date\",\"help\":\"Start of your dynamic contract at this address.\",\"more\":\"Your supplier gives the solar bonus over the first kWh of export per delivery year: 12 months from the start of your dynamic contract at this address. ZEPHYR counts your export from that day and calculates without the bonus once the cap is reached. Empty: ZEPHYR counts the bonus as if the cap has not been reached yet.\"},\"tariff_certificates_kwh\":{\"label\":\"Green power and CHP certificates\",\"help\":\"Your supplier's contribution per kWh, excl. VAT.\",\"more\":\"Flemish suppliers charge a contribution per kWh for green power and CHP certificates, usually around 1.5 c€/kWh (0.015 €/kWh). It is on the tariff card. Empty: the value from the tariff table.\"},\"tariff_fixed_month\":{\"label\":\"Fixed costs per month\",\"help\":\"Supply and network costs minus tax credit.\",\"more\":\"Fixed supply charge + grid operator charge − energy tax reduction, per month including VAT. On your annual bill or tariff sheet. Only for the cost log; does not change the plan.\"},\"tariff_advance_month\":{\"label\":\"Advance payment per month\",\"help\":\"Your monthly advance.\",\"more\":\"The amount you pay your energy supplier in advance every month, including VAT. Savings shows whether this month's bill is expected to come out lower or higher. Empty = no comparison.\"},\"plan_wear_cost\":{\"label\":\"Wear cost\",\"help\":\"Per kWh through the battery.\",\"more\":\"Default € 0.01 per kWh. Together with the cost per charge start this was the cheapest over a year in the backtest, wear included. The full wear is roughly the purchase price divided by what the battery delivers in its life (e.g. € 3,000 / 6,000 cycles / 10 kWh ≈ € 0.05). Higher = the battery only works at larger price differences.\"},\"plan_grid_charge_cost\":{\"label\":\"Grid charging threshold\",\"help\":\"Minimum gain per kWh to charge from the grid.\",\"more\":\"Default € 0.01. Charging from the grid only happens when it earns at least this much per kWh, after losses and wear. Higher = less often charging from the grid for a small gain.\"},\"plan_charge_start_cost\":{\"label\":\"Cost per charge start\",\"help\":\"Per start of charging from the grid.\",\"more\":\"Default € 0.01. Only counts in the planner's choice, not in the costs. A continuous charge block pays it once, separate blocks each again. Higher = fewer scattered charge blocks.\"},\"plan_allow_export\":{\"label\":\"Export surplus smartly\",\"help\":\"ZEPHYR may export power from the battery to the grid when that earns more than it costs later.\",\"more\":\"Two moments. When negative prices are coming, ZEPHYR exports the battery beforehand at the most expensive moments and charges it full during the negative prices. When the battery holds more than needed until the sun takes over (say 50 % while 20 % is enough), it exports the difference, only when the forecast is certain enough. It counts ± 15 % loss and wear. With net metering (until 2027) it rarely pays. Off by default.\"},\"plan_load_margin\":{\"label\":\"Consumption margin\",\"help\":\"Plan with more consumption than learned.\",\"more\":\"Default 0 %; 5–15 % if the battery runs empty too early on busy evenings. The planner then counts on that much more consumption than learned.\"},\"plan_buffer\":{\"label\":\"Buffer\",\"help\":\"Part of the battery the planner keeps free.\",\"more\":\"Default 0 %; e.g. 10 % if you want a reserve for unexpected consumption. The planner does not plan this part; the controller may use it when consumption turns out higher. The planner then refills it when that is cheap.\"},\"plan_buffer_release\":{\"label\":\"Use the buffer when a cheap refill comes within\",\"help\":\"Hours: when the battery can be refilled cheaply within this time, the plan may use the buffer. 0 = never.\",\"more\":\"Default 8 hours. On an expensive evening the battery then also delivers from the buffer, when it can be refilled within this time cheaply enough to pay off (after efficiency, wear and a € 0.05 margin). The plan refills the buffer afterwards. 0 = the buffer always stays.\"},\"live_off_after_restart\":{\"label\":\"Live control off after a restart (test phase)\",\"help\":\"Off (default): after a restart live control comes back on its own as soon as the grid meter reports and the sets are online (if it was on). On: it stays off and you switch it on yourself.\",\"more\":\"Default off: after a restart live control comes back by itself. On only while testing, if you want to check after every restart before ZEPHYR controls the battery again.\"},\"vacation_when_away\":{\"label\":\"Vacation when nobody is home\",\"help\":\"On by itself after 24 hours with nobody home.\",\"more\":\"After 24 hours with nobody home (zone.home = 0) vacation turns on by itself: the planner then counts on low consumption. Off as soon as someone is back. Only works if phones with the HA app share their location.\"},\"workday_entity\":{\"label\":\"Workday sensor\",\"help\":\"Holidays count as weekend days.\",\"more\":\"Install the Workday integration (your country) and choose its sensor. Public holidays then count as weekend days in the consumption profile. Without a sensor Monday to Friday are workdays.\"},\"curtail_negative\":{\"label\":\"Surplus solar at a negative price\",\"help\":\"What happens to surplus solar when the export price is below zero. Off: it is exported and costs money, the planner makes room in the battery first. Another system: an inverter limiter curtails it by itself. ZEPHYR: ZEPHYR blocks export of the sets' own panels and curtails the inverters below.\",\"more\":\"With net metering (until 2027) the export price is rarely negative. Without it, it happens on sunny afternoons in spring and summer. Choose ZEPHYR if your inverter can be limited via HA (e.g. SolarEdge via Modbus), Other system if something else already does it.\"},\"solar_energy_entities\":{\"label\":\"Solar counters\",\"help\":\"Increasing kWh counters of your inverters, summed.\",\"more\":\"The increasing kWh counters of your inverters, e.g. Lifetime energy of SolarEdge; several (an inverter plus micro-inverters) are summed. The same as under Solar panels in the Energy dashboard. Used for the house consumption, the cost log and correcting the solar forecast. When one counter is briefly unknown, ZEPHYR skips that reading.\"},\"solar_power_entities\":{\"label\":\"Solar panel power\",\"help\":\"Power sensors (W) of inverters, added up.\",\"more\":\"Power in W of inverters not connected to a Zendure set, e.g. AC power of SolarEdge; several are added up. Not the PV of the Zendure set itself: ZEPHYR already reads that. Empty: ZEPHYR estimates it from the solar counter (coarser, lags behind).\"},\"curtail_in_shadow\":{\"label\":\"Curtail also in shadow mode\",\"help\":\"Off: in shadow mode ZEPHYR only calculates curtailing and writes nothing to the inverter.\",\"more\":\"Turn on when another system controls the battery and ZEPHYR only curtails the inverter. Outside a negative price ZEPHYR leaves the inverter alone: it only sets its own limit back to 100 %, and switches the switch only when the price turns.\"},\"calibration_days\":{\"label\":\"Calibration after days\",\"help\":\"After this many days without 100 % the planner charges the battery full and lets the set calibrate.\",\"more\":\"Default 21 days; 0 = off. The longer the battery has not been full, the further the packs drift apart. From half of these days the planner looks for a cheap moment or sun to charge to full; on the last day it must.\"},\"price_forecast_entity\":{\"label\":\"Sensor with the price forecast\",\"help\":\"Optional: a sensor of jeroen.nl or DynTarNL, to look past the known prices.\",\"more\":\"Install ha-jeroen-nl (with your own jeroen.nl API key) or DynTarNL (no key), both from the Marketplace, and choose a sensor of that integration here. With a DynTarNL sensor the planner uses DynTarNL's forecast. ZEPHYR itself never fetches anything from jeroen.nl or DynTarNL. Only forecast quarters after the last known price are used; the known prices always lead. With both integrations installed, ZEPHYR keeps track of which forecast was better (Diagnosis).\"},\"price_forecast_source\":{\"label\":\"Price forecast source\",\"help\":\"Where the forecast beyond the known prices comes from: a sensor (jeroen.nl), DynTarNL or EpexPredictor.\",\"more\":\"Sensor: pick a sensor with a forecast below, such as the one of ha-jeroen-nl (with your own API key; NL or EN, the name does not matter). DynTarNL: ZEPHYR asks the DynTarNL integration every hour (no key); no sensor to pick. EpexPredictor: ZEPHYR fetches the free public forecast every 6 hours (nothing to install, no guarantee). The list shows per source how far ahead it looks and, after a few days, how well it forecast for you.\"},\"price_forecast_mode\":{\"label\":\"Use in the plan\",\"help\":\"Indicative: the plan stays the same. Take into account: the planner plans with the forecast.\",\"more\":\"Indicative: the diagnostics compare the plan with and without the forecast. Take into account: the planner also looks at the forecast days (by default: the day after the known prices, so after about 13:00 the day after tomorrow). The level of the forecast can be off, the trend is usually clear; with the value Low the planner stays careful. Blocks on forecast quarters stay indicative and do not count in the totals. The stored forecasts give a backtest after about 6 weeks.\"},\"price_forecast_days\":{\"label\":\"Forecast days\",\"help\":\"How many days past the last known price.\",\"more\":\"Default 1: before about 13:00 the forecast stands in for tomorrow; after that it adds the day after tomorrow. 0 = only store the forecast for the quality figures.\"},\"price_forecast_value\":{\"label\":\"Value from the band\",\"help\":\"Low is careful: no charging on an optimistic guess.\",\"more\":\"jeroen.nl gives an 80 % band (p10–p90). Low uses p10 for buying and export, so the planner does not charge for, or hold energy for, a peak that may not come. Middle uses the expected value. Without a band the expected value applies.\"},\"price_forecast_anchor\":{\"label\":\"Align with known prices\",\"help\":\"The forecast at the level of the last real prices.\",\"more\":\"A forecast from yesterday can be a day too high or too low. ZEPHYR measures the difference between the last 6 hours of real prices and what the forecast said for those hours, and shifts the forecast by it: the full difference at the first unknown quarter, nothing after 24 hours. So there is no step at midnight. Off: ZEPHYR only measures whether it would help (diagnostics: mean_error_anchored).\"},\"price_forecast_epex\":{\"label\":\"Measure EpexPredictor\",\"help\":\"An extra price forecast, measured only.\",\"more\":\"EpexPredictor is an open-source forecast of the EPEX price from weather, wind and sun (github.com/b3nn0/EpexPredictor). On: ZEPHYR asks its free public service every 6 hours and keeps one run a day. Diagnose shows it next to jeroen.nl and DynTarNL, measured on the same quarters. The planner does not use it. After 14 days you see which source works best. The service gives no guarantee and may stop.\"},\"p1_l1_entity\":{\"label\":\"Power phase L1\",\"help\":\"Optional: power on phase L1. With two grid meter sensors, the import on L1.\",\"more\":\"Only for the diagnostics (what the grid does per phase while sets switch) and later to recognise the phase of each set. For example Power consumption phase L1 of the DSMR integration, or Active power L1 of a HomeWizard meter.\"},\"p1_l1_export_entity\":{\"label\":\"Export phase L1\",\"help\":\"Optional: power to the grid on phase L1.\",\"more\":\"Belongs with the import sensor of the same phase, for example Power production phase L1 of the DSMR integration.\"},\"p1_l2_entity\":{\"label\":\"Power phase L2\",\"help\":\"Optional: power on phase L2. With two grid meter sensors, the import on L2.\",\"more\":\"Only for the diagnostics (what the grid does per phase while sets switch) and later to recognise the phase of each set. For example Power consumption phase L1 of the DSMR integration, or Active power L1 of a HomeWizard meter.\"},\"p1_l2_export_entity\":{\"label\":\"Export phase L2\",\"help\":\"Optional: power to the grid on phase L2.\",\"more\":\"Belongs with the import sensor of the same phase, for example Power production phase L1 of the DSMR integration.\"},\"p1_l3_entity\":{\"label\":\"Power phase L3\",\"help\":\"Optional: power on phase L3. With two grid meter sensors, the import on L3.\",\"more\":\"Only for the diagnostics (what the grid does per phase while sets switch) and later to recognise the phase of each set. For example Power consumption phase L1 of the DSMR integration, or Active power L1 of a HomeWizard meter.\"},\"p1_l3_export_entity\":{\"label\":\"Export phase L3\",\"help\":\"Optional: power to the grid on phase L3.\",\"more\":\"Belongs with the import sensor of the same phase, for example Power production phase L1 of the DSMR integration.\"},\"grid_phases\":{\"label\":\"Grid connection\",\"help\":\"How many phases your grid connection has.\",\"more\":\"On the meter or in the meter cupboard: 1×35 A is 1 phase, 3×25 A is 3 phases. With 3 phases you can choose a sensor per phase; ZEPHYR uses them for the diagnostics and later to recognise the phase of each set.\"},\"target_grid_deliver\":{\"label\":\"Grid target while delivering\",\"help\":\"What the battery aims for while it delivers. A small positive number keeps your meter on the import side.\",\"more\":\"Default +5 W. See also the explanation under Grid target.\"},\"target_grid_charge\":{\"label\":\"Grid target while charging\",\"help\":\"What the battery aims for while it charges from solar. Negative = a little export, so no grid power goes into the battery.\",\"more\":\"Default −30 W. Above 0 the battery charges that many watts from the grid.\"},\"max_charge_power\":{\"label\":\"Max charging power (total)\",\"help\":\"All sets together, in W. Empty = automatic: the sum of what the sets report.\",\"more\":\"Handy to stay below a group or main fuse. ZEPHYR shares this total over the sets; each set keeps its own maximum. Also an entity (0 = automatic), so an automation can change it.\"},\"max_deliver_power\":{\"label\":\"Max delivering power (total)\",\"help\":\"All sets together, in W. Empty = automatic: the sum of what the sets report.\",\"more\":\"ZEPHYR shares this total over the sets; each set keeps its own maximum. Also an entity (0 = automatic).\"},\"solar_start_power\":{\"label\":\"Start threshold\",\"help\":\"Average surplus before charging begins.\",\"more\":\"Average surplus over the start window before charging begins. Default 250 W. 0 = start as soon as the surplus is above the minimum power.\"},\"solar_start_window\":{\"label\":\"Start window\",\"help\":\"Over how many seconds the surplus is averaged.\",\"more\":\"Over how many seconds the surplus is averaged. Default 30 s. Longer = calmer, but a later start in a short sunny spell.\"},\"solar_stop_delay\":{\"label\":\"Stop delay\",\"help\":\"How long you import more than 50 W before charging stops.\",\"more\":\"How long you import more than 50 W before charging stops. A short dip puts charging at the minimum instead of off. Default 30 s. 0 = stop at once.\"},\"solar_min_on\":{\"label\":\"Minimum on-time\",\"help\":\"After a start the battery keeps charging at least this long.\",\"more\":\"After a start the battery keeps charging at least this long (at the minimum). Full or a change in the plan does stop it. Default 5 min. 0 = off.\"},\"main_fuse\":{\"label\":\"Main fuse\",\"help\":\"Amps per phase of your main fuse. Empty = by your connection: 35 A on one phase, 25 A on three.\",\"more\":\"On the meter or in the meter cupboard; in the Netherlands usually 1 × 35 A or 3 × 25 A. Only while charging from the grid (plan L or fast charging): ZEPHYR keeps the current per phase below main fuse × margin. If the house stays above it for more than 5 s, the battery charges less; after 60 s of calm it goes back up step by step. ZEPHYR only lowers its own charging; what the house draws itself, it cannot limit.\"},\"fuse_margin\":{\"label\":\"Margin on the fuse\",\"help\":\"How much of the main fuse ZEPHYR may use while charging from the grid.\",\"more\":\"Default 90 %. With 35 A that is 31.5 A, about 7.25 kW on one phase. Only while charging from the grid.\"},\"max_grid_import\":{\"label\":\"Maximum grid import\",\"help\":\"Optional, in W: the total import ZEPHYR does not exceed while charging from the grid. Empty = no limit.\",\"more\":\"While charging from the grid ZEPHYR keeps the total import (house + battery) below this value by charging less. ZEPHYR only lowers its own charging: what the house or a charge point draws itself, it cannot limit. The main fuse is always guarded (empty = 35 A on one phase, 25 A on three, × the margin); the lowest limit counts. With a capacity tariff this keeps the battery from raising your peak; it does not lower the peak. Example: 1 × 35 A ≈ 7,000 W with margin; if your car charges at 7.4 kW, fill in e.g. 7,000 W.\"},\"swap_kwh\":{\"label\":\"Minimum difference to swap\",\"help\":\"A set that is idle takes over only when it holds this many kWh more (delivering) or less (charging), and differs at least 5 percentage points. This avoids swapping all the time: every swap is a start. Not for the preferred set.\",\"more\":\"Example: two sets of 1.92 kWh. Set A delivers at 50 % (0.96 kWh), set B is idle at 72 % (1.38 kWh): 0.42 kWh and 22 points apart, B takes over. At 65 % (0.08 kWh apart) nothing happens yet. With 0.4 kWh, three sets of 1.92 kWh at 200 W night use swap about 3 times a night instead of ~19. 0 = only the 5 points.\"},\"group_fuse\":{\"label\":\"Circuit of the sets\",\"help\":\"Empty: one 16 A circuit per phase (sets on different phases never share a circuit). Filled in without a group per set: all sets together on one circuit of that many A.\",\"more\":\"When you give the sets a group (A–D) under Sets, the sets in the same group share its fuse, and this number is the fuse of each group. Sets with an unknown phase count as one group. Per group the sets together charge and deliver no more than circuit × 230 V × margin (16 A: about 3.7 kW at 100 %).\"},\"group_l1_current_entity\":{\"label\":\"Current L1 of the sets' circuit\",\"help\":\"A current sensor on L1 of the sets' own breaker; what is not the sets lowers what they may charge.\",\"more\":\"The breaker the sets share with, for example, the charge point. ZEPHYR takes the AC power of the sets on that phase off what the sensor measures; the rest is another consumer, and the sets give it room. Sets with an unknown phase are not taken off (careful). Only with *Circuit of the sets* filled in.\"},\"group_l2_current_entity\":{\"label\":\"Current L2 of the sets' circuit\",\"help\":\"A current sensor on L2 of the sets' own breaker; what is not the sets lowers what they may charge.\",\"more\":\"The breaker the sets share with, for example, the charge point. ZEPHYR takes the AC power of the sets on that phase off what the sensor measures; the rest is another consumer, and the sets give it room. Sets with an unknown phase are not taken off (careful). Only with *Circuit of the sets* filled in.\"},\"group_l3_current_entity\":{\"label\":\"Current L3 of the sets' circuit\",\"help\":\"A current sensor on L3 of the sets' own breaker; what is not the sets lowers what they may charge.\",\"more\":\"The breaker the sets share with, for example, the charge point. ZEPHYR takes the AC power of the sets on that phase off what the sensor measures; the rest is another consumer, and the sets give it room. Sets with an unknown phase are not taken off (careful). Only with *Circuit of the sets* filled in.\"},\"p1_l1_current_entity\":{\"label\":\"Current phase L1\",\"help\":\"Optional: the current (A) on phase L1, e.g. Current phase 1 of the HomeWizard P1.\",\"more\":\"The most accurate for guarding the main fuse. Without a current sensor ZEPHYR uses power ÷ voltage.\"},\"p1_l2_current_entity\":{\"label\":\"Current phase L2\",\"help\":\"Optional: the current (A) on phase L2.\",\"more\":\"See Current phase L1.\"},\"p1_l3_current_entity\":{\"label\":\"Current phase L3\",\"help\":\"Optional: the current (A) on phase L3.\",\"more\":\"See Current phase L1.\"},\"p1_l1_voltage_entity\":{\"label\":\"Voltage phase L1\",\"help\":\"Optional: the voltage (V) on phase L1.\",\"more\":\"Without a current sensor ZEPHYR uses power ÷ this voltage; without a voltage 230 V.\"},\"p1_l2_voltage_entity\":{\"label\":\"Voltage phase L2\",\"help\":\"Optional: the voltage (V) on phase L2.\",\"more\":\"See Voltage phase L1.\"},\"p1_l3_voltage_entity\":{\"label\":\"Voltage phase L3\",\"help\":\"Optional: the voltage (V) on phase L3.\",\"more\":\"See Voltage phase L1.\"},\"tariff_fixed_supply\":{\"label\":\"Supply rate (incl. VAT)\",\"help\":\"Per kWh, as on your tariff sheet (normal or single rate), without energy tax.\",\"more\":\"Fill in the amounts per kWh from your contract or tariff sheet. The supply rate is without energy tax; ZEPHYR adds it itself (from the tariff table, including the change of 2027). ZEPHYR takes the VAT out with the rate of that day.\"},\"tariff_fixed_supply_offpeak\":{\"label\":\"Off-peak rate (incl. VAT)\",\"help\":\"Optional: per kWh in off-peak hours. Empty = single rate.\",\"more\":\"Off-peak hours: see the field Off-peak hours.\"},\"tariff_offpeak_from\":{\"label\":\"Off-peak hours\",\"help\":\"When the off-peak rate applies on weekdays; the weekend is always off-peak.\",\"more\":\"Most grid operators: 23:00–07:00. Some suppliers use 21:00–07:00. Public holidays do not count as off-peak.\"},\"tariff_fixed_feed_in\":{\"label\":\"Feed-in compensation\",\"help\":\"What you receive per exported kWh (outside net metering). Empty = not known yet.\",\"more\":\"Without it ZEPHYR counts export outside net metering at € 0 and asks for it. No VAT is added.\"},\"tariff_fixed_feed_in_cost\":{\"label\":\"Export costs (incl. VAT)\",\"help\":\"Optional: costs per exported kWh. Empty = 0.\",\"more\":\"If your supplier charges export costs as a fixed amount per month or per bracket, leave this field empty.\"},\"min_power_deliver\":{\"label\":\"Smallest delivering power\",\"help\":\"Optional, in W: below this the set stops delivering. Empty = the standard of the model.\",\"more\":\"A set delivers stably only above a certain power. Below it ZEPHYR stops the set instead of hovering. The standard comes from the model (2400 AC+: 50 W delivering, 100 W charging; unknown: 100 W). Lower than the floor of the model is refused.\"},\"min_power_charge\":{\"label\":\"Smallest charging power\",\"help\":\"Optional, in W: below this the set stops charging. Empty = the standard of the model.\",\"more\":\"Charging often needs more than delivering before it runs stably. The standard comes from the model (2400 AC+: 100 W). Lower than the floor of the model is refused.\"},\"min_power_restart_margin\":{\"label\":\"Restart margin\",\"help\":\"In W: after a stop the demand must be this much above the smallest power before the set starts again.\",\"more\":\"Prevents switching on and off around the smallest power. With 100 W smallest power and 50 W margin the set starts again at 150 W. 0 = no margin.\"},\"all_sets_active\":{\"label\":\"Let all sets work together\",\"help\":\"Off: one set does the work and the next joins only when it is close to its maximum. On: all sets share the work as soon as there is enough demand to give each set its smallest power.\",\"more\":\"Example with three sets, each with a smallest power of 50 W and a maximum of 800 W. Off: at 500 W one set delivers everything; only around 680 W (85 % of 800 W) does the second start, from cold (about 17 s for an 800 Plus). On: from 150 W all three work (50 W or more each), at 120 W two, below 100 W one. The upside: a peak, such as a kettle, is met at once, without waiting for a set to start. The downside: the sets run at low power more often, with a lower efficiency. With a preferred set or equal power set, this option goes first: all sets work together.\"},\"equal_power\":{\"label\":\"Equal power per set\",\"help\":\"More sets: every working set gets the same power. Equal, but never above a set's maximum: what one set cannot take goes to the other.\",\"more\":\"Normally the share follows each set's capacity and state of charge, so the sets stay level. With equal power each set gets the same; they drift apart until one reaches its limit. Example: 2000 W delivering with an 800 Plus (max 800 W) and a 1600 (max 1600 W): equal would be 1000 + 1000, it becomes 800 + 1200. Without this option the share follows capacity and state of charge (at 1000 W and equal state of charge about 330 W for the 1.92 kWh and 670 W for the 3.84 kWh).\"},\"switch_count_threshold\":{\"label\":\"Switch count threshold\",\"help\":\"In W: from this AC power the set counts as charging or delivering for the switch count.\",\"more\":\"Only for counting, not for control. A new mode counts once it holds 10 s; back to rest does not count. With solar panels on the set, a little sun to the house counts as delivering too: raise the threshold if that counts too often.\"},\"tariff_country\":{\"label\":\"Country\",\"help\":\"The country you live in.\",\"more\":\"ZEPHYR only lists suppliers of this country. Empty: the country of the chosen supplier, else the country of Home Assistant (NL when it is neither NL nor BE).\"},\"tariff_region\":{\"label\":\"Region\",\"help\":\"Flanders, Wallonia or Brussels.\",\"more\":\"In Belgium grid tariffs and levies differ per region. Only Flanders has a capacity tariff for now.\"},\"tariff_grid_area\":{\"label\":\"Grid area\",\"help\":\"Your grid operator area.\",\"more\":\"The grid area sets the network tariffs and, in Flanders, the capacity tariff (€ per kW of your average monthly peak).\"},\"peak_shaving\":{\"label\":\"Shave the quarter peak\",\"help\":\"Keeps your quarter import under the target peak (capacity tariff).\",\"more\":\"Flanders bills the average of your last 12 monthly peaks; a monthly peak is your highest average import over one quarter of an hour, at least 2.5 kW. ZEPHYR counts the running quarter and lets the battery deliver more, or charge less from the grid, as soon as the quarter would end above the target. Charging from the grid always stays under the target. Only in Belgium, Flanders.\"},\"peak_target_kw\":{\"label\":\"Target peak\",\"help\":\"Empty: the month peak so far.\",\"more\":\"Automatic (empty): the highest of 2.5 kW and the peak of this month so far. ZEPHYR then only avoids a new, higher monthly peak. A fixed target (e.g. 3.5 kW) holds the whole month; lower than 2.5 kW brings nothing.\"},\"peak_reserve_kwh\":{\"label\":\"Reserve for peaks\",\"help\":\"Empty: 2 kWh per set.\",\"more\":\"The planner keeps this charge for peaks, on top of the buffer, so there is charge left in the evening to shave a quarter. Automatic (empty): 2 kWh per set, at most 30 % of the usable charge (the backtest on Flemish meter data). 0 = no reserve; the planner then only weighs a new monthly peak in euros.\"},\"peak_month_entity\":{\"label\":\"Month peak of the meter\",\"help\":\"Optional: the meter's peak of this month.\",\"more\":\"A Belgian meter reports the peak of this month (1-0:1.6.0); DSMR and HomeWizard show it as a sensor. ZEPHYR then starts from the meter's peak, also after a restart. Without it ZEPHYR counts the peak itself.\"},\"preferred_set\":{\"label\":\"Preferred set\",\"help\":\"This set does the work when one set is enough: it delivers first and charges first. When it is empty, full or at its maximum, the next one takes over. None = by state of charge (emptiest charges first, fullest delivers first).\",\"more\":\"Above the preferred set's power, the next set joins within a few seconds. The preference goes before the measured efficiency. A set coming back after empty, full or calibrating takes over only with some margin, so the sets do not keep swapping (every swap is a start). Example: 1600 AC+ (preferred) and 800 Plus, 350 W at night: the 1600 delivers alone until it reaches its minimum; then the 800 Plus takes over. 900 W of sun in the day: the 1600 charges alone; above 1600 W the 800 Plus joins within a few seconds.\"},\"price_all_in\":{\"label\":\"This source is already all-in\",\"help\":\"On: the price sensor already includes VAT, energy tax and markup. ZEPHYR converts it back to the market price and counts nothing twice.\",\"more\":\"Only for a Nord Pool or ENTSO-E sensor that already includes VAT or a markup. A bare sensor is better (VAT 0, additional costs 0). With this option ZEPHYR converts the price back with your supplier's tariff table: the import price is then exactly the sensor price. If the markup in your sensor differs from your supplier's, the export price differs slightly. Not for your supplier's own sensor (Tibber, Zonneplan …): choose your supplier under Tariffs.\"},\"solar_shed_entities\":{\"label\":\"Solar panels on the shed\",\"help\":\"The inverters whose panels lie on the shed; the rest lie on the roof.\",\"more\":\"Choose this per inverter in the list Solar power: Roof or Shed. The house picture then shows the power in the right place. Panels on the Zendure set itself are always shown at the shed.\"},\"curtail_switch_off\":{\"label\":\"Inverters may be switched off\",\"help\":\"If there is still a surplus at a negative price while the inverters are at their lowest setting, ZEPHYR switches them off one by one (with their switch, if you chose one), the largest last. After switching on again it takes a few minutes before an inverter delivers again.\",\"more\":\"Whether you have 1 or 4 inverters: this is one knob for all. At least 5 minutes between two changes per inverter.\"},\"ha_notifications\":{\"label\":\"Notifications in Home Assistant\",\"help\":\"On: ZEPHYR puts a notification in HA. Off: only in ZEPHYR.\",\"more\":\"This is about ZEPHYR's notifications in HA's notification list. Repairs (Settings → System → Repairs) always stay: they need you to act. Everything stays visible in the panel.\"},\"ui_language\":{\"label\":\"Language\",\"help\":\"The language in ZEPHYR.\",\"more\":\"As Home Assistant follows the language of your HA profile. Home Assistant translates entity names, the options under Configure and repairs itself; those always follow the language of your profile. Date and number formats stay those of Home Assistant.\"},\"house_temperature\":{\"label\":\"House on the outdoor temperature\",\"help\":\"Learn from the house use how much more it uses on a cold (or hot) day, without a meter on the heat pump.\",\"more\":\"For a heat pump or electric heating without its own energy counter. ZEPHYR compares the house use per day (without the consumers it already counts apart) with the degree days of the outdoor temperature. Only when there is a clear relation (at least 10 days, enough difference in temperature) it corrects the plan with the weather forecast: tomorrow colder than this week means more use. The weather entity is the one of the consumers. Has the heat pump an energy counter of its own? Then use *On outdoor temperature* at that consumer instead: that is more precise.\"},\"house_heating_limit_c\":{\"label\":\"Heating limit of the house\",\"help\":\"Below this outdoor temperature the house heats.\",\"more\":\"Default 16 °C. The degree days count from here: at 6 °C a day has 10 degree days.\"},\"house_cooling_limit_c\":{\"label\":\"Cooling limit of the house\",\"help\":\"Above this outdoor temperature the house cools.\",\"more\":\"Default 22 °C. The cooling degree days count from here.\"},\"ac_pv_outlet\":{\"label\":\"Trial: let the AC solar of a Mix through\",\"help\":\"SolarFlow Mix with an inverter on its PV-IN AC port: never stopped at 0 W while sun is expected (it charges 150 W so the solar can go into the battery), and when full the solar passes through to the house and the grid.\",\"more\":\"Measured: a Mix with both limits at 0 W lets no solar of its AC port through, and when full it caps its own solar at what it delivers. With this trial a stopped Mix charges 150 W while the plan expects sun; when the AC solar then stays below 50 W for 2 minutes, that came from the grid and the trial waits 15 minutes. When full the Mix delivers at least the AC solar of the last minutes (not at a negative price with curtailing on). Everything it does is in the log.\"}},\"restarting\":\"ZEPHYR is restarting with the new settings…\",\"pending\":\"{n} changes not saved yet · ZEPHYR restarts briefly\",\"pending_one\":\"1 change not saved yet · ZEPHYR restarts briefly\",\"cancel\":\"Cancel\",\"save_restart\":\"Save and restart\",\"saving\":\"Saving…\",\"saved\":\"saved\",\"not_saved\":\"not saved\",\"reset\":\"Restore standard\",\"clear\":\"Clear\",\"remove\":\"Remove\",\"choose_entity\":\"Choose or type an entity\",\"actions\":{\"heating\":\"running\",\"cooling\":\"running\",\"drying\":\"running\",\"fan\":\"running\",\"preheating\":\"running\",\"defrosting\":\"defrosting\",\"idle\":\"idle\",\"off\":\"off\"},\"errors\":{\"out_of_range\":\"Outside the limits.\",\"off_step\":\"Does not fit the step size.\",\"draft_refused\":\"Not saved. {fields}\",\"not_a_number\":\"Not a number.\",\"not_a_bool\":\"Invalid value.\",\"not_a_date\":\"Not a valid date.\",\"required\":\"May not be empty.\",\"unknown_choice\":\"Unknown choice.\",\"choose_one\":\"Choose at least one.\",\"below_model_floor\":\"Lower than this model reaches stably.\",\"not_an_entity\":\"This kind of entity does not fit here.\",\"entity_missing\":\"Entity not found.\",\"unknown_key\":\"Unknown setting.\",\"p1_missing\":\"Choose a grid meter.\",\"p1_pair_incomplete\":\"Choose both the import and the export sensor.\",\"p1_pair_same\":\"Import and export must be two different sensors.\",\"excluded_needs_counter\":\"The climate entity only works together with the air conditioner's energy counter. Choose the counter or clear the climate entity.\",\"failed\":\"Saving failed. Please try again.\",\"range\":\"Choose a value from {min} to {max}{unit}.\",\"entity_domain\":\"This field expects a {domain} entity\",\"wrong_country\":\"This supplier is not in the chosen country.\",\"wrong_region\":\"This grid area is not in the chosen region.\",\"supplier_all_in\":\"This is your supplier's all-in price. ZEPHYR needs the bare market price (Nord Pool, ENTSO-E or EnergyZero) and calculates your supplier's price itself. Choose a market source, and your supplier under Tariffs.\"},\"vac_active\":\"On vacation\",\"vac_home\":\"At home\",\"vac_off\":\"The planner uses the normal use.\",\"vac_until\":\"Until {until}. Until then the planner uses the use while away and charges in time for the return.\",\"vac_open\":\"Without an end date; switch it off when you are back.\",\"vac_auto\":\"On by itself since {since}: nobody has been home for 24 hours (option below). Goes off as soon as someone comes home.\",\"vac_until_label\":\"Back on\",\"vac_start\":\"Start vacation\",\"vac_stop\":\"End vacation\",\"vac_help\":\"During a vacation the planner uses the standby use and learns it apart; the normal use profile stays clean. An end date is optional.\",\"house_note\":\"When you usually run your appliances. One tap under Prices and plan lets ZEPHYR pick the cheapest start within this window. Changing the window reloads ZEPHYR briefly.\",\"house_floor_scheme\":\"only with the house picture; kept\",\"house_floor\":\"Floor\",\"save\":\"Save\",\"discard\":\"Cancel\",\"floors\":{\"attic\":\"Attic\",\"first\":\"First floor\",\"ground\":\"Ground floor\",\"shed\":\"Shed\",\"outside\":\"Outside\",\"basement\":\"Basement\"},\"appl_learned\":\"learned from {n} runs\",\"appl_default\":\"standard profile\",\"appl_airco\":\"not from the battery (Large consumers)\",\"appl_from\":\"Not before\",\"appl_until\":\"Done by\",\"appl_parts\":\"Parts of the day\",\"parts\":{\"morning\":\"Morning\",\"afternoon\":\"Afternoon\",\"evening\":\"Evening\",\"night\":\"Night\"},\"part_hours\":{\"morning\":\"6–12 h\",\"afternoon\":\"12–18 h\",\"evening\":\"18–24 h\",\"night\":\"0–6 h\"},\"appl_shown\":\"Show on Power\",\"appl_after\":\"Always after the washing\",\"appl_after_help\":\"plan the dryer along (once, after the last wash) when you plan the washing\",\"sections\":{\"meter\":\"Meter\",\"prices\":\"Prices\",\"solar\":\"Solar\",\"counters\":\"Counters\",\"plan\":\"Plan\",\"curtail\":\"Curtail\",\"solar_charge\":\"Charging from solar\"},\"group_sub\":{\"battery\":\"sets, min, max, calibration\",\"tariffs\":\"supplier, margins, fixed costs\",\"corrections\":\"heat pump, air conditioner, charge point, Quooker\",\"vacation\":\"nobody home\",\"house\":\"appliances, floor\",\"testing\":\"live after restart\",\"about\":\"version, support\",\"general\":\"language, notifications, house\",\"consumers\":\"appliances, air conditioning, charger, water heater\",\"experimental\":\"not finished yet\"},\"sets_one\":\"Set\",\"sets_many\":\"Sets\",\"sets_sub\":\"name and phase\",\"sets_unknown\":\"Phase unknown for {sets}: ZEPHYR then assumes the worst case.\",\"phase_box\":\"Power per phase\",\"phase_box_sub\":\"optional · for the diagnostics and recognising each set's phase\",\"phase_import\":\"Import\",\"phase_export\":\"Export\",\"phase_power\":\"Power\",\"table_from\":\"from the table\",\"table_own\":\"own amount\",\"table_source\":\"source: {source}\",\"table_checked\":\"checked {date}\",\"table_published\":\"published {value} incl. VAT\",\"table_value\":\"table: {value}\",\"table_unpublished\":\"Not published by {supplier}\",\"table_missing_export\":\"Fill in your sell fee (contract confirmation or annual statement). Until then ZEPHYR values export at the bare market price.\",\"table_missing_certificates\":\"Fill in the green power and CHP contribution. {supplier} lists it on the tariff card, usually around 1.5 c€/kWh. Until you do, your import price is a bit low.\",\"table_missing_fee\":\"{supplier} publishes no fixed fee in the table: the fixed costs per month only hold data management. Fill in Fixed per month.\",\"target_box\":\"Grid target\",\"target_box_sub\":\"What the battery aims for. + = import, − = export.\",\"target_dir\":{\"import\":\"{w} W import\",\"export\":\"{w} W export\",\"zero\":\"0 W\"},\"target_crossed\":\"The charge target is above the deliver target. That works, but the battery may switch between charging and delivering more often.\",\"target_more\":{\"t1\":\"Default: delivering +5 W, charging −30 W. That gives the least import and export.\",\"t2\":\"Some meters misbehave when they often switch between import and export. Then pick a positive number for both (e.g. +25 W). The meter stays on the import side. That costs some extra import: at +25 W about 0.025 kWh per hour the battery delivers or charges.\",\"t3\":\"Charge target above 0: the battery then charges that many watts from the grid.\",\"t4\":\"Switching per season can be done with an HA automation on the entities Grid target while delivering and Grid target while charging.\",\"t5\":\"With a negative feed-in price ZEPHYR never exports, not even when the deliver target is negative.\"},\"target_slow\":\"Your meter reports every {s} s (DSMR 4 or older): some of those meters handle switching between import and export badly.\",\"target_fast\":\"Your meter is fast enough; you can set this back to the default.\",\"section_sub\":{\"solar_charge\":\"ZEPHYR only charges from solar once the surplus has been large enough for a while, and only stops once you have been importing for a while. So the battery switches on and off less often: that spares the relay, and a small surplus earns little anyway.\"},\"solar_below_min\":\"Below the minimum power ({w} W) the battery still starts only at the minimum.\",\"auto\":\"automatic\",\"auto_sets\":\"Automatic: {w} ({build}, as the sets report).\",\"auto_set\":\"Automatic: {w}, as the set reports.\",\"auto_own\":\"Own maximum; automatic would be {w}.\",\"auto_above\":\"Higher than the sets allow; ZEPHYR uses {w}.\",\"auto_fuse_1\":\"Automatic: {a} A, the usual fuse with 1 phase.\",\"auto_fuse_3\":\"Automatic: {a} A per phase, the usual fuse with 3 phases.\",\"grid_import_tip\":\"Recommended with a charge point or heat pump.\",\"fixed_note\":\"Fixed or variable contract: fill in the amounts per kWh from your tariff sheet, incl. VAT. Energy tax, VAT and net metering come from the tariff table; the market price does not count.\",\"appl_base_load\":\"This appliance is always on; it is already part of the base use.\",\"switched_own\":\"Switched to own tariffs: the amounts of {supplier} are filled in, with your change. Adjust what you like; Cancel undoes it.\",\"supplier_note_kept\":\"With a supplier the amounts from the tariff table apply ({source}). Fill in an amount yourself and you switch to own tariffs; your own amounts are kept there.\",\"p1_on_change\":\"Your grid meter only reports when the value changes. ZEPHYR works around it, but a sensor that reports every telegram is better. With the DSMR integration these are often the power sensors for import and export (Power consumption and Power production).\",\"auto_group_fuse\":\"Automatic: {a} A (more than one set).\",\"src_loading\":\"Looking for price sources…\",\"src_recommended\":\"Recommended\",\"src_quarter\":\"per quarter\",\"src_hour\":\"per hour\",\"src_other\":\"Other sensor…\",\"src_hour_tip\":\"Set the integration to quarter-hour prices if it can.\",\"src_not_bare\":\"The chosen price sensor is not bare ({label}): ZEPHYR adds markup, tax and VAT itself.\",\"src_use\":\"Use {name}\",\"src\":{\"bare\":\"bare price\",\"vat\":\"with VAT\",\"markup\":\"with markup or tax\",\"cents\":\"in cents\",\"different\":\"differs from EnergyZero\",\"unknown\":\"cannot be checked yet\",\"not_supported_yet\":\"not supported yet\",\"supplier_all_in\":\"supplier price, all-in\",\"currency\":\"not in euro\",\"converts_vat\":\"ZEPHYR takes the VAT off\",\"converts_cents\":\"ZEPHYR turns cents into euros\"},\"src_change\":\"Choose another source ({n} found)\",\"grid_area_region_first\":\"Choose the region first.\",\"grid_area_pick\":\"Choose your grid area\",\"supplier_search\":\"Search or choose a supplier\",\"supplier_popular\":\"Well known\",\"supplier_all\":\"All suppliers (A–Z) · {n}\",\"supplier_none\":\"No supplier found.\",\"contract_kind\":{\"dynamic\":\"dynamic\",\"fixed\":\"fixed\",\"variable\":\"variable\"},\"capacity_tariff\":\"Capacity tariff: € {eur} per kW per year, at least {min} kW.\",\"capacity_tariff_excl\":\"Capacity tariff: € {eur} per kW per year excl. VAT, at least {min} kW.\",\"supplier_unsupported\":\"ZEPHYR does not compute a fixed or variable contract in Belgium yet. Choose a dynamic supplier or Own tariffs.\",\"supplier_values_missing\":\"The tariff table has no amounts for this supplier yet. For now choose Own tariffs.\",\"grid_area_needed\":\"Choose your grid area: without it ZEPHYR computes no Belgian prices.\",\"own_value\":\"Own value\",\"back_table\":\"back to the table ({value})\",\"back_auto\":\"back to automatic ({value})\",\"back_default\":\"back to the standard ({value})\",\"preferred_none\":\"None (by state of charge)\",\"preferred_overruled\":\"On: this takes precedence over the preferred set.\",\"src_replaced\":\"Your price source was your supplier's all-in price ({from}). That counts taxes twice and has no prices ahead; ZEPHYR now uses {to}.\",\"src_replaced_none\":\"Your supplier's all-in price ({from}) is no source, and ZEPHYR found no market price. Choose Nord Pool, ENTSO-e or EnergyZero; until then ZEPHYR makes no plan.\",\"src_choose_other\":\"Choose another source\",\"src_bare_how\":\"How to make a bare sensor\",\"src_bare_steps\":\"Nord Pool (Marketplace): add the integration once more, or open its options, and set VAT to 0 and additional costs to {{ 0.0 }}. ENTSO-e: VAT 0 and no price template. Then choose that new sensor here.\",\"src_or_all_in\":\"Or switch on This source is all-in already below: ZEPHYR then works the price back and counts nothing twice.\",\"solar_where\":\"Where are these panels?\",\"solar_where_roof\":\"Roof\",\"solar_where_shed\":\"Shed\",\"inverters\":{\"title\":\"Solar panels and inverters\",\"how\":\"At a negative export price the largest inverter with a limit regulates finely. If that is not enough and inverters may switch off, the others go off, smallest first. Once the price is positive again, ZEPHYR puts everything back.\",\"count_set\":\"{n} set\",\"count_sets\":\"{n} sets\",\"count_one\":\"1 inverter\",\"count\":\"{n} inverters\",\"set\":\"Zendure set\",\"set_panels\":\"{set} (own panels)\",\"set_hint\":\"ZEPHYR handles this itself through the set: the panels charge the battery and feed the house, nothing goes to the grid. Nothing to set.\",\"roles\":{\"regulator\":\"regulates finely\",\"unit\":\"goes off when needed\",\"export_limit\":\"blocks export\",\"set\":\"does not export\"},\"name\":\"Name\",\"name_n\":\"Inverter {n}\",\"kind\":\"Kind\",\"kinds\":{\"limit\":\"Limit (%)\",\"switch\":\"On/off\",\"export_limit\":\"Export limiter\"},\"entity\":\"Entity\",\"kind_hint\":{\"limit\":\"Number entity in %, e.g. Active power limit of SolarEdge.\",\"switch\":\"Switch: on = produces, off = curtailed.\",\"export_limit\":\"Switch: on = no export. A switch set up earlier is here.\"},\"rated\":\"Rated power\",\"rated_optional\":\"optional\",\"add\":\"Add inverter\",\"errors\":{\"required\":\"Required.\",\"not_number\":\"Choose a number entity (number.…).\",\"not_switch\":\"Choose a switch (switch.…).\",\"not_found\":\"This entity does not exist in HA.\",\"bad_number\":\"Enter a power in W.\",\"bad_min\":\"Enter 0 to 2,000 W.\"},\"switch\":\"On/off switch (optional)\",\"switch_hint\":\"Does your inverter still deliver power at 0 %? Then also choose its switch. ZEPHYR limits first, and only switches it off when there is still a surplus at a negative price.\",\"min\":\"Power at 0 %\",\"min_hint\":\"What the inverter still delivers at 0 %, for example 190 W. ZEPHYR only switches it on again when your house takes more than this from the grid, so it does not keep switching on and off.\",\"pending\":\"Inverters changed, not saved yet\"},\"appl_name\":\"Name\",\"appl_name_hint\":\"No name of its own yet ({id}). Change it and save.\",\"appl_name_empty\":\"Give it a name.\",\"appl_name_long\":\"At most 40 characters.\",\"appl_name_taken\":\"This name is already in use.\",\"appl_which\":\"Appliances are programmes ZEPHYR plans at the cheapest moment: dishwasher, washing machine, dryer. Something forecast on its own or not fed by the battery (air conditioner, heat pump, charger, Quooker) belongs under Large consumers. Put a plug under one of the two.\",\"appl_add\":\"Add appliance\",\"appl_remove\":\"Remove\",\"appl_remove_ask\":\"Remove? The learned programmes are lost.\",\"fc_hours\":\"looks {h} hours ahead\",\"fc_error\":\"fetching failed\",\"fc_not_installed\":\"not installed (Marketplace)\",\"fc_best\":\"best\",\"fc_error_mean\":\"mean error € {e}\",\"fc_off\":\"Off\",\"fc_epex_note\":\"Free public forecast, no guarantee; ZEPHYR fetches it every 6 hours.\",\"fc_none_found\":\"Install ha-jeroen-nl (with your own API key) or DynTarNL from the Marketplace.\",\"fc_current_unusable\":\"Set now: {entity} (not usable: no forecast). Choose a source below.\",\"fc_pending\":\"being fetched…\",\"fc_no_forecast\":\"no forecast, known prices only\",\"about\":{\"changelog\":\"What's new\",\"issue\":\"Report a problem\",\"support\":\"Support ZEPHYR\",\"support_text\":\"ZEPHYR is free and open source, and built in spare time. If it is useful to you, you can support its development with a small donation. It is optional: ZEPHYR stays free.\",\"donate\":\"Donate on Ko-fi\",\"scan\":\"Or scan with your phone\"},\"breaker_also\":\"Also on this breaker:\",\"breaker_needs_fuse\":\"Fill in the sets' group fuse, otherwise this does nothing.\",\"table_missing_import\":\"{supplier} does not publish the markup on purchase (only in the app or on the invoice). Fill it in here, excluding VAT. Until then ZEPHYR counts no markup: your purchase price is about 1–3 ct too low.\",\"table_missing_other\":\"Not published by {supplier}; fill in the amount.\",\"supplier_note_missing\":\"{supplier} does not publish everything: fill in the fields with a warning yourself. For those you stay on {supplier}.\",\"table_missing_import_top\":\"The markup on purchase is missing: {supplier} does not publish it. Fill it in at Purchase markup; until then your purchase prices are about 1–3 ct too low.\",\"bonus_no_export\":\"ZEPHYR does not export from the battery to the grid inside the window ({window} this month), so your solar bonus stays safe. Supplying your own house goes on as usual.\",\"house_temp_own_line\":\"Your heat pump already has its own line; it does not count twice here.\",\"house_temp_own_line_other\":\"A consumer with On outdoor temperature already has its own line; it does not count twice here.\",\"bonus_use\":\"Solar bonus {period}: {used} of {cap}.\",\"bonus_full\":\"Solar bonus {period}: the cap of {cap} is reached; ZEPHYR calculates without the bonus.\",\"bonus_calendar_year\":\"this calendar year\",\"bonus_contract_year\":\"this contract year\",\"bonus_household\":\"{supplier} gives no solar bonus to households with a home battery. ZEPHYR therefore calculates without the bonus.\",\"solar_from_sets\":\"The solar of the sets counts now. If you also have an inverter with panels, choose its counter here; the sets' solar still counts too.\",\"min_below_floor\":\"Lower than the set can do; ZEPHYR uses {w}.\",\"tariff_option_source\":\"Source\",\"tariff_option_checked\":\"checked {date}\",\"tariff_option_failed\":\"Saving failed; try again.\",\"experimental\":{\"intro\":\"Functions to try before they are finished. They can change or disappear again.\",\"hide\":\"Hide Experimental\",\"none\":\"There is nothing to try right now.\"},\"theme\":{\"label\":\"Theme\",\"help\":\"Automatic follows Home Assistant. Light or Dark applies to this browser only.\",\"auto\":\"Automatic\",\"light\":\"Light\",\"dark\":\"Dark\"},\"src_why_grey\":\"Cannot be chosen ({label}): ZEPHYR wants the bare market price and adds markup, tax and VAT itself.\",\"src_none_bare\":\"No bare price source found. The Nord Pool integration that comes with Home Assistant always gives the bare price: Settings → Devices & services → Add integration → Nord Pool.\",\"plan72\":{\"label\":\"72 hours in Prices and plan\",\"help\":\"A 72 hours button with today, tomorrow and the day after. The day after is a forecast (striped). Applies to this browser and at once, without saving.\"}}"),
 	airco: {
 		blocked: "{name} {kw} · not from the battery",
@@ -2416,7 +2416,7 @@ var at = {
 			},
 			title_all: "Waarom dit plan"
 		},
-		sets: /* @__PURE__ */ JSON.parse("{\"none\":\"Nog geen set gevonden.\",\"summary\":\"Samenvatting\",\"batteries\":\"Accu's\",\"all_online\":\"{n} · alle online\",\"some_offline\":\"{n} · niet alle online\",\"soc_spread\":\"SOC-spreiding\",\"cell_spread_today\":\"Celspreiding vandaag\",\"set\":\"Set {n}\",\"packs_n\":\"{n} accu's\",\"power\":\"Vermogen\",\"solar\":\"Zon\",\"inverter\":\"Omvormer\",\"last_full\":\"Laatst 100 %\",\"today\":\"vandaag\",\"unknown\":\"onbekend\",\"switches\":\"Schakelingen\",\"switches_n\":\"{n} in 24 u\",\"switches_tip\":\"waarvan door ZEPHYR gevraagd: {n}\",\"limits\":\"Grenzen in de set\",\"add\":\"+ Set toevoegen\",\"max_sets\":\"Maximaal 6 sets\",\"in_set\":\"Accu's in de set\",\"pack_power_note\":\"Vermogen aan de accukant · − = leveren\",\"built_in\":\"Ingebouwd\",\"pack\":\"Accu {n}\",\"unknown_type\":\"type onbekend\",\"temp\":\"Temperatuur\",\"cells\":\"Cellen\",\"cell_delta\":\"Celverschil\",\"cell\":{\"good\":\"Goed\",\"balancing\":\"Balanceert\",\"imbalance\":\"Onbalans\",\"null\":\"–\"},\"cell_note\":\"Celverschil = hoogste min laagste celspanning in de accu (de set meldt per 10 mV). In het midden van de lading zegt het weinig: de spanning van LiFePO4 is daar vlak. Het wordt beoordeeld als de accu (bijna) vol is en met weinig stroom laadt (hooguit 0,1 C): tot 30 mV Goed, tot 100 mV Balanceert (normaal bovenin; de set werkt het weg), daarboven Onbalans.\",\"activity_title\":\"Wat deed de set · afgelopen 24 uur\",\"no_activity\":\"Nog geen kwartieren in het kostenlogboek.\",\"status\":{\"offline\":\"Offline\",\"fault\":\"Storing\",\"calibrating\":\"Kalibreert\",\"bypass\":\"Bypass\",\"standby\":\"Stand-by\",\"charging\":\"Laden\",\"discharging\":\"Leveren\",\"full\":\"Vol\",\"empty\":\"Leeg\",\"unused\":\"Uit\"},\"not_judged\":\"bij vol beoordeeld\",\"not_judged_title\":\"Het celverschil wordt beoordeeld als de accu (bijna) vol is en met weinig stroom laadt.\",\"days_title\":\"Wat deed de accu per dag · afgelopen 7 dagen\",\"days_solar\":\"laden uit zon\",\"days_grid\":\"laden uit net\",\"days_house\":\"leveren aan huis\",\"days_export\":\"leveren aan net\",\"days_note\":\"kWh aan de accukant van de omvormer (AC) · vandaag tot nu\",\"days_up\":\"geladen ↑\",\"days_down\":\"geleverd ↓\",\"days_charged\":\"Geladen\",\"days_charged_sub\":\"zon + net\",\"days_delivered\":\"Geleverd\",\"days_delivered_sub\":\"huis + net\",\"days_cycles\":\"Cycli\",\"days_soc\":\"SOC\",\"days_soc_sub\":\"laagste – hoogste\",\"days_week\":\"Week\",\"days_week_charged\":\"geladen {kwh} kWh (zon {solar} · net {grid})\",\"days_week_delivered\":\"geleverd {kwh} kWh\",\"days_week_cycles\":\"{n} cycli\",\"days_week_efficiency\":\"rendement {pct}\",\"days_week_price\":\"uit net gem. {price}/kWh\",\"days_explain\":\"Cycli = geleverd ÷ bruikbare capaciteit ({usable} kWh tussen de grenzen). Rendement = geleverd ÷ geladen over de week, met de verandering in SOC verrekend. Uit het kostenlogboek, per afgesloten kwartier.\",\"days_n\":\"{n} dagen\",\"edit_aria\":\"{name} bewerken\",\"phase_unknown\":\"fase ?\",\"phases\":\"Fasen\",\"phase_unknown_note\":\"Fase onbekend: ZEPHYR rekent dan met het slechtste geval.\",\"edit_title\":\"{name} bewerken\",\"close\":\"Sluiten\",\"name\":\"Naam\",\"phase\":\"Fase\",\"phase_dont_know\":\"Weet ik niet\",\"recognise\":\"Herkennen\",\"model\":\"Model\",\"serial\":\"Serienummer\",\"copy\":\"kopiëren\",\"copied\":\"gekopieerd\",\"ip\":\"IP-adres\",\"power_now\":\"Vermogen nu\",\"live\":\"live\",\"recognise_help\":\"Het serienummer staat op het typeplaatje van de omvormer en in de Zendure-app. Herkennen: zet een apparaat aan en kijk welke set het vermogen ziet veranderen. De fase is nodig om bij laden uit het net de hoofdzekering te bewaken.\",\"cancel\":\"Annuleren\",\"save\":\"Opslaan\",\"packs_1\":\"1 accu\",\"max_charge\":\"Laden max. {w}\",\"max_deliver\":\"Leveren max. {w}\",\"model_max\":\"(model: {w})\",\"limits_more\":\"Meer over het maximale vermogen\",\"limits_lower\":\"De set meldt zelf {w}. Dat is waarschijnlijk ingesteld in de Zendure-app of door een ander systeem. ZEPHYR houdt zich aan wat de set meldt.\",\"blocked_charge\":\"Laden geblokkeerd (0 W): de set meldt max. laden 0 W.\",\"blocked_deliver\":\"Leveren geblokkeerd (0 W): de set meldt max. leveren 0 W.\",\"limit_changed_charge\":\"laden gewijzigd om {time} (was {w})\",\"limit_changed_deliver\":\"leveren gewijzigd om {time} (was {w})\",\"together\":\"Samen\",\"asked\":\"gevraagd {w}\",\"asked_label\":\"Gevraagd\",\"dist_active\":\"actief\",\"dist_rest\":\"rust\",\"dist_blocked\":\"Start mislukt, even overgeslagen ({min} min).\",\"start_time\":\"Starttijd\",\"start_time_v\":\"koud {cold} s, wakker {awake} s\",\"og\":{\"title\":\"Off-grid-stopcontact\",\"on\":\"Aan\",\"off\":\"Uit\",\"eco\":\"Economisch\",\"power_now\":\"{w} nu\",\"off_now\":\"Staat uit\",\"waiting\":\"Wacht op de set…\",\"failed\":\"De set nam het niet over en staat nog {state}. Probeer het opnieuw of kijk in de Zendure-app.\",\"shadow\":\"Schaduwmodus: ZEPHYR zet het stopcontact niet om.\",\"awake\":\"Levert stroom: de set gaat niet in stand-by.\"},\"sf\":{\"now_deliver\":\"Levert {w} kW van {limit} kW, sinds {since}\",\"now_charge\":\"Laadt {w} kW van {limit} kW, sinds {since}\",\"cause_heat\":\"Waarschijnlijk te warm: {temps}.\",\"cause_low_soc\":\"Accu bijna leeg; de set beperkt zelf.\",\"cause_unknown\":\"De set geeft geen reden.\",\"inv\":\"omvormer {c} °C\",\"pack\":\"accu {c} °C\",\"holds\":\"ZEPHYR vraagt niet meer dan de set haalt.\",\"past_1\":\"Afgelopen 24 u één keer minder dan gevraagd:\",\"past_n\":\"Afgelopen 24 u {n} keer minder dan gevraagd, laatst:\",\"last\":\"{from}–{until}, gem. {mean} van {limit} kW ({cause}).\",\"short_heat\":\"warmte\",\"short_low_soc\":\"bijna leeg\",\"short_unknown\":\"reden onbekend\",\"holds_heat\":\"ZEPHYR vraagt niet meer dan de set haalt en gaat weer omhoog als hij afkoelt.\",\"cause_stuck\":\"De set lijkt vast te zitten: het vermogen beweegt niet mee met de opdracht. Herstart de set: zet hem uit met de knop (6 s ingedrukt houden), wacht 3 minuten en zet hem weer aan.\",\"short_stuck\":\"lijkt vast\",\"cause_pack_low\":\"Beperkt: één accu is bijna leeg of vol ({min}–{max} %); de set past zich aan die accu aan. Herstarten helpt niet.\",\"cause_pack_imbalance\":\"Beperkt: de accu's lopen uiteen ({min}–{max} %); de set balanceert ze. Herstarten helpt niet.\",\"short_pack_low\":\"één accu bijna leeg of vol\",\"short_pack_imbalance\":\"accu's balanceren\",\"cause_near_full\":\"Accu bijna vol: de set remt het laden zelf af. Herstarten helpt niet.\",\"short_near_full\":\"bijna vol\",\"cause_set_limit\":\"De set laadt niet sneller dan dit, waarschijnlijk door het aantal accu's. ZEPHYR leert dit en plant ermee. Herstarten helpt niet.\",\"short_set_limit\":\"eigen maximum van de set\"},\"cycles_before\":\"Cycli vóór ZEPHYR\",\"cycles_before_help\":\"ZEPHYR telt vanaf de installatie. Vul hier in wat de set al had (bijv. uit de Zendure-app), als je het totaal wilt zien. Een andere integratie kan cycli anders tellen; kleine verschillen zijn normaal. Leeg = 0.\",\"cycles_before_bad\":\"Vul een getal in tussen 0 en 100.000.\",\"cal_short\":\"Kalibreert · leveren wacht tot uiterlijk {until}\",\"cal_latest\":\"leveren uiterlijk weer om {until}\",\"cal_what\":\"De set stelt zijn SOC bij en levert intussen niet; laden mag wel. Daarna levert ZEPHYR weer volgens het plan.\",\"calibrating_packs\":\"Tijdens het kalibreren kan een accu stilstaan of een andere SOC tonen; dat hoort erbij.\",\"cal_stat\":\"Kalibratie\",\"cal_stat_v\":\"bezig · tot uiterlijk {until}\",\"calibrating_since\":\"Kalibreert sinds {since}\",\"calibrating_note\":\"De set stelt zijn SOC bij. Leveren wacht tot hij klaar is, uiterlijk tot {until}; laden mag wel.\",\"pack_idle\":\"Doet niet mee\",\"pack_idle_deliver\":\"De set levert, maar deze accu staat in rust (0 W). Blijft dat zo terwijl de set minder levert dan gevraagd, herstart de set dan.\",\"pack_idle_charge\":\"De set laadt, maar deze accu staat in rust (0 W).\",\"pref_first\":\"eerst\",\"pref_after\":\"daarna\",\"pref_title\":\"Voorkeursset: levert en laadt eerst als één set genoeg is\",\"rank\":\"Volgorde\",\"rank_v\":\"leveren {deliver} · laden {charge}\",\"group\":\"Groep\",\"group_by_phase\":\"Per fase\",\"group_hint_phase\":\"Zitten sets op dezelfde fase op een andere groep in de meterkast? Geef sets op dezelfde groep dezelfde letter, en sets op een andere groep een andere letter. Zitten ze allemaal op dezelfde groep, laat dan Per fase staan: sets op dezelfde fase delen een groep van 16 A.\",\"group_hint_own\":\"Sets met letter {group} zitten samen op één groep; hun zekering vul je in bij Instellingen (leeg: 16 A). Sets op dezelfde fase op een andere groep krijgen een andere letter.\",\"fuse_phase\":\"op {phase}\",\"fuse_group\":\"groep {group}\",\"fuse_unknown\":\"sets zonder fase\",\"fuse_all\":\"alle sets samen\",\"fuse_capped\":\"{sets}: samen max. {w}, groep van {a} A {where}.\",\"fuse_capped_default\":\"{sets}: samen max. {w}, groep van {a} A {where} (standaard; aan te passen per set of bij Instellingen).\",\"switches_today_n\":\"{n} vandaag\",\"switches_today_tip\":\"gaan laden: {charge} · gaan leveren: {deliver} · waarvan door ZEPHYR gevraagd: {own}\",\"days_week_efficiency_meter\":\"rendement {meter} (meter) · {set} (set)\",\"eff_title\":\"Rendement per set\",\"eff_note\":\"Laatste 7 dagen. Meter: aan het stopcontact, inclusief stand-by. Set: wat de set zelf meldt.\",\"eff_both\":\"{meter} (meter) · {set} (set)\",\"eff_no_meter\":\"geen meter · {set} (set)\",\"eff_standby\":\"stand-by {w} W\",\"eff_together\":\"Samen\",\"eff_together_value\":\"{meter} (meter, {n} sets) · {set} (set)\",\"read_only_elsewhere\":\"Ook in Zendure-HA (alleen lezen). Verander daar geen instellingen van de set. Staat Operation niet meer op Off, dan gaat ZEPHYR terug naar de schaduwmodus.\",\"ceiling\":\"Laadt tot ±{w}\",\"ceiling_learned\":\"(geleerd)\",\"ceiling_limit\":\"(geleerd; grens {limit})\",\"ceiling_title\":\"Deze set laadde {n} keer op {days} dagen niet sneller dan ±{w}, ook koel en ruim onder vol. Waarschijnlijk door het aantal accu's. ZEPHYR plant ermee.\",\"breaker_limiting\":\"Automaat gedeeld met {names} ({w}): sets laden hooguit {room} per fase.\",\"breaker_calm\":\"Automaat gedeeld met {names} ({w}).\",\"breaker_stale\":\"Meter {name} geeft geen waarde: ZEPHYR rekent met 0 W.\",\"breaker_sensors\":\"andere verbruikers op de groep\",\"own\":{\"title\":\"Gebruik en grenzen\",\"use\":\"Set gebruiken\",\"use_on\":\"ZEPHYR stuurt deze set en rekent hem mee.\",\"use_off\":\"Uit: ZEPHYR stuurt deze set niet en rekent hem niet mee, bijvoorbeeld als je hem in de winter uitzet. Wat de set geleerd heeft, blijft staan.\",\"min_soc\":\"Eigen minimum\",\"max_soc\":\"Eigen maximum\",\"max_charge\":\"Laden max.\",\"max_deliver\":\"Leveren max.\",\"capacity_kwh\":\"Capaciteit\",\"general\":\"algemeen {v} %\",\"as_set\":\"zoals de set\",\"auto\":\"automatisch {v}\",\"soc_help\":\"Strenger dan de algemene grens; wordt naar deze set geschreven als ZEPHYR live stuurt.\",\"firmware_range\":\"De set zelf kent alleen 0–50 % en 70–100 %; ZEPHYR houdt deze grens zelf aan.\",\"err_range_min\":\"Tussen 5 en 90 %.\",\"err_above_general\":\"Hoger dan het algemene minimum ({min} %), of leeg.\",\"err_range_max\":\"Tussen 50 en 100 %.\",\"err_below_general\":\"Lager dan het algemene maximum ({max} %), of leeg.\",\"err_gap\":\"Minstens 10 procentpunt boven het minimum.\",\"err_range_w\":\"Tussen 0 en 10.000 W, of leeg.\",\"err_range_kwh\":\"Tussen 0,1 en 100 kWh, of leeg.\"},\"one_off\":\"{n} · 1 set uit\",\"some_off\":\"{n} · {off} sets uit\",\"acpv\":{\"title\":\"Omvormer op de PV-IN AC-poort\",\"auto_found\":\"Automatisch (gevonden)\",\"auto_none\":\"Automatisch (niet gezien)\",\"yes\":\"Ja\",\"no\":\"Nee\",\"help\":\"Alleen met een omvormer op die poort meldt ZEPHYR als de poort dicht staat. Panelen op de MPPT-ingangen tellen hier niet.\"},\"planner_eta\":\"Planner rekent met: laden {in} %, leveren {out} % (heen en terug {rte} %), over {days} dagen\",\"planner_eta_drain\":\"; eigen verbruik in rust {w} W apart\",\"planner_eta_title\":\"De planner rekent laden en leveren apart, per vermogen, over de laatste 14 dagen, en het eigen verbruik in rust apart. Het rendement van 7 dagen hierboven bevat dat eigen verbruik wel; daarom is het lager.\",\"days_cycles_n\":\"{n} cycli\",\"days_idle\":\"rust\",\"days_tile_charged\":\"zon {solar} · net {grid}\",\"days_tile_eff\":\"Rendement\",\"days_tile_eff_meter\":\"meter; set {set}\",\"days_tile_price\":\"Laden uit net\",\"days_tile_price_sub\":\"gem. per kWh\",\"planner_eta_one\":\"Planner rekent met: laden {in} %, leveren {out} % (heen en terug {rte} %), over 1 dag\",\"eff_power_off\":\"Geen rendement (set) en stand-by: de vermogenssensor van deze set staat uit.\",\"eff_power_open\":\"Sensor openen\",\"eff_power_wait\":\"Geen rendement (set) en stand-by: nog te weinig gegevens van de vermogenssensor.\",\"eff_power_missing\":\"Geen rendement (set) en stand-by: deze set heeft geen vermogenssensor.\"}"),
+		sets: /* @__PURE__ */ JSON.parse("{\"none\":\"Nog geen set gevonden.\",\"summary\":\"Samenvatting\",\"batteries\":\"Accu's\",\"all_online\":\"{n} · alle online\",\"some_offline\":\"{n} · niet alle online\",\"soc_spread\":\"SOC-spreiding\",\"cell_spread_today\":\"Celspreiding vandaag\",\"set\":\"Set {n}\",\"packs_n\":\"{n} accu's\",\"power\":\"Vermogen\",\"solar\":\"Zon\",\"inverter\":\"Omvormer\",\"last_full\":\"Laatst 100 %\",\"today\":\"vandaag\",\"unknown\":\"onbekend\",\"switches\":\"Schakelingen\",\"switches_n\":\"{n} in 24 u\",\"switches_tip\":\"waarvan door ZEPHYR gevraagd: {n}\",\"limits\":\"Grenzen in de set\",\"add\":\"+ Set toevoegen\",\"max_sets\":\"Maximaal 6 sets\",\"in_set\":\"Accu's in de set\",\"pack_power_note\":\"Vermogen aan de accukant · − = leveren\",\"built_in\":\"Ingebouwd\",\"pack\":\"Accu {n}\",\"unknown_type\":\"type onbekend\",\"temp\":\"Temperatuur\",\"cells\":\"Cellen\",\"cell_delta\":\"Celverschil\",\"cell\":{\"good\":\"Goed\",\"balancing\":\"Balanceert\",\"imbalance\":\"Onbalans\",\"null\":\"–\"},\"cell_note\":\"Celverschil = hoogste min laagste celspanning in de accu (de set meldt per 10 mV). In het midden van de lading zegt het weinig: de spanning van LiFePO4 is daar vlak. Het wordt beoordeeld als de accu (bijna) vol is en met weinig stroom laadt (hooguit 0,1 C): tot 30 mV Goed, tot 100 mV Balanceert (normaal bovenin; de set werkt het weg), daarboven Onbalans.\",\"activity_title\":\"Wat deed de set · afgelopen 24 uur\",\"no_activity\":\"Nog geen kwartieren in het kostenlogboek.\",\"status\":{\"offline\":\"Offline\",\"fault\":\"Storing\",\"calibrating\":\"Kalibreert\",\"bypass\":\"Bypass\",\"standby\":\"Stand-by\",\"charging\":\"Laden\",\"discharging\":\"Leveren\",\"full\":\"Vol\",\"empty\":\"Leeg\",\"unused\":\"Uit\"},\"not_judged\":\"bij vol beoordeeld\",\"not_judged_title\":\"Het celverschil wordt beoordeeld als de accu (bijna) vol is en met weinig stroom laadt.\",\"days_title\":\"Wat deed de accu per dag · afgelopen 7 dagen\",\"days_solar\":\"laden uit zon\",\"days_grid\":\"laden uit net\",\"days_house\":\"leveren aan huis\",\"days_export\":\"leveren aan net\",\"days_note\":\"kWh aan de accukant van de omvormer (AC) · vandaag tot nu\",\"days_up\":\"geladen ↑\",\"days_down\":\"geleverd ↓\",\"days_charged\":\"Geladen\",\"days_charged_sub\":\"zon + net\",\"days_delivered\":\"Geleverd\",\"days_delivered_sub\":\"huis + net\",\"days_cycles\":\"Cycli\",\"days_soc\":\"SOC\",\"days_soc_sub\":\"laagste – hoogste\",\"days_week\":\"Week\",\"days_week_charged\":\"geladen {kwh} kWh (zon {solar} · net {grid})\",\"days_week_delivered\":\"geleverd {kwh} kWh\",\"days_week_cycles\":\"{n} cycli\",\"days_week_efficiency\":\"rendement {pct}\",\"days_week_price\":\"uit net gem. {price}/kWh\",\"days_explain\":\"Cycli = geleverd ÷ bruikbare capaciteit ({usable} kWh tussen de grenzen). Rendement = geleverd ÷ geladen over de week, met de verandering in SOC verrekend. Uit het kostenlogboek, per afgesloten kwartier.\",\"days_n\":\"{n} dagen\",\"edit_aria\":\"{name} bewerken\",\"phase_unknown\":\"fase ?\",\"phases\":\"Fasen\",\"phase_unknown_note\":\"Fase onbekend: ZEPHYR rekent dan met het slechtste geval.\",\"edit_title\":\"{name} bewerken\",\"close\":\"Sluiten\",\"name\":\"Naam\",\"phase\":\"Fase\",\"phase_dont_know\":\"Weet ik niet\",\"recognise\":\"Herkennen\",\"model\":\"Model\",\"serial\":\"Serienummer\",\"copy\":\"kopiëren\",\"copied\":\"gekopieerd\",\"ip\":\"IP-adres\",\"power_now\":\"Vermogen nu\",\"live\":\"live\",\"recognise_help\":\"Het serienummer staat op het typeplaatje van de omvormer en in de Zendure-app. Herkennen: zet een apparaat aan en kijk welke set het vermogen ziet veranderen. De fase is nodig om bij laden uit het net de hoofdzekering te bewaken.\",\"cancel\":\"Annuleren\",\"save\":\"Opslaan\",\"packs_1\":\"1 accu\",\"max_charge\":\"Laden max. {w}\",\"max_deliver\":\"Leveren max. {w}\",\"model_max\":\"(model: {w})\",\"limits_more\":\"Meer over het maximale vermogen\",\"limits_lower\":\"De set meldt zelf {w}. Dat is waarschijnlijk ingesteld in de Zendure-app of door een ander systeem. ZEPHYR houdt zich aan wat de set meldt.\",\"blocked_charge\":\"Laden geblokkeerd (0 W): de set meldt max. laden 0 W.\",\"blocked_deliver\":\"Leveren geblokkeerd (0 W): de set meldt max. leveren 0 W.\",\"limit_changed_charge\":\"laden gewijzigd om {time} (was {w})\",\"limit_changed_deliver\":\"leveren gewijzigd om {time} (was {w})\",\"together\":\"Samen\",\"asked\":\"gevraagd {w}\",\"asked_label\":\"Gevraagd\",\"dist_active\":\"actief\",\"dist_rest\":\"rust\",\"dist_blocked\":\"Start mislukt, even overgeslagen ({min} min).\",\"start_time\":\"Starttijd\",\"start_time_v\":\"koud {cold} s, wakker {awake} s\",\"og\":{\"title\":\"Off-grid-stopcontact\",\"on\":\"Aan\",\"off\":\"Uit\",\"eco\":\"Economisch\",\"power_now\":\"{w} nu\",\"off_now\":\"Staat uit\",\"waiting\":\"Wacht op de set…\",\"failed\":\"De set nam het niet over en staat nog {state}. Probeer het opnieuw of kijk in de Zendure-app.\",\"shadow\":\"Schaduwmodus: ZEPHYR zet het stopcontact niet om.\",\"awake\":\"Levert stroom: de set gaat niet in stand-by.\"},\"sf\":{\"now_deliver\":\"Levert {w} kW van {limit} kW, sinds {since}\",\"now_charge\":\"Laadt {w} kW van {limit} kW, sinds {since}\",\"cause_heat\":\"Waarschijnlijk te warm: {temps}.\",\"cause_low_soc\":\"Accu bijna leeg; de set beperkt zelf.\",\"cause_unknown\":\"De set geeft geen reden.\",\"inv\":\"omvormer {c} °C\",\"pack\":\"accu {c} °C\",\"holds\":\"ZEPHYR vraagt niet meer dan de set haalt.\",\"past_1\":\"Afgelopen 24 u één keer minder dan gevraagd:\",\"past_n\":\"Afgelopen 24 u {n} keer minder dan gevraagd, laatst:\",\"last\":\"{from}–{until}, gem. {mean} van {limit} kW ({cause}).\",\"short_heat\":\"warmte\",\"short_low_soc\":\"bijna leeg\",\"short_unknown\":\"reden onbekend\",\"holds_heat\":\"ZEPHYR vraagt niet meer dan de set haalt en gaat weer omhoog als hij afkoelt.\",\"cause_stuck\":\"De set lijkt vast te zitten: het vermogen beweegt niet mee met de opdracht. Herstart de set: zet hem uit met de knop (6 s ingedrukt houden), wacht 3 minuten en zet hem weer aan.\",\"short_stuck\":\"lijkt vast\",\"cause_pack_low\":\"Beperkt: één accu is bijna leeg of vol ({min}–{max} %); de set past zich aan die accu aan. Herstarten helpt niet.\",\"cause_pack_imbalance\":\"Beperkt: de accu's lopen uiteen ({min}–{max} %); de set balanceert ze. Herstarten helpt niet.\",\"short_pack_low\":\"één accu bijna leeg of vol\",\"short_pack_imbalance\":\"accu's balanceren\",\"cause_near_full\":\"Accu bijna vol: de set remt het laden zelf af. Herstarten helpt niet.\",\"short_near_full\":\"bijna vol\",\"cause_set_limit\":\"De set laadt niet sneller dan dit, waarschijnlijk door het aantal accu's. ZEPHYR leert dit en plant ermee. Herstarten helpt niet.\",\"short_set_limit\":\"eigen maximum van de set\"},\"cycles_before\":\"Cycli vóór ZEPHYR\",\"cycles_before_help\":\"ZEPHYR telt vanaf de installatie. Vul hier in wat de set al had (bijv. uit de Zendure-app), als je het totaal wilt zien. Een andere integratie kan cycli anders tellen; kleine verschillen zijn normaal. Leeg = 0.\",\"cycles_before_bad\":\"Vul een getal in tussen 0 en 100.000.\",\"cal_short\":\"Kalibreert · leveren wacht tot uiterlijk {until}\",\"cal_latest\":\"leveren uiterlijk weer om {until}\",\"cal_what\":\"De set stelt zijn SOC bij en levert intussen niet; laden mag wel. Daarna levert ZEPHYR weer volgens het plan.\",\"calibrating_packs\":\"Tijdens het kalibreren kan een accu stilstaan of een andere SOC tonen; dat hoort erbij.\",\"cal_stat\":\"Kalibratie\",\"cal_stat_v\":\"bezig · tot uiterlijk {until}\",\"calibrating_since\":\"Kalibreert sinds {since}\",\"calibrating_note\":\"De set stelt zijn SOC bij. Leveren wacht tot hij klaar is, uiterlijk tot {until}; laden mag wel.\",\"pack_idle\":\"Doet niet mee\",\"pack_idle_deliver\":\"De set levert, maar deze accu staat in rust (0 W). Blijft dat zo terwijl de set minder levert dan gevraagd, herstart de set dan.\",\"pack_idle_charge\":\"De set laadt, maar deze accu staat in rust (0 W).\",\"pref_first\":\"eerst\",\"pref_after\":\"daarna\",\"pref_title\":\"Voorkeursset: levert en laadt eerst als één set genoeg is\",\"rank\":\"Volgorde\",\"rank_v\":\"leveren {deliver} · laden {charge}\",\"group\":\"Groep\",\"group_by_phase\":\"Per fase\",\"group_hint_phase\":\"Zitten sets op dezelfde fase op een andere groep in de meterkast? Geef sets op dezelfde groep dezelfde letter, en sets op een andere groep een andere letter. Zitten ze allemaal op dezelfde groep, laat dan Per fase staan: sets op dezelfde fase delen een groep van 16 A.\",\"group_hint_own\":\"Sets met letter {group} zitten samen op één groep; hun zekering vul je in bij Instellingen (leeg: 16 A). Sets op dezelfde fase op een andere groep krijgen een andere letter.\",\"fuse_phase\":\"op {phase}\",\"fuse_group\":\"groep {group}\",\"fuse_unknown\":\"sets zonder fase\",\"fuse_all\":\"alle sets samen\",\"fuse_capped\":\"{sets}: samen max. {w}, groep van {a} A {where}.\",\"fuse_capped_default\":\"{sets}: samen max. {w}, groep van {a} A {where} (standaard; aan te passen per set of bij Instellingen).\",\"switches_today_n\":\"{n} vandaag\",\"switches_today_tip\":\"gaan laden: {charge} · gaan leveren: {deliver} · waarvan door ZEPHYR gevraagd: {own}\",\"days_week_efficiency_meter\":\"rendement {meter} (meter) · {set} (set)\",\"eff_title\":\"Rendement per set\",\"eff_note\":\"Laatste 7 dagen. Meter: aan het stopcontact, inclusief stand-by. Set: wat de set zelf meldt.\",\"eff_both\":\"{meter} (meter) · {set} (set)\",\"eff_no_meter\":\"geen meter · {set} (set)\",\"eff_standby\":\"stand-by {w} W\",\"eff_together\":\"Samen\",\"eff_together_value\":\"{meter} (meter, {n} sets) · {set} (set)\",\"read_only_elsewhere\":\"Ook in Zendure-HA (alleen lezen). Verander daar geen instellingen van de set. Staat Operation niet meer op Off, dan gaat ZEPHYR terug naar de schaduwmodus.\",\"ceiling\":\"Laadt tot ±{w}\",\"ceiling_learned\":\"(geleerd)\",\"ceiling_limit\":\"(geleerd; grens {limit})\",\"ceiling_title\":\"Deze set laadde {n} keer op {days} dagen niet sneller dan ±{w}, ook koel en ruim onder vol. Waarschijnlijk door het aantal accu's. ZEPHYR plant ermee.\",\"breaker_limiting\":\"Automaat gedeeld met {names} ({w}): sets laden hooguit {room} per fase.\",\"breaker_calm\":\"Automaat gedeeld met {names} ({w}).\",\"breaker_stale\":\"Meter {name} geeft geen waarde: ZEPHYR rekent met 0 W.\",\"breaker_sensors\":\"andere verbruikers op de groep\",\"own\":{\"title\":\"Gebruik en grenzen\",\"use\":\"Set gebruiken\",\"use_on\":\"ZEPHYR stuurt deze set en rekent hem mee.\",\"use_off\":\"Uit: ZEPHYR stuurt deze set niet en rekent hem niet mee, bijvoorbeeld als je hem in de winter uitzet. Wat de set geleerd heeft, blijft staan.\",\"min_soc\":\"Eigen minimum\",\"max_soc\":\"Eigen maximum\",\"max_charge\":\"Laden max.\",\"max_deliver\":\"Leveren max.\",\"capacity_kwh\":\"Capaciteit\",\"general\":\"algemeen {v} %\",\"as_set\":\"zoals de set\",\"auto\":\"automatisch {v}\",\"soc_help\":\"Strenger dan de algemene grens; wordt naar deze set geschreven als ZEPHYR live stuurt.\",\"firmware_range\":\"De set zelf kent alleen 0–50 % en 70–100 %; ZEPHYR houdt deze grens zelf aan.\",\"err_range_min\":\"Tussen 5 en 90 %.\",\"err_above_general\":\"Hoger dan het algemene minimum ({min} %), of leeg.\",\"err_range_max\":\"Tussen 50 en 100 %.\",\"err_below_general\":\"Lager dan het algemene maximum ({max} %), of leeg.\",\"err_gap\":\"Minstens 10 procentpunt boven het minimum.\",\"err_range_w\":\"Tussen 0 en 10.000 W, of leeg.\",\"err_range_kwh\":\"Tussen 0,1 en 100 kWh, of leeg.\"},\"one_off\":\"{n} · 1 set uit\",\"some_off\":\"{n} · {off} sets uit\",\"acpv\":{\"title\":\"Omvormer op de PV-IN AC-poort\",\"auto_found\":\"Automatisch (gevonden)\",\"auto_none\":\"Automatisch (niet gezien)\",\"yes\":\"Ja\",\"no\":\"Nee\",\"help\":\"Alleen met een omvormer op die poort meldt ZEPHYR als de poort dicht staat. Panelen op de MPPT-ingangen tellen hier niet.\"},\"planner_eta\":\"Planner rekent met: laden {in} %, leveren {out} % (heen en terug {rte} %)\",\"planner_eta_set_days\":\", gemeten over de laatste {n} dagen\",\"planner_eta_set_day\":\", gemeten over de laatste dag\",\"planner_eta_meter\":\", uit de meter van de set\",\"planner_eta_meter_days\":\", uit de meter van de set ({n} dagen)\",\"planner_eta_soc\":\", SOC-correctie over {n} dagen\",\"planner_eta_soc_one\":\", SOC-correctie over 1 dag\",\"planner_eta_drain\":\"; eigen verbruik in rust {w} W apart\",\"planner_eta_title\":\"De planner rekent laden en leveren apart, per vermogen, over de laatste 14 dagen, en het eigen verbruik in rust apart. Het rendement van 7 dagen hierboven bevat dat eigen verbruik wel; daarom is het lager.\",\"days_cycles_n\":\"{n} cycli\",\"days_idle\":\"rust\",\"days_tile_charged\":\"zon {solar} · net {grid}\",\"days_tile_eff\":\"Rendement\",\"days_tile_eff_meter\":\"meter; set {set}\",\"days_tile_price\":\"Laden uit net\",\"days_tile_price_sub\":\"gem. per kWh\",\"eff_power_off\":\"Geen rendement (set) en stand-by: de vermogenssensor van deze set staat uit.\",\"eff_power_open\":\"Sensor openen\",\"eff_power_wait\":\"Geen rendement (set) en stand-by: nog te weinig gegevens van de vermogenssensor.\",\"eff_power_missing\":\"Geen rendement (set) en stand-by: deze set heeft geen vermogenssensor.\"}"),
 		settings: /* @__PURE__ */ JSON.parse("{\"title\":\"Instellingen\",\"groups\":{\"general\":\"Algemeen\",\"battery\":\"Accu en grenzen\",\"sources\":\"Bronnen\",\"tariffs\":\"Tarieven\",\"planner\":\"Planner\",\"corrections\":\"Grote verbruikers\",\"testing\":\"Testfase\",\"vacation\":\"Vakantie\",\"house\":\"Apparaten\",\"about\":\"Over ZEPHYR\",\"consumers\":\"Verbruikers\",\"experimental\":\"Experimenteel\"},\"default\":\"standaard: {value}\",\"none\":\"leeg\",\"yes\":\"aan\",\"no\":\"uit\",\"more\":\"Meer uitleg over {label}\",\"readonly\":\"Alleen een beheerder kan instellingen wijzigen.\",\"reload_note\":\"Alle wijzigingen in deze groep worden samen opgeslagen. ZEPHYR start daarna kort opnieuw.\",\"supplier_note\":\"Met een leverancier gelden de bedragen uit de tarieventabel ({source}). Een leeg veld volgt de tabel; vul een eigen bedrag in om het te overschrijven.\",\"status\":{\"unset\":\"niet ingesteld\",\"missing\":\"niet gevonden: {entities}\",\"ok\":\"werkt\",\"interval\":\"meldt elke {s} s\",\"slots\":\"{n} prijzen in de sensor\",\"unavailable\":\"niet beschikbaar\",\"climate\":\"{mode} · {action}\",\"no_step\":\"nog geen meting\",\"steps\":\"elke {every} een stap van {kwh} kWh\",\"no_prices\":\"Deze sensor heeft geen prijzen voor vandaag/morgen; de planner kan niet plannen.\",\"supplier_all_in\":\"Dit is de all-in prijs van je leverancier. ZEPHYR heeft de kale marktprijs nodig (Nord Pool, ENTSO-E of EnergyZero) en rekent de prijs van je leverancier zelf uit. Kies een marktbron en bij Tarieven je leverancier.\"},\"own\":\"Eigen tarieven\",\"options\":{\"single\":\"Eén sensor (afname − teruglevering)\",\"import_export\":\"Twee sensoren (afname en teruglevering)\",\"heat\":\"Verwarmen\",\"cool\":\"Koelen\",\"dry\":\"Drogen\",\"fan_only\":\"Ventileren\",\"heat_cool\":\"Verwarmen/koelen\",\"auto\":\"Automatisch\",\"off\":\"Uit\",\"curtail_off\":\"Uit (gaat naar het net, kost geld)\",\"curtail_external\":\"Ander systeem knijpt af\",\"curtail_zephyr\":\"ZEPHYR knijpt af\",\"indicative\":\"Indicatief (alleen tonen)\",\"use\":\"Meerekenen\",\"low\":\"Laag (voorzichtig)\",\"mid\":\"Midden\",\"1\":\"1 fase\",\"3\":\"3 fasen\",\"23\":\"23:00–07:00 (meest gebruikt)\",\"21\":\"21:00–07:00\",\"NL\":\"Nederland\",\"BE\":\"België\",\"VL\":\"Vlaanderen\",\"WAL\":\"Wallonië\",\"BRU\":\"Brussel\",\"sensor\":\"Sensor (jeroen.nl)\",\"dyntarnl\":\"DynTarNL\",\"epex\":\"EpexPredictor\",\"ha\":\"Zoals Home Assistant\",\"nl\":\"Nederlands\",\"en\":\"English\"},\"fields\":{\"min_soc\":{\"label\":\"Minimaal laadpercentage\",\"help\":\"Hieronder levert de accu niet meer.\",\"more\":\"Standaard 10 %, het advies van Zendure. Lager geeft meer bruikbare energie, maar dan kan de accu problemen krijgen met laden.\"},\"max_soc\":{\"label\":\"Maximaal laadpercentage\",\"help\":\"Hierboven laadt de accu niet verder.\",\"more\":\"Standaard 100 %: de hele accu is bruikbaar en de set haalt vanzelf geregeld 100 %. Daardoor klopt de SOC-meting weer en komen de cellen in balans.\"},\"p1_source\":{\"label\":\"Netmeting\",\"help\":\"Eén sensor met het netto vermogen, of afname en teruglevering apart.\",\"more\":\"De meter van je aansluiting: een P1-dongle (HomeWizard, DSMR), CT-klemmen (Shelly 3EM, Zendure 3CT) of een andere kWh-meter met vermogen. Kies Eén sensor als je meter één vermogen geeft dat negatief wordt bij teruglevering (meestal bij een P1-dongle zoals HomeWizard, of CT-klemmen). Kies Twee sensoren bij twee aparte sensoren (DSMR-integratie). Hoe vaker de meter meldt, hoe beter: DSMR 5 meldt elke seconde, DSMR 4 elke 10 s. Meldt de meter langer dan 10 s niets, dan stopt ZEPHYR veilig.\"},\"p1_entity\":{\"label\":\"Netmeter (netto)\",\"help\":\"Vermogen van het net: + = afname, − = teruglevering.\",\"more\":\"Een vermogenssensor in W of kW, positief bij afname. Bijvoorbeeld Active power van een HomeWizard P1-meter, of Totaal vermogen van een Shelly 3EM. Niet de kWh-teller.\"},\"p1_import_entity\":{\"label\":\"Netmeter afname\",\"help\":\"Vermogen dat uit het net komt.\",\"more\":\"Bijvoorbeeld Power consumption van de DSMR-integratie (in kW of W). ZEPHYR rekent zelf afname min teruglevering uit.\"},\"p1_export_entity\":{\"label\":\"Netmeter teruglevering\",\"help\":\"Vermogen dat naar het net gaat.\",\"more\":\"Bijvoorbeeld Power production van de DSMR-integratie. Hoort bij dezelfde meter als de afname-sensor.\"},\"price_entity\":{\"label\":\"Prijssensor\",\"help\":\"Kies de kale marktprijs (zonder btw en opslag): Nord Pool, ENTSO-E of EnergyZero. Je leverancier en zijn opslag kies je bij Tarieven.\",\"more\":\"Bijvoorbeeld de Nord Pool-integratie (Marketplace), de Nord Pool-integratie van HA, of de ENTSO-E-integratie (Marketplace; de sensor *Average electricity price*, met btw 0 en zonder prijssjabloon). Gebied NL, prijzen per kwartier zonder belasting: ZEPHYR telt opslag, belasting en btw zelf op. De prijzen van morgen komen rond 13:00. Zonder prijssensor maakt ZEPHYR geen plan en houdt hij alleen de meter op nul.\"},\"solar_forecast_entity\":{\"label\":\"Zonneverwachting\",\"help\":\"Bij Solcast: kies de sensor van vandaag of morgen; ZEPHYR vindt de andere dag zelf. Leeg: de zonneverwachting uit het Energie-dashboard van HA.\",\"more\":\"Aanrader: Solcast (gratis voor thuis), per half uur het nauwkeurigst. Kies Voorspelling vandaag of Voorspelling morgen; ZEPHYR leest de andere dag er zelf bij. Niet Resterend vandaag (dat heeft geen detail per half uur). Leeg laten werkt met elke bron in het Energie-dashboard (Forecast.Solar, Open-Meteo …), per uur. Zonder verwachting neemt de planner de opbrengst van gisteren.\"},\"cost_import_counters\":{\"label\":\"Tellers afname\",\"help\":\"De kWh-tellers van je slimme meter (tarief 1 en 2).\",\"more\":\"Kies beide kWh-tellers van je slimme meter: Energy consumption (tarif 1) en (tarif 2). Dat is preciezer dan het vermogen optellen. ZEPHYR gebruikt ze voor het kostenlogboek en de besparing.\"},\"cost_export_counters\":{\"label\":\"Tellers teruglevering\",\"help\":\"De kWh-tellers voor teruglevering (tarief 1 en 2).\",\"more\":\"Kies beide terugleveringstellers: Energy production (tarif 1) en (tarif 2). Voor het kostenlogboek.\"},\"tariff_supplier\":{\"label\":\"Energieleverancier\",\"help\":\"Je leverancier uit de centrale tarieventabel, of eigen tarieven.\",\"more\":\"Staat je leverancier in de lijst, kies die: energiebelasting, btw, opslagen en zonnebonus komen dan uit de tabel en lopen mee met nieuwe tarieven. Elke opslag hieronder kun je overschrijven. Staat hij er niet in, kies Eigen tarieven en vul je opslagen in.\"},\"tariff_markup_import\":{\"label\":\"Inkoopvergoeding\",\"help\":\"Bovenop de marktprijs, zonder btw. Leeg = de tabel.\",\"more\":\"Wat de leverancier per kWh bovenop de marktprijs rekent, zonder btw. Leeg: de waarde van je leverancier uit de tabel (die staat erbij, met bron en datum). Bij Eigen tarieven: leeg = 0.\"},\"tariff_markup_export\":{\"label\":\"Opslag teruglevering\",\"help\":\"Bij de marktprijs opgeteld (negatief = kosten), zonder btw. Leeg = de tabel.\",\"more\":\"Wat je per teruggeleverde kWh buiten de saldering bovenop de marktprijs krijgt, zonder btw. Houdt je leverancier iets in (verkoopvergoeding), vul het negatief in, bijv. −0,02. Leeg: de waarde uit de tabel.\"},\"tariff_markup_export_in_saldo\":{\"label\":\"Opslag teruglevering binnen saldering\",\"help\":\"Tot 2027, zonder btw. Leeg = de tabel.\",\"more\":\"Wat je per teruggeleverde kWh binnen de saldering bovenop de marktprijs krijgt, zonder btw. Meestal gelijk aan de inkoopvergoeding (de leverancier geeft die terug). Leeg: de waarde uit de tabel, anders de inkoopvergoeding.\"},\"tariff_solar_bonus\":{\"label\":\"Zonnebonus (%)\",\"help\":\"Je eigen percentage van de zonnebonus van je leverancier, zoals op de afrekening. Leeg = de tabel.\",\"more\":\"Alleen bij een leverancier met een zonnebonus (bijv. Frank Energie met Slim Terugleveren: ongeveer 15 %, geen vast percentage). Zie je op de afrekening een ander percentage, vul dat hier in. Leeg: de waarde uit de tabel.\"},\"tariff_contract_start\":{\"label\":\"Startdatum contract\",\"help\":\"Start van je dynamische contract op dit adres.\",\"more\":\"Je leverancier geeft de zonnebonus over de eerste kWh's teruglevering per leveringsjaar: 12 maanden vanaf de start van je dynamische contract op dit adres. ZEPHYR telt je teruglevering vanaf die dag en rekent zonder bonus zodra de grens bereikt is. Leeg: ZEPHYR rekent met de bonus alsof de grens nog niet bereikt is.\"},\"tariff_certificates_kwh\":{\"label\":\"Certificaten groene stroom en WKK\",\"help\":\"Bijdrage van je leverancier per kWh, zonder btw.\",\"more\":\"Vlaamse leveranciers rekenen per kWh een bijdrage voor groenestroom- en WKK-certificaten, meestal rond 1,5 ct/kWh (0,015 €/kWh). Je vindt hem op de tariefkaart. Leeg: de waarde uit de tarieventabel.\"},\"tariff_fixed_month\":{\"label\":\"Vaste kosten per maand\",\"help\":\"Leveringskosten en netbeheerkosten, min de vermindering energiebelasting.\",\"more\":\"Vaste leveringskosten + netbeheerkosten − vermindering energiebelasting, per maand en inclusief btw. Staat op je jaarafrekening of tariefkaart. Alleen voor het kostenlogboek; verandert het plan niet.\"},\"tariff_advance_month\":{\"label\":\"Termijnbedrag per maand\",\"help\":\"Je maandelijkse voorschot.\",\"more\":\"Het bedrag dat je elke maand vooruitbetaalt aan je energieleverancier, inclusief btw. Op Besparing zie je of de rekening deze maand naar verwachting lager of hoger uitkomt. Leeg = niet vergelijken.\"},\"plan_wear_cost\":{\"label\":\"Slijtagekosten\",\"help\":\"Per kWh door de accu.\",\"more\":\"Standaard € 0,01 per kWh. Samen met de kosten per laadstart was dat bij terugrekenen op het vorige jaar het goedkoopst, slijtage meegerekend. De volle slijtage is ongeveer de aanschafprijs gedeeld door wat de accu in zijn leven levert (bijv. € 3.000 / 6.000 cycli / 10 kWh ≈ € 0,05). Hoger = de accu werkt alleen bij grotere prijsverschillen.\"},\"plan_grid_charge_cost\":{\"label\":\"Drempel laden uit het net\",\"help\":\"Minimale winst per kWh om uit het net te laden.\",\"more\":\"Standaard € 0,01. Laden uit het net gebeurt alleen als het per kWh minstens zoveel oplevert, na verlies en slijtage. Hoger = minder vaak laden uit het net voor een klein voordeel.\"},\"plan_charge_start_cost\":{\"label\":\"Kosten per laadstart\",\"help\":\"Per start van laden uit het net.\",\"more\":\"Standaard € 0,01. Telt alleen mee in de keuze van de planner, niet in de kosten. Een aaneengesloten laadblok betaalt hem één keer, losse blokjes elk opnieuw. Hoger = minder losse laadblokjes.\"},\"plan_allow_export\":{\"label\":\"Overschot slim terugleveren\",\"help\":\"ZEPHYR mag stroom uit de accu aan het net leveren als dat meer oplevert dan het later kost.\",\"more\":\"Twee momenten. Komen er negatieve prijzen aan, dan levert ZEPHYR de accu vooraf leeg op de duurste momenten en laadt hij hem tijdens de negatieve prijzen vol. Zit er meer in de accu dan nodig is tot de zon het overneemt (bijvoorbeeld 50 % terwijl 20 % genoeg is), dan levert hij het verschil terug, alleen als de verwachting zeker genoeg is. Hij rekent met ± 15 % verlies en slijtage. Met saldering (tot 2027) levert het zelden iets op. Standaard uit.\"},\"plan_load_margin\":{\"label\":\"Laadmarge\",\"help\":\"De planner rekent met meer verbruik dan hij geleerd heeft.\",\"more\":\"Standaard 0 %; 5–15 % als de accu op drukke avonden te vroeg leeg is. De planner rekent dan met zoveel meer verbruik dan geleerd.\"},\"plan_buffer\":{\"label\":\"Buffer\",\"help\":\"Deel van de accu dat de planner niet inplant.\",\"more\":\"Standaard 0 %; bijv. 10 % als je een reserve wilt voor onverwacht verbruik. De planner plant dit deel niet in; de regelaar mag het wel gebruiken als het verbruik hoger uitvalt. Daarna vult de planner het bij als dat goedkoop kan.\"},\"plan_buffer_release\":{\"label\":\"Buffer gebruiken als goedkoop bijladen kan binnen\",\"help\":\"Uren: valt er binnen deze tijd goedkoop bij te laden, dan mag het plan de buffer gebruiken. 0 = nooit.\",\"more\":\"Standaard 8 uur. Op een dure avond levert de accu dan ook uit de buffer, als er binnen deze tijd zo goedkoop bijgeladen kan worden dat het loont (ook na rendement, slijtage en € 0,05 marge). Het plan laadt de buffer daarna weer bij. 0 = de buffer blijft altijd staan.\"},\"live_off_after_restart\":{\"label\":\"Live sturen uit na een herstart (testfase)\",\"help\":\"Uit (standaard): na een herstart komt live sturen vanzelf terug zodra de netmeter meldt en de sets online zijn (als het aan stond). Aan: het blijft uit en je zet het zelf weer aan.\",\"more\":\"Standaard uit: na een herstart komt live sturen vanzelf terug. Aan alleen tijdens het testen, als je na elke herstart eerst wilt kijken voordat ZEPHYR de accu weer stuurt.\"},\"vacation_when_away\":{\"label\":\"Vakantie als niemand thuis is\",\"help\":\"Vanzelf aan na 24 uur zonder iemand thuis.\",\"more\":\"Na 24 uur zonder iemand thuis (zone.home = 0) gaat vakantie vanzelf aan: de planner rekent dan met weinig verbruik. Uit zodra er iemand terug is. Werkt alleen als telefoons met de HA-app hun locatie delen.\"},\"workday_entity\":{\"label\":\"Werkdagsensor\",\"help\":\"Feestdagen tellen als weekenddag.\",\"more\":\"Installeer de integratie Workday (land NL) en kies de sensor. Dan tellen feestdagen als weekenddag in het verbruiksprofiel. Zonder sensor zijn maandag t/m vrijdag werkdagen.\"},\"curtail_negative\":{\"label\":\"Zonne-overschot bij negatieve prijs\",\"help\":\"Wat er met zonne-overschot gebeurt als de terugleverprijs onder nul is. Uit: het gaat het net op en kost geld, de planner maakt eerst ruimte in de accu. Ander systeem: een omvormerbegrenzer knijpt zelf af. ZEPHYR: ZEPHYR blokkeert teruglevering van de eigen panelen van de sets en knijpt de omvormers hieronder af.\",\"more\":\"Met saldering (tot 2027) is de terugleverprijs zelden negatief. Zonder saldering gebeurt het op zonnige middagen in voorjaar en zomer. Kies ZEPHYR als je omvormer via HA te begrenzen is (bijv. SolarEdge via Modbus), Ander systeem als iets anders dat al doet.\"},\"solar_energy_entities\":{\"label\":\"Tellers zonnepanelen\",\"help\":\"Oplopende kWh-tellers van je omvormers; meerdere worden opgeteld.\",\"more\":\"De oplopende kWh-tellers van je omvormers, bijv. Lifetime energy van SolarEdge; meerdere (omvormer plus micro-omvormers) worden opgeteld. Dezelfde als in het Energie-dashboard bij Zonnepanelen. Gebruikt voor het huisverbruik, het kostenlogboek en het bijstellen van de zonneverwachting. Is één teller even onbekend, dan slaat ZEPHYR die meting over.\"},\"solar_power_entities\":{\"label\":\"Vermogen zonnepanelen\",\"help\":\"Vermogenssensoren (W) van je omvormers; meerdere worden opgeteld.\",\"more\":\"Vermogen in W van omvormers die niet aan een Zendure-set hangen, bijv. AC power van SolarEdge; meerdere worden opgeteld. Niet de PV van de Zendure-set zelf: die leest ZEPHYR al. Leeg: ZEPHYR schat het uit de tellers van de zonnepanelen (grover, loopt achter).\"},\"curtail_in_shadow\":{\"label\":\"Ook afknijpen in schaduwmodus\",\"help\":\"Uit: in schaduwmodus berekent ZEPHYR het afknijpen alleen en schrijft niets naar de omvormer.\",\"more\":\"Zet aan als een ander systeem de accu stuurt en ZEPHYR alleen de omvormer afknijpt. Zonder negatieve prijs laat ZEPHYR de omvormer met rust. Een begrenzing die hij zelf heeft gezet, zet hij terug naar 100 %; een schakelaar zet hij alleen om als de prijs omslaat.\"},\"calibration_days\":{\"label\":\"Kalibreren na (dagen)\",\"help\":\"Na zoveel dagen zonder 100 % laadt de planner de accu vol en laat hij de set kalibreren.\",\"more\":\"Standaard 21 dagen; 0 = uit. Hoe langer de accu niet vol was, hoe verder de accupacks uit elkaar lopen. Vanaf de helft van deze dagen zoekt de planner een goedkoop moment of zon om vol te laden; op de laatste dag moet het.\"},\"price_forecast_entity\":{\"label\":\"Sensor met prijsvoorspelling\",\"help\":\"Optioneel: een sensor van jeroen.nl of DynTarNL, om voorbij de bekende prijzen te kijken.\",\"more\":\"Installeer ha-jeroen-nl (met je eigen API-sleutel van jeroen.nl) of DynTarNL (zonder sleutel), allebei uit de Marketplace, en kies hier een sensor van die integratie. Met een DynTarNL-sensor rekent de planner met de verwachting van DynTarNL. ZEPHYR haalt zelf niets op bij jeroen.nl of DynTarNL. Alleen voorspelde kwartieren na de laatste bekende prijs worden gebruikt; de bekende prijzen blijven leidend. Zijn beide integraties geïnstalleerd, dan houdt ZEPHYR bij welke voorspelling beter was (Diagnose).\"},\"price_forecast_source\":{\"label\":\"Bron prijsvoorspelling\",\"help\":\"Waar de voorspelling voorbij de bekende prijzen vandaan komt: een sensor (jeroen.nl), DynTarNL of EpexPredictor.\",\"more\":\"Sensor: kies hieronder een sensor met een voorspelling, zoals die van ha-jeroen-nl (met je eigen API-sleutel; NL of EN, de naam maakt niet uit). DynTarNL: ZEPHYR vraagt de voorspelling elk uur aan de DynTarNL-integratie (zonder sleutel); een sensor kiezen hoeft niet. EpexPredictor: ZEPHYR haalt elke 6 uur de gratis publieke voorspelling op (geen installatie, geen garantie). De lijst toont per bron hoe ver vooruit hij kijkt en, na een paar dagen, hoe goed hij bij jou voorspelde.\"},\"price_forecast_mode\":{\"label\":\"Gebruik in het plan\",\"help\":\"Indicatief: het plan blijft gelijk. Meerekenen: de planner plant met de voorspelling.\",\"more\":\"Indicatief: de diagnose vergelijkt het plan met en zonder voorspelling. Meerekenen: de planner kijkt ook naar de voorspelde dagen (standaard de dag na de bekende prijzen, dus na ongeveer 13:00 overmorgen). Het niveau van de voorspelling kan ernaast zitten, de tendens is meestal duidelijk; met de waarde Laag blijft de planner voorzichtig. Blokken op voorspelde kwartieren blijven indicatief en tellen niet mee in de totalen. Na ongeveer 6 weken kan ZEPHYR met de opgeslagen voorspellingen terugrekenen hoe goed ze waren.\"},\"price_forecast_days\":{\"label\":\"Voorspelde dagen\",\"help\":\"Hoeveel dagen voorbij de laatste bekende prijs.\",\"more\":\"Standaard 1: vóór ongeveer 13:00 staat de voorspelling in voor morgen; daarna komt overmorgen erbij. 0 = de voorspelling alleen opslaan voor de kwaliteitscijfers.\"},\"price_forecast_value\":{\"label\":\"Waarde uit de band\",\"help\":\"Laag is voorzichtig: niet laden op een optimistische verwachting.\",\"more\":\"jeroen.nl geeft een band van 80 % (p10–p90). Laag gebruikt p10 voor inkoop en teruglevering, zodat de planner niet laadt of energie vasthoudt voor een piek die misschien niet komt. Midden gebruikt de verwachte waarde. Zonder band geldt de verwachte waarde.\"},\"price_forecast_anchor\":{\"label\":\"Aansluiten op bekende prijzen\",\"help\":\"Verwachting naar het niveau van de laatste echte prijzen.\",\"more\":\"Een verwachting van gisteren kan een dag te hoog of te laag zitten. ZEPHYR meet het verschil tussen de laatste 6 uur echte prijzen en wat de verwachting voor die uren zei, en schuift de verwachting daarmee op: het volle verschil bij het eerste onbekende kwartier, na 24 uur niets meer. Zo maakt de prijs om middernacht geen sprong. Uit: ZEPHYR meet alleen of het zou helpen (diagnose: mean_error_anchored).\"},\"price_forecast_epex\":{\"label\":\"EpexPredictor meten\",\"help\":\"Een extra prijsverwachting, alleen gemeten.\",\"more\":\"EpexPredictor is een open-source voorspelling van de EPEX-prijs op weer, wind en zon (github.com/b3nn0/EpexPredictor). Aan: ZEPHYR vraagt elke 6 uur de verwachting op bij de gratis openbare dienst en slaat één berekening per dag op. In Diagnose staat hij naast jeroen.nl en DynTarNL, gemeten op dezelfde kwartieren. De planner gebruikt hem niet. Na 14 dagen zie je welke bron het best werkt. De dienst geeft geen garantie en kan stoppen.\"},\"p1_l1_entity\":{\"label\":\"Vermogen fase L1\",\"help\":\"Optioneel: vermogen op fase L1. Bij twee sensoren van de netmeter de afname op L1.\",\"more\":\"Alleen voor de diagnose (wat het net per fase doet als sets schakelen) en later om de fase van elke set te herkennen. Bijvoorbeeld Power consumption phase L1 van de DSMR-integratie, of Active power L1 van een HomeWizard-meter.\"},\"p1_l1_export_entity\":{\"label\":\"Teruglevering fase L1\",\"help\":\"Optioneel: vermogen naar het net op fase L1.\",\"more\":\"Hoort bij de afname-sensor van dezelfde fase, bijvoorbeeld Power production phase L1 van de DSMR-integratie.\"},\"p1_l2_entity\":{\"label\":\"Vermogen fase L2\",\"help\":\"Optioneel: vermogen op fase L2. Bij twee sensoren van de netmeter de afname op L2.\",\"more\":\"Alleen voor de diagnose (wat het net per fase doet als sets schakelen) en later om de fase van elke set te herkennen. Bijvoorbeeld Power consumption phase L2 van de DSMR-integratie, of Active power L2 van een HomeWizard-meter.\"},\"p1_l2_export_entity\":{\"label\":\"Teruglevering fase L2\",\"help\":\"Optioneel: vermogen naar het net op fase L2.\",\"more\":\"Hoort bij de afname-sensor van dezelfde fase, bijvoorbeeld Power production phase L2 van de DSMR-integratie.\"},\"p1_l3_entity\":{\"label\":\"Vermogen fase L3\",\"help\":\"Optioneel: vermogen op fase L3. Bij twee sensoren van de netmeter de afname op L3.\",\"more\":\"Alleen voor de diagnose (wat het net per fase doet als sets schakelen) en later om de fase van elke set te herkennen. Bijvoorbeeld Power consumption phase L3 van de DSMR-integratie, of Active power L3 van een HomeWizard-meter.\"},\"p1_l3_export_entity\":{\"label\":\"Teruglevering fase L3\",\"help\":\"Optioneel: vermogen naar het net op fase L3.\",\"more\":\"Hoort bij de afname-sensor van dezelfde fase, bijvoorbeeld Power production phase L3 van de DSMR-integratie.\"},\"grid_phases\":{\"label\":\"Aansluiting\",\"help\":\"Hoeveel fasen je netaansluiting heeft.\",\"more\":\"Staat op de meter of in de meterkast: 1×35 A is 1 fase, 3×25 A is 3 fasen. Bij 3 fasen kun je per fase een sensor kiezen; die gebruikt ZEPHYR voor de diagnose en later om de fase van elke set te herkennen.\"},\"target_grid_deliver\":{\"label\":\"Doelwaarde net bij leveren\",\"help\":\"Waar de accu op mikt terwijl hij levert. Een klein positief getal houdt je meter aan de afnamekant.\",\"more\":\"Standaard +5 W. Zie ook de uitleg bij Doel op het net.\"},\"target_grid_charge\":{\"label\":\"Doelwaarde net bij laden\",\"help\":\"Waar de accu op mikt terwijl hij met zon laadt. Negatief = een klein beetje teruglevering, zodat er geen netstroom de accu in gaat.\",\"more\":\"Standaard −30 W. Boven 0 laadt de accu voor dat aantal watt uit het net.\"},\"max_charge_power\":{\"label\":\"Max. laadvermogen (totaal)\",\"help\":\"Alle sets samen, in W. Leeg = automatisch: de som van wat de sets melden.\",\"more\":\"Handig om onder de groep- of hoofdzekering te blijven. ZEPHYR verdeelt dit totaal over de sets; elke set houdt zijn eigen maximum. Ook beschikbaar als entiteit (0 = automatisch), zodat een automatisering het kan aanpassen.\"},\"max_deliver_power\":{\"label\":\"Max. leververmogen (totaal)\",\"help\":\"Alle sets samen, in W. Leeg = automatisch: de som van wat de sets melden.\",\"more\":\"ZEPHYR verdeelt dit totaal over de sets; elke set houdt zijn eigen maximum. Ook als entiteit (0 = automatisch).\"},\"solar_start_power\":{\"label\":\"Startdrempel\",\"help\":\"Gemiddeld overschot voordat het laden begint.\",\"more\":\"Gemiddeld overschot over het startvenster voordat het laden begint. Standaard 250 W. 0 = starten zodra het overschot boven het minimaal vermogen ligt.\"},\"solar_start_window\":{\"label\":\"Startvenster\",\"help\":\"Over hoeveel seconden het overschot wordt gemiddeld.\",\"more\":\"Over hoeveel seconden het overschot wordt gemiddeld. Standaard 30 s. Langer = rustiger, maar later starten bij een korte zonnige periode.\"},\"solar_stop_delay\":{\"label\":\"Stopvertraging\",\"help\":\"Hoe lang je meer dan 50 W afneemt voordat het laden stopt.\",\"more\":\"Hoe lang je meer dan 50 W afneemt voordat het laden stopt. Een korte dip zet het laden op het minimum in plaats van uit. Standaard 30 s. 0 = meteen stoppen.\"},\"solar_min_on\":{\"label\":\"Minimale aan-tijd\",\"help\":\"Na een start blijft de accu minstens zo lang laden.\",\"more\":\"Na een start blijft de accu minstens zo lang laden (op het minimum). Vol of een wissel in het plan stopt het laden wel. Standaard 5 min; 0 = uit.\"},\"main_fuse\":{\"label\":\"Hoofdzekering\",\"help\":\"Ampère per fase van je hoofdzekering. Leeg = volgens je aansluiting: 35 A bij 1 fase, 25 A bij 3 fasen.\",\"more\":\"Staat op de meter of in de meterkast; in Nederland meestal 1 × 35 A of 3 × 25 A. Alleen tijdens laden uit het net (volgens het plan of met Snel laden): ZEPHYR houdt de stroom per fase onder hoofdzekering × marge. Gaat het huis er langer dan 5 s boven, dan laadt de accu minder; na 60 s rustig weer stapsgewijs meer. ZEPHYR verlaagt alleen het eigen laden; wat het huis zelf trekt, kan het niet begrenzen.\"},\"fuse_margin\":{\"label\":\"Marge op de zekering\",\"help\":\"Welk deel van de hoofdzekering ZEPHYR mag gebruiken bij laden uit het net.\",\"more\":\"Standaard 90 %. Bij 35 A is dat 31,5 A, ongeveer 7,25 kW op één fase. Geldt alleen tijdens laden uit het net.\"},\"max_grid_import\":{\"label\":\"Maximale netafname\",\"help\":\"Optioneel, in W: de totale afname die ZEPHYR niet overschrijdt tijdens laden uit het net. Leeg = geen grens.\",\"more\":\"Tijdens laden uit het net houdt ZEPHYR de totale afname (huis + accu) onder deze waarde door minder te laden. ZEPHYR verlaagt alleen het eigen laden: wat het huis of een laadpaal zelf trekt, kan het niet begrenzen. De hoofdzekering wordt altijd bewaakt (leeg = 35 A bij 1 fase, 25 A bij 3 fasen, × de marge); de laagste grens telt. Bij een capaciteitstarief voorkomt dit dat de accu je piek verhoogt; het verlaagt de piek niet. Voorbeeld: 1 × 35 A ≈ 7.000 W met marge; laadt je auto met 7,4 kW, vul dan bijv. 7.000 W in.\"},\"swap_kwh\":{\"label\":\"Minimaal verschil om te wisselen\",\"help\":\"Een set die stilstaat neemt het werk pas over als hij zoveel kWh meer inhoud heeft (leveren) of minder (laden), en minstens 5 procentpunt verschilt. Dit voorkomt steeds wisselen: elke wissel is een start. Geldt niet voor de voorkeursset.\",\"more\":\"Voorbeeld: twee sets van 1,92 kWh. Set A levert en staat op 50 % (0,96 kWh), set B staat stil op 72 % (1,38 kWh): 0,42 kWh en 22 procentpunt verschil, B neemt het over. Op 65 % (0,08 kWh verschil) gebeurt er nog niets. Met 0,4 kWh wisselen drie sets van 1,92 kWh bij 200 W nachtverbruik ongeveer 3 keer per nacht in plaats van zo'n 19 keer. 0 = alleen de 5 procentpunt.\"},\"group_fuse\":{\"label\":\"Groep van de sets\",\"help\":\"Leeg: per fase een groep van 16 A (sets op verschillende fasen zitten nooit op één groep). Ingevuld, zonder groepen bij Sets: alle sets samen op één groep met dit aantal ampère.\",\"more\":\"Geef je de sets bij Sets een groep (A–D), dan delen de sets in dezelfde groep hun zekering, en is dit getal de zekering per groep. Sets met een onbekende fase tellen samen als één groep. Per groep laden en leveren de sets samen niet meer dan groep × 230 V × marge (16 A: ongeveer 3,7 kW bij 100 %).\"},\"group_l1_current_entity\":{\"label\":\"Stroom L1 van de groep van de sets\",\"help\":\"Een stroomsensor op L1 van de groep van de sets. Ander verbruik op die groep verlaagt wat de sets mogen laden.\",\"more\":\"Bijvoorbeeld als de sets hun groep delen met een laadpaal. ZEPHYR haalt het AC-vermogen van de sets op die fase van de meting af; de rest is een andere verbruiker, en de sets geven die ruimte. Sets met een onbekende fase worden niet afgetrokken (voorzichtig). Alleen met *Groep van de sets* ingevuld.\"},\"group_l2_current_entity\":{\"label\":\"Stroom L2 van de groep van de sets\",\"help\":\"Een stroomsensor op L2 van de groep van de sets. Ander verbruik op die groep verlaagt wat de sets mogen laden.\",\"more\":\"Bijvoorbeeld als de sets hun groep delen met een laadpaal. ZEPHYR haalt het AC-vermogen van de sets op die fase van de meting af; de rest is een andere verbruiker, en de sets geven die ruimte. Sets met een onbekende fase worden niet afgetrokken (voorzichtig). Alleen met *Groep van de sets* ingevuld.\"},\"group_l3_current_entity\":{\"label\":\"Stroom L3 van de groep van de sets\",\"help\":\"Een stroomsensor op L3 van de groep van de sets. Ander verbruik op die groep verlaagt wat de sets mogen laden.\",\"more\":\"Bijvoorbeeld als de sets hun groep delen met een laadpaal. ZEPHYR haalt het AC-vermogen van de sets op die fase van de meting af; de rest is een andere verbruiker, en de sets geven die ruimte. Sets met een onbekende fase worden niet afgetrokken (voorzichtig). Alleen met *Groep van de sets* ingevuld.\"},\"p1_l1_current_entity\":{\"label\":\"Stroom fase L1\",\"help\":\"Optioneel: de stroom (A) op fase L1, bijv. Stroom fase 1 van de HomeWizard P1.\",\"more\":\"Het nauwkeurigst voor de bewaking van de hoofdzekering. Zonder stroomsensor rekent ZEPHYR vermogen ÷ spanning.\"},\"p1_l2_current_entity\":{\"label\":\"Stroom fase L2\",\"help\":\"Optioneel: de stroom (A) op fase L2.\",\"more\":\"Zie Stroom fase L1.\"},\"p1_l3_current_entity\":{\"label\":\"Stroom fase L3\",\"help\":\"Optioneel: de stroom (A) op fase L3.\",\"more\":\"Zie Stroom fase L1.\"},\"p1_l1_voltage_entity\":{\"label\":\"Spanning fase L1\",\"help\":\"Optioneel: de spanning (V) op fase L1.\",\"more\":\"Zonder stroomsensor rekent ZEPHYR de stroom als vermogen ÷ deze spanning; zonder spanning met 230 V.\"},\"p1_l2_voltage_entity\":{\"label\":\"Spanning fase L2\",\"help\":\"Optioneel: de spanning (V) op fase L2.\",\"more\":\"Zie Spanning fase L1.\"},\"p1_l3_voltage_entity\":{\"label\":\"Spanning fase L3\",\"help\":\"Optioneel: de spanning (V) op fase L3.\",\"more\":\"Zie Spanning fase L1.\"},\"tariff_fixed_supply\":{\"label\":\"Leveringstarief (incl. btw)\",\"help\":\"Per kWh, zoals op je tariefkaart (normaal of enkeltarief), zonder energiebelasting.\",\"more\":\"Vul de bedragen per kWh uit je contract of tariefkaart in. Het leveringstarief is zonder energiebelasting; die rekent ZEPHYR zelf mee (uit de tarieventabel, ook de wijziging van 2027). ZEPHYR rekent de btw eruit met het tarief van die dag.\"},\"tariff_fixed_supply_offpeak\":{\"label\":\"Daltarief (incl. btw)\",\"help\":\"Optioneel: per kWh in de daluren. Leeg = enkeltarief.\",\"more\":\"Wanneer het daltarief geldt, stel je in bij Daluren.\"},\"tariff_offpeak_from\":{\"label\":\"Daluren\",\"help\":\"Wanneer het daltarief geldt op werkdagen; het weekend is altijd dal.\",\"more\":\"De meeste netbeheerders: 23:00–07:00. Sommige leveranciers rekenen 21:00–07:00. Feestdagen tellen niet als dal.\"},\"tariff_fixed_feed_in\":{\"label\":\"Terugleververgoeding\",\"help\":\"Wat je per teruggeleverde kWh ontvangt (buiten de saldering). Leeg = nog onbekend.\",\"more\":\"Zonder vergoeding rekent ZEPHYR teruglevering buiten de saldering op € 0 en vraagt hij erom. Er komt geen btw bij.\"},\"tariff_fixed_feed_in_cost\":{\"label\":\"Terugleverkosten (incl. btw)\",\"help\":\"Optioneel: kosten per teruggeleverde kWh. Leeg = 0.\",\"more\":\"Rekent je leverancier terugleverkosten als vast bedrag per maand of per staffel, laat dit veld dan leeg.\"},\"min_power_deliver\":{\"label\":\"Minimaal leververmogen\",\"help\":\"Optioneel, in W: hieronder stopt de set met leveren. Leeg = de standaard van het model.\",\"more\":\"Een set levert pas stabiel boven een bepaald vermogen. Daaronder stopt ZEPHYR de set in plaats van te blijven zweven. De standaard komt uit het model (2400 AC+: 50 W leveren, 100 W laden; onbekend: 100 W). Een waarde onder het minimum van het model wordt geweigerd.\"},\"min_power_charge\":{\"label\":\"Minimaal laadvermogen\",\"help\":\"Optioneel, in W: hieronder stopt de set met laden. Leeg = de standaard van het model.\",\"more\":\"Laden heeft vaak meer nodig dan leveren voordat het stabiel loopt. De standaard komt uit het model (2400 AC+: 100 W). Een waarde onder het minimum van het model wordt geweigerd.\"},\"min_power_restart_margin\":{\"label\":\"Herstartmarge\",\"help\":\"In W: na een stop moet de vraag zoveel boven het minimaal vermogen liggen voordat de set weer start.\",\"more\":\"Voorkomt steeds aan- en uitschakelen rond het minimaal vermogen. Met 100 W minimaal vermogen en 50 W marge start de set weer bij 150 W. 0 = geen marge.\"},\"all_sets_active\":{\"label\":\"Alle sets tegelijk laten werken\",\"help\":\"Uit: één set doet het werk en de volgende springt pas bij als die bijna op zijn maximum zit. Aan: alle sets delen het werk zodra er genoeg vraag is om elke set zijn minimaal vermogen te geven.\",\"more\":\"Voorbeeld met drie sets, elk met een minimaal vermogen van 50 W en een maximum van 800 W. Uit: bij 500 W levert één set alles; pas rond 680 W (85 % van 800 W) start de tweede, met een koude start (bij een 800 Plus ±17 s). Aan: vanaf 150 W werken alle drie (elk 50 W of meer), bij 120 W twee, onder 100 W één. Voordeel: een piek, zoals een waterkoker, wordt meteen opgevangen, zonder te wachten op een set die moet opstarten. Nadeel: de sets werken vaker op laag vermogen, met een lager rendement. Staat er ook een voorkeursset of Gelijk vermogen per set aan, dan wint deze optie: alle sets werken samen.\"},\"equal_power\":{\"label\":\"Gelijk vermogen per set\",\"help\":\"Elke werkende set krijgt hetzelfde vermogen, maar nooit meer dan zijn maximum: wat een set niet kwijt kan, gaat naar de andere.\",\"more\":\"Normaal volgt het aandeel de capaciteit en de SOC van elke set, zodat de sets gelijk blijven. Met gelijk vermogen krijgt elke set hetzelfde; ze lopen dan uit elkaar tot een van de sets zijn grens haalt. Voorbeeld: 2000 W leveren met een 800 Plus (max. 800 W) en een 1600 (max. 1600 W): gelijk zou 1000 + 1000 zijn, het wordt 800 + 1200. Zonder deze optie volgt het deel de capaciteit en de SOC (bij 1000 W en gelijke SOC ongeveer 330 W voor de 1,92 kWh en 670 W voor de 3,84 kWh).\"},\"switch_count_threshold\":{\"label\":\"Drempel voor schakelingen\",\"help\":\"In W: vanaf dit AC-vermogen telt de set als laden of leveren voor het aantal schakelingen.\",\"more\":\"Alleen voor de telling, niet voor de sturing. Een nieuwe stand telt pas als hij 10 s aanhoudt; terug naar rust telt niet. Met zonnepanelen op de set telt een beetje zon naar huis ook als leveren: verhoog de drempel als dat te vaak telt.\"},\"tariff_country\":{\"label\":\"Land\",\"help\":\"Het land waar je woont.\",\"more\":\"ZEPHYR toont alleen leveranciers van dit land. Leeg: het land van de gekozen leverancier, anders het land van Home Assistant (NL als dat geen NL of BE is).\"},\"tariff_region\":{\"label\":\"Gewest\",\"help\":\"Vlaanderen, Wallonië of Brussel.\",\"more\":\"In België verschillen nettarieven en heffingen per gewest. Alleen Vlaanderen heeft voorlopig een capaciteitstarief.\"},\"tariff_grid_area\":{\"label\":\"Netgebied\",\"help\":\"Het gebied van je netbeheerder.\",\"more\":\"Het netgebied bepaalt de nettarieven en in Vlaanderen het capaciteitstarief (€ per kW van je gemiddelde maandpiek).\"},\"peak_shaving\":{\"label\":\"Kwartierpiek afvlakken\",\"help\":\"Houdt je kwartierafname onder de doelpiek (capaciteitstarief).\",\"more\":\"Vlaanderen rekent het gemiddelde van je laatste 12 maandpieken; een maandpiek is je hoogste gemiddelde afname over één kwartier, minstens 2,5 kW. ZEPHYR telt het lopende kwartier en laat de accu meer leveren, of minder uit het net laden, zodra het kwartier boven het doel zou eindigen. Laden uit het net blijft altijd onder het doel. Alleen in Vlaanderen (België).\"},\"peak_target_kw\":{\"label\":\"Doelpiek\",\"help\":\"Leeg: de maandpiek tot nu.\",\"more\":\"Automatisch (leeg): de hoogste van 2,5 kW en de piek van deze maand tot nu. ZEPHYR voorkomt dan alleen een nieuwe, hogere maandpiek. Een vaste doelpiek (bijv. 3,5 kW) geldt de hele maand; lager dan 2,5 kW levert niets op.\"},\"peak_reserve_kwh\":{\"label\":\"Reserve voor pieken\",\"help\":\"Leeg: 2 kWh per set.\",\"more\":\"De planner houdt deze lading vast voor pieken, bovenop de buffer. Zo is er 's avonds nog lading om een kwartier af te vlakken. Automatisch (leeg): 2 kWh per set, hoogstens 30 % van de bruikbare lading (teruggerekend op Vlaamse meetdata). 0 = geen reserve; de planner weegt een nieuwe maandpiek dan alleen in euro's af.\"},\"peak_month_entity\":{\"label\":\"Maandpiek van de meter\",\"help\":\"Optioneel: de piek van deze maand volgens de meter.\",\"more\":\"Een Belgische meter geeft de piek van deze maand (1-0:1.6.0); DSMR en HomeWizard tonen die als sensor. ZEPHYR gaat dan uit van de piek van de meter, ook na een herstart. Zonder sensor telt ZEPHYR de piek zelf.\"},\"preferred_set\":{\"label\":\"Voorkeursset\",\"help\":\"Deze set doet het werk als één set genoeg is: hij levert eerst en laadt eerst. Is hij leeg, vol of op zijn maximum, dan neemt de volgende het over. Geen = op SOC (leegste eerst laden, volste eerst leveren).\",\"more\":\"Boven het vermogen van de voorkeursset schakelt de volgende set binnen enkele seconden bij. De voorkeur gaat voor op het gemeten rendement. Een set die terugkomt nadat hij leeg of vol was of kalibreerde, neemt het pas over met wat marge, zodat er niet steeds gewisseld wordt (elke wissel is een start). Voorbeeld: 1600 AC+ (voorkeur) en 800 Plus, 's nachts 350 W: de 1600 levert alleen, tot hij op zijn minimum zit; daarna neemt de 800 Plus het over. Overdag 900 W zon: de 1600 laadt alleen; boven 1600 W schakelt de 800 Plus binnen enkele seconden bij.\"},\"price_all_in\":{\"label\":\"Deze bron is al all-in\",\"help\":\"Aan: de prijssensor bevat al btw, energiebelasting en opslag. ZEPHYR rekent hem terug naar de marktprijs en telt niets dubbel.\",\"more\":\"Alleen voor een Nord Pool- of ENTSO-E-sensor die al btw of opslag bevat. Beter is een kale sensor (btw 0, extra kosten 0). Met deze optie rekent ZEPHYR de prijs terug met de tarieventabel van je leverancier: de inkoopprijs is dan precies de sensorprijs. Wijkt de opslag in je sensor af van die van je leverancier, dan wijkt de terugleverprijs iets af. Niet voor de sensor van je leverancier zelf (Tibber, Zonneplan …): kies die bij Tarieven.\"},\"solar_shed_entities\":{\"label\":\"Zonnepanelen op de schuur\",\"help\":\"De omvormers waarvan de panelen op de schuur liggen; de rest ligt op het dak.\",\"more\":\"Kies dit per omvormer in de lijst Vermogen zonnepanelen: Dak of Schuur. Het huisplaatje toont het vermogen dan op de goede plek. Waar de panelen van de sets zelf staan, kies je bij Algemeen → Panelen van de sets.\"},\"curtail_switch_off\":{\"label\":\"Omvormers mogen uit\",\"help\":\"Is er bij een negatieve prijs nog overschot terwijl de omvormers op hun laagste stand staan, dan zet ZEPHYR ze één voor één uit (met hun schakelaar, als je die gekozen hebt), de grootste als laatste. Na het weer aanzetten duurt het een paar minuten voordat een omvormer weer levert.\",\"more\":\"Of je 1 of 4 omvormers hebt maakt niet uit: dit is één knop voor allemaal. Minimaal 5 minuten tussen twee wissels per omvormer.\"},\"ha_notifications\":{\"label\":\"Meldingen in Home Assistant\",\"help\":\"Aan: ZEPHYR zet een melding in HA. Uit: alleen in ZEPHYR.\",\"more\":\"Dit gaat over de meldingen van ZEPHYR in de meldingenlijst van HA. Reparaties (Instellingen → Systeem → Reparaties) blijven altijd: daar moet je iets aan doen. In het paneel blijft alles zichtbaar.\"},\"ui_language\":{\"label\":\"Taal\",\"help\":\"De taal in ZEPHYR.\",\"more\":\"Net zoals Home Assistant volgt ZEPHYR de taal van je HA-profiel. Namen van entiteiten, de opties onder Configureren en reparaties vertaalt Home Assistant zelf; die volgen altijd de taal van je profiel. Datum- en getalnotatie blijven die van Home Assistant.\"},\"house_temperature\":{\"label\":\"Huis op buitentemperatuur\",\"help\":\"ZEPHYR leert uit het huisverbruik hoeveel meer het huis op een koude (of warme) dag gebruikt. Voor een warmtepomp zonder eigen meter.\",\"more\":\"Voor een warmtepomp of elektrische verwarming zonder eigen energieteller. ZEPHYR vergelijkt het huisverbruik per dag (zonder de verbruikers die het al apart telt) met de graaddagen van de buitentemperatuur. Alleen als er een duidelijk verband is (minstens 10 dagen, genoeg verschil in temperatuur) past ZEPHYR het plan aan met de weersverwachting: morgen kouder dan deze week betekent meer verbruik. Hij gebruikt dezelfde weerentiteit als bij Verbruikers. Heeft de warmtepomp een eigen energieteller? Gebruik dan *Op buitentemperatuur* bij die verbruiker: dat is preciezer.\"},\"house_heating_limit_c\":{\"label\":\"Stookgrens van het huis\",\"help\":\"Onder deze buitentemperatuur stookt het huis.\",\"more\":\"Standaard 16 °C. De graaddagen tellen vanaf hier: bij 6 °C heeft een dag 10 graaddagen.\"},\"house_cooling_limit_c\":{\"label\":\"Koelgrens van het huis\",\"help\":\"Boven deze buitentemperatuur koelt het huis.\",\"more\":\"Standaard 22 °C. De koelgraaddagen tellen vanaf hier.\"},\"ac_pv_outlet\":{\"label\":\"Proef: AC-zon van een Mix doorlaten\",\"help\":\"SolarFlow Mix met een omvormer op de PV-IN AC-poort: nooit stil op 0 W als er zon verwacht wordt (hij laadt dan 150 W, zodat de zon de accu in kan), en bij een volle accu gaat de zon door naar huis en net.\",\"more\":\"Gemeten: een Mix met beide limieten op 0 W laat geen zon van zijn AC-poort door, en bij een volle accu begrenst hij zijn eigen zon op wat hij levert. Met deze proef laadt een stilstaande Mix 150 W zolang het plan zon verwacht; blijft de AC-zon dan 2 minuten onder 50 W, dan kwam dat uit het net en wacht de proef 15 minuten. Bij een volle accu levert de Mix minstens de AC-zon van de laatste minuten (niet bij een negatieve prijs met afknijpen aan). Alles wat hij doet staat in het logboek.\"}},\"restarting\":\"ZEPHYR start opnieuw met de nieuwe instellingen…\",\"pending\":\"{n} wijzigingen nog niet opgeslagen · ZEPHYR start kort opnieuw\",\"pending_one\":\"1 wijziging nog niet opgeslagen · ZEPHYR start kort opnieuw\",\"cancel\":\"Annuleren\",\"save_restart\":\"Opslaan en herstarten\",\"saving\":\"Bezig…\",\"saved\":\"opgeslagen\",\"not_saved\":\"niet opgeslagen\",\"reset\":\"Standaard terugzetten\",\"clear\":\"Leegmaken\",\"remove\":\"Weghalen\",\"choose_entity\":\"Kies of typ een entiteit\",\"actions\":{\"heating\":\"draait\",\"cooling\":\"draait\",\"drying\":\"draait\",\"fan\":\"draait\",\"preheating\":\"draait\",\"defrosting\":\"ontdooit\",\"idle\":\"staat stil\",\"off\":\"uit\"},\"errors\":{\"out_of_range\":\"Buiten de grenzen.\",\"off_step\":\"Past niet bij de stapgrootte.\",\"draft_refused\":\"Niet opgeslagen. {fields}\",\"not_a_number\":\"Geen getal.\",\"not_a_bool\":\"Ongeldige waarde.\",\"not_a_date\":\"Ongeldige datum.\",\"required\":\"Mag niet leeg zijn.\",\"unknown_choice\":\"Onbekende keuze.\",\"choose_one\":\"Kies minstens één.\",\"below_model_floor\":\"Lager dan dit model stabiel haalt.\",\"not_an_entity\":\"Dit soort entiteit past hier niet.\",\"entity_missing\":\"Entiteit niet gevonden.\",\"unknown_key\":\"Onbekende instelling.\",\"p1_missing\":\"Kies een netmeter.\",\"p1_pair_incomplete\":\"Kies zowel de afname- als de terugleversensor.\",\"p1_pair_same\":\"Afname en teruglevering moeten twee verschillende sensoren zijn.\",\"excluded_needs_counter\":\"De klimaatentiteit werkt alleen samen met de energieteller van de airco. Kies de teller of maak de klimaatentiteit leeg.\",\"failed\":\"Opslaan lukte niet. Probeer het opnieuw.\",\"range\":\"Kies een waarde van {min} tot en met {max}{unit}.\",\"entity_domain\":\"Dit veld verwacht een {domain}-entiteit.\",\"wrong_country\":\"Deze leverancier hoort niet bij het gekozen land.\",\"wrong_region\":\"Dit netgebied hoort niet bij het gekozen gewest.\",\"supplier_all_in\":\"Dit is de all-in prijs van je leverancier. ZEPHYR heeft de kale marktprijs nodig (Nord Pool, ENTSO-E of EnergyZero) en rekent de prijs van je leverancier zelf uit. Kies een marktbron en bij Tarieven je leverancier.\"},\"vac_active\":\"Op vakantie\",\"vac_home\":\"Thuis\",\"vac_off\":\"De planner rekent met het gewone verbruik.\",\"vac_until\":\"Tot {until}. De planner rekent tot dan met het verbruik bij afwezigheid en laadt op tijd voor de terugkomst.\",\"vac_open\":\"Zonder einddatum; zet het uit als je terug bent.\",\"vac_auto\":\"Vanzelf aan sinds {since}: niemand is 24 uur thuis geweest (optie hieronder). Gaat uit zodra iemand thuiskomt.\",\"vac_until_label\":\"Terug op\",\"vac_start\":\"Vakantie aanzetten\",\"vac_stop\":\"Vakantie uitzetten\",\"vac_help\":\"Tijdens een vakantie rekent de planner met het sluimerverbruik en leert hij dat apart; het gewone verbruiksprofiel blijft schoon. Een einddatum is optioneel.\",\"house_note\":\"Wanneer je je apparaten meestal laat draaien. Met één tik onder Prijzen en plan kiest ZEPHYR de goedkoopste start binnen dit venster. Als je het venster wijzigt, start ZEPHYR kort opnieuw.\",\"house_floor_scheme\":\"alleen bij het huisplaatje; wordt wel onthouden\",\"house_floor\":\"Verdieping\",\"save\":\"Opslaan\",\"discard\":\"Annuleren\",\"floors\":{\"attic\":\"Zolder\",\"first\":\"1e verdieping\",\"ground\":\"Begane grond\",\"shed\":\"Schuur\",\"outside\":\"Buiten\",\"basement\":\"Kelder\"},\"appl_learned\":\"geleerd uit {n} programma's\",\"appl_default\":\"standaardprofiel\",\"appl_airco\":\"niet uit de accu (Grote verbruikers)\",\"appl_from\":\"Niet vóór\",\"appl_until\":\"Klaar om\",\"appl_parts\":\"Dagdelen\",\"parts\":{\"morning\":\"Ochtend\",\"afternoon\":\"Middag\",\"evening\":\"Avond\",\"night\":\"Nacht\"},\"part_hours\":{\"morning\":\"6–12 uur\",\"afternoon\":\"12–18 uur\",\"evening\":\"18–24 uur\",\"night\":\"0–6 uur\"},\"appl_shown\":\"Tonen op Stroom\",\"appl_after\":\"Altijd na de was\",\"appl_after_help\":\"plan de droger mee (één keer, na de laatste was) als je de was plant\",\"sections\":{\"meter\":\"Meter\",\"prices\":\"Prijzen\",\"solar\":\"Zon\",\"counters\":\"Tellers\",\"plan\":\"Plan\",\"curtail\":\"Afknijpen\",\"solar_charge\":\"Laden uit zon\"},\"group_sub\":{\"battery\":\"sets, min., max., kalibratie\",\"tariffs\":\"leverancier, opslagen, vaste kosten\",\"corrections\":\"warmtepomp, airco, laadpaal, Quooker\",\"vacation\":\"niemand thuis\",\"house\":\"apparaten, verdieping\",\"testing\":\"live na herstart\",\"about\":\"versie, steunen\",\"general\":\"taal, meldingen, huis\",\"consumers\":\"apparaten, airco, laadpaal, boiler\",\"experimental\":\"nog niet af\"},\"sets_one\":\"Set\",\"sets_many\":\"Sets\",\"sets_sub\":\"naam en fase\",\"sets_unknown\":\"Fase onbekend bij {sets}: ZEPHYR rekent dan met het slechtste geval.\",\"phase_box\":\"Vermogen per fase\",\"phase_box_sub\":\"optioneel · voor de diagnose en het herkennen van de fase per set\",\"phase_import\":\"Afname\",\"phase_export\":\"Teruglevering\",\"phase_power\":\"Vermogen\",\"table_from\":\"uit de tabel\",\"table_own\":\"eigen bedrag\",\"table_source\":\"bron: {source}\",\"table_checked\":\"gecontroleerd {date}\",\"table_published\":\"gepubliceerd {value} incl. btw\",\"table_value\":\"tabel: {value}\",\"table_unpublished\":\"Niet gepubliceerd door {supplier}\",\"table_missing_export\":\"Vul je opslag teruglevering in (de verkoopvergoeding, op je contractbevestiging of jaarafrekening). Tot dan rekent ZEPHYR teruglevering met de kale marktprijs.\",\"table_missing_certificates\":\"Vul de bijdrage groene stroom en WKK in. {supplier} vermeldt die op de tariefkaart, meestal rond 1,5 ct/kWh. Tot je die invult, is je afnameprijs iets te laag.\",\"table_missing_fee\":\"{supplier} publiceert geen vaste vergoeding in de tabel: de vaste kosten per maand tellen alleen databeheer. Vul Vaste kosten per maand in.\",\"target_box\":\"Doel op het net\",\"target_box_sub\":\"Waar de accu op mikt. + = afname, − = teruglevering.\",\"target_dir\":{\"import\":\"{w} W afname\",\"export\":\"{w} W teruglevering\",\"zero\":\"0 W\"},\"target_crossed\":\"Het doel bij laden ligt boven dat bij leveren. Dat werkt, maar de accu kan vaker tussen laden en leveren wisselen.\",\"target_more\":{\"t1\":\"Standaard: leveren +5 W, laden −30 W. Dat geeft de minste afname en teruglevering.\",\"t2\":\"Sommige meters doen het niet goed als ze vaak tussen afname en teruglevering wisselen. Kies dan voor beide een positief getal (bijv. +25 W). De meter blijft dan aan de afnamekant. Dat kost wat extra afname: bij +25 W ongeveer 0,025 kWh per uur dat de accu levert of laadt.\",\"t3\":\"Doel bij laden boven 0: de accu laadt dan voor dat aantal watt uit het net.\",\"t4\":\"Per seizoen wisselen kan met een HA-automatisering op de entiteiten Doelwaarde net bij leveren en Doelwaarde net bij laden.\",\"t5\":\"Bij een negatieve terugleverprijs levert ZEPHYR nooit terug, ook niet als het doel bij leveren negatief is.\"},\"target_slow\":\"Je meter meldt elke {s} s (DSMR 4 of ouder): sommige van die meters wisselen slecht tussen afname en teruglevering.\",\"target_fast\":\"Je meter is snel genoeg; je kunt dit terugzetten naar de standaard.\",\"section_sub\":{\"solar_charge\":\"ZEPHYR laadt pas uit de zon als het overschot een tijdje groot genoeg is, en stopt pas als je een tijdje stroom afneemt. Zo schakelt de accu minder vaak aan en uit: Dat spaart het relais, en bij een klein overschot levert laden toch weinig op.\"},\"solar_below_min\":\"Onder het minimaal vermogen ({w} W) start de accu toch pas bij het minimum.\",\"auto\":\"automatisch\",\"auto_sets\":\"Automatisch: {w} ({build}, zoals de sets melden).\",\"auto_set\":\"Automatisch: {w}, zoals de set meldt.\",\"auto_own\":\"Eigen maximum; automatisch zou {w} zijn.\",\"auto_above\":\"Hoger dan de sets toestaan; ZEPHYR gebruikt {w}.\",\"auto_fuse_1\":\"Automatisch: {a} A, de gangbare zekering bij 1 fase.\",\"auto_fuse_3\":\"Automatisch: {a} A per fase, de gangbare zekering bij 3 fasen.\",\"grid_import_tip\":\"Aanbevolen met een laadpaal of warmtepomp.\",\"fixed_note\":\"Vast of variabel contract: vul de bedragen per kWh van je tariefkaart in, inclusief btw. Energiebelasting, btw en saldering komen uit de tarieventabel; de marktprijs telt niet mee.\",\"appl_base_load\":\"Dit apparaat draait altijd; het zit al in het basisverbruik.\",\"switched_own\":\"Overgezet naar Eigen tarieven: de bedragen van {supplier} staan erin, met jouw aanpassing. Pas aan wat je wilt; Annuleren zet het terug.\",\"supplier_note_kept\":\"Met een leverancier gelden de bedragen uit de tarieventabel ({source}). Vul je zelf een bedrag in, dan ga je over naar Eigen tarieven; je eigen bedragen worden daar onthouden.\",\"p1_on_change\":\"Je netmeter meldt alleen als de waarde verandert. ZEPHYR werkt daar omheen, maar een sensor die elk telegram meldt, is beter. Bij de DSMR-integratie zijn dat vaak de vermogenssensoren voor afname en teruglevering (Power consumption en Power production).\",\"auto_group_fuse\":\"Automatisch: {a} A (meer dan één set).\",\"src_loading\":\"Prijsbronnen zoeken…\",\"src_recommended\":\"Aanbevolen\",\"src_quarter\":\"per kwartier\",\"src_hour\":\"per uur\",\"src_other\":\"Andere sensor…\",\"src_hour_tip\":\"Zet de integratie op per kwartier als dat kan.\",\"src_not_bare\":\"De gekozen prijssensor is niet kaal ({label}): ZEPHYR telt opslag, belasting en btw zelf op.\",\"src_use\":\"Gebruik {name}\",\"src\":{\"bare\":\"kale prijs\",\"vat\":\"met btw\",\"markup\":\"met opslag of belasting\",\"cents\":\"in centen\",\"different\":\"wijkt af van EnergyZero\",\"unknown\":\"nog niet te controleren\",\"not_supported_yet\":\"nog niet ondersteund\",\"supplier_all_in\":\"prijs van de leverancier, all-in\",\"currency\":\"geen euro\",\"converts_vat\":\"ZEPHYR haalt de btw eraf\",\"converts_cents\":\"ZEPHYR rekent centen om\"},\"src_change\":\"Andere bron kiezen ({n} gevonden)\",\"grid_area_region_first\":\"Kies eerst het gewest.\",\"grid_area_pick\":\"Kies je netgebied\",\"supplier_search\":\"Zoek of kies een leverancier\",\"supplier_popular\":\"Bekend\",\"supplier_all\":\"Alle leveranciers (A–Z) · {n}\",\"supplier_none\":\"Geen leverancier gevonden.\",\"contract_kind\":{\"dynamic\":\"dynamisch\",\"fixed\":\"vast\",\"variable\":\"variabel\"},\"capacity_tariff\":\"Capaciteitstarief: € {eur} per kW per jaar, minstens {min} kW.\",\"capacity_tariff_excl\":\"Capaciteitstarief: € {eur} per kW per jaar zonder btw, minstens {min} kW.\",\"supplier_unsupported\":\"Voor een vast of variabel contract in België rekent ZEPHYR nog niet. Kies een dynamische leverancier of Eigen tarieven.\",\"supplier_values_missing\":\"De tarieventabel heeft nog geen bedragen voor deze leverancier. Kies voorlopig Eigen tarieven.\",\"grid_area_needed\":\"Kies je netgebied: zonder netgebied rekent ZEPHYR geen Belgische prijzen.\",\"own_value\":\"Eigen waarde\",\"back_table\":\"terug naar de tabel ({value})\",\"back_auto\":\"terug naar automatisch ({value})\",\"back_default\":\"terug naar de standaard ({value})\",\"preferred_none\":\"Geen (op SOC)\",\"preferred_overruled\":\"Aan: dit gaat voor op de voorkeursset.\",\"src_replaced\":\"Je prijsbron was de all-in prijs van je leverancier ({from}). Die telt belasting dubbel en heeft geen prijzen vooruit; ZEPHYR gebruikt nu {to}.\",\"src_replaced_none\":\"De all-in prijs van je leverancier ({from}) is geen bron, en ZEPHYR vond geen marktprijs. Kies Nord Pool, ENTSO-E of EnergyZero; tot dan maakt ZEPHYR geen plan.\",\"src_choose_other\":\"Andere bron kiezen\",\"src_bare_how\":\"Zo maak je een kale sensor\",\"src_bare_steps\":\"Nord Pool (Marketplace): voeg de integratie nog een keer toe, of open de opties, en zet btw op 0 en extra kosten (additional costs) op {{ 0.0 }}. ENTSO-E: btw 0 en geen prijssjabloon. Kies daarna die nieuwe sensor hier.\",\"src_or_all_in\":\"Of zet hieronder Deze bron is al all-in aan: dan rekent ZEPHYR de prijs terug en telt niets dubbel.\",\"solar_where\":\"Waar liggen deze panelen?\",\"solar_where_roof\":\"Dak\",\"solar_where_shed\":\"Schuur\",\"inverters\":{\"title\":\"Zonnepanelen en omvormers\",\"how\":\"Bij een negatieve terugleverprijs regelt de grootste omvormer met een begrenzing fijn bij. Is dat niet genoeg en mogen omvormers uit, dan gaan de andere uit, de kleinste eerst. Zodra de prijs weer positief is, zet ZEPHYR alles terug.\",\"count_set\":\"{n} set\",\"count_sets\":\"{n} sets\",\"count_one\":\"1 omvormer\",\"count\":\"{n} omvormers\",\"set\":\"Zendure-set\",\"set_panels\":\"{set} (eigen panelen)\",\"set_hint\":\"ZEPHYR regelt dit zelf via de set: de panelen laden de accu en voeden het huis, niets gaat naar het net. Hier hoef je niets in te stellen.\",\"roles\":{\"regulator\":\"regelt fijn\",\"unit\":\"gaat uit als nodig\",\"export_limit\":\"blokkeert teruglevering\",\"set\":\"levert niet terug\"},\"name\":\"Naam\",\"name_n\":\"Omvormer {n}\",\"kind\":\"Soort\",\"kinds\":{\"limit\":\"Begrenzing (%)\",\"switch\":\"Aan/uit\",\"export_limit\":\"Exportbegrenzer\"},\"entity\":\"Entiteit\",\"kind_hint\":{\"limit\":\"Getal-entiteit in %, bijv. Active power limit van SolarEdge.\",\"switch\":\"Schakelaar: aan = levert, uit = afgeknepen.\",\"export_limit\":\"Schakelaar: aan = niet terugleveren. Een eerder ingestelde schakelaar staat hier.\"},\"rated\":\"Nominaal vermogen\",\"rated_optional\":\"optioneel\",\"add\":\"Omvormer toevoegen\",\"errors\":{\"required\":\"Verplicht.\",\"not_number\":\"Kies een getal-entiteit (number.…).\",\"not_switch\":\"Kies een schakelaar (switch.…).\",\"not_found\":\"Deze entiteit bestaat niet in HA.\",\"bad_number\":\"Vul een vermogen in W in.\",\"bad_min\":\"Vul 0 tot 2.000 W in.\"},\"switch\":\"Aan/uit-schakelaar (optioneel)\",\"switch_hint\":\"Levert je omvormer op 0 % nog vermogen? Kies dan ook de schakelaar. ZEPHYR begrenst eerst, en zet hem pas uit als er bij een negatieve prijs nog overschot is.\",\"min\":\"Vermogen op 0 %\",\"min_hint\":\"Wat de omvormer op 0 % nog levert, bijvoorbeeld 190 W. ZEPHYR zet hem pas weer aan als je huis meer dan dit van het net haalt, zodat hij niet steeds aan en uit gaat.\",\"pending\":\"Omvormers gewijzigd, nog niet opgeslagen\"},\"appl_name\":\"Naam\",\"appl_name_hint\":\"Nog zonder eigen naam ({id}). Pas aan en sla op.\",\"appl_name_empty\":\"Geef een naam.\",\"appl_name_long\":\"Maximaal 40 tekens.\",\"appl_name_taken\":\"Deze naam is al in gebruik.\",\"appl_which\":\"Apparaten zijn programma's die ZEPHYR op het goedkoopste moment plant: vaatwasser, wasmachine, droger. Iets dat apart voorspeld wordt of niet uit de accu mag (airco, warmtepomp, laadpaal, Quooker) hoort bij Grote verbruikers. Zet een stekker bij één van de twee.\",\"appl_add\":\"Apparaat toevoegen\",\"appl_remove\":\"Verwijderen\",\"appl_remove_ask\":\"Verwijderen? De geleerde programma's gaan verloren.\",\"fc_hours\":\"kijkt {h} uur vooruit\",\"fc_error\":\"ophalen mislukt\",\"fc_not_installed\":\"niet geïnstalleerd (Marketplace)\",\"fc_best\":\"beste\",\"fc_error_mean\":\"gem. fout € {e}\",\"fc_off\":\"Uit\",\"fc_epex_note\":\"Gratis publieke voorspelling, geen garantie; ZEPHYR haalt hem elke 6 uur op.\",\"fc_none_found\":\"Installeer ha-jeroen-nl (met eigen API-sleutel) of DynTarNL uit de Marketplace.\",\"fc_current_unusable\":\"Nu ingesteld: {entity} (niet bruikbaar: geen voorspelling). Kies hieronder een bron.\",\"fc_pending\":\"wordt opgehaald…\",\"fc_no_forecast\":\"geen voorspelling, alleen bekende prijzen\",\"about\":{\"changelog\":\"Wat is er nieuw\",\"issue\":\"Probleem melden\",\"support\":\"ZEPHYR steunen\",\"support_text\":\"ZEPHYR is gratis en open source, en wordt in de vrije tijd gemaakt. Heb je er wat aan, dan kun je de ontwikkeling steunen met een kleine donatie. Het is niet verplicht: ZEPHYR blijft gratis.\",\"donate\":\"Doneren via Ko-fi\",\"scan\":\"Of scan met je telefoon\"},\"breaker_also\":\"Ook op deze automaat:\",\"breaker_needs_fuse\":\"Vul de groep van de sets in, anders doet dit niets.\",\"table_missing_import\":\"{supplier} publiceert de opslag op de inkoop niet (alleen in de app of op de factuur). Vul hem hier in, zonder btw. Tot dan rekent ZEPHYR zonder opslag: je inkoopprijs is ±1–3 ct te laag.\",\"table_missing_other\":\"Niet gepubliceerd door {supplier}; vul het bedrag in.\",\"supplier_note_missing\":\"{supplier} publiceert niet alles: vul de velden met een waarschuwing zelf in. Je leverancier blijft {supplier}.\",\"table_missing_import_top\":\"De opslag op de inkoop ontbreekt: {supplier} publiceert die niet. Vul hem in bij Inkoopvergoeding; tot dan zijn je inkoopprijzen ±1–3 ct te laag.\",\"bonus_no_export\":\"ZEPHYR levert binnen het tijdvak ({window} deze maand) niet uit de accu terug aan het net, om je zonnebonus niet in gevaar te brengen. Leveren aan je eigen huis blijft gewoon.\",\"house_temp_own_line\":\"Je warmtepomp heeft al een eigen lijn; die telt hier niet dubbel mee.\",\"house_temp_own_line_other\":\"Een verbruiker met Op buitentemperatuur heeft al een eigen lijn; die telt hier niet dubbel mee.\",\"bonus_use\":\"Zonnebonus {period}: {used} van {cap}.\",\"bonus_full\":\"Zonnebonus {period}: de grens van {cap} is bereikt; ZEPHYR rekent zonder bonus.\",\"bonus_calendar_year\":\"dit kalenderjaar\",\"bonus_contract_year\":\"dit contractjaar\",\"bonus_household\":\"{supplier} geeft geen zonnebonus aan huishoudens met een thuisbatterij. ZEPHYR rekent daarom zonder bonus.\",\"solar_from_sets\":\"Nu telt alleen de zon van de sets. Heb je ook een omvormer met panelen, kies dan hier zijn teller; de zon van de sets blijft meetellen.\",\"min_below_floor\":\"Lager dan de set kan; ZEPHYR gebruikt {w}.\",\"tariff_option_source\":\"Bron\",\"tariff_option_checked\":\"gecontroleerd {date}\",\"tariff_option_failed\":\"Opslaan lukte niet; probeer het opnieuw.\",\"experimental\":{\"intro\":\"Hier staan functies om uit te proberen voordat ze af zijn. Ze kunnen veranderen of weer verdwijnen.\",\"hide\":\"Experimenteel verbergen\",\"none\":\"Er is nu niets om uit te proberen.\"},\"theme\":{\"label\":\"Thema\",\"help\":\"Automatisch volgt Home Assistant. Licht of Donker geldt alleen voor deze browser.\",\"auto\":\"Automatisch\",\"light\":\"Licht\",\"dark\":\"Donker\"},\"src_why_grey\":\"Niet te kiezen ({label}): ZEPHYR wil de kale marktprijs en telt opslag, belasting en btw zelf op.\",\"src_none_bare\":\"Geen kale prijsbron gevonden. De Nord Pool-integratie die in Home Assistant zelf zit, geeft altijd de kale prijs: Instellingen → Apparaten & diensten → Integratie toevoegen → Nord Pool.\",\"plan72\":{\"label\":\"72 uur in Prijzen en plan\",\"help\":\"Een knop 72 uur met vandaag, morgen en overmorgen. Overmorgen is een verwachting (gestreept). Geldt voor deze browser en meteen, zonder opslaan.\"}}"),
 		airco: {
 			blocked: "{name} {kw} · niet uit de accu",
@@ -3475,7 +3475,7 @@ function dt(e, t) {
 	return r && ut.has(r) ? I(t, `ws_errors.${r}`, n.translation_placeholders ?? {}) : n.message ?? String(e);
 }
 // src/build.ts
-var ft = "zephyr-build:56b599cc402a", pt = ft.slice(13);
+var ft = "zephyr-build:9ef4055ccb1e", pt = ft.slice(13);
 function mt(e) {
 	return !!e && pt !== "dev" && e !== pt;
 }
@@ -5441,6 +5441,27 @@ var B = class extends w {
 z([T({ attribute: !1 })], B.prototype, "missingMarkup", void 0), z([T()], B.prototype, "breakerNames", void 0), z([T({ attribute: !1 })], B.prototype, "view", void 0), z([T({ attribute: !1 })], B.prototype, "uiLang", void 0), z([T()], B.prototype, "locale", void 0), z([T()], B.prototype, "timeZone", void 0), z([T({ type: Boolean })], B.prototype, "narrow", void 0), z([T({ attribute: !1 })], B.prototype, "runs", void 0), z([T({ type: Boolean })], B.prototype, "embedded", void 0), z([T({ attribute: !1 })], B.prototype, "opts", void 0), z([T({ attribute: !1 })], B.prototype, "period", void 0), z([E()], B.prototype, "sel", void 0), z([E()], B.prototype, "fcInfo", void 0), B = z([o("zephyr-prices-plan")], B);
 // src/set-meter.ts
 function Dn(e) {
+	let t = [];
+	if (e.source === "set") {
+		let n = e.days_learned ?? 0;
+		n === 1 ? t.push({ key: "planner_eta_set_day" }) : n > 1 && t.push({
+			key: "planner_eta_set_days",
+			n
+		});
+	} else {
+		let n = e.meter_basis?.live_days ?? 0;
+		t.push(n > 0 ? {
+			key: "planner_eta_meter_days",
+			n
+		} : { key: "planner_eta_meter" });
+	}
+	let n = e.days ?? 0;
+	return n === 1 ? t.push({ key: "planner_eta_soc_one" }) : n > 1 && t.push({
+		key: "planner_eta_soc",
+		n
+	}), t;
+}
+function On(e) {
 	let t = (e) => Math.round(e * 100);
 	return {
 		in: t(e.eta_in),
@@ -5448,7 +5469,7 @@ function Dn(e) {
 		rte: t(e.eta_in * e.eta_out)
 	};
 }
-var On = {
+var kn = {
 	power_mode: "none",
 	power_entity: null,
 	power_in_entity: null,
@@ -5458,7 +5479,7 @@ var On = {
 	energy_out_entity: null,
 	soc_entity: null
 };
-function kn(e) {
+function An(e) {
 	return e ? {
 		power_mode: e.power_mode ?? "none",
 		power_entity: e.power_entity ?? null,
@@ -5468,9 +5489,9 @@ function kn(e) {
 		energy_in_entity: e.energy_in_entity ?? null,
 		energy_out_entity: e.energy_out_entity ?? null,
 		soc_entity: e.soc_entity ?? null
-	} : { ...On };
+	} : { ...kn };
 }
-function An(e) {
+function jn(e) {
 	let t = {
 		...e,
 		power_entity: e.power_mode === "signed" ? e.power_entity : null,
@@ -5483,25 +5504,25 @@ function An(e) {
 		power_mode: t.power_mode
 	} : null;
 }
-function jn(e, t) {
+function Mn(e, t) {
 	return JSON.stringify(e) === JSON.stringify(t);
 }
-var Mn = ["W", "kW"], Nn = [
+var Nn = ["W", "kW"], Pn = [
 	"Wh",
 	"kWh",
 	"MWh"
 ];
-function Pn(e, t) {
+function Fn(e, t) {
 	return e ? Object.entries(e).filter(([e, n]) => {
 		if (!e.startsWith("sensor.")) return !1;
 		let r = n.attributes ?? {}, i = String(r.unit_of_measurement ?? "");
-		return t === "power" ? r.device_class === "power" || Mn.includes(i) : t === "energy" ? r.device_class === "energy" || Nn.includes(i) : r.device_class === "battery" || i === "%";
+		return t === "power" ? r.device_class === "power" || Nn.includes(i) : t === "energy" ? r.device_class === "energy" || Pn.includes(i) : r.device_class === "battery" || i === "%";
 	}).map(([e, t]) => ({
 		id: e,
 		name: String(t.attributes?.friendly_name ?? e)
 	})).sort((e, t) => e.name.localeCompare(t.name) || e.id.localeCompare(t.id)) : [];
 }
-function Fn(e) {
+function In(e) {
 	return e ? e.ok && !e.issue ? {
 		key: "meter.check.power_ok",
 		ok: !0
@@ -5510,7 +5531,7 @@ function Fn(e) {
 		ok: e.ok
 	} : null;
 }
-function In(e) {
+function Ln(e) {
 	return e ? e.ok && !e.issue ? {
 		key: e.history_since ? "meter.check.energy_ok" : "meter.check.energy_ok_looking",
 		ok: !0
@@ -5520,7 +5541,7 @@ function In(e) {
 	} : null;
 }
 // src/set-edit.ts
-function Ln(e, t) {
+function Rn(e, t) {
 	let n = (e) => e == null ? "" : String(e).replace(".", t.startsWith("nl") ? "," : ".");
 	return {
 		min_soc: n(e?.min_soc),
@@ -5530,7 +5551,7 @@ function Ln(e, t) {
 		capacity_kwh: n(e?.capacity_override_kwh)
 	};
 }
-function Rn(e) {
+function zn(e) {
 	let t = {};
 	for (let [n, r] of Object.entries(e)) {
 		let e = r.trim().replace(",", ".");
@@ -5538,11 +5559,11 @@ function Rn(e) {
 	}
 	return t;
 }
-function zn(e, t) {
+function Bn(e, t) {
 	let n = {}, r = (e, t, n) => e != null && (!Number.isFinite(e) || e < t || e > n);
 	return r(e.min_soc, 5, 90) ? n.min_soc = "range_min" : e.min_soc != null && t && e.min_soc <= t.min && (n.min_soc = "above_general"), r(e.max_soc, 50, 100) ? n.max_soc = "range_max" : e.max_soc != null && t && e.max_soc >= t.max ? n.max_soc = "below_general" : e.max_soc != null && e.max_soc < (e.min_soc ?? t?.min ?? 0) + 10 && (n.max_soc = "gap"), r(e.max_charge, 0, 1e4) && (n.max_charge = "range_w"), r(e.max_deliver, 0, 1e4) && (n.max_deliver = "range_w"), r(e.capacity_kwh, .1, 100) && (n.capacity_kwh = "range_kwh"), n;
 }
-function Bn(e, t, n) {
+function Vn(e, t, n) {
 	let r = {};
 	"use" in e && n !== (e.use !== !1) && (r.use = n);
 	for (let [n, i] of [
@@ -5556,7 +5577,7 @@ function Bn(e, t, n) {
 }
 var V = class extends w {
 	constructor(...e) {
-		super(...e), this.others = [], this.uiLang = "en", this.locale = "en", this.draftName = "", this.draftPhase = null, this.draftGroup = null, this.draftCycles = "", this.general = null, this.own = Ln(void 0, "en"), this.draftUse = !0, this.draftAcPv = "auto", this.busy = !1, this.editError = null, this.copied = !1, this.draftMeter = kn(null), this.meterOpen = !1, this.historyBusy = !1, this.forId = null;
+		super(...e), this.others = [], this.uiLang = "en", this.locale = "en", this.draftName = "", this.draftPhase = null, this.draftGroup = null, this.draftCycles = "", this.general = null, this.own = Rn(void 0, "en"), this.draftUse = !0, this.draftAcPv = "auto", this.busy = !1, this.editError = null, this.copied = !1, this.draftMeter = An(null), this.meterOpen = !1, this.historyBusy = !1, this.forId = null;
 	}
 	connectedCallback() {
 		super.connectedCallback(), window.clearInterval(this.liveTimer), this.liveTimer = window.setInterval(() => void this.reload?.(), 3e3);
@@ -5565,7 +5586,7 @@ var V = class extends w {
 		super.disconnectedCallback(), window.clearInterval(this.liveTimer);
 	}
 	willUpdate(e) {
-		e.has("set") && this.set && this.set.id !== this.forId && (this.forId = this.set.id, this.draftName = this.set.name ?? "", this.draftPhase = this.set.phase ?? null, this.draftGroup = this.set.group ?? null, this.draftMeter = kn(this.set.meter), this.own = Ln(this.set, this.locale), this.draftUse = this.set.use !== !1, this.draftAcPv = this.set.ac_pv_inverter ?? "auto", this.meterOpen = !!this.set.meter, this.draftCycles = this.set.cycles_before == null ? "" : String(this.set.cycles_before).replace(".", this.locale.startsWith("nl") ? "," : "."), this.editError = null, this.copied = !1);
+		e.has("set") && this.set && this.set.id !== this.forId && (this.forId = this.set.id, this.draftName = this.set.name ?? "", this.draftPhase = this.set.phase ?? null, this.draftGroup = this.set.group ?? null, this.draftMeter = An(this.set.meter), this.own = Rn(this.set, this.locale), this.draftUse = this.set.use !== !1, this.draftAcPv = this.set.ac_pv_inverter ?? "auto", this.meterOpen = !!this.set.meter, this.draftCycles = this.set.cycles_before == null ? "" : String(this.set.cycles_before).replace(".", this.locale.startsWith("nl") ? "," : "."), this.editError = null, this.copied = !1);
 	}
 	firstUpdated() {
 		this.renderRoot.querySelector("#se-name")?.focus();
@@ -5602,7 +5623,7 @@ var V = class extends w {
 	}
 	renderOwn(e) {
 		if (!("use" in e)) return C;
-		let t = Rn(this.own), n = zn(t, this.general), r = this.general, i = (e, t, i, a) => b`<label for=${`se-${e}`}>${this.tr(`sets.own.${e}`)}</label>
+		let t = zn(this.own), n = Bn(t, this.general), r = this.general, i = (e, t, i, a) => b`<label for=${`se-${e}`}>${this.tr(`sets.own.${e}`)}</label>
         <div>
           <div class="namebox cycles">
             <input
@@ -5661,8 +5682,8 @@ var V = class extends w {
 		if (!this.set || !this.save) return;
 		let e = this.cyclesValue();
 		if (Number.isNaN(e)) return;
-		let t = Rn(this.own);
-		if (!Object.keys(zn(t, this.general)).length) {
+		let t = zn(this.own);
+		if (!Object.keys(Bn(t, this.general)).length) {
 			this.busy = !0, this.editError = null;
 			try {
 				await this.save([{
@@ -5671,9 +5692,9 @@ var V = class extends w {
 					phase: this.draftPhase,
 					group: this.draftGroup,
 					..."cycles_before" in this.set ? { cycles_before: e } : {},
-					...Bn(this.set, t, this.draftUse),
+					...Vn(this.set, t, this.draftUse),
 					..."ac_pv_inverter" in this.set && this.draftAcPv !== (this.set.ac_pv_inverter ?? "auto") ? { ac_pv_inverter: this.draftAcPv } : {},
-					..."meter" in this.set && this.meterChanged() ? { meter: An(this.draftMeter) } : {}
+					..."meter" in this.set && this.meterChanged() ? { meter: jn(this.draftMeter) } : {}
 				}]), await this.reload?.(), this.close();
 			} catch (e) {
 				this.editError = dt(e, this.uiLang);
@@ -5683,10 +5704,10 @@ var V = class extends w {
 		}
 	}
 	meterChanged() {
-		return !jn(An(this.draftMeter), An(kn(this.set?.meter)));
+		return !Mn(jn(this.draftMeter), jn(An(this.set?.meter)));
 	}
 	powerLineFor(e, t) {
-		let n = Fn(e);
+		let n = In(e);
 		return n && e?.issue === "sign" && t ? {
 			...n,
 			key: "meter.check.power_sign_off"
@@ -5699,7 +5720,7 @@ var V = class extends w {
 		};
 	}
 	sensorSelect(e, t, n, r) {
-		let i = Pn(this.states, t);
+		let i = Fn(this.states, t);
 		return n && !i.some((e) => e.id === n) && i.unshift({
 			id: n,
 			name: n
@@ -5724,7 +5745,7 @@ var V = class extends w {
 	}
 	renderMeter(e) {
 		if (!("meter" in e)) return C;
-		let t = this.draftMeter, n = kn(e.meter), r = e.meter?.check ?? {}, i = r.power, a = (e) => e == null ? "–" : nt(e, this.locale), o = {
+		let t = this.draftMeter, n = An(e.meter), r = e.meter?.check ?? {}, i = r.power, a = (e) => e == null ? "–" : nt(e, this.locale), o = {
 			meter: a(i?.meter_w),
 			set: a(i?.set_w),
 			pct: i?.diff_pct ?? "–"
@@ -5788,12 +5809,12 @@ var V = class extends w {
         <label for="sm-ein">${this.tr("meter.energy_in")}</label>
         <div>
           ${this.sensorSelect("sm-ein", "energy", t.energy_in_entity, (e) => this.setMeter({ energy_in_entity: e }))}
-          ${t.energy_in_entity ? this.checkLine(In(r.energy_in), c(r.energy_in?.history_since), t.energy_in_entity !== n.energy_in_entity) : C}
+          ${t.energy_in_entity ? this.checkLine(Ln(r.energy_in), c(r.energy_in?.history_since), t.energy_in_entity !== n.energy_in_entity) : C}
         </div>
         <label for="sm-eout">${this.tr("meter.energy_out")}</label>
         <div>
           ${this.sensorSelect("sm-eout", "energy", t.energy_out_entity, (e) => this.setMeter({ energy_out_entity: e }))}
-          ${t.energy_out_entity ? this.checkLine(In(r.energy_out), c(r.energy_out?.history_since), t.energy_out_entity !== n.energy_out_entity) : C}
+          ${t.energy_out_entity ? this.checkLine(Ln(r.energy_out), c(r.energy_out?.history_since), t.energy_out_entity !== n.energy_out_entity) : C}
         </div>
         <label for="sm-soc"
           >${this.tr("meter.soc")}
@@ -5919,7 +5940,7 @@ var V = class extends w {
 	render() {
 		let e = this.set;
 		if (!e) return b``;
-		let t = Wn(e, this.uiLang);
+		let t = Gn(e, this.uiLang);
 		return b`<div
       class="overlay"
       @click=${(e) => {
@@ -6437,22 +6458,22 @@ var V = class extends w {
 };
 z([T({ attribute: !1 })], V.prototype, "set", void 0), z([T({ attribute: !1 })], V.prototype, "others", void 0), z([T({ attribute: !1 })], V.prototype, "uiLang", void 0), z([T()], V.prototype, "locale", void 0), z([T({ attribute: !1 })], V.prototype, "save", void 0), z([T({ attribute: !1 })], V.prototype, "states", void 0), z([T({ attribute: !1 })], V.prototype, "meterHistory", void 0), z([T({ attribute: !1 })], V.prototype, "reload", void 0), z([E()], V.prototype, "draftName", void 0), z([E()], V.prototype, "draftPhase", void 0), z([E()], V.prototype, "draftGroup", void 0), z([E()], V.prototype, "draftCycles", void 0), z([T({ attribute: !1 })], V.prototype, "general", void 0), z([E()], V.prototype, "own", void 0), z([E()], V.prototype, "draftUse", void 0), z([E()], V.prototype, "draftAcPv", void 0), z([E()], V.prototype, "busy", void 0), z([E()], V.prototype, "editError", void 0), z([E()], V.prototype, "copied", void 0), z([E()], V.prototype, "draftMeter", void 0), z([E()], V.prototype, "meterOpen", void 0), z([E()], V.prototype, "historyBusy", void 0), V = z([o("zephyr-set-edit")], V);
 // src/sets.ts
-function Vn(e, t) {
+function Hn(e, t) {
 	let n = e.filter((e) => e.online).map((e) => e.power_limits?.[t]?.reported).filter((e) => typeof e == "number");
 	return n.length ? n.reduce((e, t) => e + t, 0) : null;
 }
-function Hn(e, t) {
+function Un(e, t) {
 	if (!e) return !1;
 	let n = Date.parse(e);
 	return Number.isFinite(n) && t - n < 864e5 && t >= n;
 }
-function Un(e) {
+function Wn(e) {
 	return e.use === !1 ? "unused" : e.online ? e.calibration ? "calibrating" : e.status ?? "standby" : "offline";
 }
-function Wn(e, t) {
+function Gn(e, t) {
 	return (e.name ?? "").trim() || I(t, "sets.set", { n: e.number });
 }
-function Gn(e) {
+function Kn(e) {
 	let t = {};
 	for (let n of e?.sets ?? []) {
 		let e = (n.name ?? "").trim();
@@ -6460,11 +6481,11 @@ function Gn(e) {
 	}
 	return t;
 }
-function Kn(e) {
+function qn(e) {
 	let t = (e ?? "").trim();
 	return t.length >= 4 ? `…${t.slice(-4)}` : null;
 }
-function qn(e) {
+function Jn(e) {
 	return [
 		"L1",
 		"L2",
@@ -6475,18 +6496,18 @@ function qn(e) {
 		sets: e.filter((e) => (e.phase ?? "?") === t)
 	})).filter((e) => e.sets.length);
 }
-function Jn(e) {
+function Yn(e) {
 	return (e ?? "").replace(/^SolarFlow\s+/i, "").trim() || null;
 }
-function Yn(e, t) {
+function Xn(e, t) {
 	if (!t.online || t.power_w === null || Math.abs(t.power_w) < 100 || e.state !== 0 || Math.abs(e.power_w) >= 10) return 0;
 	let n = t.limits?.min ?? 10, r = t.limits?.max ?? 100;
 	return t.power_w < 0 ? e.soc > n + 3 ? -1 : 0 : +(e.soc < r - 3);
 }
-function Xn(e, t, n, r) {
-	return e.built_in ? Jn(r) ?? I(n, "sets.built_in") : e.model ? t.filter((t) => t.model === e.model).length > 1 ? `${e.model} ${e.number}` : e.model : I(n, "sets.pack", { n: e.index + 1 });
+function Zn(e, t, n, r) {
+	return e.built_in ? Yn(r) ?? I(n, "sets.built_in") : e.model ? t.filter((t) => t.model === e.model).length > 1 ? `${e.model} ${e.number}` : e.model : I(n, "sets.pack", { n: e.index + 1 });
 }
-function Zn(e) {
+function Qn(e) {
 	if (e.efficiency != null && e.standby_w != null) return null;
 	switch (e.power_sensor) {
 		case "off": return "eff_power_off";
@@ -6496,7 +6517,7 @@ function Zn(e) {
 		default: return null;
 	}
 }
-function Qn(e, t) {
+function $n(e, t) {
 	let n = Math.max(.5, ...e.map((e) => Math.max(e.solar_battery + e.grid_battery, e.battery_house + e.battery_grid))), r = (e) => Math.round(Math.max(e, 0) / n * t * 10) / 10;
 	return e.map((e) => ({
 		solar: r(e.solar_battery),
@@ -6505,23 +6526,23 @@ function Qn(e, t) {
 		export: r(e.battery_grid)
 	}));
 }
-function $n(e) {
+function er(e) {
 	return e == null || Number.isNaN(e) ? null : e < 20 ? "low" : e < 50 ? "mid" : "good";
 }
-function er(e) {
+function tr(e) {
 	return e == null || Number.isNaN(e) ? null : e < 5 ? "cold" : e < 45 ? "normal" : e < 50 ? "warm" : "hot";
 }
-function tr(e) {
+function nr(e) {
 	return `width:${e}%;background:linear-gradient(90deg,var(--z-soc-low,#e06c6c) 0%,var(--z-soc-low,#e06c6c) 10%,var(--z-soc-mid,#e3c45a) 35%,var(--z-soc-good,#5fb37f) 65%,var(--z-soc-good,#5fb37f) 100%);background-size:${100 / Math.max(e, 1) * 100}% 100%`;
 }
-var nr = (e) => e <= 30 ? "good" : e <= 100 ? "balancing" : "imbalance";
-function rr(e, t) {
+var rr = (e) => e <= 30 ? "good" : e <= 100 ? "balancing" : "imbalance";
+function ir(e, t) {
 	return e.online ? e.off ? t(e.off === 1 ? "sets.one_off" : "sets.some_off", {
 		n: e.packs,
 		off: e.off
 	}) : t("sets.all_online", { n: e.packs }) : t("sets.some_offline", { n: e.packs });
 }
-function ir(e) {
+function ar(e) {
 	let t = e.flatMap((e) => e.packs), n = t.map((e) => e.soc), r = e.map((e) => e.enclosure_temp).filter((e) => e !== null), i = null;
 	for (let e of t) e.cell_judged && e.cell_delta_mv !== null && e.cell_status !== null && (!i || e.cell_delta_mv > i.mv) && (i = {
 		pack: e,
@@ -6536,7 +6557,7 @@ function ir(e) {
 			a = {
 				day: o[e],
 				mv: t,
-				status: nr(t)
+				status: rr(t)
 			};
 		}
 	}
@@ -6566,7 +6587,7 @@ function ir(e) {
 	let u = i?.mv ?? null, d = l === null && u === null ? null : Math.max(l ?? 0, u ?? 0), f = c.length ? {
 		low: Math.min(...c),
 		high: Math.max(...c),
-		status: d === null ? null : nr(d)
+		status: d === null ? null : rr(d)
 	} : null, p = t.some((e) => e.history.some((e) => e.max_mv !== null));
 	return {
 		packs: t.length,
@@ -6605,7 +6626,7 @@ var H = class extends w {
 		if (!e.sets.length) return b`<section class="card">
         <p class="text">${this.tr("sets.none")}</p>
       </section>`;
-		let t = ir(e.sets), n = e.sets.length > 1, r = n ? e.sets.find((e) => e.id === this.openSet) : void 0, i = e.sets.find((e) => e.id === this.editing);
+		let t = ar(e.sets), n = e.sets.length > 1, r = n ? e.sets.find((e) => e.id === this.openSet) : void 0, i = e.sets.find((e) => e.id === this.editing);
 		return b`
       ${this.renderSummary(t)} ${this.renderBreaker()}
       ${n ? b`${this.renderPhases(e.sets)} ${this.renderTotal(e.sets)}
@@ -6647,9 +6668,9 @@ var H = class extends w {
       class="card summary"
       aria-label=${this.tr("sets.summary")}
     >
-      ${this.stat(this.tr("sets.batteries"), rr(e, (e, t) => this.tr(e, t)))}
-      ${this.stat(this.tr("sets.soc_spread"), e.socMin === null ? "–" : e.socMin === e.socMax ? N(e.socMin, this.locale) : `${this.num(e.socMin)}–${N(e.socMax, this.locale)}`, $n(e.socMin))}
-      ${this.stat(this.tr("sets.inverter"), e.inverter === null ? "–" : `${this.num(e.inverter)} °C`, er(e.inverter))}
+      ${this.stat(this.tr("sets.batteries"), ir(e, (e, t) => this.tr(e, t)))}
+      ${this.stat(this.tr("sets.soc_spread"), e.socMin === null ? "–" : e.socMin === e.socMax ? N(e.socMin, this.locale) : `${this.num(e.socMin)}–${N(e.socMax, this.locale)}`, er(e.socMin))}
+      ${this.stat(this.tr("sets.inverter"), e.inverter === null ? "–" : `${this.num(e.inverter)} °C`, tr(e.inverter))}
       ${this.stat(this.tr("sets.cell_spread_today"), n)}
       ${this.view?.distributor_rank && (this.view.sets.length ?? 0) > 1 ? this.stat(this.tr("sets.rank"), this.tr("sets.rank_v", {
 			deliver: this.view.distributor_rank.deliver.join(", "),
@@ -6659,7 +6680,7 @@ var H = class extends w {
     </section>`;
 	}
 	renderName(e, t) {
-		let n = Wn(e, this.uiLang), r = this.admin && this.save ? b`<button
+		let n = Gn(e, this.uiLang), r = this.admin && this.save ? b`<button
             type="button"
             class="pen"
             aria-label=${this.tr("sets.edit_aria", { name: n })}
@@ -6672,7 +6693,7 @@ var H = class extends w {
 		return t === "h2" ? b`<h2 class="nm">${n} ${r}</h2>` : b`<h3 class="nm">${n} ${r}</h3>`;
 	}
 	renderId(e) {
-		let t = Kn(e.serial);
+		let t = qn(e.serial);
 		return b`${e.model}${t ? ` · ${t}` : ""} ·
     ${this.badge(e.phase ?? null)}`;
 	}
@@ -6703,7 +6724,7 @@ var H = class extends w {
 	renderLimits(e) {
 		let t = e.power_limits;
 		if (!t || (this.view?.sets.length ?? 0) < 2) return this.renderBlocked(e);
-		let n = this.limitTip === e.id, r = e.limit_previous, i = Hn(e.limit_changed_at, Date.now()) && r, a = (r) => {
+		let n = this.limitTip === e.id, r = e.limit_previous, i = Un(e.limit_changed_at, Date.now()) && r, a = (r) => {
 			let i = t[r];
 			if (i.reported === null) return C;
 			let a = i.model !== null && i.reported > 0 && i.reported < i.model;
@@ -6767,7 +6788,7 @@ var H = class extends w {
     </section>`;
 	}
 	renderTotal(e) {
-		let t = Vn(e, "charge"), n = Vn(e, "deliver");
+		let t = Hn(e, "charge"), n = Hn(e, "deliver");
 		if (t === null && n === null) return C;
 		let r = this.fuseGroups ?? [];
 		return b`<section class="card phases total">
@@ -6788,12 +6809,12 @@ var H = class extends w {
 			where: r,
 			sets: e.sets.map((e) => {
 				let t = this.view?.sets.find((t) => t.number === e);
-				return t ? Wn(t, this.uiLang) : String(e);
+				return t ? Gn(t, this.uiLang) : String(e);
 			}).join(" + ")
 		});
 	}
 	renderPhases(e) {
-		let t = qn(e), n = t.some((e) => e.phase === "?");
+		let t = Jn(e), n = t.some((e) => e.phase === "?");
 		return b`<section
       class="card phases"
       aria-label=${this.tr("sets.phases")}
@@ -6801,13 +6822,13 @@ var H = class extends w {
       <b>${this.tr("sets.phases")}</b>
       ${t.map((e) => b`<span class="pg"
             >${this.badge(e.phase === "?" ? "?" : e.phase)}
-            ${e.sets.map((e) => Wn(e, this.uiLang)).join(", ")}</span
+            ${e.sets.map((e) => Gn(e, this.uiLang)).join(", ")}</span
           >`)}
       ${n ? b`<span class="warn">${this.tr("sets.phase_unknown_note")}</span>` : C}
     </section>`;
 	}
 	renderCompact(e) {
-		let t = Un(e), n = this.openSet === e.id, r = () => this.openSet = n ? null : e.id;
+		let t = Wn(e), n = this.openSet === e.id, r = () => this.openSet = n ? null : e.id;
 		return b`<article
       class=${`card compact${n ? " open" : ""}${e.online && e.use !== !1 ? "" : " off"}`}
       role="button"
@@ -6830,7 +6851,7 @@ var H = class extends w {
         >
       </div>
       <div class="crow">
-        <span class="csoc t-${$n(e.soc) ?? "none"}"
+        <span class="csoc t-${er(e.soc) ?? "none"}"
           >${e.soc === null ? "–" : N(e.soc, this.locale)}</span
         >
         <span class="muted"
@@ -6842,7 +6863,7 @@ var H = class extends w {
         >
       </div>
       <div class="bar thin" aria-hidden="true">
-        <div class="fill" style=${tr(e.soc ?? 0)}></div>
+        <div class="fill" style=${nr(e.soc ?? 0)}></div>
       </div>
       ${this.renderCalibration(e, !0)} ${this.renderBlocked(e)}
       ${this.renderDistBlocked(e)} ${this.renderCeiling(e)}
@@ -6874,7 +6895,7 @@ var H = class extends w {
     </p>`;
 	}
 	renderSet(e, t) {
-		let n = e.soc ?? 0, r = Un(e), i = (e, t, n = null) => b`<div>
+		let n = e.soc ?? 0, r = Wn(e), i = (e, t, n = null) => b`<div>
         <dt>${e}</dt>
         <dd class=${n ? `t-${n}` : ""}>${t}</dd>
       </div>`, a = e.last_full ? it(e.last_full, Date.now(), this.timeZone) ? `${this.tr("sets.today")} ${P(e.last_full, this.locale, this.timeZone)}` : F(e.last_full, this.locale, this.timeZone) : this.tr("sets.unknown");
@@ -6894,7 +6915,7 @@ var H = class extends w {
       </div>
       ${this.renderLimits(e)} ${this.renderCeiling(e)}
       ${e.soc === null ? b`<p class="text">${this.tr("battery.unknown")}</p>` : b`<div class="big-row">
-                <span class="big t-${$n(n)}"
+                <span class="big t-${er(n)}"
                   >${N(n, this.locale)}</span
                 >
                 ${e.energy_kwh !== null && e.capacity_kwh ? b`<span class="muted"
@@ -6912,7 +6933,7 @@ var H = class extends w {
                 aria-valuenow=${Math.round(n)}
                 aria-label=${this.tr("battery.title")}
               >
-                <div class="fill" style=${tr(n)}></div>
+                <div class="fill" style=${nr(n)}></div>
                 ${e.limits?.min == null ? C : b`<div class="mark" style="left:${e.limits.min}%"></div>`}
                 ${e.limits?.max == null ? C : b`<div class="mark" style="left:${e.limits.max}%"></div>`}
               </div>`}
@@ -6924,7 +6945,7 @@ var H = class extends w {
                 <dd>${this.renderAsked(e, !0)}</dd>
               </div>` : C}
         ${e.solar_w ? i(this.tr("sets.solar"), nt(e.solar_w, this.locale).replace("+", "")) : C}
-        ${i(this.tr("sets.inverter"), e.enclosure_temp === null ? "–" : `${this.num(e.enclosure_temp)} °C`, er(e.enclosure_temp))}
+        ${i(this.tr("sets.inverter"), e.enclosure_temp === null ? "–" : `${this.num(e.enclosure_temp)} °C`, tr(e.enclosure_temp))}
         ${i(this.tr("sets.last_full"), a)}
         ${e.switches_today === void 0 ? b`<div
                 title=${e.relays_commanded_24h == null ? C : this.tr("sets.switches_tip", { n: e.relays_commanded_24h })}
@@ -7083,22 +7104,22 @@ var H = class extends w {
             </p>` : C}
       <div class="grid">
         ${e.packs.map((t) => {
-			let n = t.cell_status, r = Yn(t, e);
+			let n = t.cell_status, r = Xn(t, e);
 			return b`<div class="pack ${e.online ? "" : "off"}">
             <div class="ph">
-              <strong>${Xn(t, e.packs, this.uiLang, e.model)}</strong
+              <strong>${Zn(t, e.packs, this.uiLang, e.model)}</strong
               ><span class="muted"
                 >${t.capacity_kwh ? M(t.capacity_kwh, this.locale, 2) : this.tr("sets.unknown_type")}</span
               >
             </div>
             <div class="big-row">
-              <span class="mid t-${$n(t.soc)}"
+              <span class="mid t-${er(t.soc)}"
                 >${N(t.soc, this.locale)}</span
               >
               ${t.energy_kwh === null ? C : b`<span class="muted">${M(t.energy_kwh, this.locale, 2)}</span>`}
             </div>
             <div class="bar thin">
-              <div class="fill" style=${tr(t.soc)}></div>
+              <div class="fill" style=${nr(t.soc)}></div>
             </div>
             <dl>
               <div>
@@ -7114,7 +7135,7 @@ var H = class extends w {
               </div>
               <div>
                 <dt>${this.tr("sets.temp")}</dt>
-                <dd class="t-${er(t.temp) ?? "none"}">
+                <dd class="t-${tr(t.temp) ?? "none"}">
                   ${t.temp === null ? "–" : `${this.num(t.temp)} °C`}
                 </dd>
               </div>
@@ -7184,7 +7205,7 @@ var H = class extends w {
     </section>`;
 	}
 	renderPowerReason(e) {
-		let t = Zn(e);
+		let t = Qn(e);
 		if (!t) return C;
 		let n = e.power_entity;
 		return b`<span class="muted small effwhy">
@@ -7205,21 +7226,20 @@ var H = class extends w {
 	plannerEtaLine() {
 		let e = this.view?.sets.find((e) => e.planner_efficiency)?.planner_efficiency;
 		if (!e) return C;
-		let t = Dn(e), n = e.drain_w != null && Math.round(e.drain_w) > 0 ? this.tr("sets.planner_eta_drain", { w: Math.round(e.drain_w) }) : "";
+		let t = On(e), n = e.drain_w != null && Math.round(e.drain_w) > 0 ? this.tr("sets.planner_eta_drain", { w: Math.round(e.drain_w) }) : "";
 		return b`<p
       class="text small"
       title=${this.tr("sets.planner_eta_title")}
     >
-      ${this.tr((e.days ?? 14) === 1 ? "sets.planner_eta_one" : "sets.planner_eta", {
+      ${this.tr("sets.planner_eta", {
 			in: t.in,
 			out: t.out,
-			rte: t.rte,
-			days: e.days ?? 14
-		})}${n}
+			rte: t.rte
+		})}${Dn(e).map((e) => this.tr(`sets.${e.key}`, { n: e.n ?? 0 })).join("")}${n}
     </p>`;
 	}
 	renderDays(e) {
-		let t = Qn(e.days, 80), n = (e) => this.num(e, 1), r = e.days[e.days.length - 1]?.date, i = e.week, a = e.days[0]?.date, o = (e) => F(`${e}T12:00:00Z`, this.locale, this.timeZone), s = (e) => {
+		let t = $n(e.days, 80), n = (e) => this.num(e, 1), r = e.days[e.days.length - 1]?.date, i = e.week, a = e.days[0]?.date, o = (e) => F(`${e}T12:00:00Z`, this.locale, this.timeZone), s = (e) => {
 			if (!e.quarters || e.soc_min === null || e.soc_max === null) return b`<span class="socr empty">–</span>`;
 			let t = Math.max(0, Math.min(100, e.soc_min)), n = Math.max(t, Math.min(100, e.soc_max));
 			return b`<span
@@ -8303,7 +8323,7 @@ var H = class extends w {
 };
 z([T({ attribute: !1 })], H.prototype, "days", void 0), z([T({ attribute: !1 })], H.prototype, "view", void 0), z([T({ attribute: !1 })], H.prototype, "fuseGroups", void 0), z([T({ attribute: !1 })], H.prototype, "sharedBreaker", void 0), z([T({ attribute: !1 })], H.prototype, "uiLang", void 0), z([T()], H.prototype, "locale", void 0), z([T()], H.prototype, "timeZone", void 0), z([T({ type: Boolean })], H.prototype, "admin", void 0), z([T({ attribute: !1 })], H.prototype, "general", void 0), z([T({ attribute: !1 })], H.prototype, "save", void 0), z([T({ attribute: !1 })], H.prototype, "setOffgrid", void 0), z([T({ attribute: !1 })], H.prototype, "states", void 0), z([T({ attribute: !1 })], H.prototype, "meterHistory", void 0), z([T({ attribute: !1 })], H.prototype, "reload", void 0), z([E()], H.prototype, "openSet", void 0), z([E()], H.prototype, "ogError", void 0), z([E()], H.prototype, "limitTip", void 0), z([E()], H.prototype, "editing", void 0), H = z([o("zephyr-sets")], H);
 // src/aircos-edit.ts
-var ar = [
+var or = [
 	"heat",
 	"cool",
 	"dry",
@@ -8312,17 +8332,17 @@ var ar = [
 	"auto"
 ];
 // src/pick.ts
-function or(e, t) {
+function sr(e, t) {
 	let n = (e) => e.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase(), r = n(t).split(/\s+/).filter(Boolean);
 	return r.length ? e.filter((e) => {
 		let t = n(`${e.label} ${e.search ?? ""}`);
 		return r.every((e) => t.includes(e));
 	}) : e;
 }
-function sr(e, t, n = []) {
+function cr(e, t, n = []) {
 	let r = e.filter((e) => n.includes(e.value)), i = e.filter((e) => !n.includes(e.value));
 	if (t.trim()) {
-		let e = or([...r, ...i], t);
+		let e = sr([...r, ...i], t);
 		return e.length ? [{
 			title: "hits",
 			options: e
@@ -8345,7 +8365,7 @@ var U = class extends w {
 		super(...e), this.options = [], this.pinned = [], this.value = null, this.placeholder = "", this.titles = {}, this.disabled = !1, this.label = "", this.open = !1, this.query = "", this.active = 0;
 	}
 	flat() {
-		return sr(this.options, this.query, this.pinned).flatMap((e) => e.options);
+		return cr(this.options, this.query, this.pinned).flatMap((e) => e.options);
 	}
 	choose(e) {
 		e && (this.open = !1, this.query = "", e.value !== this.value && this.dispatchEvent(new CustomEvent("pick", { detail: e.value })));
@@ -8362,7 +8382,7 @@ var U = class extends w {
 		} else e.key === "Enter" ? (e.preventDefault(), this.open ? this.choose(t[this.active]) : this.open = !0) : e.key === "Escape" && (this.open = !1, this.query = "");
 	}
 	render() {
-		let e = this.options.find((e) => e.value === this.value), t = this.open ? sr(this.options, this.query, this.pinned) : [], n = 0;
+		let e = this.options.find((e) => e.value === this.value), t = this.open ? cr(this.options, this.query, this.pinned) : [], n = 0;
 		return b`<div class="box">
         <input
           type="text"
@@ -8496,10 +8516,10 @@ var U = class extends w {
 };
 z([T({ attribute: !1 })], U.prototype, "options", void 0), z([T({ attribute: !1 })], U.prototype, "pinned", void 0), z([T()], U.prototype, "value", void 0), z([T()], U.prototype, "placeholder", void 0), z([T({ attribute: !1 })], U.prototype, "titles", void 0), z([T({ type: Boolean })], U.prototype, "disabled", void 0), z([T()], U.prototype, "label", void 0), z([E()], U.prototype, "open", void 0), z([E()], U.prototype, "query", void 0), z([E()], U.prototype, "active", void 0), U = z([o("zephyr-pick")], U);
 // src/time-input.ts
-function cr(e) {
+function lr(e) {
 	return e === "en";
 }
-function lr(e) {
+function ur(e) {
 	let t = /^(\d{1,2}):(\d{2})/.exec(e ?? "");
 	if (!t) return null;
 	let n = Number(t[1]), r = Number(t[2]);
@@ -8508,45 +8528,45 @@ function lr(e) {
 		m: r
 	} : null;
 }
-function ur(e, t) {
+function dr(e, t) {
 	return `${String(e).padStart(2, "0")}:${String(t).padStart(2, "0")}`;
 }
-function dr(e) {
+function fr(e) {
 	return {
 		h12: e % 12 == 0 ? 12 : e % 12,
 		pm: e >= 12
 	};
 }
-function fr(e, t) {
+function pr(e, t) {
 	return e % 12 + (t ? 12 : 0);
 }
-function pr(e) {
+function mr(e) {
 	let t = Array.from({ length: 12 }, (e, t) => t * 5);
 	return t.includes(e) || t.push(e), t.sort((e, t) => e - t);
 }
-function mr(e, t) {
-	let n = lr(e);
+function hr(e, t) {
+	let n = ur(e);
 	if (!n) return e ?? "";
-	if (!cr(t)) return ur(n.h, n.m);
-	let { h12: r, pm: i } = dr(n.h);
+	if (!lr(t)) return dr(n.h, n.m);
+	let { h12: r, pm: i } = fr(n.h);
 	return `${r}:${String(n.m).padStart(2, "0")} ${i ? "PM" : "AM"}`;
 }
-var hr = class extends w {
+var gr = class extends w {
 	constructor(...e) {
 		super(...e), this.value = "07:00", this.uiLang = "nl", this.disabled = !1, this.label = "";
 	}
 	emit(e, t) {
-		this.value = ur(e, t), this.dispatchEvent(new CustomEvent("change", {
+		this.value = dr(e, t), this.dispatchEvent(new CustomEvent("change", {
 			detail: this.value,
 			bubbles: !1,
 			composed: !1
 		}));
 	}
 	render() {
-		let e = lr(this.value) ?? {
+		let e = ur(this.value) ?? {
 			h: 7,
 			m: 0
-		}, t = cr(this.uiLang), { h12: n, pm: r } = dr(e.h), i = (e) => String(e).padStart(2, "0");
+		}, t = lr(this.uiLang), { h12: n, pm: r } = fr(e.h), i = (e) => String(e).padStart(2, "0");
 		return b`<span
       class="t"
       role="group"
@@ -8557,7 +8577,7 @@ var hr = class extends w {
         ?disabled=${this.disabled}
         @change=${(n) => {
 			let i = Number(n.target.value);
-			this.emit(t ? fr(i, r) : i, e.m);
+			this.emit(t ? pr(i, r) : i, e.m);
 		}}
       >
         ${(t ? Array.from({ length: 12 }, (e, t) => t + 1) : Array.from({ length: 24 }, (e, t) => t)).map((r) => b`<option value=${r} ?selected=${r === (t ? n : e.h)}>
@@ -8570,12 +8590,12 @@ var hr = class extends w {
         ?disabled=${this.disabled}
         @change=${(t) => this.emit(e.h, Number(t.target.value))}
       >
-        ${pr(e.m).map((t) => b`<option value=${t} ?selected=${t === e.m}>${i(t)}</option>`)}
+        ${mr(e.m).map((t) => b`<option value=${t} ?selected=${t === e.m}>${i(t)}</option>`)}
       </select>
       ${t ? b`<select
               aria-label="AM/PM"
               ?disabled=${this.disabled}
-              @change=${(t) => this.emit(fr(n, t.target.value === "pm"), e.m)}
+              @change=${(t) => this.emit(pr(n, t.target.value === "pm"), e.m)}
             >
               <option value="am" ?selected=${!r}>AM</option>
               <option value="pm" ?selected=${r}>PM</option>
@@ -8616,9 +8636,9 @@ var hr = class extends w {
   `;
 	}
 };
-z([T()], hr.prototype, "value", void 0), z([T({ attribute: !1 })], hr.prototype, "uiLang", void 0), z([T({ type: Boolean })], hr.prototype, "disabled", void 0), z([T()], hr.prototype, "label", void 0), hr = z([o("zephyr-time")], hr);
+z([T()], gr.prototype, "value", void 0), z([T({ attribute: !1 })], gr.prototype, "uiLang", void 0), z([T({ type: Boolean })], gr.prototype, "disabled", void 0), z([T()], gr.prototype, "label", void 0), gr = z([o("zephyr-time")], gr);
 // src/consumers.ts
-var gr = [
+var _r = [
 	"dishwasher",
 	"washer",
 	"dryer_heat_pump",
@@ -8631,10 +8651,10 @@ var gr = [
 	"quooker",
 	"other"
 ];
-function _r(e, t) {
+function vr(e, t) {
 	return !!e.chosen || t.some((e) => e.forecast === "outdoor");
 }
-function vr(e) {
+function yr(e) {
 	return [
 		"dishwasher",
 		"washer",
@@ -8646,7 +8666,7 @@ function vr(e) {
 		"energy"
 	] : ["none", "energy"];
 }
-var yr = [
+var br = [
 	"id",
 	"name",
 	"kind",
@@ -8669,17 +8689,17 @@ var yr = [
 	"ready_at",
 	"interruptible",
 	"switch_by_zephyr"
-], br = [
+], xr = [
 	"sets_breaker",
 	"floor",
 	"time_from",
 	"after_washer",
 	"outdoor_entity"
 ];
-function xr(e) {
+function Sr(e) {
 	let t = {};
-	for (let n of yr) e[n] !== void 0 && e[n] !== null && (t[n] = e[n]);
-	for (let n of br) e[n] === null && (t[n] = null);
+	for (let n of br) e[n] !== void 0 && e[n] !== null && (t[n] = e[n]);
+	for (let n of xr) e[n] === null && (t[n] = null);
 	if (e.id || delete t.id, e.plan_mode !== "run") for (let e of [
 		"time_mode",
 		"time",
@@ -8694,10 +8714,10 @@ function xr(e) {
 	]) delete t[e];
 	return e.plan_mode !== "run" && e.plan_mode !== "energy" && delete t.switch_by_zephyr, t;
 }
-function Sr(e) {
+function Cr(e) {
 	return e === "dryer_heat_pump" || e === "dryer_condenser";
 }
-function Cr(e, t) {
+function wr(e, t) {
 	return t ? {
 		...e,
 		plan_mode: t.plan_mode,
@@ -8708,7 +8728,7 @@ function Cr(e, t) {
 		...t.interruptible === void 0 ? {} : { interruptible: t.interruptible }
 	} : e;
 }
-function wr(e, t) {
+function Tr(e, t) {
 	if (!e) return null;
 	let n = e.plan_mode === "run";
 	if (n === (t.plan_mode === "run")) return null;
@@ -8718,14 +8738,14 @@ function wr(e, t) {
 		n: r
 	} : null;
 }
-function Tr(e) {
+function Er(e) {
 	let t = (e.missing_entities ?? []).map((e) => e.startsWith("extra_energy.") ? "energy" : e);
 	return [...new Set(t)];
 }
-function Er(e, t) {
+function Dr(e, t) {
 	return e.needs?.[t] ?? [];
 }
-var Dr = {
+var Or = {
 	energy: [
 		"wh",
 		"kwh",
@@ -8734,20 +8754,20 @@ var Dr = {
 	power: ["w", "kw"],
 	voltage: ["v"]
 };
-function Or(e, t, n) {
+function kr(e, t, n) {
 	let r = t.attributes ?? {};
 	if (n === "climate") return e.startsWith("climate.");
 	if (n === "switch") return e.startsWith("switch.") || e.startsWith("input_boolean.");
 	if (!e.startsWith("sensor.")) return !1;
 	let i = typeof r.device_class == "string" ? r.device_class : null, a = String(r.unit_of_measurement ?? "").toLowerCase();
-	return i === n ? n !== "energy" || r.state_class === "total" || r.state_class === "total_increasing" : !i && (Dr[n] ?? []).includes(a);
+	return i === n ? n !== "energy" || r.state_class === "total" || r.state_class === "total_increasing" : !i && (Or[n] ?? []).includes(a);
 }
-function kr(e, t, n, r = !1) {
+function Ar(e, t, n, r = !1) {
 	let i = r && t !== "climate" && t !== "switch";
 	return [...n && !e[n] ? [{
 		value: n,
 		label: n
-	}] : [], ...Object.entries(e).filter(([e, r]) => e === n || (i ? e.startsWith("sensor.") : Or(e, r, t))).map(([e, t]) => {
+	}] : [], ...Object.entries(e).filter(([e, r]) => e === n || (i ? e.startsWith("sensor.") : kr(e, r, t))).map(([e, t]) => {
 		let n = String(t.attributes?.friendly_name ?? e);
 		return {
 			value: e,
@@ -8757,7 +8777,7 @@ function kr(e, t, n, r = !1) {
 		};
 	}).sort((e, t) => e.label.localeCompare(t.label) || e.value.localeCompare(t.value))];
 }
-function Ar(e, t) {
+function jr(e, t) {
 	let n = e.duplicate;
 	return !n || e.plan_mode !== "run" || e.merged_with || e.by || t.find((e) => e.id === n.id)?.by ? null : {
 		appliance_id: e.id,
@@ -8765,7 +8785,7 @@ function Ar(e, t) {
 		other: n.name
 	};
 }
-function jr(e) {
+function Mr(e) {
 	let t = /* @__PURE__ */ new Map();
 	for (let n of e) n.plan_mode === "run" && n.duplicate && t.set(n.duplicate.id, n.id);
 	let n = [];
@@ -8777,7 +8797,7 @@ function jr(e) {
 	}
 	return n;
 }
-var Mr = {
+var Nr = {
 	dishwasher: "white",
 	washer: "white",
 	dryer_heat_pump: "white",
@@ -8789,21 +8809,21 @@ var Mr = {
 	quooker: "water",
 	ev: "ev",
 	other: "other"
-}, Nr = [
+}, Pr = [
 	"white",
 	"climate",
 	"water",
 	"ev",
 	"other"
 ];
-function Pr(e, t) {
-	let n = new Set(e.filter((e) => e.plan_mode === "run" && e.duplicate).map((e) => e.duplicate.id)), r = (e) => Mr[e.kind], i = (e, t) => e.name.localeCompare(t.name, void 0, { numeric: !0 }), a = (e, t) => {
+function Fr(e, t) {
+	let n = new Set(e.filter((e) => e.plan_mode === "run" && e.duplicate).map((e) => e.duplicate.id)), r = (e) => Nr[e.kind], i = (e, t) => e.name.localeCompare(t.name, void 0, { numeric: !0 }), a = (e, t) => {
 		let n = e?.indexOf(t) ?? -1;
 		return n < 0 ? Infinity : n;
 	};
-	return [...(t?.groups ?? []).filter((e) => Nr.includes(e)), ...Nr].filter((e, t, n) => n.indexOf(e) === t).map((o) => ({
+	return [...(t?.groups ?? []).filter((e) => Pr.includes(e)), ...Pr].filter((e, t, n) => n.indexOf(e) === t).map((o) => ({
 		key: o,
-		items: jr(e.filter((e) => r(e) === o && !n.has(e.id)).sort((e, n) => {
+		items: Mr(e.filter((e) => r(e) === o && !n.has(e.id)).sort((e, n) => {
 			let r = t?.items[o];
 			return a(r, e.id) - a(r, n.id) || i(e, n);
 		})).flatMap((t) => {
@@ -8812,15 +8832,15 @@ function Pr(e, t) {
 		})
 	})).filter((e) => e.items.length);
 }
-function Fr(e, t, n) {
+function Ir(e, t, n) {
 	if (n < 0 || n >= e.length || t === n) return e;
 	let r = [...e], [i] = r.splice(t, 1);
 	return r.splice(n, 0, i), r;
 }
-function Ir(e) {
-	return e.merged_with ? gr.filter((e) => vr(e).includes("run")) : gr;
-}
 function Lr(e) {
+	return e.merged_with ? _r.filter((e) => yr(e).includes("run")) : _r;
+}
+function Rr(e) {
 	let t = [];
 	return e.plan_mode === "run" && t.push(e.time_mode === "cheapest" || !e.time ? {
 		key: "consumers.chip_run_cheapest",
@@ -8862,7 +8882,7 @@ function Lr(e) {
 		tone: "g"
 	}), t;
 }
-var Rr = {
+var zr = {
 	dishwasher: "mdi:dishwasher",
 	washer: "mdi:washing-machine",
 	dryer_heat_pump: "mdi:tumble-dryer",
@@ -8885,7 +8905,7 @@ var Rr = {
 		return this.tr(`consumers.kinds.${e}`);
 	}
 	render() {
-		let e = jr(this.view?.consumers ?? []);
+		let e = Mr(this.view?.consumers ?? []);
 		return b`<div class="head">
         <p class="muted">${this.tr("consumers.intro")}</p>
         <span class="btns">
@@ -8920,7 +8940,7 @@ var Rr = {
       ${this.reloading ? b`<p class="reloading" role="status">${this.tr("consumers.reloading")}</p>` : C}
       ${this.picking ? this.renderKinds() : C}
       ${this.draft && !this.open ? this.renderForm(this.draft, void 0) : C}
-      ${this.ordering ? this.renderOrdering(e) : Pr(e, this.view?.order).map((t) => b`<h4 class="grp">
+      ${this.ordering ? this.renderOrdering(e) : Fr(e, this.view?.order).map((t) => b`<h4 class="grp">
                     ${this.tr(`consumers.groups.${t.key}`)}
                     <span class="muted">${t.items.length}</span>
                   </h4>
@@ -8933,7 +8953,7 @@ var Rr = {
 	}
 	renderWeather(e) {
 		let t = this.view?.weather;
-		if (!t || !_r(t, e)) return C;
+		if (!t || !vr(t, e)) return C;
 		let n = Object.keys(this.states).filter((e) => e.startsWith("weather.")).sort(), r = (e) => String(this.states[e]?.attributes?.friendly_name ?? e), i = t.used && !t.chosen ? t.used : n[0], a = async (e) => {
 			if (this.call) {
 				this.weatherBusy = !0, this.weatherErr = null;
@@ -8977,7 +8997,7 @@ var Rr = {
 		let t = e.entities.power ?? e.entities.energy ?? "";
 		return b`<li>
       <button type="button" class="row" @click=${() => this.edit(e)}>
-        <ha-icon class="ic" .icon=${Rr[e.kind]}></ha-icon>
+        <ha-icon class="ic" .icon=${zr[e.kind]}></ha-icon>
         <span class="txt">
           <b>${e.name}</b>
           <small
@@ -8988,7 +9008,7 @@ var Rr = {
                 >` : C}
           ${this.renderGone(e)}
           <span class="chips">
-            ${Lr(e).map((e) => b`<span class="chip ${e.tone}"
+            ${Rr(e).map((e) => b`<span class="chip ${e.tone}"
                   >${this.tr(e.key, this.timeParams(e.params))}</span
                 >`)}
           </span>
@@ -8998,7 +9018,7 @@ var Rr = {
     </li>`;
 	}
 	renderGone(e) {
-		let t = Tr(e);
+		let t = Er(e);
 		if (!t.length) return C;
 		let n = t.map((e) => this.tr(`consumers.meter_kind.${e}`)).join(", ");
 		return b`<small class="warn" role="note"
@@ -9006,7 +9026,7 @@ var Rr = {
     >`;
 	}
 	startOrdering(e) {
-		let t = Pr(e, this.view?.order);
+		let t = Fr(e, this.view?.order);
 		this.close(), this.picking = !1, this.ordering = {
 			groups: t.map((e) => e.key),
 			items: Object.fromEntries(t.map((e) => [e.key, e.items.map((e) => e.id)]))
@@ -9015,7 +9035,7 @@ var Rr = {
 	moveGroup(e, t) {
 		this.ordering &&= {
 			...this.ordering,
-			groups: Fr(this.ordering.groups, e, t)
+			groups: Ir(this.ordering.groups, e, t)
 		};
 	}
 	moveItem(e, t, n) {
@@ -9025,7 +9045,7 @@ var Rr = {
 			...this.ordering,
 			items: {
 				...this.ordering.items,
-				[e]: Fr(r, t, n)
+				[e]: Ir(r, t, n)
 			}
 		};
 	}
@@ -9081,7 +9101,7 @@ var Rr = {
                 @dragend=${() => this.dragging = null}
               >
                 <span class="handle" aria-hidden="true">⠿</span>
-                <ha-icon class="ic" .icon=${Rr[o.kind]}></ha-icon>
+                <ha-icon class="ic" .icon=${zr[o.kind]}></ha-icon>
                 <b>${o.name}</b>
                 ${r(i, a.length, (t) => this.moveItem(e, i, t), o.name)}
               </li>` : C;
@@ -9106,7 +9126,7 @@ var Rr = {
 		}
 	}
 	renderDuplicate(e, t) {
-		let n = Ar(e, t);
+		let n = jr(e, t);
 		if (!n || this.view?.can_edit === !1) return C;
 		let r = this.mergeErr[e.id];
 		return b`<li class="dup" role="note">
@@ -9159,13 +9179,13 @@ var Rr = {
       role="group"
       aria-label=${this.tr("consumers.pick_kind")}
     >
-      ${gr.map((e) => b`<button type="button" class="kind" @click=${() => this.add(e)}>
-            <ha-icon .icon=${Rr[e]}></ha-icon>${this.kindName(e)}
+      ${_r.map((e) => b`<button type="button" class="kind" @click=${() => this.add(e)}>
+            <ha-icon .icon=${zr[e]}></ha-icon>${this.kindName(e)}
           </button>`)}
     </div>`;
 	}
 	add(e) {
-		this.picking = !1, this.open = null, this.errors = {}, this.draft = Cr({
+		this.picking = !1, this.open = null, this.errors = {}, this.draft = wr({
 			id: "",
 			name: this.kindName(e),
 			kind: e,
@@ -9205,7 +9225,7 @@ var Rr = {
     </span>`;
 	}
 	entityInput(e, t, n) {
-		let r = this.allSensors.has(t), i = kr(this.states, t, e, r), a = !!this.draft?.by || this.view?.can_edit === !1;
+		let r = this.allSensors.has(t), i = Ar(this.states, t, e, r), a = !!this.draft?.by || this.view?.can_edit === !1;
 		return b`<span class="mpick">
       <zephyr-pick
         .options=${e ? [{
@@ -9258,7 +9278,7 @@ var Rr = {
           ?disabled=${n}
           @change=${(e) => this.switchKind(e.target.value)}
         >
-          ${Ir(e).map((t) => b`<option value=${t} ?selected=${t === e.kind}>${this.kindName(t)}</option>`)}
+          ${Lr(e).map((t) => b`<option value=${t} ?selected=${t === e.kind}>${this.kindName(t)}</option>`)}
         </select>
         <label>${this.tr("consumers.power_meter")}</label>
         ${this.entityInput(e.entities.power, "power", (t) => this.set({ entities: {
@@ -9344,7 +9364,7 @@ var Rr = {
     </details>`;
 	}
 	renderPlan(e, t) {
-		let n = vr(e.kind), r = (t) => Er(e, `plan_mode.${t}`), i = n.filter((e) => r(e).length), a = b`<div class="f">
+		let n = yr(e.kind), r = (t) => Dr(e, `plan_mode.${t}`), i = n.filter((e) => r(e).length), a = b`<div class="f">
       <label>${this.tr("consumers.how")}</label>
       ${this.seg(n, e.plan_mode, (e) => this.set({ plan_mode: e }), (e) => this.tr(`consumers.plan_mode.${e}`), (e) => t || r(e).length > 0)}
       ${i.length ? b`<span class="hint"
@@ -9361,7 +9381,7 @@ var Rr = {
 	}
 	timeParams(e) {
 		let t = {};
-		for (let [n, r] of Object.entries(e ?? {})) t[n] = /^\d{1,2}:\d{2}$/.test(r) ? mr(r, this.uiLang) : r;
+		for (let [n, r] of Object.entries(e ?? {})) t[n] = /^\d{1,2}:\d{2}$/.test(r) ? hr(r, this.uiLang) : r;
 		return t;
 	}
 	runFields(e, t) {
@@ -9403,11 +9423,11 @@ var Rr = {
               </span>` : C}
       <span class="hint"
         >${n === "ready" && e.time_from ? this.tr("consumers.time_hint.window", {
-			from: mr(e.time_from, this.uiLang),
-			time: mr(e.time ?? "07:00", this.uiLang)
+			from: hr(e.time_from, this.uiLang),
+			time: hr(e.time ?? "07:00", this.uiLang)
 		}) : this.tr(`consumers.time_hint.${n}`)}</span
       >
-      ${Sr(e.kind) && r.length ? b`<label>${this.tr("consumers.after_washer")}</label>
+      ${Cr(e.kind) && r.length ? b`<label>${this.tr("consumers.after_washer")}</label>
               <select
                 class="in"
                 ?disabled=${t}
@@ -9494,7 +9514,7 @@ var Rr = {
 		let n = e.kind === "airco" && !!e.entities.climate, r = n ? e.excluded_modes.length ? this.tr("consumers.per_mode", { modes: e.excluded_modes.map((e) => this.tr(`consumers.modes.${e}`)).join(", ") }) : this.tr("consumers.from_battery") : this.tr(e.not_from_battery ? "consumers.not_from_battery" : "consumers.from_battery"), i = n ? b`<div class="f">
           <label>${this.tr("consumers.not_battery_at")}</label>
           <span class="seg">
-            ${ar.map((n) => {
+            ${or.map((n) => {
 			let r = e.excluded_modes.includes(n);
 			return b`<button
                 type="button"
@@ -9503,7 +9523,7 @@ var Rr = {
                 @click=${() => {
 				let t = r ? e.excluded_modes.filter((e) => e !== n) : [...e.excluded_modes, n];
 				this.set({
-					excluded_modes: ar.filter((e) => t.includes(e)),
+					excluded_modes: or.filter((e) => t.includes(e)),
 					not_from_battery: t.length > 0
 				});
 			}}
@@ -9527,7 +9547,7 @@ var Rr = {
 		return this.block(this.tr("consumers.block_battery"), r, i, n);
 	}
 	renderForecast(e, t) {
-		let n = Er(e, "forecast.outdoor"), r = e.learned?.days ?? 0, i = e.forecast === "learn" && r ? this.tr("consumers.learn_days", { n: r }) : this.tr(`consumers.forecast.${e.forecast}`), a = b`<div class="f">
+		let n = Dr(e, "forecast.outdoor"), r = e.learned?.days ?? 0, i = e.forecast === "learn" && r ? this.tr("consumers.learn_days", { n: r }) : this.tr(`consumers.forecast.${e.forecast}`), a = b`<div class="f">
       <label>${this.tr("consumers.how")}</label>
       ${this.seg([
 			"learn",
@@ -9558,7 +9578,7 @@ var Rr = {
 			"L2",
 			"L3",
 			"all"
-		], r = e.sets_breaker ?? "none", i = Er(e, "sets_breaker"), a = b`<div class="f">
+		], r = e.sets_breaker ?? "none", i = Dr(e, "sets_breaker"), a = b`<div class="f">
       <label>${this.tr("consumers.sets_breaker")}</label>
       ${this.seg(n, r, (e) => this.set({ sets_breaker: e === "none" ? null : e }), (e) => this.tr(`consumers.breaker.${e}`), () => t || i.length > 0)}
       ${i.length ? b`<span class="hint">${this.tr("consumers.breaker_needs")}</span>` : C}
@@ -9584,7 +9604,7 @@ var Rr = {
           type="button"
           class="pri"
           @click=${() => {
-			this.draft = Cr(e, t), this.ask = null;
+			this.draft = wr(e, t), this.ask = null;
 		}}
         >
           ${this.tr("consumers.take")}
@@ -9593,7 +9613,7 @@ var Rr = {
     </div>`;
 	}
 	renderAskLost(e, t) {
-		let n = wr(t, e);
+		let n = Tr(t, e);
 		return n ? b`<div class="dlg warnbox" role="alertdialog">
       ${this.tr("consumers.learned_lost", {
 			name: e.name,
@@ -9616,7 +9636,7 @@ var Rr = {
 		}, this.ask = "defaults");
 	}
 	trySave(e, t) {
-		wr(t, e) ? this.ask = "lost" : this.save(e);
+		Tr(t, e) ? this.ask = "lost" : this.save(e);
 	}
 	async save(e) {
 		if (this.call) {
@@ -9624,7 +9644,7 @@ var Rr = {
 			try {
 				let t = await this.call({
 					type: "zephyr/consumers/update",
-					consumer: xr(e)
+					consumer: Sr(e)
 				});
 				if (t && t.ok === !1) {
 					this.errors = t.errors ?? {};
@@ -10015,28 +10035,28 @@ var Rr = {
 };
 z([T({ attribute: !1 })], W.prototype, "view", void 0), z([T({ attribute: !1 })], W.prototype, "uiLang", void 0), z([T({ attribute: !1 })], W.prototype, "call", void 0), z([T({ attribute: !1 })], W.prototype, "states", void 0), z([T({ type: Boolean })], W.prototype, "reloading", void 0), z([E()], W.prototype, "allSensors", void 0), z([T({ attribute: !1 })], W.prototype, "changed", void 0), z([E()], W.prototype, "open", void 0), z([E()], W.prototype, "draft", void 0), z([E()], W.prototype, "ask", void 0), z([E()], W.prototype, "picking", void 0), z([E()], W.prototype, "errors", void 0), z([E()], W.prototype, "busy", void 0), z([E()], W.prototype, "ordering", void 0), z([E()], W.prototype, "mergeErr", void 0), z([E()], W.prototype, "weatherBusy", void 0), z([E()], W.prototype, "weatherErr", void 0), W = z([o("zephyr-consumers")], W);
 // src/about.ts
-var zr = "https://ko-fi.com/cardinal808", Br = "https://github.com/cardinal808/zephyr", Vr = "M0 0h7v1h-7zM8 0h1v1h-1zM10 0h1v1h-1zM12 0h3v1h-3zM16 0h3v1h-3zM22 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM9 1h7v1h-7zM18 1h3v1h-3zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM9 2h1v1h-1zM11 2h1v1h-1zM14 2h1v1h-1zM17 2h2v1h-2zM20 2h1v1h-1zM22 2h1v1h-1zM24 2h3v1h-3zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h5v1h-5zM18 3h1v1h-1zM22 3h1v1h-1zM24 3h3v1h-3zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM17 4h2v1h-2zM22 4h1v1h-1zM24 4h3v1h-3zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h2v1h-2zM11 5h2v1h-2zM16 5h2v1h-2zM19 5h2v1h-2zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h7v1h-7zM8 7h2v1h-2zM11 7h1v1h-1zM13 7h1v1h-1zM15 7h3v1h-3zM19 7h1v1h-1zM0 8h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM11 8h1v1h-1zM13 8h1v1h-1zM17 8h1v1h-1zM19 8h1v1h-1zM21 8h5v1h-5zM28 8h1v1h-1zM0 9h1v1h-1zM2 9h3v1h-3zM7 9h2v1h-2zM10 9h5v1h-5zM16 9h1v1h-1zM18 9h1v1h-1zM22 9h7v1h-7zM2 10h6v1h-6zM16 10h2v1h-2zM20 10h2v1h-2zM23 10h2v1h-2zM28 10h1v1h-1zM0 11h4v1h-4zM5 11h1v1h-1zM8 11h3v1h-3zM12 11h1v1h-1zM14 11h1v1h-1zM17 11h2v1h-2zM22 11h1v1h-1zM25 11h1v1h-1zM27 11h2v1h-2zM0 12h2v1h-2zM3 12h1v1h-1zM6 12h3v1h-3zM13 12h5v1h-5zM19 12h2v1h-2zM27 12h1v1h-1zM0 13h1v1h-1zM2 13h1v1h-1zM4 13h2v1h-2zM7 13h2v1h-2zM10 13h3v1h-3zM17 13h2v1h-2zM22 13h7v1h-7zM0 14h2v1h-2zM3 14h5v1h-5zM11 14h5v1h-5zM17 14h2v1h-2zM20 14h1v1h-1zM25 14h2v1h-2zM28 14h1v1h-1zM1 15h3v1h-3zM5 15h1v1h-1zM7 15h1v1h-1zM10 15h2v1h-2zM13 15h1v1h-1zM15 15h3v1h-3zM19 15h1v1h-1zM21 15h1v1h-1zM24 15h1v1h-1zM27 15h2v1h-2zM2 16h1v1h-1zM5 16h2v1h-2zM8 16h2v1h-2zM11 16h1v1h-1zM13 16h1v1h-1zM17 16h5v1h-5zM27 16h1v1h-1zM0 17h2v1h-2zM4 17h1v1h-1zM7 17h1v1h-1zM9 17h6v1h-6zM16 17h2v1h-2zM22 17h1v1h-1zM24 17h2v1h-2zM27 17h2v1h-2zM2 18h1v1h-1zM4 18h3v1h-3zM9 18h1v1h-1zM11 18h1v1h-1zM16 18h2v1h-2zM20 18h3v1h-3zM24 18h1v1h-1zM26 18h1v1h-1zM28 18h1v1h-1zM2 19h4v1h-4zM7 19h4v1h-4zM14 19h1v1h-1zM17 19h1v1h-1zM19 19h2v1h-2zM24 19h1v1h-1zM27 19h2v1h-2zM0 20h4v1h-4zM5 20h6v1h-6zM13 20h6v1h-6zM20 20h6v1h-6zM28 20h1v1h-1zM8 21h1v1h-1zM11 21h1v1h-1zM19 21h2v1h-2zM24 21h1v1h-1zM28 21h1v1h-1zM0 22h7v1h-7zM8 22h1v1h-1zM11 22h5v1h-5zM17 22h1v1h-1zM19 22h2v1h-2zM22 22h1v1h-1zM24 22h3v1h-3zM28 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM9 23h1v1h-1zM11 23h1v1h-1zM13 23h1v1h-1zM15 23h3v1h-3zM20 23h1v1h-1zM24 23h1v1h-1zM28 23h1v1h-1zM0 24h1v1h-1zM2 24h3v1h-3zM6 24h1v1h-1zM8 24h1v1h-1zM12 24h2v1h-2zM17 24h9v1h-9zM27 24h2v1h-2zM0 25h1v1h-1zM2 25h3v1h-3zM6 25h1v1h-1zM10 25h2v1h-2zM14 25h1v1h-1zM16 25h2v1h-2zM20 25h2v1h-2zM27 25h1v1h-1zM0 26h1v1h-1zM2 26h3v1h-3zM6 26h1v1h-1zM9 26h3v1h-3zM13 26h2v1h-2zM16 26h2v1h-2zM19 26h3v1h-3zM25 26h4v1h-4zM0 27h1v1h-1zM6 27h1v1h-1zM9 27h2v1h-2zM12 27h1v1h-1zM17 27h1v1h-1zM20 27h1v1h-1zM24 27h2v1h-2zM27 27h2v1h-2zM0 28h7v1h-7zM8 28h2v1h-2zM12 28h1v1h-1zM15 28h1v1h-1zM18 28h1v1h-1zM20 28h3v1h-3zM25 28h1v1h-1zM27 28h1v1h-1z";
-function Hr() {
+var Br = "https://ko-fi.com/cardinal808", Vr = "https://github.com/cardinal808/zephyr", Hr = "M0 0h7v1h-7zM8 0h1v1h-1zM10 0h1v1h-1zM12 0h3v1h-3zM16 0h3v1h-3zM22 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM9 1h7v1h-7zM18 1h3v1h-3zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM9 2h1v1h-1zM11 2h1v1h-1zM14 2h1v1h-1zM17 2h2v1h-2zM20 2h1v1h-1zM22 2h1v1h-1zM24 2h3v1h-3zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h5v1h-5zM18 3h1v1h-1zM22 3h1v1h-1zM24 3h3v1h-3zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM17 4h2v1h-2zM22 4h1v1h-1zM24 4h3v1h-3zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h2v1h-2zM11 5h2v1h-2zM16 5h2v1h-2zM19 5h2v1h-2zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h7v1h-7zM8 7h2v1h-2zM11 7h1v1h-1zM13 7h1v1h-1zM15 7h3v1h-3zM19 7h1v1h-1zM0 8h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM11 8h1v1h-1zM13 8h1v1h-1zM17 8h1v1h-1zM19 8h1v1h-1zM21 8h5v1h-5zM28 8h1v1h-1zM0 9h1v1h-1zM2 9h3v1h-3zM7 9h2v1h-2zM10 9h5v1h-5zM16 9h1v1h-1zM18 9h1v1h-1zM22 9h7v1h-7zM2 10h6v1h-6zM16 10h2v1h-2zM20 10h2v1h-2zM23 10h2v1h-2zM28 10h1v1h-1zM0 11h4v1h-4zM5 11h1v1h-1zM8 11h3v1h-3zM12 11h1v1h-1zM14 11h1v1h-1zM17 11h2v1h-2zM22 11h1v1h-1zM25 11h1v1h-1zM27 11h2v1h-2zM0 12h2v1h-2zM3 12h1v1h-1zM6 12h3v1h-3zM13 12h5v1h-5zM19 12h2v1h-2zM27 12h1v1h-1zM0 13h1v1h-1zM2 13h1v1h-1zM4 13h2v1h-2zM7 13h2v1h-2zM10 13h3v1h-3zM17 13h2v1h-2zM22 13h7v1h-7zM0 14h2v1h-2zM3 14h5v1h-5zM11 14h5v1h-5zM17 14h2v1h-2zM20 14h1v1h-1zM25 14h2v1h-2zM28 14h1v1h-1zM1 15h3v1h-3zM5 15h1v1h-1zM7 15h1v1h-1zM10 15h2v1h-2zM13 15h1v1h-1zM15 15h3v1h-3zM19 15h1v1h-1zM21 15h1v1h-1zM24 15h1v1h-1zM27 15h2v1h-2zM2 16h1v1h-1zM5 16h2v1h-2zM8 16h2v1h-2zM11 16h1v1h-1zM13 16h1v1h-1zM17 16h5v1h-5zM27 16h1v1h-1zM0 17h2v1h-2zM4 17h1v1h-1zM7 17h1v1h-1zM9 17h6v1h-6zM16 17h2v1h-2zM22 17h1v1h-1zM24 17h2v1h-2zM27 17h2v1h-2zM2 18h1v1h-1zM4 18h3v1h-3zM9 18h1v1h-1zM11 18h1v1h-1zM16 18h2v1h-2zM20 18h3v1h-3zM24 18h1v1h-1zM26 18h1v1h-1zM28 18h1v1h-1zM2 19h4v1h-4zM7 19h4v1h-4zM14 19h1v1h-1zM17 19h1v1h-1zM19 19h2v1h-2zM24 19h1v1h-1zM27 19h2v1h-2zM0 20h4v1h-4zM5 20h6v1h-6zM13 20h6v1h-6zM20 20h6v1h-6zM28 20h1v1h-1zM8 21h1v1h-1zM11 21h1v1h-1zM19 21h2v1h-2zM24 21h1v1h-1zM28 21h1v1h-1zM0 22h7v1h-7zM8 22h1v1h-1zM11 22h5v1h-5zM17 22h1v1h-1zM19 22h2v1h-2zM22 22h1v1h-1zM24 22h3v1h-3zM28 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM9 23h1v1h-1zM11 23h1v1h-1zM13 23h1v1h-1zM15 23h3v1h-3zM20 23h1v1h-1zM24 23h1v1h-1zM28 23h1v1h-1zM0 24h1v1h-1zM2 24h3v1h-3zM6 24h1v1h-1zM8 24h1v1h-1zM12 24h2v1h-2zM17 24h9v1h-9zM27 24h2v1h-2zM0 25h1v1h-1zM2 25h3v1h-3zM6 25h1v1h-1zM10 25h2v1h-2zM14 25h1v1h-1zM16 25h2v1h-2zM20 25h2v1h-2zM27 25h1v1h-1zM0 26h1v1h-1zM2 26h3v1h-3zM6 26h1v1h-1zM9 26h3v1h-3zM13 26h2v1h-2zM16 26h2v1h-2zM19 26h3v1h-3zM25 26h4v1h-4zM0 27h1v1h-1zM6 27h1v1h-1zM9 27h2v1h-2zM12 27h1v1h-1zM17 27h1v1h-1zM20 27h1v1h-1zM24 27h2v1h-2zM27 27h2v1h-2zM0 28h7v1h-7zM8 28h2v1h-2zM12 28h1v1h-1zM15 28h1v1h-1zM18 28h1v1h-1zM20 28h3v1h-3zM25 28h1v1h-1zM27 28h1v1h-1z";
+function Ur() {
 	return b`<svg
     class="qr"
     viewBox="-2 -2 ${33} ${33}"
     role="img"
-    aria-label="QR: ${zr}"
+    aria-label="QR: ${Br}"
     shape-rendering="crispEdges"
   >
-    ${x`<rect x="-2" y="-2" width=${33} height=${33} fill="#fff"></rect><path d=${Vr} fill="#000"></path>`}
+    ${x`<rect x="-2" y="-2" width=${33} height=${33} fill="#fff"></rect><path d=${Hr} fill="#000"></path>`}
   </svg>`;
 }
 // src/curtail-inverters.ts
-var Ur = [
+var Wr = [
 	"limit",
 	"switch",
 	"export_limit"
 ];
-function Wr(e) {
+function Gr(e) {
 	return e.some((e) => "switch_entity" in e);
 }
-function Gr(e) {
+function Kr(e) {
 	return e.map((e) => ({
 		id: e.id,
 		name: e.name ?? "",
@@ -10047,7 +10067,7 @@ function Gr(e) {
 		min: e.min_w ? String(Math.round(e.min_w)) : ""
 	}));
 }
-function Kr() {
+function qr() {
 	return {
 		id: "",
 		name: "",
@@ -10058,33 +10078,33 @@ function Kr() {
 		min: ""
 	};
 }
-function qr(e) {
+function Jr(e) {
 	if (!e.min.trim()) return 0;
 	let t = Number(e.min.replace(",", "."));
 	return Number.isFinite(t) && t >= 0 && t <= 2e3 ? Math.round(t / 10) * 10 : null;
 }
-function Jr(e) {
+function Yr(e) {
 	let t = Number(e.rated.replace(",", "."));
 	return e.rated.trim() && Number.isFinite(t) && t > 0 ? t : null;
 }
-function Yr(e) {
+function Xr(e) {
 	let t = -1;
 	return e.forEach((n, r) => {
-		let i = Jr(n);
-		n.kind === "limit" && i !== null && (t < 0 || i > (Jr(e[t]) ?? 0)) && (t = r);
+		let i = Yr(n);
+		n.kind === "limit" && i !== null && (t < 0 || i > (Yr(e[t]) ?? 0)) && (t = r);
 	}), e.map((e, n) => e.kind === "export_limit" ? "export_limit" : n === t ? "regulator" : "unit");
 }
-function Xr(e, t) {
+function Zr(e, t) {
 	return JSON.stringify(e) !== JSON.stringify(t);
 }
-function Zr(e) {
+function Qr(e) {
 	let t = {};
 	return e.forEach((e, n) => {
 		let r = e.kind === "limit" ? "number" : "switch";
-		e.entity ? e.entity.startsWith(`${r}.`) || (t[`${n}.entity`] = `not_${r}`) : t[`${n}.entity`] = "required", e.rated.trim() && Jr(e) === null ? t[`${n}.rated_w`] = "bad_number" : e.kind === "limit" && Jr(e) === null && (t[`${n}.rated_w`] = "required"), e.kind === "limit" && e.sw && (e.sw.startsWith("switch.") || (t[`${n}.switch_entity`] = "not_switch"), qr(e) === null && (t[`${n}.min_w`] = "bad_min"));
+		e.entity ? e.entity.startsWith(`${r}.`) || (t[`${n}.entity`] = `not_${r}`) : t[`${n}.entity`] = "required", e.rated.trim() && Yr(e) === null ? t[`${n}.rated_w`] = "bad_number" : e.kind === "limit" && Yr(e) === null && (t[`${n}.rated_w`] = "required"), e.kind === "limit" && e.sw && (e.sw.startsWith("switch.") || (t[`${n}.switch_entity`] = "not_switch"), Jr(e) === null && (t[`${n}.min_w`] = "bad_min"));
 	}), t;
 }
-function Qr(e, t = !1) {
+function $r(e, t = !1) {
 	return e.map((e) => {
 		let n = e.kind === "limit" && e.sw ? e.sw : null;
 		return {
@@ -10092,50 +10112,50 @@ function Qr(e, t = !1) {
 			name: e.name.trim(),
 			kind: e.kind,
 			entity: e.entity,
-			rated_w: e.kind === "export_limit" ? null : Jr(e),
+			rated_w: e.kind === "export_limit" ? null : Yr(e),
 			...t ? {
 				switch_entity: n,
-				min_w: n && qr(e) || null
+				min_w: n && Jr(e) || null
 			} : {}
 		};
 	});
 }
 // src/elsewhere.ts
-function $r(e) {
+function ei(e) {
 	return e.read_only ? e.acked ? "acked" : "auto" : "blocks";
 }
-function ei(e) {
+function ti(e) {
 	return e.title || e.integration;
 }
-function ti(e, t) {
+function ni(e, t) {
 	return I(t, e.sets.length === 1 ? "elsewhere.set_1" : "elsewhere.set_n", { sets: e.sets.join(", ") });
 }
-function ni(e, t) {
+function ri(e, t) {
 	try {
 		return new Intl.ListFormat(e || "en", { type: "conjunction" }).format(t);
 	} catch {
 		return t.join(", ");
 	}
 }
-function ri(e, t, n) {
-	let r = ni(n, e.sets.map(String));
+function ii(e, t, n) {
+	let r = ri(n, e.sets.map(String));
 	return I(t, e.sets.length === 1 ? "elsewhere.Set_1" : "elsewhere.Set_n", { sets: r });
 }
-function ii(e, t) {
+function ai(e, t) {
 	return I(t, e.sets.length === 1 ? "elsewhere.verb_1" : "elsewhere.verb_n");
 }
-function ai(e, t, n) {
+function oi(e, t, n) {
 	return I(t, "elsewhere.blocker", {
-		sets: ri(e, t, n),
-		verb: ii(e, t),
-		name: ei(e)
+		sets: ii(e, t, n),
+		verb: ai(e, t),
+		name: ti(e)
 	});
 }
-function oi(e) {
+function si(e) {
 	return /^set \d+ is also in (\S+)$/.exec(e)?.[1] ?? null;
 }
-function si(e, t) {
-	return I(t, `elsewhere.state.${$r(e)}`);
+function ci(e, t) {
+	return I(t, `elsewhere.state.${ei(e)}`);
 }
 var G = class extends w {
 	constructor(...e) {
@@ -10149,7 +10169,7 @@ var G = class extends w {
 		this.busy = !0;
 		let n = this.live;
 		try {
-			await this.ack(e.integration, t), this.note = !t && n ? this.tr("elsewhere.withdrawn_live", { name: ei(e) }) : null;
+			await this.ack(e.integration, t), this.note = !t && n ? this.tr("elsewhere.withdrawn_live", { name: ti(e) }) : null;
 		} finally {
 			this.busy = !1, this.asking = null;
 		}
@@ -10159,9 +10179,9 @@ var G = class extends w {
 		return e.length ? this.compact ? b`<div class="txt">
         <b>${this.tr("elsewhere.title")}</b>
         ${e.map((e) => b`<div>
-              ${ei(e)} · ${ti(e, this.uiLang)} —
-              <span class=${$r(e)}
-                >${si(e, this.uiLang)}</span
+              ${ti(e)} · ${ni(e, this.uiLang)} —
+              <span class=${ei(e)}
+                >${ci(e, this.uiLang)}</span
               >
             </div>`)}
       </div>` : b`<section aria-labelledby="ew-title">
@@ -10169,12 +10189,12 @@ var G = class extends w {
         <p class="sub">${this.tr("elsewhere.sub")}</p>
         <ul>
           ${e.map((e) => {
-			let t = $r(e);
+			let t = ei(e);
 			return b`<li>
-              <span class="nm">${ei(e)}</span>
-              <span class="sets">${ti(e, this.uiLang)}</span>
+              <span class="nm">${ti(e)}</span>
+              <span class="sets">${ni(e, this.uiLang)}</span>
               <span class="st ${t}"
-                ><i class="dot"></i>${si(e, this.uiLang)}</span
+                ><i class="dot"></i>${ci(e, this.uiLang)}</span
               >
               ${this.ack && t === "blocks" ? b`<button
                       type="button"
@@ -10182,7 +10202,7 @@ var G = class extends w {
                       ?disabled=${this.busy}
                       @click=${() => this.asking = e}
                     >
-                      ${this.tr("elsewhere.confirm", { name: ei(e) })}
+                      ${this.tr("elsewhere.confirm", { name: ti(e) })}
                     </button>` : this.ack && t === "acked" ? b`<button
                         type="button"
                         class="link"
@@ -10293,7 +10313,7 @@ var G = class extends w {
 	}
 };
 z([T({ attribute: !1 })], G.prototype, "view", void 0), z([T({ attribute: !1 })], G.prototype, "uiLang", void 0), z([T()], G.prototype, "locale", void 0), z([T({ attribute: !1 })], G.prototype, "ack", void 0), z([T({ type: Boolean })], G.prototype, "compact", void 0), z([T({ type: Boolean })], G.prototype, "live", void 0), z([E()], G.prototype, "note", void 0), z([E()], G.prototype, "asking", void 0), z([E()], G.prototype, "busy", void 0), G = z([o("zephyr-elsewhere")], G);
-var ci = class extends w {
+var li = class extends w {
 	constructor(...e) {
 		super(...e), this.uiLang = "en", this.locale = "en", this.busy = !1;
 	}
@@ -10314,10 +10334,10 @@ var ci = class extends w {
 	render() {
 		let e = this.item;
 		if (!e) return C;
-		let t = ei(e), n = (n) => I(this.uiLang, n, {
+		let t = ti(e), n = (n) => I(this.uiLang, n, {
 			name: t,
-			sets: ri(e, this.uiLang, this.locale),
-			verb: ii(e, this.uiLang)
+			sets: ii(e, this.uiLang, this.locale),
+			verb: ai(e, this.uiLang)
 		});
 		return b`<dialog
       class="dlg"
@@ -10408,51 +10428,51 @@ var ci = class extends w {
   `;
 	}
 };
-z([T({ attribute: !1 })], ci.prototype, "item", void 0), z([T({ attribute: !1 })], ci.prototype, "uiLang", void 0), z([T()], ci.prototype, "locale", void 0), z([T({ type: Boolean })], ci.prototype, "busy", void 0), ci = z([o("zephyr-elsewhere-ask")], ci);
-var li = [
+z([T({ attribute: !1 })], li.prototype, "item", void 0), z([T({ attribute: !1 })], li.prototype, "uiLang", void 0), z([T()], li.prototype, "locale", void 0), z([T({ type: Boolean })], li.prototype, "busy", void 0), li = z([o("zephyr-elsewhere-ask")], li);
+var ui = [
 	"morning",
 	"afternoon",
 	"evening",
 	"night"
-], ui = [
+], di = [
 	"dishwasher",
 	"washer",
 	"dryer_heat_pump",
 	"dryer_condenser"
 ];
-function di(e) {
-	return e.filter((e) => ui.includes(e.kind));
-}
-function fi(e, t) {
-	return e.planned.filter((e) => e.appliance === t).sort((e, t) => (e.best_start ?? "9999").localeCompare(t.best_start ?? "9999") || e.index - t.index);
+function fi(e) {
+	return e.filter((e) => di.includes(e.kind));
 }
 function pi(e, t) {
+	return e.planned.filter((e) => e.appliance === t).sort((e, t) => (e.best_start ?? "9999").localeCompare(t.best_start ?? "9999") || e.index - t.index);
+}
+function mi(e, t) {
 	let n = e.planned.filter((e) => e.appliance === t.id);
 	if (!n.length) return [];
 	let r = [Math.max(...n.map((e) => e.index))];
 	if (n.length === 1) for (let n of e.planned) n.appliance !== t.id && n.after === t.name && r.push(n.index);
 	return r.sort((e, t) => t - e);
 }
-function mi(e) {
+function hi(e) {
 	return e === "washer" ? 2 : 1;
 }
-function hi(e, t) {
-	return t >= mi(e) ? "max" : "plan";
+function gi(e, t) {
+	return t >= hi(e) ? "max" : "plan";
 }
-var gi = (e) => {
+var _i = (e) => {
 	let [t, n] = e.split(":").map(Number);
 	return t * 60 + n;
-}, _i = /* @__PURE__ */ new WeakMap();
-function vi(e, t, n, r) {
-	let i = n - n % 9e5, a = _i.get(e);
-	a || (a = /* @__PURE__ */ new Map(), _i.set(e, a));
+}, vi = /* @__PURE__ */ new WeakMap();
+function yi(e, t, n, r) {
+	let i = n - n % 9e5, a = vi.get(e);
+	a || (a = /* @__PURE__ */ new Map(), vi.set(e, a));
 	let o = `${t.id}|${t.kwh}|${t.minutes}|${t.window.from}|${t.window.until}|${t.profile_w?.length ?? 0}|${i}|${r}`;
 	if (a.has(o)) return a.get(o) ?? null;
 	a.size > 200 && a.clear();
-	let s = yi(e, t, i, r);
+	let s = bi(e, t, i, r);
 	return a.set(o, s), s;
 }
-function yi(e, t, n, r) {
+function bi(e, t, n, r) {
 	let i = D("en-GB", {
 		timeZone: r,
 		hour: "2-digit",
@@ -10460,11 +10480,11 @@ function yi(e, t, n, r) {
 		hourCycle: "h23"
 	}), a = Math.max(1, t.minutes), o = t.profile_w && t.profile_w.length ? t.profile_w.map((e) => e / 6e4) : Array(a).fill(t.kwh / a), s = o.length, c = /* @__PURE__ */ new Map();
 	for (let t of e) t.buy !== null && c.set(new Date(t.start).getTime(), t.buy);
-	let l = t.window.from ? gi(t.window.from) : null, u = gi(t.window.until), d = (e) => l === null ? !0 : l <= u ? e >= l && e <= u : e >= l || e <= u, f = null;
+	let l = t.window.from ? _i(t.window.from) : null, u = _i(t.window.until), d = (e) => l === null ? !0 : l <= u ? e >= l && e <= u : e >= l || e <= u, f = null;
 	for (let t of e) {
 		let e = new Date(t.start).getTime();
 		if (e + 9e5 <= n || t.buy === null || l === null && e - n > 864e5) continue;
-		let r = gi(i.format(new Date(e)));
+		let r = _i(i.format(new Date(e)));
 		if (!d(r) || !d((r + s) % 1440)) continue;
 		let a = 0, u = !0;
 		for (let t = 0; t < s; t++) {
@@ -10479,7 +10499,7 @@ function yi(e, t, n, r) {
 	}
 	return f;
 }
-var bi = class extends w {
+var xi = class extends w {
 	constructor(...e) {
 		super(...e), this.quarters = [], this.uiLang = "en", this.locale = "en", this.timeZone = "UTC", this.clockMs = Date.now(), this.busy = null;
 	}
@@ -10494,7 +10514,7 @@ var bi = class extends w {
 		if (!this.busy) {
 			this.busy = e.id;
 			try {
-				hi(e.kind, t) === "plan" && await this.plan?.(e.id, {});
+				gi(e.kind, t) === "plan" && await this.plan?.(e.id, {});
 			} finally {
 				this.busy = null;
 			}
@@ -10504,33 +10524,33 @@ var bi = class extends w {
 		if (e.stopPropagation(), !this.busy) {
 			this.busy = t.id;
 			try {
-				this.view && await this.clear?.(t.id, pi(this.view, t));
+				this.view && await this.clear?.(t.id, mi(this.view, t));
 			} finally {
 				this.busy = null;
 			}
 		}
 	}
 	render() {
-		let e = this.view, t = e ? di(e.appliances) : [];
+		let e = this.view, t = e ? fi(e.appliances) : [];
 		return !e || !t.length ? C : b`<div
       class="row"
       role="group"
       aria-label=${this.tr("appl.title")}
     >
-      ${t.map((t) => this.button(t, fi(e, t.id)))}
+      ${t.map((t) => this.button(t, pi(e, t.id)))}
     </div>`;
 	}
 	button(e, t) {
 		let r = t.length > 0, i = t.map((e) => e.fixed_start ?? e.best_start).filter((e) => !!e), a = t.reduce((e, t) => e + (t.cost ?? 0), 0), o = t.reduce((e, t) => e + (t.saving ?? 0), 0), s = t.find((e) => e.after)?.after ?? null, c, l = null;
 		if (!r) {
-			let t = n("estimate") ? null : vi(this.quarters, e, this.clockMs, this.timeZone);
+			let t = n("estimate") ? null : yi(this.quarters, e, this.clockMs, this.timeZone);
 			c = t === null ? this.tr("appl.tap") : this.tr("appl.per_run", { euro: A(t, this.locale) });
 		} else if (!i.length) c = this.tr("appl.calculating");
 		else {
 			let e = i.map((e, t) => t === 0 ? this.when(e) : P(e, this.locale, this.timeZone));
 			c = `${this.tr("appl.start")} ${e.join(` ${this.tr("appl.and")} `)} · ${A(a, this.locale)}`, l = s ? this.tr("appl.after_wash") : o >= .01 ? this.tr("appl.cheaper", { euro: A(o, this.locale) }) : null;
 		}
-		let u = hi(e.kind, t.length) === "max", d = u ? this.tr("appl.tap_max", { n: mi(e.kind) }) : this.tr(r ? "appl.tap_more" : "appl.tap_plan");
+		let u = gi(e.kind, t.length) === "max", d = u ? this.tr("appl.tap_max", { n: hi(e.kind) }) : this.tr(r ? "appl.tap_more" : "appl.tap_plan");
 		return b`<div class="w">
       <button
         type="button"
@@ -10709,22 +10729,22 @@ var bi = class extends w {
   `;
 	}
 };
-z([T({ attribute: !1 })], bi.prototype, "view", void 0), z([T({ attribute: !1 })], bi.prototype, "quarters", void 0), z([T({ attribute: !1 })], bi.prototype, "uiLang", void 0), z([T()], bi.prototype, "locale", void 0), z([T()], bi.prototype, "timeZone", void 0), z([T({ type: Number })], bi.prototype, "clockMs", void 0), z([T({ attribute: !1 })], bi.prototype, "plan", void 0), z([T({ attribute: !1 })], bi.prototype, "clear", void 0), z([E()], bi.prototype, "busy", void 0), bi = z([o("zephyr-appliances")], bi);
-function xi(e) {
+z([T({ attribute: !1 })], xi.prototype, "view", void 0), z([T({ attribute: !1 })], xi.prototype, "quarters", void 0), z([T({ attribute: !1 })], xi.prototype, "uiLang", void 0), z([T()], xi.prototype, "locale", void 0), z([T()], xi.prototype, "timeZone", void 0), z([T({ type: Number })], xi.prototype, "clockMs", void 0), z([T({ attribute: !1 })], xi.prototype, "plan", void 0), z([T({ attribute: !1 })], xi.prototype, "clear", void 0), z([E()], xi.prototype, "busy", void 0), xi = z([o("zephyr-appliances")], xi);
+function Si(e) {
 	return e.startsWith("dryer") ? "dryer" : ["washer", "dishwasher"].includes(e) ? e : "other";
 }
 // node_modules/lit-html/directive.js
-var Si = {
+var Ci = {
 	ATTRIBUTE: 1,
 	CHILD: 2,
 	PROPERTY: 3,
 	BOOLEAN_ATTRIBUTE: 4,
 	EVENT: 5,
 	ELEMENT: 6
-}, Ci = (e) => (...t) => ({
+}, wi = (e) => (...t) => ({
 	_$litDirective$: e,
 	values: t
-}), wi = class {
+}), Ti = class {
 	constructor(e) {}
 	get _$AU() {
 		return this._$AM._$AU;
@@ -10738,9 +10758,9 @@ var Si = {
 	update(e, t) {
 		return this.render(...t);
 	}
-}, Ti = class extends wi {
+}, Ei = class extends Ti {
 	constructor(e) {
-		if (super(e), this.it = C, e.type !== Si.CHILD) throw Error(this.constructor.directiveName + "() can only be used in child bindings");
+		if (super(e), this.it = C, e.type !== Ci.CHILD) throw Error(this.constructor.directiveName + "() can only be used in child bindings");
 	}
 	render(e) {
 		if (e === C || e == null) return this._t = void 0, this.it = e;
@@ -10756,13 +10776,13 @@ var Si = {
 		};
 	}
 };
-Ti.directiveName = "unsafeHTML", Ti.resultType = 1;
+Ei.directiveName = "unsafeHTML", Ei.resultType = 1;
 // node_modules/lit-html/directives/unsafe-svg.js
-var Ei = class extends Ti {};
-Ei.directiveName = "unsafeSVG", Ei.resultType = 2;
-var Di = Ci(Ei);
+var Di = class extends Ei {};
+Di.directiveName = "unsafeSVG", Di.resultType = 2;
+var Oi = wi(Di);
 // src/flow.ts
-function Oi(e, t, n, r = 0, i = 0) {
+function ki(e, t, n, r = 0, i = 0) {
 	let a = Math.max(0, e ?? 0), o = t ?? 0, s = n ?? 0, c = Math.max(0, o + a - s), l = Math.max(0, s), u = Math.max(0, -s), d = Math.min(Math.max(0, i ?? 0), l, a), f = Math.min(a - d, c), p = d + Math.min(a - d - f, l - d), m = Math.max(0, a - f - p), h = Math.min(u, c - f), g = Math.max(0, u - h), _ = Math.max(0, c - f - h), ee = Math.max(0, l - p);
 	return {
 		solar: a,
@@ -10781,25 +10801,25 @@ function Oi(e, t, n, r = 0, i = 0) {
 		}
 	};
 }
-var ki = {
+var Ai = {
 	solar: [320, 92],
 	grid: [104, 250],
 	house: [536, 250],
 	battery: [320, 408]
-}, Ai = [320, 250], ji = 50;
-function Mi(e, t) {
-	let [n, r] = ki[e], [i, a] = ki[t], o = (e, t, n, r) => {
+}, ji = [320, 250], Mi = 50;
+function Ni(e, t) {
+	let [n, r] = Ai[e], [i, a] = Ai[t], o = (e, t, n, r) => {
 		let i = Math.hypot(n - e, r - t) || 1;
 		return [e + (n - e) / i * 56, t + (r - t) / i * 56];
-	}, [s, c] = o(n, r, Ai[0], Ai[1]), [l, u] = o(i, a, Ai[0], Ai[1]);
-	return `M${s.toFixed(1)},${c.toFixed(1)} Q${Ai[0]},${Ai[1]} ${l.toFixed(1)},${u.toFixed(1)}`;
+	}, [s, c] = o(n, r, ji[0], ji[1]), [l, u] = o(i, a, ji[0], ji[1]);
+	return `M${s.toFixed(1)},${c.toFixed(1)} Q${ji[0]},${ji[1]} ${l.toFixed(1)},${u.toFixed(1)}`;
 }
-var Ni = {
+var Pi = {
 	solar: "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0-5v2.5m0 15V22M2 12h2.5m15 0H22M4.9 4.9l1.8 1.8m10.6 10.6 1.8 1.8M4.9 19.1l1.8-1.8m10.6-10.6 1.8-1.8",
 	grid: "M9 2 6 22m9-20 3 20M5.5 8h13M4.5 14h15M12 2v20",
 	house: "M3.5 11.5 12 4.5l8.5 7M6 10v9.5h12V10M10 19.5v-5h4v5",
 	battery: "M8 5.5h8a1.5 1.5 0 0 1 1.5 1.5v12.5A1.5 1.5 0 0 1 16 21H8a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 8 5.5zM10 3h4"
-}, Pi = class extends w {
+}, Fi = class extends w {
 	constructor(...e) {
 		super(...e), this.uiLang = "en", this.locale = "en", this.narrow = !1, this.onMedia = () => this.narrow = !!this.media?.matches;
 	}
@@ -10815,8 +10835,8 @@ var Ni = {
 	render() {
 		let e = this.now;
 		if (!e) return b`<div class="skeleton"></div>`;
-		let t = e.excluded?.active ? e.excluded.power_w ?? 0 : 0, n = Oi(e.solar_w, e.grid_w, e.battery_w, t, e.solar_sets_w), r = n.paths, i = Math.max(500, ...Object.values(r)), a = (e, t, n, a) => {
-			let o = r[e], s = Mi(t, n);
+		let t = e.excluded?.active ? e.excluded.power_w ?? 0 : 0, n = ki(e.solar_w, e.grid_w, e.battery_w, t, e.solar_sets_w), r = n.paths, i = Math.max(500, ...Object.values(r)), a = (e, t, n, a) => {
+			let o = r[e], s = Ni(t, n);
 			if (o < 10) return x`<path d=${s} class="track"></path>`;
 			let c = Math.min(1, o / i), l = 2 + Math.round(c * 3), u = (3.2 - c * 1.8).toFixed(2);
 			return x`<path d=${s} class="track lit ${a}" style=${`stroke-width:${2 + c * 3}`}></path>
@@ -10841,7 +10861,7 @@ var Ni = {
             <stop offset="100%" class="glow1"></stop>
           </radialGradient>
         </defs>
-        <circle cx=${Ai[0]} cy=${Ai[1]} r="150" fill="url(#glow)"></circle>
+        <circle cx=${ji[0]} cy=${ji[1]} r="150" fill="url(#glow)"></circle>
         ${a("solar_house", "solar", "house", "sun")}
         ${a("solar_battery", "solar", "battery", "sun")}
         ${a("solar_grid", "solar", "grid", "sun")}
@@ -10849,7 +10869,7 @@ var Ni = {
         ${a("grid_battery", "grid", "battery", "grid")}
         ${a("battery_house", "battery", "house", "bat")}
         ${a("battery_grid", "battery", "grid", "bat")}
-        <circle cx=${Ai[0]} cy=${Ai[1]} r="5" class="hub"></circle>
+        <circle cx=${ji[0]} cy=${ji[1]} r="5" class="hub"></circle>
         ${this.node("solar", this.tr("flow.solar"), j(n.solar, this.locale), e.curtail?.active && e.curtail.percent !== null ? this.tr("flow.curtailed", { pct: e.curtail.percent }) : e.curtail?.active && e.curtail.switch_on ? this.tr("flow.inverter_off") : n.solar < 10 ? this.tr("flow.none") : e.solar_estimated ? this.tr("flow.estimated") : "", n.solar >= 10)}
         ${this.node("grid", this.tr(Math.abs(n.grid) < 30 ? "flow.grid" : n.grid > 0 ? "flow.grid_in" : "flow.grid_out"), j(Math.abs(n.grid), this.locale), Math.abs(n.grid) < 30 ? this.tr("flow.balanced") : "", Math.abs(n.grid) >= 30)}
         ${this.node("house", this.tr("flow.house"), j(n.house, this.locale), n.airco >= 10 ? this.tr("flow.airco", {
@@ -10857,9 +10877,9 @@ var Ni = {
 			what: Ct(e.excluded?.items?.filter((e) => e.active), this.uiLang)
 		}) : "", !0)}
         ${this.node("battery", this.tr(n.battery > 10 ? "flow.charging" : n.battery < -10 ? "flow.delivering" : "flow.battery"), j(Math.abs(n.battery), this.locale), e.curtail?.export_blocked ? `${o === null ? "" : `${N(o, this.locale)} · `}${this.tr("flow.export_blocked")}` : o === null ? "" : N(o, this.locale), Math.abs(n.battery) > 10)}
-        ${o === null ? C : x`<circle cx=${ki.battery[0]} cy=${ki.battery[1]} r=${46} class="socring"
+        ${o === null ? C : x`<circle cx=${Ai.battery[0]} cy=${Ai.battery[1]} r=${46} class="socring"
               stroke-dasharray=${`${s * Math.max(0, Math.min(100, o)) / 100} ${s}`}
-              transform=${`rotate(-90 ${ki.battery[0]} ${ki.battery[1]})`}></circle>`}
+              transform=${`rotate(-90 ${Ai.battery[0]} ${Ai.battery[1]})`}></circle>`}
       </svg>
       <p class="sum">${this.summary(n)}</p>
     </section>`;
@@ -10871,12 +10891,12 @@ var Ni = {
 		return `${i.charAt(0).toUpperCase()}${i.slice(1)}.`;
 	}
 	node(e, t, n, r, i) {
-		let [a, o] = ki[e], s = this.narrow ? 1.7 : 1, c = e === "solar" && this.narrow, l = c ? a + ji + 16 : a, u = c ? o - 30 : e === "solar" ? o - ji - 44 : o + ji + 26 * s, d = c ? "start" : "middle";
+		let [a, o] = Ai[e], s = this.narrow ? 1.7 : 1, c = e === "solar" && this.narrow, l = c ? a + Mi + 16 : a, u = c ? o - 30 : e === "solar" ? o - Mi - 44 : o + Mi + 26 * s, d = c ? "start" : "middle";
 		return x`<g class=${`node ${e}${i ? " active" : ""}`} text-anchor=${d}>
       <circle cx=${a} cy=${o} r=${58} class="halo"></circle>
-      <circle cx=${a} cy=${o} r=${ji} class="disc"></circle>
+      <circle cx=${a} cy=${o} r=${Mi} class="disc"></circle>
       <circle cx=${a} cy=${o} r=${46} class="ring"></circle>
-      <g transform=${`translate(${a - 22} ${o - 22}) scale(1.833)`}><path d=${Ni[e]} class="icon"></path></g>
+      <g transform=${`translate(${a - 22} ${o - 22}) scale(1.833)`}><path d=${Pi[e]} class="icon"></path></g>
       <text x=${l} y=${u} class="label" text-anchor=${d}>${t.toUpperCase()}</text>
       <text x=${l} y=${u + 26 * s} class="value" text-anchor=${d}>${n}</text>
       ${r ? x`<text x=${l} y=${u + 44 * s} class="sub" text-anchor=${d}>${r}</text>` : C}
@@ -11072,15 +11092,15 @@ var Ni = {
   `;
 	}
 };
-z([T({ attribute: !1 })], Pi.prototype, "now", void 0), z([T({ attribute: !1 })], Pi.prototype, "uiLang", void 0), z([T()], Pi.prototype, "locale", void 0), z([E()], Pi.prototype, "narrow", void 0), Pi = z([o("zephyr-flow")], Pi);
+z([T({ attribute: !1 })], Fi.prototype, "now", void 0), z([T({ attribute: !1 })], Fi.prototype, "uiLang", void 0), z([T()], Fi.prototype, "locale", void 0), z([E()], Fi.prototype, "narrow", void 0), Fi = z([o("zephyr-flow")], Fi);
 // src/now.ts
-var Fi = /* @__PURE__ */ new Set([
+var Ii = /* @__PURE__ */ new Set([
 	"delivering",
 	"charging_solar",
 	"plan_charge",
 	"plan_hold",
 	"plan_export"
-]), Ii = /* @__PURE__ */ new Set([
+]), Li = /* @__PURE__ */ new Set([
 	"p1_missing",
 	"p1_lost",
 	"p1_stale",
@@ -11089,22 +11109,22 @@ var Fi = /* @__PURE__ */ new Set([
 	"blocked",
 	"temperature"
 ]);
-function Li(e) {
-	return !e || Fi.has(e) ? "hide" : Ii.has(e) ? "warn" : "note";
-}
 function Ri(e) {
+	return !e || Ii.has(e) ? "hide" : Li.has(e) ? "warn" : "note";
+}
+function zi(e) {
 	if (!e) return null;
 	for (let [t, n] of Object.entries(e)) if (t.startsWith("update.") && String(n.attributes?.release_url ?? "").toLowerCase().includes("github.com/cardinal808/zephyr/")) return n;
 	return null;
 }
-var zi = (e) => String(e ?? "").replace(/^v/i, "");
-function Bi(e, t) {
-	let n = zi(e);
+var Bi = (e) => String(e ?? "").replace(/^v/i, "");
+function Vi(e, t) {
+	let n = Bi(e);
 	if (!t) return {
 		kind: "version",
 		running: n
 	};
-	let r = zi(t.attributes.installed_version), i = zi(t.attributes.latest_version);
+	let r = Bi(t.attributes.installed_version), i = Bi(t.attributes.latest_version);
 	return r && n && r !== n ? {
 		kind: "restart",
 		running: n,
@@ -11121,14 +11141,14 @@ function Bi(e, t) {
 		running: n
 	};
 }
-function Vi(e, t) {
+function Hi(e, t) {
 	let n = Math.round(e), r = n > 0 ? "+" : n < 0 ? "−" : "", i = Math.abs(n) <= 50 ? "zero" : n > 0 ? "import" : "export";
 	return {
 		text: `${r}${k(Math.abs(n), t, 0)} W`,
 		kind: i
 	};
 }
-function Hi(e) {
+function Ui(e) {
 	let t = (t) => Math.max(0, Math.round(e[t] ?? 0)), n = t("solar_battery"), r = t("grid_battery"), i = t("solar_grid"), a = t("battery_grid"), o = (e) => e >= 1, s = o(n) && o(r) ? "sun_grid" : o(r) ? "grid" : "sun", c = o(i) && o(a) ? "sun_batt" : o(a) ? "batt" : "sun";
 	return [
 		{
@@ -11163,19 +11183,19 @@ function Hi(e) {
 		}
 	];
 }
-function Ui(e) {
+function Wi(e) {
 	return e.live || e.grid_w === null || e.grid_measured_w === null || e.grid_measured_w === void 0 || e.battery_w === null ? e.battery_w : e.battery_w + e.grid_w - e.grid_measured_w;
 }
-function Wi(e) {
+function Gi(e) {
 	return !e.live && e.grid_measured_w !== null && e.grid_measured_w !== void 0;
 }
-function Gi(e, t, n = 0) {
-	return Wi(e) ? t === "measured" ? Oi(e.solar_w, e.grid_measured_w ?? null, e.battery_w, n, e.solar_sets_w) : Oi(e.solar_w, e.grid_w, Ui(e), n, e.solar_sets_w) : Oi(e.solar_w, e.grid_w, e.battery_w, n, e.solar_sets_w);
+function Ki(e, t, n = 0) {
+	return Gi(e) ? t === "measured" ? ki(e.solar_w, e.grid_measured_w ?? null, e.battery_w, n, e.solar_sets_w) : ki(e.solar_w, e.grid_w, Wi(e), n, e.solar_sets_w) : ki(e.solar_w, e.grid_w, e.battery_w, n, e.solar_sets_w);
 }
-var Ki = 50;
-function qi(e) {
+var qi = 50;
+function Ji(e) {
 	let { soc: t, battery_w: n, capacity_kwh: r } = e;
-	if (t === null || n === null || r === null || r <= 0 || Math.abs(n) < Ki) return null;
+	if (t === null || n === null || r === null || r <= 0 || Math.abs(n) < qi) return null;
 	let i = n > 0, a = i ? e.max_soc : e.min_soc + Math.max(0, e.buffer_pct ?? 0), o = Math.abs(a - t) / 100 * r;
 	return (i ? a - t : t - a) <= 0 || o <= 0 ? null : {
 		kind: i ? "full" : "empty",
@@ -11183,7 +11203,7 @@ function qi(e) {
 	};
 }
 // src/house.ts
-var Ji = {}, K = {
+var Yi = {}, K = {
 	sun: "var(--h-sun)",
 	batt: "var(--h-batt)",
 	house: "var(--h-house)",
@@ -11191,12 +11211,12 @@ var Ji = {}, K = {
 	ev: "var(--h-ev)",
 	exp: "var(--h-exp)"
 };
-Object.assign(Ji, {
+Object.assign(Yi, {
 	sun: K.sun,
 	batt: K.batt,
 	grid: K.grid
 });
-var Yi = {
+var Xi = {
 	sun: "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4\"/>",
 	batt: "<rect x=\"7\" y=\"4\" width=\"10\" height=\"17\" rx=\"2\"/><path d=\"M10 2h4M12 9v6M9 12h6\"/>",
 	house: "<path d=\"M3 11l9-7 9 7M5 10v10h14V10M10 20v-5h4v5\"/>",
@@ -11206,13 +11226,13 @@ var Yi = {
 	wash: "<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><circle cx=\"12\" cy=\"13\" r=\"4.5\"/><path d=\"M7 6h3\"/>",
 	leaf: "<path d=\"M4 20C4 10 10 4 20 4c0 10-6 16-16 16zM4 20l9-9\"/>"
 };
-function Xi(e) {
+function Zi(e) {
 	let t = {};
 	for (let n of e) n.shown && (t[n.floor] ??= []).push(n);
 	return t;
 }
-var Zi = 3e5;
-function Qi(e, t, n, r = Zi) {
+var Qi = 3e5;
+function $i(e, t, n, r = Qi) {
 	if (e.length <= 2) return {
 		devs: e,
 		ranking: void 0
@@ -11229,7 +11249,7 @@ function Qi(e, t, n, r = Zi) {
 		ranking: i
 	};
 }
-var $i = [
+var ea = [
 	"roof",
 	"shed_solar",
 	"battery",
@@ -11243,11 +11263,11 @@ var $i = [
 	"shed",
 	"outside"
 ];
-function ea(e, t, n = 50) {
+function ta(e, t, n = 50) {
 	let r = Object.keys(e).reduce((t, n) => e[n] > e[t] ? n : t);
 	return e[r] < 10 ? null : t && t !== r && e[r] < e[t] + n && e[t] >= 10 ? t : r;
 }
-var ta = class {
+var na = class {
 	constructor(e = 10, t = 5e3) {
 		this.perSecond = e, this.resetAfter = t, this.history = [], this.times = [], this.stoppedAt = null, this.warned = !1;
 	}
@@ -11255,7 +11275,7 @@ var ta = class {
 		return this.stoppedAt !== null && t - this.stoppedAt < this.resetAfter ? (this.stoppedAt = t, !1) : (this.stoppedAt = null, this.times = this.times.filter((e) => t - e < 1e3), this.history.length >= 2 && this.history[this.history.length - 2] === e || this.times.length >= this.perSecond ? (this.stoppedAt = t, this.warned || (this.warned = !0, console.warn("ZEPHYR: the house picture kept moving; it keeps its last layout")), !1) : (this.times.push(t), this.history = [...this.history.slice(-1), e], !0));
 	}
 };
-function na(e) {
+function ra(e) {
 	let t = [], n = (n, r) => {
 		let i = r.map(([t, n]) => [n, e[t] ?? 0]).filter(([, e]) => e >= 10);
 		i.length && t.push({
@@ -11270,17 +11290,17 @@ function na(e) {
 		["solar_grid", "grid"]
 	]), n("batt", [["battery_house", "house"], ["battery_grid", "grid"]]), n("grid", [["grid_house", "house"], ["grid_battery", "battery"]]), t;
 }
-var ra = .24;
-function ia(e, t, n, r) {
-	let i = Math.min(e[0], .76) * n, a = i + ra * n, o = e[1] * r + .035 * n, s = t[0] * n, c = t[1] * r, l = s < i ? i : s > a ? a : s;
+var ia = .24;
+function aa(e, t, n, r) {
+	let i = Math.min(e[0], .76) * n, a = i + ia * n, o = e[1] * r + .035 * n, s = t[0] * n, c = t[1] * r, l = s < i ? i : s > a ? a : s;
 	return l === s ? [[s, o], [s, c]] : [
 		[l, o],
 		[s, o],
 		[s, c]
 	];
 }
-var aa = 1800, oa = 1150, sa = 1230;
-function ca(e) {
+var oa = 1800, sa = 1150, ca = 1230;
+function la(e) {
 	let t = e === 3;
 	return {
 		storeys: e,
@@ -11404,7 +11424,7 @@ function ca(e) {
 		}
 	};
 }
-function la(e, t = 10) {
+function ua(e, t = 10) {
 	let n = [...e].sort((e, t) => e.y - t.y), r = [], i = 0;
 	for (let e = 0; e < n.length - 1; e++) i += n[e].w, n[e + 1].y !== n[e].y && r.push({
 		y0: n[e].y,
@@ -11414,7 +11434,7 @@ function la(e, t = 10) {
 	});
 	return r;
 }
-function ua(e, t, n, r) {
+function da(e, t, n, r) {
 	let i = [], a = t;
 	for (let t of e) {
 		let e = Math.max(t.want - t.h / 2, a);
@@ -11427,19 +11447,19 @@ function ua(e, t, n, r) {
 	}
 	return Object.fromEntries(e.map((e, t) => [e.k, Math.round(i[t])]));
 }
-function da(e, t) {
+function fa(e, t) {
 	return t === 2 && e === "attic" ? "first" : e;
 }
-function fa(e, t) {
+function pa(e, t) {
 	return e[0] === t[0] || e[1] === t[1] ? [e, t] : [
 		e,
 		[t[0], e[1]],
 		t
 	];
 }
-var pa = class extends w {
+var ma = class extends w {
 	constructor(...e) {
-		super(...e), this.uiLang = "en", this.locale = "en", this.base = "", this.dom = null, this.ranking = {}, this.measured = { y: {} }, this.measureFrame = 0, this.measureGuard = new ta(), this.ownUrl = null, this.ownSigned = -1;
+		super(...e), this.uiLang = "en", this.locale = "en", this.base = "", this.dom = null, this.ranking = {}, this.measured = { y: {} }, this.measureFrame = 0, this.measureGuard = new na(), this.ownUrl = null, this.ownSigned = -1;
 	}
 	tr(e, t = {}) {
 		return I(this.uiLang, e, t);
@@ -11449,7 +11469,7 @@ var pa = class extends w {
 		return `house.${t === "empty" || t === "full" ? t : "idle"}${e}`;
 	}
 	batt() {
-		return ja(this.view?.battery_label, this.view?.battery_types ?? "auto");
+		return Ma(this.view?.battery_label, this.view?.battery_types ?? "auto");
 	}
 	battHead() {
 		let e = this.batt();
@@ -11468,22 +11488,22 @@ var pa = class extends w {
 	render() {
 		let e = this.now;
 		if (!e) return b`<section class="card skeleton"></section>`;
-		let t = this.devices(), n = Gi(e, "measured", e.excluded?.active ? e.excluded.power_w ?? 0 : 0), r = t.find((e) => e.kind === "ev") ?? null, i = this.items(e, t), a = this.view?.picture ?? null, o = ((this.view?.house_style ?? "default") === "alt" ? "alt" : "default") == "alt" ? 2 : 3;
+		let t = this.devices(), n = Ki(e, "measured", e.excluded?.active ? e.excluded.power_w ?? 0 : 0), r = t.find((e) => e.kind === "ev") ?? null, i = this.items(e, t), a = this.view?.picture ?? null, o = ((this.view?.house_style ?? "default") === "alt" ? "alt" : "default") == "alt" ? 2 : 3;
 		return b`<section class="card" aria-label=${this.tr("house.title")}>
       ${a ? this.ownStage(a, i) : this.newStage(i, o)}
       ${this.bar(n, r)}
-      ${Wi(e) ? b`<p class="scenario">${this.tr("house.measured_shadow")}</p>` : C}
+      ${Gi(e) ? b`<p class="scenario">${this.tr("house.measured_shadow")}</p>` : C}
       ${this.list(t, Math.max(0, n.house - this.known(t)), a ? 3 : o)}
     </section>`;
 	}
 	devices() {
-		return Sa(this.view?.devices ?? [], (e) => this.tr(e));
+		return Ca(this.view?.devices ?? [], (e) => this.tr(e));
 	}
 	known(e) {
-		return e.filter(Oa).reduce((e, t) => e + (t.power_w ?? 0), 0);
+		return e.filter(ka).reduce((e, t) => e + (t.power_w ?? 0), 0);
 	}
 	items(e, t) {
-		let n = Gi(e, "measured", e.excluded?.active ? e.excluded.power_w ?? 0 : 0), r = t.find((e) => e.kind === "ev") ?? null, i = Xi(t.filter((e) => e.kind !== "ev")), a = Math.max(0, n.house - this.known(t)), { roof: o, shed: s } = Aa(e, this.view?.sets_solar), c = e.curtail?.active ? e.curtail : null, l = (e) => (i[e] ?? []).reduce((e, t) => e + (t.power_w ?? 0), 0), u = (t) => ({
+		let n = Ki(e, "measured", e.excluded?.active ? e.excluded.power_w ?? 0 : 0), r = t.find((e) => e.kind === "ev") ?? null, i = Zi(t.filter((e) => e.kind !== "ev")), a = Math.max(0, n.house - this.known(t)), { roof: o, shed: s } = ja(e, this.view?.sets_solar), c = e.curtail?.active ? e.curtail : null, l = (e) => (i[e] ?? []).reduce((e, t) => e + (t.power_w ?? 0), 0), u = (t) => ({
 			...this.floorItem(t, i[t] ?? [], null, e),
 			power: t === "shed" || t === "outside" ? 0 : l(t)
 		});
@@ -11566,16 +11586,16 @@ var pa = class extends w {
 	measure() {
 		let e = this.renderRoot.querySelector(".stage.new");
 		if (!e || !e.clientHeight) return;
-		let t = e.getBoundingClientRect(), n = oa / t.height, r = aa / t.width, i = {};
+		let t = e.getBoundingClientRect(), n = sa / t.height, r = oa / t.width, i = {};
 		for (let r of e.querySelectorAll(".lcol [data-k], .rcol [data-k]")) {
 			let e = r.getBoundingClientRect();
 			i[r.dataset.k] = Math.round((e.top + e.height / 2 - t.top) * n);
 		}
-		let a = e.querySelector(".lcol")?.getBoundingClientRect(), o = e.querySelector(".rcol")?.getBoundingClientRect(), s = ca(this.view?.house_style === "alt" ? 2 : 3).floors, c = [...e.querySelectorAll(".boxes > .fbox")].map((e) => ({
+		let a = e.querySelector(".lcol")?.getBoundingClientRect(), o = e.querySelector(".rcol")?.getBoundingClientRect(), s = la(this.view?.house_style === "alt" ? 2 : 3).floors, c = [...e.querySelectorAll(".boxes > .fbox")].map((e) => ({
 			k: e.dataset.k,
 			want: (s[e.dataset.k] ?? 0) - 60,
 			h: e.getBoundingClientRect().height * n
-		})), l = o ? ua(c, (o.bottom - t.top) * n + 28, 966, 24) : {};
+		})), l = o ? da(c, (o.bottom - t.top) * n + 28, 966, 24) : {};
 		for (let e of c) i[e.k] = Math.round((l[e.k] ?? 0) + e.h / 2);
 		let u = {
 			y: i,
@@ -11589,15 +11609,15 @@ var pa = class extends w {
 		}).some((e) => Math.abs((i[e] ?? -99) - (d.y[e] ?? -99)) > 2) || Math.abs((u.lx ?? 0) - (d.lx ?? 0)) > 2 || Math.abs((u.rx ?? 0) - (d.rx ?? 0)) > 2 || Object.keys(l).some((e) => Math.abs(l[e] - (d.top?.[e] ?? -99)) > 2)) && this.measureGuard.allow(JSON.stringify(u), performance.now()) && (this.measured = u);
 	}
 	mainColor(e) {
-		let t = ea({
+		let t = ta({
 			sun: e.solar - e.paths.solar_battery,
 			batt: Math.max(0, -e.battery),
 			grid: Math.max(0, e.grid)
 		}, this.dom);
-		return t !== this.dom && queueMicrotask(() => this.dom = t), t ? Ji[t] : K.house;
+		return t !== this.dom && queueMicrotask(() => this.dom = t), t ? Yi[t] : K.house;
 	}
 	newStage(e, t) {
-		let n = ca(t), r = this.now, i = Gi(r, "measured", r.excluded?.active ? r.excluded.power_w ?? 0 : 0), a = this.mainColor(i), o = i.battery, s = this.devices().filter((e) => e.kind !== "ev" && e.shown), c = (e) => s.filter((n) => da(n.floor, t) === e), l = (e) => c(e).reduce((e, t) => e + (t.power_w ?? 0), 0), u = this.measured, d = Object.keys(n.floors).map((e) => ({
+		let n = la(t), r = this.now, i = Ki(r, "measured", r.excluded?.active ? r.excluded.power_w ?? 0 : 0), a = this.mainColor(i), o = i.battery, s = this.devices().filter((e) => e.kind !== "ev" && e.shown), c = (e) => s.filter((n) => fa(n.floor, t) === e), l = (e) => c(e).reduce((e, t) => e + (t.power_w ?? 0), 0), u = this.measured, d = Object.keys(n.floors).map((e) => ({
 			k: e,
 			y: n.floors[e],
 			w: l(e)
@@ -11630,7 +11650,7 @@ var pa = class extends w {
 				y: n.grid.y,
 				w: i.grid
 			}
-		], ee = _.some((e) => Math.abs(e.w) >= 10), v = sa, te = (e, t) => t ? [...e].reverse() : e, ne = [
+		], ee = _.some((e) => Math.abs(e.w) >= 10), v = ca, te = (e, t) => t ? [...e].reverse() : e, ne = [
 			n.battery.from,
 			[n.battery.from[0], n.battery.y],
 			[v, n.battery.y]
@@ -11694,7 +11714,7 @@ var pa = class extends w {
 				p
 			]
 		], ue = n.boxes, de = (e) => e.name ?? this.tr(`stroom.kind_${e.kind}`), fe = (e) => {
-			let t = u.top?.[e] ?? (n.floors[e] ?? 0) - 44, i = Qi(c(e), this.ranking[e], Date.now());
+			let t = u.top?.[e] ?? (n.floors[e] ?? 0) - 44, i = $i(c(e), this.ranking[e], Date.now());
 			i.ranking ? this.ranking[e] = i.ranking : delete this.ranking[e];
 			let o = i.devs;
 			return this.nbox(null, {
@@ -11703,13 +11723,13 @@ var pa = class extends w {
 				color: a,
 				accent: !0,
 				cls: "fbox",
-				style: e === "shed" || e === "outside" ? void 0 : `top:${t / oa * 100}%`,
+				style: e === "shed" || e === "outside" ? void 0 : `top:${t / sa * 100}%`,
 				lines: o.length ? o.map((e) => b`<span
                   class=${(e.power_w ?? 0) >= 10 || yt(r.excluded, e.id) ? "dl" : "dl dim"}
                   >${de(e)} <b>${this.devW(e)}</b></span
                 >`) : [b`<span class="dim">–</span>`]
 			});
-		}, pe = this.batt().text, me = this.tr(o > 10 ? "house.charging" : o < -10 ? "house.delivering" : this.idleKey()), he = Ma(this.view?.sets_solar, this.view?.shed_solar, r.solar_external_shed_w), ge = t === 3 ? 0 : -30, _e = [
+		}, pe = this.batt().text, me = this.tr(o > 10 ? "house.charging" : o < -10 ? "house.delivering" : this.idleKey()), he = Na(this.view?.sets_solar, this.view?.shed_solar, r.solar_external_shed_w), ge = t === 3 ? 0 : -30, _e = [
 			[470, 345],
 			[628, 432],
 			[508, 526],
@@ -11721,7 +11741,7 @@ var pa = class extends w {
         alt=""
         draggable="false"
       />
-      <svg viewBox="0 0 ${aa} ${oa}" aria-hidden="true">
+      <svg viewBox="0 0 ${oa} ${sa}" aria-hidden="true">
         ${he ? x`<polygon points=${_e.join(" ")} fill="#4a4f55"></polygon>` : C}
         ${[
 			"roof",
@@ -11820,11 +11840,11 @@ var pa = class extends w {
     </div>`;
 	}
 	bus(e, t, n) {
-		let r = sa, i = n.filter((e) => Math.abs(e.w) >= 10).map((e) => e.y), a = [Math.min(...i), Math.max(...i)], o = `M${r} ${a[0]} L${r} ${a[1]}`;
+		let r = ca, i = n.filter((e) => Math.abs(e.w) >= 10).map((e) => e.y), a = [Math.min(...i), Math.max(...i)], o = `M${r} ${a[0]} L${r} ${a[1]}`;
 		return x`<path d=${o} class="busglow" style=${`stroke:${t}`}></path>
       <path d=${o} class="buscore" style=${`stroke:${t}`}></path>
       <path d=${o} class="busshine"></path>
-      ${la(n).map((e) => e.dir === 0 || e.y1 <= a[0] || e.y0 >= a[1] ? C : this.beads(e.dir > 0 ? `M${r} ${e.y0} L${r} ${e.y1}` : `M${r} ${e.y1} L${r} ${e.y0}`, t, e.w))}`;
+      ${ua(n).map((e) => e.dir === 0 || e.y1 <= a[0] || e.y0 >= a[1] ? C : this.beads(e.dir > 0 ? `M${r} ${e.y0} L${r} ${e.y1}` : `M${r} ${e.y1} L${r} ${e.y0}`, t, e.w))}`;
 	}
 	bead(e, t, n, r = !1) {
 		if (n < 10) return C;
@@ -11855,7 +11875,7 @@ var pa = class extends w {
     </g>`;
 	}
 	nbox(e, t) {
-		let n = e ? `left:${e[0] / aa * 100}%;top:${e[1] / oa * 100}%;width:${e[2] / aa * 100}%;min-height:${e[3] / oa * 100}%;--c:${t.color}` : `--c:${t.color};${t.style ?? ""}`;
+		let n = e ? `left:${e[0] / oa * 100}%;top:${e[1] / sa * 100}%;width:${e[2] / oa * 100}%;min-height:${e[3] / sa * 100}%;--c:${t.color}` : `--c:${t.color};${t.style ?? ""}`;
 		return b`<div
       class=${`nbox${t.accent ? " accent" : ""}${t.frame ? " frame" : ""}${t.off ? " off" : ""}${t.cls ? ` ${t.cls}` : ""}`}
       style=${n}
@@ -11869,7 +11889,7 @@ var pa = class extends w {
     </div>`;
 	}
 	ownStage(e, t) {
-		let n = e.width || 1600, r = e.height || 1200, i = $i.filter((t) => !e.hidden.includes(t) && e.items[t]?.box), a = this.now, o = Gi(a, "measured", a.excluded?.active ? a.excluded.power_w ?? 0 : 0), s = (t) => {
+		let n = e.width || 1600, r = e.height || 1200, i = ea.filter((t) => !e.hidden.includes(t) && e.items[t]?.box), a = this.now, o = Ki(a, "measured", a.excluded?.active ? a.excluded.power_w ?? 0 : 0), s = (t) => {
 			let a = e.items[t]?.point;
 			return a && i.includes(t) ? [a[0] * n, a[1] * r] : null;
 		}, c = s("home"), l = this.mainColor(o), u = c ? x`${[
@@ -11900,7 +11920,7 @@ var pa = class extends w {
 		].map(([e, t, n, r]) => {
 			let i = s(e);
 			if (!i) return C;
-			let a = fa(i, c);
+			let a = pa(i, c);
 			return this.line(r ? [...a].reverse() : a, t, n);
 		})}
         ${[
@@ -11911,7 +11931,7 @@ var pa = class extends w {
 			"basement"
 		].map((e) => {
 			let n = s(e);
-			return n && (e !== "ev" || t.ev.active) ? this.line(fa(n, c).reverse(), l, t[e].power) : C;
+			return n && (e !== "ev" || t.ev.active) ? this.line(pa(n, c).reverse(), l, t[e].power) : C;
 		})}
         ${this.dot(c, l)}` : C;
 		return b`<div class="stage own" style=${`aspect-ratio:${n}/${r}`}>
@@ -11921,7 +11941,7 @@ var pa = class extends w {
         ${i.map((i) => {
 			let a = e.items[i];
 			if (!a?.point || !a.box) return C;
-			let o = ia(a.box, a.point, n, r), s = o[o.length - 1], u = i === "home" ? l : t[i].color;
+			let o = aa(a.box, a.point, n, r), s = o[o.length - 1], u = i === "home" ? l : t[i].color;
 			return c ? x`<path d=${`M${o.map((e) => e.join(" ")).join(" L")}`} class="pointer" style=${`stroke:${u}`}></path>${this.dot(s, u)}` : x`${this.line(o, u, t[i].power)}${this.dot(s, u)}`;
 		})}
       </svg>
@@ -11930,7 +11950,7 @@ var pa = class extends w {
 			let [r, i] = e.items[n]?.box ?? [0, 0], a = n === "home" ? {
 				...t.home,
 				color: l,
-				lines: [...t.home.lines, ...na(o.paths).length ? this.header(o.paths).lines : []]
+				lines: [...t.home.lines, ...ra(o.paths).length ? this.header(o.paths).lines : []]
 			} : t[n];
 			return this.placed(r, i, a);
 		})}
@@ -11942,7 +11962,7 @@ var pa = class extends w {
 		e && this.sign && e.version !== this.ownSigned && (this.ownSigned = e.version, this.sign(`/api/zephyr/house_picture?v=${e.version}`).then((e) => this.ownUrl = e, () => this.ownSigned = -1));
 	}
 	header(e) {
-		let t = (e) => this.tr(`house.src_${e}`), n = (e) => this.tr(`house.dst_${e}`), r = e ? na(e) : [];
+		let t = (e) => this.tr(`house.src_${e}`), n = (e) => this.tr(`house.dst_${e}`), r = e ? ra(e) : [];
 		return {
 			color: "#23435a",
 			icon: "leaf",
@@ -11966,7 +11986,7 @@ var pa = class extends w {
 		};
 	}
 	placed(e, t, n) {
-		let r = `left:${Math.min(e, .76) * 100}%;top:${t * 100}%;width:${ra * 100}%;--c:${n.color}`;
+		let r = `left:${Math.min(e, .76) * 100}%;top:${t * 100}%;width:${ia * 100}%;--c:${n.color}`;
 		return this.boxHtml(r, n);
 	}
 	boxHtml(e, t) {
@@ -11975,7 +11995,7 @@ var pa = class extends w {
       style=${e}
     >
       <span class="ic"
-        ><svg viewBox="0 0 24 24">${Di(Yi[t.icon])}</svg></span
+        ><svg viewBox="0 0 24 24">${Oi(Xi[t.icon])}</svg></span
       >
       <span class="tx"
         >${t.title}${t.lines.map((e) => b`<span class="ln">${e}</span>`)}</span
@@ -12044,7 +12064,7 @@ var pa = class extends w {
 			]
 		].map(([e, t, n, r, i, a]) => b`<div class=${a ? "" : "off"}>
             <span class="bic" style="--c:${t}"
-              ><svg viewBox="0 0 24 24">${Di(Yi[e])}</svg></span
+              ><svg viewBox="0 0 24 24">${Oi(Xi[e])}</svg></span
             >
             <span class="bt">${n}</span><b>${r}</b
             ><span class="bs">${i}</span>
@@ -12053,11 +12073,11 @@ var pa = class extends w {
 	}
 	list(e, t, n) {
 		return b`<ul class="list">
-      ${e.filter(Oa).map((e) => b`<li>
+      ${e.filter(ka).map((e) => b`<li>
             <span
               >${e.name ?? this.tr(`stroom.kind_${e.kind}`)}
               <small
-                >${this.tr(`settings.floors.${da(e.floor, n)}`)}</small
+                >${this.tr(`settings.floors.${fa(e.floor, n)}`)}</small
               ></span
             ><b>${this.devW(e)}</b>
           </li>`)}
@@ -12506,14 +12526,14 @@ var pa = class extends w {
   `;
 	}
 };
-z([T({ attribute: !1 })], pa.prototype, "now", void 0), z([T({ attribute: !1 })], pa.prototype, "view", void 0), z([T({ attribute: !1 })], pa.prototype, "uiLang", void 0), z([T()], pa.prototype, "locale", void 0), z([T()], pa.prototype, "base", void 0), z([T({ attribute: !1 })], pa.prototype, "sign", void 0), z([E()], pa.prototype, "dom", void 0), z([E()], pa.prototype, "measured", void 0), z([E()], pa.prototype, "ownUrl", void 0), pa = z([o("zephyr-house")], pa);
+z([T({ attribute: !1 })], ma.prototype, "now", void 0), z([T({ attribute: !1 })], ma.prototype, "view", void 0), z([T({ attribute: !1 })], ma.prototype, "uiLang", void 0), z([T()], ma.prototype, "locale", void 0), z([T()], ma.prototype, "base", void 0), z([T({ attribute: !1 })], ma.prototype, "sign", void 0), z([E()], ma.prototype, "dom", void 0), z([E()], ma.prototype, "measured", void 0), z([E()], ma.prototype, "ownUrl", void 0), ma = z([o("zephyr-house")], ma);
 // src/scheme.ts
-var ma = 10;
-function ha(e) {
-	return e >= ma ? "in" : e <= -10 ? "out" : "still";
+var ha = 10;
+function ga(e) {
+	return e >= ha ? "in" : e <= -10 ? "out" : "still";
 }
-function ga(e, t, n) {
-	let r = Sa(t?.devices ?? [], n), i = Gi(e, "measured", e.excluded?.active ? e.excluded.power_w ?? 0 : 0), a = r.filter(Oa), o = a.reduce((e, t) => e + (t.power_w ?? 0), 0), s = Aa(e, t?.sets_solar);
+function _a(e, t, n) {
+	let r = Ca(t?.devices ?? [], n), i = Ki(e, "measured", e.excluded?.active ? e.excluded.power_w ?? 0 : 0), a = r.filter(ka), o = a.reduce((e, t) => e + (t.power_w ?? 0), 0), s = ja(e, t?.sets_solar);
 	return {
 		solar: i.solar,
 		roof: s.roof,
@@ -12526,7 +12546,7 @@ function ga(e, t, n) {
 		devices: a
 	};
 }
-var _a = class extends w {
+var va = class extends w {
 	constructor(...e) {
 		super(...e), this.uiLang = "en", this.locale = "en";
 	}
@@ -12539,10 +12559,10 @@ var _a = class extends w {
 	render() {
 		let e = this.now;
 		if (!e) return b`<section class="card skeleton"></section>`;
-		let t = ga(e, this.view, (e) => this.tr(e)), n = ha(-t.battery), r = ha(t.grid), i = ha(t.solar), a = t.ev?.power_w ?? 0;
+		let t = _a(e, this.view, (e) => this.tr(e)), n = ga(-t.battery), r = ga(t.grid), i = ga(t.solar), a = t.ev?.power_w ?? 0;
 		return b`<section class="card" aria-label=${this.tr("house.title")}>
       <h2>${this.tr("house.title")}</h2>
-      ${Wi(e) ? b`<p class="scenario">${this.tr("house.measured_shadow")}</p>` : C}
+      ${Gi(e) ? b`<p class="scenario">${this.tr("house.measured_shadow")}</p>` : C}
       <div class="scheme">
         <div
           class="n sun ${i === "still" ? "dim" : ""}"
@@ -12587,7 +12607,7 @@ var _a = class extends w {
           ${this.head("batt", this.tr("house.battery"))}
           <b class="v">${this.w(Math.abs(t.battery))}</b>
           <span class="s"
-            >${this.tr(t.battery > ma ? "house.charging" : t.battery < -10 ? "house.delivering" : this.now?.action === "empty" || this.now?.action === "full" ? `house.${this.now.action}` : "house.idle")}${e.soc === null ? "" : ` · ${N(e.soc, this.locale)}`}</span
+            >${this.tr(t.battery > ha ? "house.charging" : t.battery < -10 ? "house.delivering" : this.now?.action === "empty" || this.now?.action === "full" ? `house.${this.now.action}` : "house.idle")}${e.soc === null ? "" : ` · ${N(e.soc, this.locale)}`}</span
           >
           ${e.soc === null ? C : b`<div class="soc">
                   <div
@@ -12595,15 +12615,15 @@ var _a = class extends w {
                   ></div>
                 </div>`}
           ${(() => {
-			let e = ja(this.view?.battery_label, this.view?.battery_types ?? "auto");
+			let e = Ma(this.view?.battery_label, this.view?.battery_types ?? "auto");
 			return e.text ? b`<span class="s small" title=${e.title}>${e.text}</span>` : e.sets > 1 ? b`<span class="s small" title=${e.title}
                     >${this.tr("house.sets_n", { n: e.sets })}</span
                   >` : C;
 		})()}
         </div>
-        ${t.ev ? b`${this.link("le", ha(-a), K.ev, a, !0, !0)}
+        ${t.ev ? b`${this.link("le", ga(-a), K.ev, a, !0, !0)}
                 <div
-                  class="n ev ${a < ma ? "dim" : ""}"
+                  class="n ev ${a < ha ? "dim" : ""}"
                   style="--c:${K.ev}"
                 >
                   ${this.head("ev", this.tr("house.ev"))}
@@ -12614,7 +12634,7 @@ var _a = class extends w {
 	}
 	head(e, t) {
 		return b`<span class="k"
-      ><svg viewBox="0 0 24 24" aria-hidden="true">${Di(Yi[e])}</svg
+      ><svg viewBox="0 0 24 24" aria-hidden="true">${Oi(Xi[e])}</svg
       >${t}</span
     >`;
 	}
@@ -12628,12 +12648,12 @@ var _a = class extends w {
     </div>`;
 	}
 	device(e) {
-		let t = (e) => this.tr(e), n = e.kind === "airco" ? va(e.hvac) : null, r = yt(this.now?.excluded, e.id) ? b`<i>${this.tr("airco.on_pending")}</i>` : e.meter_note?.kind === "with" ? b`<i
+		let t = (e) => this.tr(e), n = e.kind === "airco" ? ya(e.hvac) : null, r = yt(this.now?.excluded, e.id) ? b`<i>${this.tr("airco.on_pending")}</i>` : e.meter_note?.kind === "with" ? b`<i
             >${this.tr("house.shared_with", { name: e.meter_note.name })}</i
           >` : e.meter_note?.kind === "shared" ? b`<i>${this.tr("house.shared_meter")}</i>` : b`<b>${this.w(e.power_w)}</b>`;
 		return b`<li class=${n === "off" ? "off" : ""}>
       <span
-        >${Da(e, t)}${(e.excluded_w ?? 0) > 0 ? b` <i>${this.tr("house.not_from_battery")}</i>` : C}</span
+        >${Oa(e, t)}${(e.excluded_w ?? 0) > 0 ? b` <i>${this.tr("house.not_from_battery")}</i>` : C}</span
       >${r}
     </li>`;
 	}
@@ -12919,12 +12939,12 @@ var _a = class extends w {
   `;
 	}
 };
-z([T({ attribute: !1 })], _a.prototype, "now", void 0), z([T({ attribute: !1 })], _a.prototype, "view", void 0), z([T({ attribute: !1 })], _a.prototype, "uiLang", void 0), z([T()], _a.prototype, "locale", void 0), _a = z([o("zephyr-scheme")], _a);
+z([T({ attribute: !1 })], va.prototype, "now", void 0), z([T({ attribute: !1 })], va.prototype, "view", void 0), z([T({ attribute: !1 })], va.prototype, "uiLang", void 0), z([T()], va.prototype, "locale", void 0), va = z([o("zephyr-scheme")], va);
 // src/stroom.ts
-function va(e) {
+function ya(e) {
 	return e ? e.mode === "off" || e.action === "off" ? "off" : e.action === "heating" || e.action === "preheating" ? "heating" : e.action === "cooling" ? "cooling" : e.action === "idle" ? "idle" : e.mode === "heat" ? "heating" : e.mode === "cool" ? "cooling" : "on" : null;
 }
-function ya(e, t) {
+function ba(e, t) {
 	let n = [], r = /* @__PURE__ */ new Set();
 	for (let i of e) {
 		if (r.has(i.id)) continue;
@@ -12935,20 +12955,20 @@ function ya(e, t) {
 		}
 		let o = [i, ...e.filter((e) => a.includes(e.id))];
 		o.forEach((e) => r.add(e.id));
-		let { lead: s, rest: c } = ba(o.map((e) => Da(e, t)));
+		let { lead: s, rest: c } = xa(o.map((e) => Oa(e, t)));
 		n.push({
 			...i,
 			name: s + c.join(" + "),
 			shown: o.some((e) => e.shown),
 			units: o.map((e, t) => ({
 				name: c[t],
-				state: va(e.hvac)
+				state: ya(e.hvac)
 			}))
 		});
 	}
 	return n;
 }
-function ba(e) {
+function xa(e) {
 	let t = e.map((e) => e.split(" ")), n = 0;
 	for (; t.every((e) => e.length > n + 1 && e[n] === t[0][n]);) n++;
 	return {
@@ -12956,7 +12976,7 @@ function ba(e) {
 		rest: t.map((e) => e.slice(n).join(" "))
 	};
 }
-function xa(e, t, n) {
+function Sa(e, t, n) {
 	let r = /* @__PURE__ */ new Set([
 		e.id,
 		...e.shared_with ?? [],
@@ -12966,7 +12986,7 @@ function xa(e, t, n) {
 		kind: "w",
 		w: e.power_w
 	};
-	let a = i.map((e) => va(e.hvac));
+	let a = i.map((e) => ya(e.hvac));
 	if (a.some((e) => e === null)) return i[0].id === e.id ? {
 		kind: "w",
 		w: e.power_w
@@ -12977,7 +12997,7 @@ function xa(e, t, n) {
 		w: e.power_w
 	};
 	if (o.some((t) => t.id === e.id)) {
-		let { rest: t } = ba([Da(s, n), Da(e, n)]);
+		let { rest: t } = xa([Oa(s, n), Oa(e, n)]);
 		return {
 			kind: "with",
 			name: t[0]
@@ -12988,10 +13008,10 @@ function xa(e, t, n) {
 		w: 0
 	};
 }
-function Sa(e, t) {
+function Ca(e, t) {
 	return e.map((n) => {
 		if (!n.shared_with?.length && !n.power_shared_with?.length) return n;
-		let r = xa(n, e, t);
+		let r = Sa(n, e, t);
 		return r.kind === "w" ? {
 			...n,
 			power_w: r.w
@@ -13002,14 +13022,14 @@ function Sa(e, t) {
 		};
 	});
 }
-function Ca(e, t) {
-	return Sa(e, t).map((t, n) => e[n].shared_with?.length ? e[n] : t);
+function wa(e, t) {
+	return Ca(e, t).map((t, n) => e[n].shared_with?.length ? e[n] : t);
 }
-function wa(e, t, n) {
-	let r = e.power_shared_with ?? [], i = t.filter((e) => r.includes(e.id)).map((e) => Da(e, n)), { rest: a } = ba([Da(e, n), ...i]);
+function Ta(e, t, n) {
+	let r = e.power_shared_with ?? [], i = t.filter((e) => r.includes(e.id)).map((e) => Oa(e, n)), { rest: a } = xa([Oa(e, n), ...i]);
 	return a.slice(1);
 }
-function Ta(e) {
+function Ea(e) {
 	let t = /* @__PURE__ */ new Set(), n = null;
 	for (let r of e) {
 		if (r.today_excluded_kwh === void 0) continue;
@@ -13018,17 +13038,17 @@ function Ta(e) {
 	}
 	return n;
 }
-function Ea(e) {
+function Da(e) {
 	return !!e && /^[a-z_]+\.[a-z0-9_]+$/.test(e);
 }
-function Da(e, t, n) {
-	return Ea(e.name) ? n?.(e.name) ?? e.name : e.name == null && e.kind === "other" && (e.excluded_w !== void 0 || e.today_excluded_kwh !== void 0) ? t("aircos.kind_text_other") : e.name ?? t(`stroom.kind_${e.kind}`);
+function Oa(e, t, n) {
+	return Da(e.name) ? n?.(e.name) ?? e.name : e.name == null && e.kind === "other" && (e.excluded_w !== void 0 || e.today_excluded_kwh !== void 0) ? t("aircos.kind_text_other") : e.name ?? t(`stroom.kind_${e.kind}`);
 }
-function Oa(e) {
+function ka(e) {
 	return e.shown || e.kind === "ev";
 }
-function ka(e, t) {
-	let n = e.filter(Oa).map((e) => ({
+function Aa(e, t) {
+	let n = e.filter(ka).map((e) => ({
 		id: e.id,
 		device: e,
 		kwh: e.today_kwh
@@ -13039,7 +13059,7 @@ function ka(e, t) {
 		kwh: t
 	}), n;
 }
-function Aa(e, t) {
+function ja(e, t) {
 	let n = e.solar_external_shed_w ?? 0, r = Math.max(0, (e.solar_external_w ?? 0) - n), i = e.solar_sets_w ?? 0;
 	return t === "roof" || t === "none" ? {
 		roof: r + i,
@@ -13049,7 +13069,7 @@ function Aa(e, t) {
 		shed: i + n
 	};
 }
-function ja(e, t = "auto") {
+function Ma(e, t = "auto") {
 	let n = e ?? "", r = n ? n.split(" · ").length : 0;
 	return {
 		text: (t === "on" || t === "auto" && r <= 1) && n ? n : null,
@@ -13057,30 +13077,30 @@ function ja(e, t = "auto") {
 		sets: r
 	};
 }
-function Ma(e, t, n) {
+function Na(e, t, n) {
 	return e !== "roof" && e !== "none" ? !1 : t === void 0 ? !((n ?? 0) > 0) : !t;
 }
-function Na(e, t, n) {
+function Pa(e, t, n) {
 	let r = "", i = !1;
 	for (let [a, o] of e) o === null ? i = !1 : (r += `${i ? "L" : "M"}${t(a).toFixed(1)},${n(o).toFixed(1)}`, i = !0);
 	return r;
 }
-function Pa(e, t) {
+function Fa(e, t) {
 	let n = Math.round(e);
 	return `${n > 0 ? "+" : n < 0 ? "−" : ""}${O(t).format(Math.abs(n))} W`;
 }
-function Fa(e) {
+function Ia(e) {
 	let t = 200;
 	for (let [, n, r] of e) n !== null && (t = Math.max(t, Math.abs(n - r)));
 	return Math.ceil(t / 100) * 100;
 }
-var Ia = .8;
-function La(e) {
+var La = .8;
+function Ra(e) {
 	if (!e) return "none";
 	let [t, n, r, i] = e;
 	return t < 30 ? "idle" : n / t >= .8 ? "good" : r >= i ? "import" : "export";
 }
-var Ra = [
+var za = [
 	["solar", [
 		["solar_house", "house"],
 		["solar_battery", "battery"],
@@ -13088,7 +13108,7 @@ var Ra = [
 	]],
 	["grid", [["grid_house", "house"], ["grid_battery", "battery"]]],
 	["battery", [["battery_house", "house"], ["battery_grid", "grid"]]]
-], za = class extends w {
+], Ba = class extends w {
 	constructor(...e) {
 		super(...e), this.allDevices = !1, this.uiLang = "en", this.locale = "en", this.timeZone = "UTC", this.base = "", this.friendly = (e) => {
 			let t = this.states?.[e]?.attributes.friendly_name;
@@ -13141,7 +13161,7 @@ var Ra = [
             </p>` : b`<div class="row">
               <span class="big">${N(n * 100, this.locale)}</span>
               <span class=${r ? "pill good" : "pill warn"}
-                >${this.tr(r ? "stroom.zero_good" : "stroom.zero_low", { goal: N(Ia * 100, this.locale) })}</span
+                >${this.tr(r ? "stroom.zero_good" : "stroom.zero_low", { goal: N(La * 100, this.locale) })}</span
               >
             </div>`}
       ${t ? this.strip(t) : C}
@@ -13172,7 +13192,7 @@ var Ra = [
 	}
 	strip(e) {
 		let t = 360 / (e.buckets.length || 288), n = e.buckets.map((e, n) => {
-			let r = La(e);
+			let r = Ra(e);
 			return r === "none" ? C : x`<rect x=${(n * t).toFixed(2)} y="2" width=${(t + .3).toFixed(2)} height="22" class=${`c ${r}`}></rect>`;
 		});
 		return b`<svg
@@ -13206,7 +13226,7 @@ var Ra = [
           ${n ? this.tr("stroom.routes_sub", { until: n }) : this.tr("stroom.routes_none")}
         </p>
       </div>
-      ${Ra.map(([n, r]) => b`<div class="grp">${this.tr(`stroom.src_${n}`)}</div>
+      ${za.map(([n, r]) => b`<div class="grp">${this.tr(`stroom.src_${n}`)}</div>
             ${r.map(([r, i]) => b`<div class="route">
                   <span>→ ${this.tr(`stroom.to_${i}`)}</span>
                   <div class="bar">
@@ -13234,9 +13254,9 @@ var Ra = [
     </section>`;
 	}
 	renderRegulation(e, t) {
-		let n = typeof window < "u" && window.matchMedia?.("(max-width: 600px)").matches, r = n ? 360 : 760, i = n ? 50 : 52, a = r - 8, o = e.window_s, s = (e) => i + (e + o) / o * (a - i), c = Fa(e.samples), l = (e) => 69 - Math.max(-c, Math.min(c, e)) / c * 55, u = 0, d = 0;
+		let n = typeof window < "u" && window.matchMedia?.("(max-width: 600px)").matches, r = n ? 360 : 760, i = n ? 50 : 52, a = r - 8, o = e.window_s, s = (e) => i + (e + o) / o * (a - i), c = Ia(e.samples), l = (e) => 69 - Math.max(-c, Math.min(c, e)) / c * 55, u = 0, d = 0;
 		for (let [, , , t, n] of e.samples) u = Math.min(u, t, n ?? 0), d = Math.max(d, t, n ?? 0);
-		let f = Math.max(500, Math.ceil((d - u) / 250) * 250), p = Math.floor(u / 250) * 250, m = (e) => 248 - (e - p) / f * 90, h = Na(e.samples.map(([e, t, n]) => [e, t === null ? null : t - n]), s, l), g = Na(e.samples.map(([e, , , t]) => [e, t]), s, m), _ = Na(e.samples.map(([e, , , , t]) => [e, t]), s, m), ee = [], v = null;
+		let f = Math.max(500, Math.ceil((d - u) / 250) * 250), p = Math.floor(u / 250) * 250, m = (e) => 248 - (e - p) / f * 90, h = Pa(e.samples.map(([e, t, n]) => [e, t === null ? null : t - n]), s, l), g = Pa(e.samples.map(([e, , , t]) => [e, t]), s, m), _ = Pa(e.samples.map(([e, , , , t]) => [e, t]), s, m), ee = [], v = null;
 		e.samples.forEach(([t, , , , , n], r) => {
 			let i = r === e.samples.length - 1;
 			!n && v === null && (v = t), (n || i) && v !== null && (ee.push(x`<rect x=${s(v)} y=${14} width=${Math.max(1, s(t) - s(v))} height=${234} class="idle"></rect>`), v = null);
@@ -13276,13 +13296,13 @@ var Ra = [
 			c,
 			0,
 			-c
-		].map((e) => x`<text x=${i - 6} y=${l(e) + 3} text-anchor="end">${Pa(e, this.locale)}</text>`)}
+		].map((e) => x`<text x=${i - 6} y=${l(e) + 3} text-anchor="end">${Fa(e, this.locale)}</text>`)}
                 <text x=${i} y=${11} class="cap">
                   ${this.tr("stroom.reg_p1")}
                 </text>
                 <path d=${h} class="dev"></path>
                 ${te.map((e) => x`<line x1=${i} x2=${a} y1=${m(e)} y2=${m(e)} class="grid"></line>
-                  <text x=${i - 6} y=${m(e) + 3} text-anchor="end">${Pa(e, this.locale)}</text>`)}
+                  <text x=${i - 6} y=${m(e) + 3} text-anchor="end">${Fa(e, this.locale)}</text>`)}
                 <text x=${i} y=${153} class="cap">
                   ${this.tr("stroom.reg_battery")}
                 </text>
@@ -13353,7 +13373,7 @@ var Ra = [
     </div>`;
 	}
 	renderDevices(e) {
-		let t = (e) => this.tr(e), n = ka(ya(Ca(e.devices ?? [], t), t), e.rest_today_kwh ?? null), r = n.length > 8, i = r && !this.allDevices ? [...n.filter((e) => e.device).slice(0, 6), ...n.filter((e) => !e.device)] : n, a = Math.max(.5, ...n.map((e) => e.kwh ?? 0)), o = e.today.airco, s = Ta(e.devices ?? []), c = [...new Set((e.devices ?? []).filter((e) => e.kind === "airco").flatMap((e) => e.blocked_modes ?? []))];
+		let t = (e) => this.tr(e), n = Aa(ba(wa(e.devices ?? [], t), t), e.rest_today_kwh ?? null), r = n.length > 8, i = r && !this.allDevices ? [...n.filter((e) => e.device).slice(0, 6), ...n.filter((e) => !e.device)] : n, a = Math.max(.5, ...n.map((e) => e.kwh ?? 0)), o = e.today.airco, s = Ea(e.devices ?? []), c = [...new Set((e.devices ?? []).filter((e) => e.kind === "airco").flatMap((e) => e.blocked_modes ?? []))];
 		return b`<section class="card tight" aria-labelledby="dv-title">
       <div>
         <h2 id="dv-title">${this.tr("stroom.devices_title")}</h2>
@@ -13363,8 +13383,8 @@ var Ra = [
               <span class="dname"
                 ><span
                   class="nm"
-                  title=${n.device ? Da(n.device, t, this.friendly) : C}
-                  >${n.device ? Da(n.device, t, this.friendly) : this.tr("stroom.rest")}</span
+                  title=${n.device ? Oa(n.device, t, this.friendly) : C}
+                  >${n.device ? Oa(n.device, t, this.friendly) : this.tr("stroom.rest")}</span
                 >${n.device && yt(this.now?.excluded, n.device.id) ? b` <i
                         class="soon"
                         title=${this.tr("airco.pending_more")}
@@ -13390,7 +13410,7 @@ var Ra = [
             ${n.device?.units ? this.renderUnits(n.device.units) : C}
             ${!n.device?.units && n.device?.power_shared_with?.length ? b`<div class="units">
                     <span
-                      >${this.tr("stroom.outdoor_note", { names: wa(n.device, e.devices ?? [], t).join(", ") })}</span
+                      >${this.tr("stroom.outdoor_note", { names: Ta(n.device, e.devices ?? [], t).join(", ") })}</span
                     >
                   </div>` : C}`)}
       ${r ? b`<button
@@ -13824,9 +13844,9 @@ var Ra = [
   `;
 	}
 };
-z([T({ attribute: !1 })], za.prototype, "now", void 0), z([T({ attribute: !1 })], za.prototype, "view", void 0), z([E()], za.prototype, "allDevices", void 0), z([T({ attribute: !1 })], za.prototype, "uiLang", void 0), z([T()], za.prototype, "locale", void 0), z([T()], za.prototype, "timeZone", void 0), z([T()], za.prototype, "base", void 0), z([T({ attribute: !1 })], za.prototype, "sign", void 0), z([T({ attribute: !1 })], za.prototype, "states", void 0), za = z([o("zephyr-stroom")], za);
+z([T({ attribute: !1 })], Ba.prototype, "now", void 0), z([T({ attribute: !1 })], Ba.prototype, "view", void 0), z([E()], Ba.prototype, "allDevices", void 0), z([T({ attribute: !1 })], Ba.prototype, "uiLang", void 0), z([T()], Ba.prototype, "locale", void 0), z([T()], Ba.prototype, "timeZone", void 0), z([T()], Ba.prototype, "base", void 0), z([T({ attribute: !1 })], Ba.prototype, "sign", void 0), z([T({ attribute: !1 })], Ba.prototype, "states", void 0), Ba = z([o("zephyr-stroom")], Ba);
 // src/house-editor.ts
-var Ba = 1800, Va = {
+var Va = 1800, Ha = {
 	roof: K.sun,
 	shed_solar: K.sun,
 	battery: K.batt,
@@ -13840,8 +13860,8 @@ var Ba = 1800, Va = {
 	shed: K.batt,
 	outside: K.house
 };
-async function Ha(e) {
-	let t = await createImageBitmap(e), n = Math.min(1, Ba / t.width), r = Math.round(t.width * n), i = Math.round(t.height * n), a = document.createElement("canvas");
+async function Ua(e) {
+	let t = await createImageBitmap(e), n = Math.min(1, Va / t.width), r = Math.round(t.width * n), i = Math.round(t.height * n), a = document.createElement("canvas");
 	a.width = r, a.height = i, a.getContext("2d")?.drawImage(t, 0, 0, r, i);
 	let o = await new Promise((e, t) => a.toBlob((n) => n ? e(n) : t(/* @__PURE__ */ Error("canvas")), "image/webp", .85)), s = new Uint8Array(await o.arrayBuffer()), c = "";
 	for (let e = 0; e < s.length; e += 32768) c += String.fromCharCode(...s.subarray(e, e + 32768));
@@ -13851,15 +13871,15 @@ async function Ha(e) {
 		height: i
 	};
 }
-function Ua(e, t, n) {
-	let r = n ? $i.indexOf(n) + 1 : 0;
-	for (let n = 0; n < $i.length; n++) {
-		let i = $i[(r + n) % $i.length];
+function Wa(e, t, n) {
+	let r = n ? ea.indexOf(n) + 1 : 0;
+	for (let n = 0; n < ea.length; n++) {
+		let i = ea[(r + n) % ea.length];
 		if (!t.includes(i) && !e[i]?.point) return i;
 	}
 	return null;
 }
-var Wa = b`<svg viewBox="0 0 200 110">
+var Ga = b`<svg viewBox="0 0 200 110">
   <g fill="none" stroke-width="2">
     <path d="M100 30 V42" stroke="var(--h-sun)" />
     <path d="M58 70 H80" stroke="var(--h-grid)" />
@@ -13878,11 +13898,11 @@ var Wa = b`<svg viewBox="0 0 200 110">
 			if (t.value = "", n && this.call) {
 				this.busy = !0, this.error = null;
 				try {
-					let e = await Ha(n);
+					let e = await Ua(n);
 					await this.call({
 						type: "zephyr/house/picture/upload",
 						...e
-					}), this.draft = null, this.selected = Ua(this.picture?.items ?? {}, this.picture?.hidden ?? [], null), await this.changed?.();
+					}), this.draft = null, this.selected = Wa(this.picture?.items ?? {}, this.picture?.hidden ?? [], null), await this.changed?.();
 				} catch (e) {
 					this.error = e?.message ?? String(e);
 				} finally {
@@ -13971,7 +13991,7 @@ var Wa = b`<svg viewBox="0 0 200 110">
 			style: "schema"
 		})}
         >
-          <span class="thumb scheme" aria-hidden="true">${Wa}</span>
+          <span class="thumb scheme" aria-hidden="true">${Ga}</span>
           <b>${this.tr("picture.schema")}</b>
           <small>${this.tr("picture.schema_sub")}</small>
         </button>
@@ -14047,7 +14067,7 @@ var Wa = b`<svg viewBox="0 0 200 110">
             </div>` : C}`;
 	}
 	renderPlacing(e, t, n) {
-		let r = e.width || 1600, i = e.height || 1200, a = this.selected, o = a && t.items[a]?.box && !t.items[a]?.point ? "point" : "box", s = $i.filter((e) => !t.hidden.includes(e) && t.items[e]?.box);
+		let r = e.width || 1600, i = e.height || 1200, a = this.selected, o = a && t.items[a]?.box && !t.items[a]?.point ? "point" : "box", s = ea.filter((e) => !t.hidden.includes(e) && t.items[e]?.box);
 		return b`<p class="hint">
         ${a ? this.tr(`picture.step_${o}`, { item: this.label(a) }) : this.tr("picture.pick")}
       </p>
@@ -14061,22 +14081,22 @@ var Wa = b`<svg viewBox="0 0 200 110">
           ${s.map((e) => {
 			let n = t.items[e];
 			if (!n?.box || !n.point) return C;
-			let a = ia(n.box, n.point, r, i), o = a[a.length - 1];
-			return x`<path d=${`M${a.map((e) => e.join(" ")).join(" L")}`} style=${`stroke:${Va[e]}`} stroke-width=${r / 300} fill="none"></path>
-              <circle cx=${o[0]} cy=${o[1]} r=${r / 150} style=${`fill:${Va[e]}`}></circle>`;
+			let a = aa(n.box, n.point, r, i), o = a[a.length - 1];
+			return x`<path d=${`M${a.map((e) => e.join(" ")).join(" L")}`} style=${`stroke:${Ha[e]}`} stroke-width=${r / 300} fill="none"></path>
+              <circle cx=${o[0]} cy=${o[1]} r=${r / 150} style=${`fill:${Ha[e]}`}></circle>`;
 		})}
         </svg>
         ${s.map((e) => {
 			let [n, r] = t.items[e]?.box ?? [0, 0];
 			return b`<span
             class=${e === a ? "tag sel" : "tag"}
-            style=${`left:${Math.min(n, 1 - ra) * 100}%;top:${r * 100}%;width:${ra * 100}%;--c:${Va[e]}`}
+            style=${`left:${Math.min(n, 1 - ia) * 100}%;top:${r * 100}%;width:${ia * 100}%;--c:${Ha[e]}`}
             >${this.label(e)}</span
           >`;
 		})}
       </div>
       <div class="chips">
-        ${$i.map((e) => {
+        ${ea.map((e) => {
 			let r = t.hidden.includes(e), i = !!t.items[e]?.point;
 			return b`<button
             type="button"
@@ -14150,7 +14170,7 @@ var Wa = b`<svg viewBox="0 0 200 110">
 		!i.box || i.point ? this.place(t, { box: r }) : (this.place(t, {
 			box: i.box,
 			point: r
-		}), this.selected = Ua(this.current.items, this.current.hidden, t));
+		}), this.selected = Wa(this.current.items, this.current.hidden, t));
 	}
 	pickFile() {
 		this.renderRoot.querySelector("input[type=file]")?.click();
@@ -14397,10 +14417,10 @@ var Wa = b`<svg viewBox="0 0 200 110">
 };
 z([T({ attribute: !1 })], q.prototype, "picture", void 0), z([T({ attribute: !1 })], q.prototype, "canEdit", void 0), z([T({ attribute: !1 })], q.prototype, "uiLang", void 0), z([T({ attribute: !1 })], q.prototype, "call", void 0), z([T({ attribute: !1 })], q.prototype, "sign", void 0), z([T({ attribute: !1 })], q.prototype, "changed", void 0), z([T()], q.prototype, "base", void 0), z([E()], q.prototype, "draft", void 0), z([E()], q.prototype, "selected", void 0), z([E()], q.prototype, "busy", void 0), z([E()], q.prototype, "error", void 0), z([E()], q.prototype, "url", void 0), q = z([o("zephyr-house-editor")], q);
 // node_modules/lit-html/directive-helpers.js
-var { I: Ga } = Ke, Ka = (e) => e.strings === void 0, qa = {}, Ja = (e, t = qa) => e._$AH = t, Ya = Ci(class extends wi {
+var { I: Ka } = Ke, qa = (e) => e.strings === void 0, Ja = {}, Ya = (e, t = Ja) => e._$AH = t, Xa = wi(class extends Ti {
 	constructor(e) {
-		if (super(e), e.type !== Si.PROPERTY && e.type !== Si.ATTRIBUTE && e.type !== Si.BOOLEAN_ATTRIBUTE) throw Error("The `live` directive is not allowed on child or event bindings");
-		if (!Ka(e)) throw Error("`live` bindings can only contain a single expression");
+		if (super(e), e.type !== Ci.PROPERTY && e.type !== Ci.ATTRIBUTE && e.type !== Ci.BOOLEAN_ATTRIBUTE) throw Error("The `live` directive is not allowed on child or event bindings");
+		if (!qa(e)) throw Error("`live` bindings can only contain a single expression");
 	}
 	render(e) {
 		return e;
@@ -14408,28 +14428,28 @@ var { I: Ga } = Ke, Ka = (e) => e.strings === void 0, qa = {}, Ja = (e, t = qa) 
 	update(e, [t]) {
 		if (t === S || t === C) return t;
 		let n = e.element, r = e.name;
-		if (e.type === Si.PROPERTY) {
+		if (e.type === Ci.PROPERTY) {
 			if (t === n[r]) return S;
-		} else if (e.type === Si.BOOLEAN_ATTRIBUTE) {
+		} else if (e.type === Ci.BOOLEAN_ATTRIBUTE) {
 			if (!!t === n.hasAttribute(r)) return S;
-		} else if (e.type === Si.ATTRIBUTE && n.getAttribute(r) === t + "") return S;
-		return Ja(e), t;
+		} else if (e.type === Ci.ATTRIBUTE && n.getAttribute(r) === t + "") return S;
+		return Ya(e), t;
 	}
 });
 // src/settings-edit.ts
-function Xa(e, t) {
+function Za(e, t) {
 	let n = e.trim().replace(/\s/g, "");
 	if (!n || (n = (O(t).format(1.5).includes(",") ? "," : ".") == "," ? n.replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".") : n.replace(/,(?=\d{3}(\D|$))/g, ""), !/^[-+]?\d*\.?\d+$/.test(n))) return null;
 	let r = Number(n);
 	return Number.isFinite(r) ? r : null;
 }
-function Za(e, t, n) {
+function Qa(e, t, n) {
 	return e ? Object.entries(e).filter(([e, r]) => e.startsWith(`${t}.`) && (!n || r.attributes?.device_class === n)).map(([e, t]) => ({
 		id: e,
 		name: String(t.attributes?.friendly_name ?? e)
 	})).sort((e, t) => e.name.localeCompare(t.name) || e.id.localeCompare(t.id)) : [];
 }
-function Qa(e, t) {
+function $a(e, t) {
 	let n = e.trim();
 	if (!n) return null;
 	let r = t.find((e) => e.id === n);
@@ -14439,20 +14459,20 @@ function Qa(e, t) {
 	let a = t.filter((e) => e.name.toLowerCase() === n.toLowerCase());
 	return a.length === 1 ? a[0].id : null;
 }
-function $a(e) {
+function eo(e) {
 	return e.name === e.id ? e.id : `${e.name} (${e.id})`;
 }
-function eo(e, t) {
+function to(e, t) {
 	return Array.isArray(e) && Array.isArray(t) ? e.length === t.length && e.every((e, n) => e === t[n]) : (e ?? null) === (t ?? null);
 }
-function to(e, t, n) {
+function no(e, t, n) {
 	let r = e.includes(t) ? e.filter((e) => e !== t) : [...e, t];
 	return n.filter((e) => r.includes(e));
 }
-function no(e, t) {
+function ro(e, t) {
 	return e < 90 ? `${Math.round(e)} s` : `${O(t, { maximumFractionDigits: 1 }).format(e / 60)} min`;
 }
-function ro(e, t, n = 8) {
+function io(e, t, n = 8) {
 	let r = t.toLowerCase().split(/[\s()]+/).filter(Boolean);
 	if (!r.length) return e.slice(0, n);
 	let i = [];
@@ -14464,26 +14484,26 @@ function ro(e, t, n = 8) {
 	}
 	return i.sort((e, t) => e[0] - t[0] || e[1].name.localeCompare(t[1].name)).slice(0, n).map(([, e]) => e);
 }
-function io(e, t) {
+function ao(e, t) {
 	let n = /^([a-z_]+)\.[a-z0-9_]+$/.exec(e.trim());
 	return n && n[1] !== t ? n[1] : null;
 }
 // src/settings.ts
-var ao = Symbol("reset");
-function oo(e, t) {
+var oo = Symbol("reset");
+function so(e, t) {
 	let n = (e) => `${String(Math.floor(e / 60) % 24).padStart(2, "0")}:${String(e % 60).padStart(2, "0")}`;
 	return `${n(e)}–${n(t)}`;
 }
-function so(e, t) {
+function co(e, t) {
 	if (!t) return "";
 	for (let n of e?.groups ?? []) for (let e of n.fields) if (e.key === "tariff_supplier") return e.choices?.find((e) => e.value === t)?.label ?? t;
 	return t;
 }
-function co(e) {
+function lo(e) {
 	for (let t of e?.groups ?? []) for (let e of t.fields) if (e.key === "tariff_contract_start") return e.bonus ?? null;
 	return null;
 }
-function lo(e) {
+function uo(e) {
 	if (!e || e.household_battery_excluded) return null;
 	if (e.eur_year != null) {
 		let t = e.used_eur ?? 0;
@@ -14505,48 +14525,48 @@ function lo(e) {
 	}
 	return null;
 }
-function uo(e, t) {
-	let n = co(e);
-	if (!n || n.household_battery_excluded || lo(n)?.full) return null;
+function fo(e, t) {
+	let n = lo(e);
+	if (!n || n.household_battery_excluded || uo(n)?.full) return null;
 	let r = n.battery === !1 ? n.hours?.[t] : null;
-	return r ? oo(r[0], r[1]) : null;
+	return r ? so(r[0], r[1]) : null;
 }
-var fo = {
+var po = {
 	key: "about",
 	fields: [],
 	modified: 0
-}, po = {
+}, mo = {
 	key: "experimental",
 	fields: [],
 	modified: 0
-}, mo = "zephyr.experimental", ho = 3e3;
-function go(e, t) {
-	return [...e.filter((e) => t - e < ho), t];
+}, ho = "zephyr.experimental", go = 3e3;
+function _o(e, t) {
+	return [...e.filter((e) => t - e < go), t];
 }
-function _o(e) {
+function vo(e) {
 	return e.some((e) => e.kind === "bool") ? [...e.filter((e) => e.kind !== "bool"), ...e.filter((e) => e.kind === "bool")] : e;
 }
-function vo() {
+function yo() {
 	try {
-		return window.localStorage.getItem(mo) === "1";
+		return window.localStorage.getItem(ho) === "1";
 	} catch {
 		return !1;
 	}
 }
-function yo(e, t) {
+function bo(e, t) {
 	if (!e.show_if) return !0;
 	let n = t(e.show_if.key);
 	return e.show_if.values.includes("*") ? Array.isArray(n) ? n.length > 0 : n != null && n !== "" : typeof n == "string" && e.show_if.values.includes(n);
 }
-var bo = [
+var xo = [
 	"p1_l1_entity",
 	"p1_l2_entity",
 	"p1_l3_entity",
 	"p1_l1_export_entity",
 	"p1_l2_export_entity",
 	"p1_l3_export_entity"
-], xo = ["curtail_switch_off"], So = ["target_grid_deliver", "target_grid_charge"];
-function Co(e) {
+], So = ["curtail_switch_off"], Co = ["target_grid_deliver", "target_grid_charge"];
+function wo(e) {
 	let t = Math.round(e);
 	return t > 0 ? {
 		key: "import",
@@ -14559,81 +14579,81 @@ function Co(e) {
 		w: 0
 	};
 }
-function wo(e, t) {
+function To(e, t) {
 	return t || e != null && e > 2.5;
 }
-function To(e, t = 100) {
+function Eo(e, t = 100) {
 	return Number.isFinite(e) && e > 0 && e < t;
 }
-function Eo(e, t) {
+function Do(e, t) {
 	let n = Number(e), r = Number(t);
-	return Do(e) && Do(t) && Number.isFinite(n) && Number.isFinite(r) && n > r;
+	return Oo(e) && Oo(t) && Number.isFinite(n) && Number.isFinite(r) && n > r;
 }
-var Do = (e) => e != null && e !== "", Oo = [
+var Oo = (e) => e != null && e !== "", ko = [
 	"preferred_set",
 	"swap_kwh",
 	"all_sets_active",
 	"equal_power"
 ];
-function ko(e) {
+function Ao(e) {
 	return [
 		"main_fuse",
 		"fuse_margin",
 		"group_fuse"
 	].includes(e) || /^p1_l[123]_(current|voltage)_entity$/.test(e);
 }
-function Ao(e, t, n) {
-	return (Oo.includes(e) || ko(e)) && t < 2 && !n;
-}
 function jo(e, t, n) {
+	return (ko.includes(e) || Ao(e)) && t < 2 && !n;
+}
+function Mo(e, t, n) {
 	return (e === "equal_power" || e === "all_sets_active") && typeof t == "string" && t !== "" && n === !0;
 }
-function Mo(e, t) {
+function No(e, t) {
 	if (e.kind !== "entity" && e.kind !== "entities") return !1;
 	let n = (e) => Array.isArray(e) ? e.length > 0 : typeof e == "string" && e !== "";
 	return n(e.value) || n(t);
 }
-function No(e) {
+function Po(e) {
 	return !!e && "saldering_until" in e && e.saldering_until === null;
 }
-function Po(e) {
+function Fo(e) {
 	let t = [];
 	for (let n of e) n.section && !t.includes(n.section) && t.push(n.section);
 	return t;
 }
-var Fo = [
+var Io = [
 	"solar_start_power",
 	"solar_start_window",
 	"solar_stop_delay",
 	"solar_min_on"
-], Io = ["price_forecast_entity", "solar_shed_entities"];
-function Lo(e, t) {
+], Lo = ["price_forecast_entity", "solar_shed_entities"];
+function Ro(e, t) {
 	return Object.fromEntries(Object.entries(e).filter(([e]) => t(e)));
 }
-function Ro(e) {
+function zo(e) {
 	return e.available === !1 ? ["settings.fc_not_installed"] : e.hours_ahead !== null && e.hours_ahead >= 1 ? ["settings.fc_hours", { h: Math.round(e.hours_ahead) }] : e.pending ? ["settings.fc_pending"] : e.error === "no_forecast" || e.hours_ahead !== null ? ["settings.fc_no_forecast"] : e.error ? ["settings.fc_error"] : ["settings.fc_pending"];
 }
-function zo(e) {
+function Bo(e) {
 	return e ? e.source === "sensor" && e.entity ? {
 		price_forecast_source: "sensor",
 		price_forecast_entity: e.entity
 	} : { price_forecast_source: e.source } : { price_forecast_source: "off" };
 }
-function Bo(e, t, n) {
+function Vo(e, t, n) {
 	return e.source === t && (e.source !== "sensor" || e.entity === n);
 }
-function Vo(e, t) {
+function Ho(e, t) {
 	let n = t.auto_value_by_phases?.[e ? "3" : "1"];
 	return typeof n == "number" ? n : e ? 25 : 35;
 }
-function Ho(e) {
+function Uo(e) {
 	for (let t of e?.groups ?? []) for (let e of t.fields) if (e.key === "price_entity") return e.status?.replaced ?? null;
 	return null;
 }
-function Uo(e) {
+function Wo(e) {
 	return !!e?.readable && e.status === "markup" && !e.converts;
 }
-function Wo(e) {
+function Go(e) {
 	if (!e.readable) return {
 		key: e.reason ?? "not_supported_yet",
 		tone: "muted",
@@ -14675,16 +14695,16 @@ function J(e, t, n) {
 		maximumFractionDigits: typeof t == "number" && t < 1 ? Math.min(5, Math.max(0, Math.ceil(-Math.log10(t) - 1e-9))) : t === "any" ? 5 : 0
 	}).format(e);
 }
-function Go(e, t) {
+function Ko(e, t) {
 	return e.tariff && (t == null || t === "") && e.in_use !== void 0 && e.in_use !== null ? e.in_use : t;
 }
-function Ko(e, t) {
+function qo(e, t) {
 	return !!(e.tariff && e.table) && (t == null || t === "") && e.in_use !== void 0 && e.in_use !== null;
 }
-var qo = /* @__PURE__ */ new Set(["min_power_deliver", "min_power_charge"]);
-function Jo(e, t) {
+var Jo = /* @__PURE__ */ new Set(["min_power_deliver", "min_power_charge"]);
+function Yo(e, t) {
 	if (!Number.isFinite(t)) return null;
-	if (qo.has(e.key)) {
+	if (Jo.has(e.key)) {
 		let n = e.model_floor;
 		return typeof n == "number" && t < n ? {
 			key: "settings.min_below_floor",
@@ -14699,7 +14719,7 @@ function Jo(e, t) {
 }
 var Y = class extends w {
 	constructor(...e) {
-		super(...e), this.version = "", this.uiLang = "en", this.locale = "en", this.friendlyName = () => void 0, this.group = 0, this.openGroup = null, this.live = !1, this.sources = null, this.fcSources = null, this.fcOpen = !1, this.otherSource = !1, this.sourcesOpen = !1, this.sourcePicked = !1, this.editingSet = null, this.openedFor = null, this.tip = null, this.sectionOf = {}, this.draft = {}, this.switchedFrom = null, this.errors = {}, this.busy = !1, this.saved = null, this.restarting = !1, this.reloading = !1, this.experimental = vo(), this.theme = mn(), this.plan72 = Sn(), this.taps = [], this.base = "", this.houseDraft = null, this.consumers = null, this.consumersReloading = !1, this.nameEditing = /* @__PURE__ */ new Set(), this.confirmRemove = null, this.vacUntil = null, this.invDraft = null, this.invBusy = !1, this.invErrors = {}, this.invNote = null, this.optionBusy = !1, this.optionError = !1, this.domainErrors = {}, this.pickFor = null, this.pickQuery = "", this.pickIndex = 0;
+		super(...e), this.version = "", this.uiLang = "en", this.locale = "en", this.friendlyName = () => void 0, this.group = 0, this.openGroup = null, this.live = !1, this.sources = null, this.fcSources = null, this.fcOpen = !1, this.otherSource = !1, this.sourcesOpen = !1, this.sourcePicked = !1, this.editingSet = null, this.openedFor = null, this.tip = null, this.sectionOf = {}, this.draft = {}, this.switchedFrom = null, this.errors = {}, this.busy = !1, this.saved = null, this.restarting = !1, this.reloading = !1, this.experimental = yo(), this.theme = mn(), this.plan72 = Sn(), this.taps = [], this.base = "", this.houseDraft = null, this.consumers = null, this.consumersReloading = !1, this.nameEditing = /* @__PURE__ */ new Set(), this.confirmRemove = null, this.vacUntil = null, this.invDraft = null, this.invBusy = !1, this.invErrors = {}, this.invNote = null, this.optionBusy = !1, this.optionError = !1, this.domainErrors = {}, this.pickFor = null, this.pickQuery = "", this.pickIndex = 0;
 	}
 	applyOpenGroup(e) {
 		if ((e.has("openGroup") || e.has("view")) && this.openGroup && this.view && this.openedFor !== this.openGroup) {
@@ -14719,13 +14739,13 @@ var Y = class extends w {
 	shown(e) {
 		if (!(e.key in this.draft)) return e.value ?? (e.key === "tariff_country" || e.key === "tariff_region" ? e.auto_value ?? null : e.value);
 		let t = this.draft[e.key];
-		return t === ao ? e.default : t;
+		return t === oo ? e.default : t;
 	}
 	isModified(e) {
 		if (e.kind === "entity" || e.kind === "entities") return !1;
 		if (!(e.key in this.draft)) return e.modified;
 		let t = this.draft[e.key];
-		return t !== ao && !eo(t, e.default) && (!e.optional || t !== null && t !== "");
+		return t !== oo && !to(t, e.default) && (!e.optional || t !== null && t !== "");
 	}
 	tableSupplier() {
 		let e = this.supplier();
@@ -14738,7 +14758,7 @@ var Y = class extends w {
 		return this.tableKnows(e) && !(e.key in this.draft) ? null : this.shown(e);
 	}
 	toOwnTariffs(e, t) {
-		if (!this.tableKnows(e) || eo(t, e.in_use)) return !1;
+		if (!this.tableKnows(e) || to(t, e.in_use)) return !1;
 		let n = this.fieldByKey("tariff_supplier")?.choices?.find((e) => e.value === this.view?.supplier)?.label ?? this.view?.supplier ?? "", r = {
 			...this.draft,
 			tariff_supplier: "own"
@@ -14756,16 +14776,16 @@ var Y = class extends w {
 		let { [e.key]: n, ...r } = this.errors;
 		if (this.errors = r, e.reload) {
 			let { [e.key]: n, ...r } = this.draft;
-			this.draft = eo(t, e.value) ? r : {
+			this.draft = to(t, e.value) ? r : {
 				...r,
 				[e.key]: t
 			};
-		} else eo(t, e.value) || this.send({ [e.key]: t }, [], e.key);
+		} else to(t, e.value) || this.send({ [e.key]: t }, [], e.key);
 	}
 	reset(e) {
 		e.reload ? this.draft = {
 			...this.draft,
-			[e.key]: ao
+			[e.key]: oo
 		} : this.send({}, [e.key], e.key);
 	}
 	showErrorSection(e) {
@@ -14806,7 +14826,7 @@ var Y = class extends w {
 	}
 	async saveDraft() {
 		let e = {}, t = [];
-		for (let [n, r] of Object.entries(Lo(this.draft, (e) => this.savable(e)))) r === ao ? t.push(n) : e[n] = r;
+		for (let [n, r] of Object.entries(Ro(this.draft, (e) => this.savable(e)))) r === oo ? t.push(n) : e[n] = r;
 		let { base: n, ...r } = this.errors;
 		this.errors = r, await this.send(e, t, null) ? (this.draft = {}, this.switchedFrom = null, this.restarting = !0) : this.errors.base || (this.errors = {
 			...this.errors,
@@ -14827,8 +14847,8 @@ var Y = class extends w {
 		if (!e) return b`<div class="card skeleton" aria-hidden="true"></div>`;
 		let t = [
 			...e.groups.filter((e) => !(this.consumers && e.key === "house")),
-			fo,
-			...this.experimental ? [po] : []
+			po,
+			...this.experimental ? [mo] : []
 		], n = Math.min(this.group, t.length - 1), r = t[n];
 		return b`<div class="layout">
       <nav class="card groups" aria-label=${this.tr("settings.title")}>
@@ -14850,9 +14870,9 @@ var Y = class extends w {
             ${this.tr(`settings.groups.${this.groupKey(r)}`)}
           </h2>
         </div>
-        ${r === fo ? this.renderAbout() : C}
-        ${r === po ? this.renderExperimental() : C}
-        ${e.can_edit || r === fo || r === po ? C : b`<p class="note">${this.tr("settings.readonly")}</p>`}
+        ${r === po ? this.renderAbout() : C}
+        ${r === mo ? this.renderExperimental() : C}
+        ${e.can_edit || r === po || r === mo ? C : b`<p class="note">${this.tr("settings.readonly")}</p>`}
         ${this.restarting || this.reloading ? b`<p class="note" role="status">${this.tr("settings.restarting")}</p>` : C}
         ${r.fields.some((e) => e.reload) ? b`<p class="muted">${this.tr("settings.reload_note")}</p>` : C}
         ${r.key === "tariffs" && this.supplier() !== "own" ? b`<p class="muted">
@@ -14899,15 +14919,15 @@ var Y = class extends w {
 		return b`<div class="about">
       <p>
         ${this.version ? b`<b>ZEPHYR ${this.version}</b> · ` : C}
-        <a href=${Br} target="_blank" rel="noopener">GitHub</a> ·
+        <a href=${Vr} target="_blank" rel="noopener">GitHub</a> ·
         <a
-          href=${`${Br}/blob/main/CHANGELOG.md`}
+          href=${`${Vr}/blob/main/CHANGELOG.md`}
           target="_blank"
           rel="noopener"
           >${this.tr("settings.about.changelog")}</a
         >
         ·
-        <a href=${`${Br}/issues`} target="_blank" rel="noopener"
+        <a href=${`${Vr}/issues`} target="_blank" rel="noopener"
           >${this.tr("settings.about.issue")}</a
         >
       </p>
@@ -14915,12 +14935,12 @@ var Y = class extends w {
         <div>
           <h3>${this.tr("settings.about.support")}</h3>
           <p>${this.tr("settings.about.support_text")}</p>
-          <a class="kofi" href=${zr} target="_blank" rel="noopener"
+          <a class="kofi" href=${Br} target="_blank" rel="noopener"
             >☕ ${this.tr("settings.about.donate")}</a
           >
         </div>
         <figure>
-          ${Hr()}
+          ${Ur()}
           <figcaption>${this.tr("settings.about.scan")}</figcaption>
           <button
             type="button"
@@ -14940,17 +14960,17 @@ var Y = class extends w {
 		} catch {}
 	}
 	secretTap() {
-		this.taps = go(this.taps, Date.now()), this.taps.length < 6 || (this.taps = [], this.setExperimental(!this.experimental));
+		this.taps = _o(this.taps, Date.now()), this.taps.length < 6 || (this.taps = [], this.setExperimental(!this.experimental));
 	}
 	setExperimental(e) {
 		this.experimental = e;
 		try {
-			e ? window.localStorage.setItem(mo, "1") : window.localStorage.removeItem(mo);
+			e ? window.localStorage.setItem(ho, "1") : window.localStorage.removeItem(ho);
 		} catch {}
 		!e && this.group > 0 && (this.group = Math.max(0, this.group - 1));
 	}
 	firstSection(e) {
-		let t = Po(e.fields);
+		let t = Fo(e.fields);
 		return !t.length || this.activeSection(e) === t[0];
 	}
 	renderTheme() {
@@ -15017,24 +15037,24 @@ var Y = class extends w {
     </div>`;
 	}
 	activeSection(e) {
-		let t = Po(e.fields);
+		let t = Fo(e.fields);
 		if (!t.length) return null;
 		let n = this.sectionOf[e.key];
 		return n && t.includes(n) ? n : t[0];
 	}
 	sectionFields(e) {
 		let t = this.activeSection(e), n = t ? e.fields.filter((e) => e.section === t) : e.fields;
-		return e.key === "planner" && t === "plan" ? _o(n) : n;
+		return e.key === "planner" && t === "plan" ? vo(n) : n;
 	}
 	groupKey(e) {
 		return this.consumers && e.key === "corrections" ? "consumers" : e.key;
 	}
 	groupSub(e) {
-		let t = Po(e.fields), n = t.length ? t.map((e) => this.tr(`settings.sections.${e}`).toLowerCase()).join(" · ") : this.tr(`settings.group_sub.${this.groupKey(e)}`);
+		let t = Fo(e.fields), n = t.length ? t.map((e) => this.tr(`settings.sections.${e}`).toLowerCase()).join(" · ") : this.tr(`settings.group_sub.${this.groupKey(e)}`);
 		return n && n !== `settings.group_sub.${this.groupKey(e)}` ? b`<small>${n}</small>` : C;
 	}
 	renderSections(e) {
-		let t = Po(e.fields);
+		let t = Fo(e.fields);
 		if (t.length < 2) return C;
 		let n = this.activeSection(e);
 		return b`<div
@@ -15067,9 +15087,9 @@ var Y = class extends w {
 				shown: e.shown,
 				from: r(t?.window.from),
 				until: r(t?.window.until),
-				parts: li.filter((e) => t?.parts?.includes(e)).join(","),
+				parts: ui.filter((e) => t?.parts?.includes(e)).join(","),
 				after: !!t?.after_washer,
-				name: t ? Ea(t.name) ? this.friendlyName(t.name) ?? t.name : t.name : ""
+				name: t ? Da(t.name) ? this.friendlyName(t.name) ?? t.name : t.name : ""
 			};
 		}, a = this.houseDraft ?? Object.fromEntries(e.map((e) => [e.id, i(e)])), o = (e, t) => {
 			this.houseDraft = {
@@ -15124,7 +15144,7 @@ var Y = class extends w {
 			let r = n.get(e.id), i = a[e.id];
 			return b`<li>
             <div class="hname">
-              ${r && !this.nameEditing.has(e.id) && !Ea(r.name) && !l(e) ? b`<span class="nameline"
+              ${r && !this.nameEditing.has(e.id) && !Da(r.name) && !l(e) ? b`<span class="nameline"
                       ><b>${i.name}</b>${t ? b`<button
                               type="button"
                               class="pen"
@@ -15145,7 +15165,7 @@ var Y = class extends w {
                           .value=${i.name}
                           ?disabled=${!t}
                           @input=${(t) => o(e.id, { name: t.target.value })}
-                        />${Ea(r.name) ? b`<small class="warn"
+                        />${Da(r.name) ? b`<small class="warn"
                                 >${this.tr("settings.appl_name_hint", { id: r.name })}</small
                               >` : C}${l(e) ? b`<small class="error" role="alert"
                                 >${this.tr(l(e))}</small
@@ -15186,7 +15206,7 @@ var Y = class extends w {
                       role="group"
                       aria-label=${this.tr("settings.appl_parts")}
                     >
-                      ${li.map((n) => {
+                      ${ui.map((n) => {
 				let r = i.parts.split(",").includes(n);
 				return b`<button
                           type="button"
@@ -15195,7 +15215,7 @@ var Y = class extends w {
                           title=${this.tr(`settings.part_hours.${n}`)}
                           ?disabled=${!t}
                           @click=${() => {
-					let t = li.filter((e) => e === n ? !r : i.parts.split(",").includes(e));
+					let t = ui.filter((e) => e === n ? !r : i.parts.split(",").includes(e));
 					t.length && o(e.id, { parts: t.join(",") });
 				}}
                         >
@@ -15260,7 +15280,7 @@ var Y = class extends w {
             </div>` : C}`;
 	}
 	renderSets(e, t) {
-		let n = e.length > 1, r = n ? qn(e).find((e) => e.phase === "?")?.sets ?? [] : [], i = e.find((e) => e.id === this.editingSet), a = (e) => this.tr(e === 1 ? "sets.packs_1" : "sets.packs_n", { n: e });
+		let n = e.length > 1, r = n ? Jn(e).find((e) => e.phase === "?")?.sets ?? [] : [], i = e.find((e) => e.id === this.editingSet), a = (e) => this.tr(e === 1 ? "sets.packs_1" : "sets.packs_n", { n: e });
 		return b`<section class="setsblk" aria-labelledby="sb-title">
         <div class="sbh">
           <b id="sb-title"
@@ -15270,9 +15290,9 @@ var Y = class extends w {
         </div>
         <ul>
           ${e.map((e) => {
-			let r = Kn(e.serial), i = e.phase ?? "?";
+			let r = qn(e.serial), i = e.phase ?? "?";
 			return b`<li class=${e.online ? "" : "off"}>
-              <span class="sn">${Wn(e, this.uiLang)}</span>
+              <span class="sn">${Gn(e, this.uiLang)}</span>
               <span class="sm"
                 >${e.model}${r ? ` · ${r}` : ""}${!n && e.packs.length ? ` · ${a(e.packs.length)}` : ""}${!n && e.capacity_kwh ? ` · ${O(this.locale, {
 				minimumFractionDigits: 1,
@@ -15285,7 +15305,7 @@ var Y = class extends w {
               ${t && this.saveSets ? b`<button
                       type="button"
                       class="pen"
-                      aria-label=${this.tr("sets.edit_aria", { name: Wn(e, this.uiLang) })}
+                      aria-label=${this.tr("sets.edit_aria", { name: Gn(e, this.uiLang) })}
                       @click=${() => this.editingSet = e.id}
                     >
                       ✎
@@ -15294,7 +15314,7 @@ var Y = class extends w {
 		})}
         </ul>
         ${r.length ? b`<p class="warnl">
-                ${this.tr("settings.sets_unknown", { sets: r.map((e) => Wn(e, this.uiLang)).join(", ") })}
+                ${this.tr("settings.sets_unknown", { sets: r.map((e) => Gn(e, this.uiLang)).join(", ") })}
               </p>` : C}
         ${i ? b`<zephyr-set-edit
                 .set=${i}
@@ -15363,7 +15383,7 @@ var Y = class extends w {
     </div>`;
 	}
 	renderBar() {
-		let e = Object.keys(Lo(this.draft, (e) => this.savable(e))).length, t = this.invChanged(), n = e + +!!t, r = this.errors.base;
+		let e = Object.keys(Ro(this.draft, (e) => this.savable(e))).length, t = this.invChanged(), n = e + +!!t, r = this.errors.base;
 		if (!n && !r) return C;
 		let i = this.busy || this.invBusy;
 		return b`<div
@@ -15412,7 +15432,7 @@ var Y = class extends w {
 	}
 	savable(e) {
 		let t = this.fieldByKey(e);
-		return !t || this.visible(t) || this.visibleBefore(t) || Io.includes(e);
+		return !t || this.visible(t) || this.visibleBefore(t) || Lo.includes(e);
 	}
 	visibleBefore(e) {
 		if (!(e.key in this.draft)) return !1;
@@ -15429,15 +15449,15 @@ var Y = class extends w {
 		if (e.key === "price_all_in") {
 			if (this.shown(e) || e.value === !0) return !0;
 			let t = this.sourceList(), n = t?.candidates.find((e) => e.entity === t.current);
-			return Uo(n);
+			return Wo(n);
 		}
-		return e.tariff && this.supplier() === "fixed" || e.key === "tariff_markup_export_in_saldo" && No(this.view) || Ao(e.key, this.sets?.sets.length ?? 0, this.isModified(e) || e.modified || Mo(e, this.shown(e))) || (e.key === "min_power_deliver" || e.key === "min_power_charge") && e.auto_source === "model" && !this.isModified(e) && !e.modified ? !1 : yo(e, (e) => {
+		return e.tariff && this.supplier() === "fixed" || e.key === "tariff_markup_export_in_saldo" && Po(this.view) || jo(e.key, this.sets?.sets.length ?? 0, this.isModified(e) || e.modified || No(e, this.shown(e))) || (e.key === "min_power_deliver" || e.key === "min_power_charge") && e.auto_source === "model" && !this.isModified(e) && !e.modified ? !1 : bo(e, (e) => {
 			let t = this.fieldByKey(e);
 			return t ? this.shown(t) : void 0;
 		});
 	}
 	renderFields(e) {
-		let t = (e) => xo.includes(e.key), n = (e) => bo.includes(e.key), r = (e) => So.includes(e.key), i = wo(this.p1Interval(), e.some((e) => r(e) && (this.isModified(e) || e.key in this.draft))) ? e.filter((e) => r(e) && this.visible(e)) : [], a = !1, o = e.filter((e) => t(e) && this.visible(e)), s = this.fieldByKey("grid_phases"), c = !s || this.shown(s) === "3", l = e.filter((e) => n(e) && this.visible(e)), u = (e) => Fo.includes(e.key), d = !1, f = [], p = !1, m = !1;
+		let t = (e) => So.includes(e.key), n = (e) => xo.includes(e.key), r = (e) => Co.includes(e.key), i = To(this.p1Interval(), e.some((e) => r(e) && (this.isModified(e) || e.key in this.draft))) ? e.filter((e) => r(e) && this.visible(e)) : [], a = !1, o = e.filter((e) => t(e) && this.visible(e)), s = this.fieldByKey("grid_phases"), c = !s || this.shown(s) === "3", l = e.filter((e) => n(e) && this.visible(e)), u = (e) => Io.includes(e.key), d = !1, f = [], p = !1, m = !1;
 		for (let s of e) u(s) ? d || (d = !0, f.push(this.renderSectionBox("solar_charge", e.filter((e) => u(e))))) : r(s) ? !a && i.length && (a = !0, f.push(this.renderTargetBox(i))) : n(s) ? !m && c && l.length && (m = !0, f.push(this.renderPhaseBox(l))) : t(s) ? !p && o.length && (p = !0, f.push(this.renderCurtailBox(o))) : f.push(this.renderField(s));
 		return f;
 	}
@@ -15490,13 +15510,13 @@ var Y = class extends w {
 	sectionHint(e) {
 		if (e !== "solar_charge") return null;
 		let t = this.fieldByKey("solar_start_power"), n = t ? Number(this.shown(t)) : NaN, r = this.view?.min_power ?? 100;
-		return To(n, r) ? this.tr("settings.solar_below_min", { w: r }) : null;
+		return Eo(n, r) ? this.tr("settings.solar_below_min", { w: r }) : null;
 	}
 	renderTargetBox(e) {
 		let t = (e) => {
 			let t = this.fieldByKey(e);
 			return t ? this.shown(t) : null;
-		}, n = Eo(t("target_grid_charge"), t("target_grid_deliver")), r = this.tip === "target_grid";
+		}, n = Do(t("target_grid_charge"), t("target_grid_deliver")), r = this.tip === "target_grid";
 		return b`<li class="cbox tbox">
       <div class="cbh">
         <b>${this.tr("settings.target_box")}</b>
@@ -15552,16 +15572,16 @@ var Y = class extends w {
 		return String((e ? this.shown(e) : null) ?? this.view?.supplier ?? "own");
 	}
 	targetDirection(e) {
-		if (!So.includes(e.key)) return C;
+		if (!Co.includes(e.key)) return C;
 		let t = Number(this.shown(e));
 		if (!Number.isFinite(t)) return C;
-		let n = Co(t);
+		let n = wo(t);
 		return b`<span class="dir ${n.key}"
       >${this.tr(`settings.target_dir.${n.key}`, { w: n.w })}</span
     >`;
 	}
 	invList() {
-		return this.invDraft ?? Gr(this.view?.curtail_inverters ?? []);
+		return this.invDraft ?? Kr(this.view?.curtail_inverters ?? []);
 	}
 	setInv(e, t) {
 		this.invDraft = this.invList().map((n, r) => r === e ? {
@@ -15572,18 +15592,18 @@ var Y = class extends w {
 		this.invErrors = Object.fromEntries(Object.entries(this.invErrors).filter(([e]) => !n.includes(e))), this.invNote = null;
 	}
 	invChanged() {
-		return this.invDraft !== null && Xr(this.invDraft, Gr(this.view?.curtail_inverters ?? []));
+		return this.invDraft !== null && Zr(this.invDraft, Kr(this.view?.curtail_inverters ?? []));
 	}
 	async saveAll(e, t) {
 		e && (await this.saveDraft(), Object.keys(this.draft).length) || t && await this.saveInverters(e);
 	}
 	async saveInverters(e = !1) {
-		let t = this.invList(), n = Zr(t);
+		let t = this.invList(), n = Qr(t);
 		if (this.invErrors = n, Object.keys(n).length || !this.houseCall) return;
 		this.invBusy = !0;
 		let r = this.houseCall, i = {
 			type: "zephyr/curtail/inverters/update",
-			inverters: Qr(t, Wr(this.view?.curtail_inverters ?? []))
+			inverters: $r(t, Gr(this.view?.curtail_inverters ?? []))
 		};
 		try {
 			let t = async (n) => {
@@ -15665,7 +15685,7 @@ var Y = class extends w {
           role="group"
           aria-label=${this.tr("settings.inverters.kind")}
         >
-          ${Ur.map((n) => b`<button
+          ${Wr.map((n) => b`<button
                 type="button"
                 class=${e.kind === n ? "chip on" : "chip"}
                 aria-pressed=${e.kind === n ? "true" : "false"}
@@ -15681,7 +15701,7 @@ var Y = class extends w {
         <label for=${o}>${this.tr("settings.inverters.entity")}</label>
         <div class="afield">
           <span class="entityrow">
-            ${this.picker(a, o, s ? $a(s) : "", i, (e, n) => {
+            ${this.picker(a, o, s ? eo(s) : "", i, (e, n) => {
 			e ? this.setInv(t, { entity: e }) : n.trim() ? this.invErrors = {
 				...this.invErrors,
 				[`${t}.entity`]: "not_found"
@@ -15712,7 +15732,7 @@ var Y = class extends w {
                   </span>
                   ${l("rated_w")}
                 </div>`}
-        ${e.kind === "limit" && Wr(this.view?.curtail_inverters ?? []) ? this.renderInverterSwitch(e, t, i, l) : C}
+        ${e.kind === "limit" && Gr(this.view?.curtail_inverters ?? []) ? this.renderInverterSwitch(e, t, i, l) : C}
       </div>
     </div>`;
 	}
@@ -15724,7 +15744,7 @@ var Y = class extends w {
 		return b`<label for=${a}>${this.tr("settings.inverters.switch")}</label>
       <div class="afield">
         <span class="entityrow">
-          ${this.picker(i, a, o ? $a(o) : "", n, (e, n) => {
+          ${this.picker(i, a, o ? eo(o) : "", n, (e, n) => {
 			e ? this.setInv(t, { sw: e }) : n.trim() ? this.invErrors = {
 				...this.invErrors,
 				[`${t}.switch_entity`]: "not_found"
@@ -15761,7 +15781,7 @@ var Y = class extends w {
               </div>` : C}`;
 	}
 	renderCurtailBox(e) {
-		let t = !!this.view?.can_edit, n = this.invList(), r = Yr(n), i = this.sets?.sets ?? [], a = [i.length ? this.tr(i.length === 1 ? "settings.inverters.count_set" : "settings.inverters.count_sets", { n: i.length }) : "", this.tr(n.length === 1 ? "settings.inverters.count_one" : "settings.inverters.count", { n: n.length })].filter(Boolean).join(" · ");
+		let t = !!this.view?.can_edit, n = this.invList(), r = Xr(n), i = this.sets?.sets ?? [], a = [i.length ? this.tr(i.length === 1 ? "settings.inverters.count_set" : "settings.inverters.count_sets", { n: i.length }) : "", this.tr(n.length === 1 ? "settings.inverters.count_one" : "settings.inverters.count", { n: n.length })].filter(Boolean).join(" · ");
 		return b`<li class="cbox">
       <div class="cbh">
         <b>${this.tr("settings.inverters.title")}</b>
@@ -15769,7 +15789,7 @@ var Y = class extends w {
       </div>
       <p class="cbd">${this.tr("settings.inverters.how")}</p>
       <div class="aircos invs">
-        ${(i.length ? i.map((e) => Wn(e, this.uiLang)) : [null]).map((e) => b`<div class="ac inv fixed">
+        ${(i.length ? i.map((e) => Gn(e, this.uiLang)) : [null]).map((e) => b`<div class="ac inv fixed">
               <div class="achead">
                 <b class="fixname"
                   >${this.tr("settings.inverters.set_panels", { set: e ?? this.tr("settings.inverters.set") })}</b
@@ -15787,7 +15807,7 @@ var Y = class extends w {
                 type="button"
                 class="addac"
                 ?disabled=${this.invBusy}
-                @click=${() => this.invDraft = [...n, Kr()]}
+                @click=${() => this.invDraft = [...n, qr()]}
               >
                 + ${this.tr("settings.inverters.add")}
               </button>` : C}
@@ -15863,7 +15883,7 @@ var Y = class extends w {
       </li>`;
 		let t = this.sourceList();
 		if (!t) return C;
-		let n = String(this.shown(e) ?? ""), r = t.candidates.find((e) => e.entity === t.current), i = r && r.readable && !r.converts && r.status !== "bare" && r.status !== "unknown", a = !t.candidates.some((e) => Wo(e).pick), o = t.candidates.find((e) => e.entity === t.recommended), s = t.candidates.find((e) => e.entity === n), c = this.sourcesOpen || this.otherSource || !s || i || !t.current && !this.sourcePicked, l = c ? t.candidates : [s], u = e.status?.replaced, d = this.fieldByKey("price_all_in");
+		let n = String(this.shown(e) ?? ""), r = t.candidates.find((e) => e.entity === t.current), i = r && r.readable && !r.converts && r.status !== "bare" && r.status !== "unknown", a = !t.candidates.some((e) => Go(e).pick), o = t.candidates.find((e) => e.entity === t.recommended), s = t.candidates.find((e) => e.entity === n), c = this.sourcesOpen || this.otherSource || !s || i || !t.current && !this.sourcePicked, l = c ? t.candidates : [s], u = e.status?.replaced, d = this.fieldByKey("price_all_in");
 		return b`<li class="srcwide">
       ${u ? b`<p class="warnline" role="alert">
               ${u.to ? this.tr("settings.src_replaced", {
@@ -15875,7 +15895,7 @@ var Y = class extends w {
               </button>
             </p>` : C}
       ${i ? b`<div class="warnline">
-              ${this.tr("settings.src_not_bare", { label: this.tr(`settings.src.${Wo(r).key}`) })}
+              ${this.tr("settings.src_not_bare", { label: this.tr(`settings.src.${Go(r).key}`) })}
               ${o && o.entity !== t.current ? b`<button
                       class="linkbtn"
                       @click=${() => this.change(e, o.entity)}
@@ -15892,7 +15912,7 @@ var Y = class extends w {
             </div>` : C}
       <div class="srclist" role="radiogroup" aria-label=${this.label(e.key)}>
         ${l.map((r) => {
-			let i = Wo(r), a = r.entity === n && !this.otherSource;
+			let i = Go(r), a = r.entity === n && !this.otherSource;
 			return b`<button
               type="button"
               role="radio"
@@ -15960,8 +15980,8 @@ var Y = class extends w {
       </li>`;
 		let t = typeof this.fcSources == "object" ? this.fcSources : null;
 		if (!t) return C;
-		let n = this.fieldByKey("price_forecast_entity"), r = String(this.shown(e) ?? t.source ?? "off"), i = String((n && this.shown(n)) ?? t.entity ?? ""), a = (e) => Bo(e, r, i), o = (t) => {
-			let r = zo(t);
+		let n = this.fieldByKey("price_forecast_entity"), r = String(this.shown(e) ?? t.source ?? "off"), i = String((n && this.shown(n)) ?? t.entity ?? ""), a = (e) => Vo(e, r, i), o = (t) => {
+			let r = Bo(t);
 			this.change(e, r.price_forecast_source), n && r.price_forecast_entity && this.change(n, r.price_forecast_entity);
 		}, s = (e) => O(this.locale, {
 			minimumFractionDigits: 3,
@@ -15993,7 +16013,7 @@ var Y = class extends w {
                         @click=${(e) => e.stopPropagation()}
                         >↗</a
                       >` : C}<small
-                  >${this.tr(...Ro(e))}${e.entity ? b` · ${e.entity}` : C}</small
+                  >${this.tr(...zo(e))}${e.entity ? b` · ${e.entity}` : C}</small
                 ></span
               >
               <span class="chips">
@@ -16080,7 +16100,7 @@ var Y = class extends w {
 			if (t != null && t !== "") return C;
 			let n = this.fieldByKey("grid_phases"), r = n ? String(this.shown(n)) === "3" : !1;
 			return b`<span class="src"
-        >${this.tr(r ? "settings.auto_fuse_3" : "settings.auto_fuse_1", { a: J(Vo(r, e), 1, this.locale) })}</span
+        >${this.tr(r ? "settings.auto_fuse_3" : "settings.auto_fuse_1", { a: J(Ho(r, e), 1, this.locale) })}</span
       >`;
 		}
 		if (e.key === "group_fuse") {
@@ -16090,7 +16110,7 @@ var Y = class extends w {
       >`;
 		}
 		if (e.unit !== "W") return C;
-		let n = (e) => `${J(e, 1, this.locale)} W`, r = this.shown(e), i = r != null && r !== "", a = i ? Jo(e, Number(r)) : null;
+		let n = (e) => `${J(e, 1, this.locale)} W`, r = this.shown(e), i = r != null && r !== "", a = i ? Yo(e, Number(r)) : null;
 		if (a) return b`<span class="warnline" role="note"
         >${this.tr(a.key, { w: n(a.w) })}</span
       >`;
@@ -16107,7 +16127,7 @@ var Y = class extends w {
 	}
 	bonusNoExport(e) {
 		if (e.key !== "tariff_supplier") return C;
-		let t = uo(this.view, (/* @__PURE__ */ new Date()).getMonth());
+		let t = fo(this.view, (/* @__PURE__ */ new Date()).getMonth());
 		return b`${this.bonusUseLine()}${t ? b`<span class="src"
             >${this.tr("settings.bonus_no_export", { window: t })}</span
           >` : C}`;
@@ -16157,12 +16177,12 @@ var Y = class extends w {
 		}
 	}
 	bonusUseLine() {
-		let e = co(this.view);
+		let e = lo(this.view);
 		if (!e) return C;
 		if (e.household_battery_excluded) return b`<span class="src warn"
         >${this.tr("settings.bonus_household", { supplier: this.supplierName() })}</span
       >`;
-		let t = lo(e);
+		let t = uo(e);
 		if (!t) return C;
 		let n = (e, t) => O(this.locale, {
 			minimumFractionDigits: t,
@@ -16181,12 +16201,12 @@ var Y = class extends w {
 	}
 	tariffSource(e) {
 		if (!e.tariff || !e.table || this.supplier() !== this.view?.supplier) return C;
-		let t = e.table, n = !Ko(e, this.shownTariff(e)) && e.in_use !== null, r = this.fieldByKey("tariff_supplier")?.choices?.find((e) => e.value === this.view?.supplier)?.label ?? this.view?.supplier ?? "";
+		let t = e.table, n = !qo(e, this.shownTariff(e)) && e.in_use !== null, r = this.fieldByKey("tariff_supplier")?.choices?.find((e) => e.value === this.view?.supplier)?.label ?? this.view?.supplier ?? "";
 		if (t.value === null && (e.in_use === null || e.in_use === void 0)) return b`<span class="src"
           >${this.tr("settings.table_unpublished", { supplier: r })}</span
         >
         <span class="warnline" role="note"
-          >${this.tr(Yo(e.key), { supplier: r })}</span
+          >${this.tr(Xo(e.key), { supplier: r })}</span
         >`;
 		let i = [];
 		return i.push(this.tr(n ? "settings.table_own" : "settings.table_from")), t.source && i.push(this.tr("settings.table_source", { source: t.source })), t.checked && i.push(this.tr("settings.table_checked", { date: D(this.locale, { dateStyle: "short" }).format(/* @__PURE__ */ new Date(`${t.checked.slice(0, 10)}T12:00:00`)) })), t.value !== null && (n || t.incl_vat) && i.push(this.tr(t.incl_vat ? "settings.table_published" : "settings.table_value", { value: this.display(e, t.value) })), b`<span class=${n ? "src" : "src tab"}
@@ -16206,7 +16226,7 @@ var Y = class extends w {
 	isOwn(e) {
 		if (!this.isModified(e) || this.returnTo(e) === null) return !1;
 		let t = this.shown(e);
-		return !(e.table?.value != null && eo(Number(t), e.table.value) || e.auto_value != null && eo(Number(t), e.auto_value));
+		return !(e.table?.value != null && to(Number(t), e.table.value) || e.auto_value != null && to(Number(t), e.auto_value));
 	}
 	display(e, t) {
 		return t == null || t === "" || Array.isArray(t) && !t.length ? this.tr("settings.none") : e.kind === "bool" ? this.tr(t ? "settings.yes" : "settings.no") : e.kind === "number" ? `${J(Number(t), e.step, this.locale)}${e.unit ? ` ${e.unit}` : ""}` : e.kind === "date" ? D(this.locale, {
@@ -16225,20 +16245,20 @@ var Y = class extends w {
 	}
 	preferredOverruled(e) {
 		let t = this.fieldByKey("preferred_set");
-		return jo(e.key, t ? this.shown(t) : null, this.shown(e)) ? b`<span class="meta warnline"
+		return Mo(e.key, t ? this.shown(t) : null, this.shown(e)) ? b`<span class="meta warnline"
       >${this.tr("settings.preferred_overruled")}</span
     >` : C;
 	}
 	meta(e) {
 		let t = [], n = this.isOwn(e), r = e.status;
 		r && (r.state === "error" ? t.push(this.tr(`settings.status.${r.reason ?? "unavailable"}`)) : r.state === "unset" ? t.push(this.tr("settings.status.unset")) : r.state === "missing" ? t.push(this.tr("settings.status.missing", { entities: (r.entities ?? []).join(", ") })) : r.state === "unavailable" ? t.push(this.tr("settings.status.unavailable")) : r.mode === void 0 ? r.no_step ? t.push(this.tr("settings.status.no_step")) : r.step_interval_s != null && r.step_kwh != null ? t.push(this.tr("settings.status.steps", {
-			every: no(r.step_interval_s, this.locale),
+			every: ro(r.step_interval_s, this.locale),
 			kwh: J(r.step_kwh, .01, this.locale)
 		})) : r.interval_s == null ? r.price_slots == null ? t.push(this.tr("settings.status.ok")) : t.push(this.tr("settings.status.slots", { n: r.price_slots })) : t.push(this.tr("settings.status.interval", { s: J(r.interval_s, .1, this.locale) })) : t.push(r.action ? this.tr("settings.status.climate", {
 			mode: this.tr(`settings.options.${r.mode}`),
 			action: this.tr(`settings.actions.${r.action}`)
 		}) : this.tr(`settings.options.${r.mode}`)));
-		let i = n && this.editable && !(e.key in this.draft && this.draft[e.key] === ao);
+		let i = n && this.editable && !(e.key in this.draft && this.draft[e.key] === oo);
 		if (!t.length && !n) return C;
 		let a = r?.state === "error" ? "meta bad" : r && r.state !== "ok" && r.state !== "unset" ? "meta warn" : "meta";
 		return b`${n ? b`<span class="meta own"
@@ -16254,7 +16274,7 @@ var Y = class extends w {
           >` : C}${t.length ? b`<span class=${a}>${t.join(" · ")}</span>` : C}`;
 	}
 	control(e, t) {
-		let n = !this.editable || this.busy || e.active === !1 && e.tariff, r = Go(e, this.shownTariff(e));
+		let n = !this.editable || this.busy || e.active === !1 && e.tariff, r = Ko(e, this.shownTariff(e));
 		switch (e.kind) {
 			case "bool": return b`<button
           id=${t}
@@ -16283,14 +16303,14 @@ var Y = class extends w {
 			case "date": return b`<input
           id=${t}
           type="date"
-          .value=${Ya(String(r ?? ""))}
+          .value=${Xa(String(r ?? ""))}
           ?disabled=${n}
           aria-invalid=${this.errors[e.key] ? "true" : "false"}
           @change=${(t) => this.change(e, t.target.value || null)}
         />`;
 			case "select": return e.key === "tariff_country" || e.key === "tariff_region" ? this.single(e, t, r ?? null, n) : e.key === "tariff_grid_area" ? this.gridArea(e, t, r ?? null, n) : e.key === "tariff_supplier" ? this.supplierPick(e, t, r ?? null, n) : e.multiple ? this.multi(e, t, r ?? [], n) : b`<select
           id=${t}
-          .value=${Ya(String(r ?? ""))}
+          .value=${Xa(String(r ?? ""))}
           ?disabled=${n}
           @change=${(t) => this.change(e, t.target.value)}
         >
@@ -16306,7 +16326,7 @@ var Y = class extends w {
 		}
 	}
 	numberChanged(e, t) {
-		let n = Xa(t.value, this.locale);
+		let n = Za(t.value, this.locale);
 		n === null ? !t.value.trim() && e.optional ? this.change(e, null) : this.localError(e, t.value.trim() ? "not_a_number" : "required") : this.change(e, n);
 	}
 	single(e, t, n, r) {
@@ -16348,7 +16368,7 @@ var Y = class extends w {
 		return a ? b`<div class="areapick">
       <select
         id=${t}
-        .value=${Ya(n ?? "")}
+        .value=${Xa(n ?? "")}
         ?disabled=${r}
         @change=${(t) => this.change(e, t.target.value || null)}
       >
@@ -16417,7 +16437,7 @@ var Y = class extends w {
             aria-pressed=${n.includes(t) ? "true" : "false"}
             ?disabled=${r}
             @click=${() => {
-			let r = to(n, t, e.options);
+			let r = no(n, t, e.options);
 			r.length ? this.change(e, r) : this.localError(e, "choose_one");
 		}}
           >
@@ -16426,13 +16446,13 @@ var Y = class extends w {
     </div>`;
 	}
 	choices(e) {
-		return e.key === "price_forecast_entity" ? this.forecastChoices(e) : Za(this.states, e.domain, e.device_class);
+		return e.key === "price_forecast_entity" ? this.forecastChoices(e) : Qa(this.states, e.domain, e.device_class);
 	}
 	forecastChoices(e) {
 		let t = (e) => {
 			let t = (this.platforms?.[e] ?? "").toLowerCase();
 			return t === "dyntarnl" || e.startsWith("sensor.dyntarnl") ? "DynTarNL" : t.includes("jeroen") || e.includes("jeroen") ? "jeroen.nl" : null;
-		}, n = Za(this.states, e.domain, e.device_class);
+		}, n = Qa(this.states, e.domain, e.device_class);
 		return [...n.filter((e) => t(e.id)).map((e) => {
 			let n = t(e.id);
 			return e.name.toLowerCase().includes(n.split(".")[0].toLowerCase()) ? e : {
@@ -16442,9 +16462,9 @@ var Y = class extends w {
 		}), ...n.filter((e) => !t(e.id))];
 	}
 	picker(e, t, n, r, i) {
-		let a = this.choices(e), o = this.pickFor === t, s = o ? ro(a, this.pickQuery) : [], c = (t) => {
+		let a = this.choices(e), o = this.pickFor === t, s = o ? io(a, this.pickQuery) : [], c = (t) => {
 			this.pickFor = null;
-			let n = io(t, e.domain), r = Qa(t, a);
+			let n = ao(t, e.domain), r = $a(t, a);
 			!r && n ? (this.domainErrors = {
 				...this.domainErrors,
 				[e.key]: e.domain
@@ -16509,7 +16529,7 @@ var Y = class extends w {
 		} : null, a = i && i.name !== i.id;
 		return b`<span
       class="entitycol"
-      title=${i ? $a(i) : ""}
+      title=${i ? eo(i) : ""}
       ><span class="entityrow">
         ${this.picker(e, t, i ? a ? i.name : i.id : "", r, (t, n) => {
 			t ? this.change(e, t) : n.trim() ? this.localError(e, "entity_missing") : e.optional ? this.change(e, null) : this.localError(e, "required");
@@ -18097,84 +18117,84 @@ var Y = class extends w {
 	}
 };
 z([T({ attribute: !1 })], Y.prototype, "view", void 0), z([T()], Y.prototype, "version", void 0), z([T({ attribute: !1 })], Y.prototype, "uiLang", void 0), z([T()], Y.prototype, "locale", void 0), z([T({ attribute: !1 })], Y.prototype, "friendlyName", void 0), z([T({ attribute: !1 })], Y.prototype, "states", void 0), z([T({ attribute: !1 })], Y.prototype, "platforms", void 0), z([T({ attribute: !1 })], Y.prototype, "save", void 0), z([E()], Y.prototype, "group", void 0), z([T({ attribute: !1 })], Y.prototype, "openGroup", void 0), z([T({ attribute: !1 })], Y.prototype, "sets", void 0), z([T({ attribute: !1 })], Y.prototype, "elsewhere", void 0), z([T({ attribute: !1 })], Y.prototype, "ackElsewhere", void 0), z([T({ type: Boolean })], Y.prototype, "live", void 0), z([T({ attribute: !1 })], Y.prototype, "saveSets", void 0), z([T({ attribute: !1 })], Y.prototype, "reloadSets", void 0), z([T({ attribute: !1 })], Y.prototype, "meterHistory", void 0), z([T({ attribute: !1 })], Y.prototype, "loadPriceSources", void 0), z([E()], Y.prototype, "sources", void 0), z([T({ attribute: !1 })], Y.prototype, "loadForecastSources", void 0), z([E()], Y.prototype, "fcSources", void 0), z([E()], Y.prototype, "fcOpen", void 0), z([E()], Y.prototype, "otherSource", void 0), z([E()], Y.prototype, "sourcesOpen", void 0), z([E()], Y.prototype, "sourcePicked", void 0), z([E()], Y.prototype, "editingSet", void 0), z([E()], Y.prototype, "tip", void 0), z([E()], Y.prototype, "sectionOf", void 0), z([E()], Y.prototype, "draft", void 0), z([E()], Y.prototype, "switchedFrom", void 0), z([E()], Y.prototype, "errors", void 0), z([E()], Y.prototype, "busy", void 0), z([E()], Y.prototype, "saved", void 0), z([E()], Y.prototype, "restarting", void 0), z([T({ type: Boolean })], Y.prototype, "reloading", void 0), z([E()], Y.prototype, "experimental", void 0), z([E()], Y.prototype, "theme", void 0), z([E()], Y.prototype, "plan72", void 0), z([T({ attribute: !1 })], Y.prototype, "houseCall", void 0), z([T({ attribute: !1 })], Y.prototype, "sign", void 0), z([T({ attribute: !1 })], Y.prototype, "reload", void 0), z([T()], Y.prototype, "base", void 0), z([T({ attribute: !1 })], Y.prototype, "saveHouse", void 0), z([E()], Y.prototype, "houseDraft", void 0), z([T({ attribute: !1 })], Y.prototype, "appliances", void 0), z([T({ attribute: !1 })], Y.prototype, "consumers", void 0), z([T({ attribute: !1 })], Y.prototype, "consumersChanged", void 0), z([T({ type: Boolean })], Y.prototype, "consumersReloading", void 0), z([T({ attribute: !1 })], Y.prototype, "removeAppliance", void 0), z([E()], Y.prototype, "nameEditing", void 0), z([E()], Y.prototype, "confirmRemove", void 0), z([T({ attribute: !1 })], Y.prototype, "saveAppliances", void 0), z([T({ attribute: !1 })], Y.prototype, "setVacation", void 0), z([E()], Y.prototype, "vacUntil", void 0), z([E()], Y.prototype, "invDraft", void 0), z([E()], Y.prototype, "invBusy", void 0), z([E()], Y.prototype, "invErrors", void 0), z([E()], Y.prototype, "invNote", void 0), z([E()], Y.prototype, "optionBusy", void 0), z([E()], Y.prototype, "optionError", void 0), z([E()], Y.prototype, "domainErrors", void 0), z([E()], Y.prototype, "pickFor", void 0), z([E()], Y.prototype, "pickQuery", void 0), z([E()], Y.prototype, "pickIndex", void 0), Y = z([o("zephyr-settings")], Y);
-function Yo(e) {
+function Xo(e) {
 	return e === "tariff_markup_import" ? "settings.table_missing_import" : e === "tariff_markup_export" || e === "tariff_markup_export_in_saldo" ? "settings.table_missing_export" : e === "tariff_certificates_kwh" ? "settings.table_missing_certificates" : "settings.table_missing_other";
 }
-function Xo(e) {
+function Zo(e) {
 	let t = (e?.groups ?? []).flatMap((e) => e.fields), n = t.find((e) => e.key === "tariff_markup_import");
 	return !n?.table || n.table.value !== null || n.in_use !== null && n.in_use !== void 0 ? null : t.find((e) => e.key === "tariff_supplier")?.choices?.find((t) => t.value === e?.supplier)?.label ?? e?.supplier ?? "";
 }
 // src/diag.ts
-var Zo = [
+var Qo = [
 	"start",
 	"stop",
 	"direction",
 	"standby",
 	"set"
 ];
-function Qo(e) {
+function $o(e) {
 	return !!e.relay_mismatch && (e.set_switches ?? 0) >= 100;
 }
-function $o(e) {
-	return [...Zo.map((t) => e.relay_by_cause[t] ?? null), e.set_switches ?? null];
-}
 function es(e) {
+	return [...Qo.map((t) => e.relay_by_cause[t] ?? null), e.set_switches ?? null];
+}
+function ts(e) {
 	return e.power_switches ?? null;
 }
-var ts = [
+var ns = [
 	"charged",
 	"discharged",
 	"solar"
 ];
-function ns(e) {
+function rs(e) {
 	let t = 0, n = 0;
-	for (let r of ts) t += e.estimated[r] ?? 0, n += e.kwh[r] ?? 0;
+	for (let r of ns) t += e.estimated[r] ?? 0, n += e.kwh[r] ?? 0;
 	return {
 		kwh: t,
 		share: n > 0 ? t / n : null
 	};
 }
-function rs(e) {
+function is(e) {
 	return e.sets.flatMap((e, t) => e.gaps.map((n) => ({
 		...n,
 		set: e.set ?? t + 1
 	}))).sort((e, t) => t.end.localeCompare(e.end));
 }
-function is(e, t) {
+function as(e, t) {
 	let n = e.find((e) => e.day === t) ?? null, r = e.filter((e) => e.day !== t), i = r.length ? r : e;
 	return {
 		today: n,
 		mean: i.length ? i.reduce((e, t) => e + t.kwh, 0) / i.length : null
 	};
 }
-function as(e, t, n = {}) {
+function os(e, t, n = {}) {
 	return e == null || e === "" ? I(t, "sets.set", { n: "?" }) : n[Number(e)] ?? I(t, "sets.set", { n: e });
 }
-function os(e, t, n, r = {}) {
+function ss(e, t, n, r = {}) {
 	let i = (e) => j(e, n);
 	switch (e.kind) {
 		case "reason": return e.text?.[t] ?? I(t, "diag.event.reason_code", { code: e.code ?? "?" });
 		case "mode": return I(t, "diag.event.mode", { mode: I(t, `mode.${e.mode ?? ""}`) });
 		case "test": return I(t, "diag.event.test", { power: O(n).format(e.power ?? 0) });
 		case "excluded_on": return I(t, "diag.event.excluded_on", {
-			name: cs(e, t),
+			name: ls(e, t),
 			kw: i(e.power ?? 0)
 		});
-		case "excluded_off": return I(t, "diag.event.excluded_off", { name: cs(e, t) });
+		case "excluded_off": return I(t, "diag.event.excluded_off", { name: ls(e, t) });
 		case "set_meter_mismatch": return I(t, "diag.event.set_meter_mismatch", {
-			set: as(e.set, t, r),
+			set: os(e.set, t, r),
 			w: nt(e.diff_w ?? 0, n),
 			pct: e.diff_pct ?? 0
 		});
 		case "flash": return I(t, "diag.event.flash", {
-			set: as(e.set, t, r),
+			set: os(e.set, t, r),
 			cause: I(t, `diag.cause.${e.cause ?? ""}`)
 		});
-		case "max_limit": return ss(e, t, n, r);
+		case "max_limit": return cs(e, t, n, r);
 		case "packs": {
 			let i = (e) => O(n, { maximumFractionDigits: 2 }).format(e ?? 0);
 			return I(t, "diag.event.packs", {
-				set: as(e.set, t, r),
+				set: os(e.set, t, r),
 				from: String(e.packs?.[0] ?? "–"),
 				to: String(e.packs?.[1] ?? "–"),
 				kwh_from: i(e.kwh?.[0]),
@@ -18182,13 +18202,13 @@ function os(e, t, n, r = {}) {
 			});
 		}
 		case "smartmode_reverted": return I(t, "diag.event.smartmode_reverted", {
-			set: as(e.set, t, r),
+			set: os(e.set, t, r),
 			count: String(e.count ?? 0)
 		});
 		default: return I(t, `diag.event.${e.kind}`);
 	}
 }
-function ss(e, t, n, r = {}) {
+function cs(e, t, n, r = {}) {
 	let i = (e) => e === null ? "–" : O(n).format(e), a = ["charge", "deliver"].filter((t) => e[t]).map((n) => {
 		let [r, a] = e[n];
 		return I(t, `diag.event.max_${n}`, {
@@ -18197,18 +18217,18 @@ function ss(e, t, n, r = {}) {
 		});
 	});
 	return I(t, e.charge?.[1] === 0 || e.deliver?.[1] === 0 ? "diag.event.max_limit_blocked" : "diag.event.max_limit", {
-		set: as(e.set, t, r),
+		set: os(e.set, t, r),
 		parts: a.join(", ")
 	});
 }
-function cs(e, t) {
+function ls(e, t) {
 	let n = e.by ?? [];
 	return n.length > 1 ? I(t, "diag.event.excluded_many", { n: n.length }) : ht(n[0]?.[1] ?? "airco", t);
 }
-function ls(e) {
+function us(e) {
 	return e.kind === "mode" ? "mode" : e.kind === "live" || e.kind === "shadow" || e.kind === "test" || e.kind === "test_end" ? "live" : e.kind === "excluded_on" || e.kind === "excluded_off" ? "airco" : e.kind === "flash" ? "write" : e.kind === "second_controller" || e.kind === "max_limit" || e.kind === "packs" || e.kind === "smartmode_reverted" ? "warning" : "control";
 }
-var us = [
+var ds = [
 	[/^no P1 sensor chosen$/, "no_p1"],
 	[/^P1 is not reporting$/, "p1_silent"],
 	[/^no sets$/, "no_sets"],
@@ -18219,18 +18239,18 @@ var us = [
 	[/^set (\d+) is controlled by another system$/, "foreign"],
 	[/^set (\d+) is also in (\S+)$/, "elsewhere"]
 ];
-function ds(e, t, n = {}) {
-	for (let [r, i] of us) {
+function fs(e, t, n = {}) {
+	for (let [r, i] of ds) {
 		let a = r.exec(e);
 		if (a) return I(t, `control.blocker.${i}`, {
-			set: a[1] ? as(a[1], t, n) : "",
+			set: a[1] ? os(a[1], t, n) : "",
 			ago: a[2] ?? "",
 			integration: a[2] ?? ""
 		});
 	}
 	return e;
 }
-function fs(e) {
+function ps(e) {
 	let t = e.house.reduce((e, t) => e + t, 0), n = e.airco.reduce((e, t) => e + t, 0), r = Math.max(0, ...e.house.map((t, n) => t + (e.airco[n] ?? 0)));
 	return {
 		total: t,
@@ -18239,41 +18259,41 @@ function fs(e) {
 		learned: e.counts.filter((t) => t >= e.min_count).length
 	};
 }
-var ps = [
+var ms = [
 	"charge",
 	"hold",
 	"hold_export",
 	"deliver",
 	"export"
-], ms = {
+], hs = {
 	L: "charge",
 	H: "hold",
 	H0: "hold_export",
 	N: "deliver",
 	X: "export"
 };
-function hs(e, t) {
-	let n = Object.keys(ms).find((e) => ms[e] === t);
+function gs(e, t) {
+	let n = Object.keys(hs).find((e) => hs[e] === t);
 	return e.actions?.[t] ?? (n ? e.actions?.[n] : void 0);
 }
-function gs(e) {
-	let [t, n] = e.split("→");
-	return [ms[t] ?? t, ms[n ?? ""] ?? n ?? ""];
-}
 function _s(e) {
+	let [t, n] = e.split("→");
+	return [hs[t] ?? t, hs[n ?? ""] ?? n ?? ""];
+}
+function vs(e) {
 	return Math.abs(e.expected) < .05 ? null : (e.actual - e.expected) / Math.abs(e.expected);
 }
 // src/reservation.ts
-function vs(e) {
+function ys(e) {
 	return e?.length ? {
 		start: e[0].start,
 		end: e[e.length - 1].end
 	} : null;
 }
-function ys(e, t, n) {
+function bs(e, t, n) {
 	let r = t.best?.blocks;
 	return r?.length ? {
-		load: Ss(e),
+		load: Cs(e),
 		consumer: e,
 		origin: "manual",
 		fixed_blocks: r.map((e) => ({
@@ -18282,13 +18302,13 @@ function ys(e, t, n) {
 			power_w: e.power_w
 		})),
 		battery: n.battery,
-		...bs(n)
+		...xs(n)
 	} : null;
 }
-function bs(e) {
+function xs(e) {
 	return e.battery === "limit" ? e.limit_per_set ? { battery_max_charge_w_per_set: Math.round(e.battery_max_charge_w) } : { battery_max_charge_w: Math.round(e.battery_max_charge_w) } : {};
 }
-function xs(e) {
+function Ss(e) {
 	return !e || e.battery !== "limit" ? null : e.battery_max_charge_w_per_set == null ? e.battery_max_charge_a == null ? e.battery_max_charge_w == null ? null : {
 		w: e.battery_max_charge_w,
 		perSet: !1
@@ -18300,10 +18320,10 @@ function xs(e) {
 		perSet: !0
 	};
 }
-function Ss(e) {
+function Cs(e) {
 	return `reservering_${e}`;
 }
-function Cs(e, t) {
+function ws(e, t) {
 	let n = D("en-CA", {
 		timeZone: t,
 		year: "numeric",
@@ -18315,22 +18335,22 @@ function Cs(e, t) {
 	}).formatToParts(new Date(e)), r = (e) => n.find((t) => t.type === e)?.value ?? "00";
 	return `${r("year")}-${r("month")}-${r("day")}T${r("hour")}:${r("minute")}`;
 }
-function ws(e, t) {
-	let n = Date.parse(`${e}:00Z`), r = n - (Date.parse(`${Cs(n, t)}:00Z`) - n);
+function Ts(e, t) {
+	let n = Date.parse(`${e}:00Z`), r = n - (Date.parse(`${ws(n, t)}:00Z`) - n);
 	return Math.round(r / 9e5) * 9e5;
 }
-function Ts(e, t) {
-	let n = ws(`${Cs(e, t).slice(0, 10)}T01:00`, t);
-	return n <= e && (n = ws(`${Cs(n + 936e5, t).slice(0, 10)}T01:00`, t)), {
-		start: Cs(n, t),
-		end: Cs(n + 144e5, t)
+function Es(e, t) {
+	let n = Ts(`${ws(e, t).slice(0, 10)}T01:00`, t);
+	return n <= e && (n = Ts(`${ws(n + 936e5, t).slice(0, 10)}T01:00`, t)), {
+		start: ws(n, t),
+		end: ws(n + 144e5, t)
 	};
 }
-function Es(e, t, n, r, i) {
+function Ds(e, t, n, r, i) {
 	let a = e?.request?.fixed_blocks?.[0];
 	return a ? {
-		start: Cs(Date.parse(a.start), i),
-		end: Cs(Date.parse(a.end), i),
+		start: ws(Date.parse(a.start), i),
+		end: ws(Date.parse(a.end), i),
 		power_w: a.power_w,
 		battery: e?.request?.battery ?? "free",
 		...e?.request?.battery_max_charge_w_per_set == null ? e?.request?.battery_max_charge_a == null ? { battery_max_charge_w: e?.request?.battery_max_charge_w ?? 800 } : {
@@ -18341,27 +18361,27 @@ function Es(e, t, n, r, i) {
 			limit_per_set: !0
 		}
 	} : {
-		...Ts(r, i),
+		...Es(r, i),
 		power_w: n ?? 11e3,
 		battery: t ? "free" : "hold",
 		battery_max_charge_w: 800
 	};
 }
-function Ds(e, t, n) {
+function Os(e, t, n) {
 	return {
-		load: Ss(e),
+		load: Cs(e),
 		consumer: e,
 		origin: "manual",
 		fixed_blocks: [{
-			start: new Date(ws(t.start, n)).toISOString(),
-			end: new Date(ws(t.end, n)).toISOString(),
+			start: new Date(Ts(t.start, n)).toISOString(),
+			end: new Date(Ts(t.end, n)).toISOString(),
 			power_w: Math.round(t.power_w)
 		}],
 		battery: t.battery,
-		...bs(t)
+		...xs(t)
 	};
 }
-var Os = [
+var ks = [
 	"free",
 	"no_charge",
 	"hold",
@@ -18374,7 +18394,7 @@ var Os = [
 		return I(this.uiLang, e, t);
 	}
 	willUpdate() {
-		this.draft ||= Es(this.saved, this.hasMeter, this.measuredMaxW, Date.now(), this.timeZone);
+		this.draft ||= Ds(this.saved, this.hasMeter, this.measuredMaxW, Date.now(), this.timeZone);
 	}
 	set(e) {
 		this.draft &&= {
@@ -18386,7 +18406,7 @@ var Os = [
 		if (this.draft && !this.busy) {
 			this.busy = !0, this.error = null;
 			try {
-				e === "save" ? await this.save?.(Ds(this.consumerId, this.draft, this.timeZone)) : (await this.clear?.(Ss(this.consumerId)), this.draft = Es(null, this.hasMeter, this.measuredMaxW, Date.now(), this.timeZone));
+				e === "save" ? await this.save?.(Os(this.consumerId, this.draft, this.timeZone)) : (await this.clear?.(Cs(this.consumerId)), this.draft = Ds(null, this.hasMeter, this.measuredMaxW, Date.now(), this.timeZone));
 			} catch (e) {
 				let t = e;
 				this.error = t.translation_key ? this.tr(`reserve.err_${t.translation_key}`) : t.message ?? String(e);
@@ -18396,11 +18416,11 @@ var Os = [
 		}
 	}
 	batteryText(e) {
-		let t = xs(e.request);
+		let t = Ss(e.request);
 		return t ? this.tr(t.perSet ? "reserve.limit_now_set" : "reserve.limit_now_total", { w: `${O(this.locale).format(t.w)} W` }) : this.tr(`reserve.battery_${e.battery ?? "free"}`);
 	}
 	renderFeedback(e, t) {
-		let n = (e) => P(e, this.locale, this.timeZone), r = vs(e.request?.fixed_blocks ?? e.blocks), i = e.best && vs(e.best.blocks);
+		let n = (e) => P(e, this.locale, this.timeZone), r = ys(e.request?.fixed_blocks ?? e.blocks), i = e.best && ys(e.best.blocks);
 		return b`<div class="res">
       ${r ? this.tr("reserve.planned", {
 			from: n(r.start),
@@ -18438,16 +18458,16 @@ var Os = [
 	}
 	async take() {
 		if (!this.saved || !this.draft || this.busy) return;
-		let e = ys(this.consumerId, this.saved, this.draft);
+		let e = bs(this.consumerId, this.saved, this.draft);
 		if (e) {
 			this.busy = !0, this.error = null;
 			try {
 				await this.save?.(e);
-				let t = this.saved?.best?.blocks, n = vs(t);
+				let t = this.saved?.best?.blocks, n = ys(t);
 				n && (this.draft = {
 					...this.draft,
-					start: Cs(Date.parse(n.start), this.timeZone),
-					end: Cs(Date.parse(n.end), this.timeZone)
+					start: ws(Date.parse(n.start), this.timeZone),
+					end: ws(Date.parse(n.end), this.timeZone)
 				});
 			} catch (e) {
 				this.error = e.message ?? String(e);
@@ -18525,7 +18545,7 @@ var Os = [
               role="group"
               aria-label=${this.tr("reserve.battery")}
             >
-              ${Os.map((t) => b`<button
+              ${ks.map((t) => b`<button
                     type="button"
                     class=${e.battery === t ? "on" : ""}
                     aria-pressed=${e.battery === t ? "true" : "false"}
@@ -18557,7 +18577,7 @@ var Os = [
                           </button>`)}
                     </span>
                     ${e.limit_per_set ? b`<span class="sub"
-                            >${this.tr("reserve.limit_per_set_hint", { a: String(bs(e).battery_max_charge_a ?? 0).replace(".", this.locale.startsWith("nl") ? "," : ".") })}</span
+                            >${this.tr("reserve.limit_per_set_hint", { a: String(xs(e).battery_max_charge_a ?? 0).replace(".", this.locale.startsWith("nl") ? "," : ".") })}</span
                           >` : C}
                   </div>` : C}
             ${this.hasMeter ? C : b`<p class="sub">${this.tr("reserve.hold_hint")}</p>`}
@@ -18731,11 +18751,11 @@ var Os = [
 };
 z([T({ attribute: !1 })], X.prototype, "uiLang", void 0), z([T()], X.prototype, "locale", void 0), z([T()], X.prototype, "timeZone", void 0), z([T({ attribute: !1 })], X.prototype, "consumerId", void 0), z([T({ attribute: !1 })], X.prototype, "name", void 0), z([T({ attribute: !1 })], X.prototype, "hasMeter", void 0), z([T({ attribute: !1 })], X.prototype, "measuredMaxW", void 0), z([T({ attribute: !1 })], X.prototype, "saved", void 0), z([T({ attribute: !1 })], X.prototype, "save", void 0), z([T({ attribute: !1 })], X.prototype, "clear", void 0), z([E()], X.prototype, "draft", void 0), z([E()], X.prototype, "busy", void 0), z([E()], X.prototype, "error", void 0), X = z([o("zephyr-reservation")], X);
 // src/house-temp.ts
-function ks(e) {
+function As(e) {
 	return e.mode === "cool";
 }
-function As(e) {
-	let t = new Set(e.fit?.removed ?? []), n = ks(e);
+function js(e) {
+	let t = new Set(e.fit?.removed ?? []), n = As(e);
 	return e.points.map(([e, r, i, a, o]) => ({
 		date: e,
 		kind: r === "weekend" ? "weekend" : "workday",
@@ -18744,15 +18764,15 @@ function As(e) {
 		removed: t.has(e)
 	}));
 }
-function js(e) {
+function Ms(e) {
 	let t = e.fit;
-	return t ? (ks(e) ? t.kwh_per_cooling_degree_day : t.kwh_per_degree_day) ?? null : null;
+	return t ? (As(e) ? t.kwh_per_cooling_degree_day : t.kwh_per_degree_day) ?? null : null;
 }
-function Ms(e, t, n) {
-	let r = js(e), i = e.fit?.base_kwh?.[t];
+function Ns(e, t, n) {
+	let r = Ms(e), i = e.fit?.base_kwh?.[t];
 	return r == null || i == null ? null : i + r * n;
 }
-function Ns(e) {
+function Ps(e) {
 	return e.tomorrow_kwh == null ? e.today_kwh == null ? null : {
 		day: "today",
 		kwh: e.today_kwh
@@ -18762,7 +18782,7 @@ function Ns(e) {
 	};
 }
 // src/forecast-quality.ts
-var Ps = [
+var Fs = [
 	{
 		key: "rank_corr",
 		better: "high"
@@ -18788,40 +18808,40 @@ var Ps = [
 		better: "low"
 	}
 ];
-function Fs(e) {
+function Is(e) {
 	let t = /* @__PURE__ */ new Set();
 	for (let n of Object.values(e.sources)) for (let e of Object.keys(n.quality)) t.add(e);
 	return [...t].filter((e) => Number(e) >= 1).sort((e, t) => Number(e) - Number(t));
 }
-function Is(e, t) {
+function Ls(e, t) {
 	let n = Object.entries(e).filter((e) => e[1] != null);
 	if (n.length < 2) return null;
 	let r = ([, e]) => t === "high" ? -e : t === "abs_low" ? Math.abs(e) : e;
 	return n.sort((e, t) => r(e) - r(t)), r(n[0]) === r(n[1]) ? null : n[0][0];
 }
-function Ls(e) {
+function Rs(e) {
 	return Object.keys(e.sources).filter((t) => e.sources[t].runs > 0).sort((e, t) => e === "jeroen" ? -1 : t === "jeroen" ? 1 : e.localeCompare(t));
 }
 // src/self-use.ts
-var Rs = 30;
-function zs(e) {
-	return e.phase_left_s + (e.phase === "standby" ? e.minutes * 60 + Rs : 0);
-}
+var zs = 30;
 function Bs(e) {
+	return e.phase_left_s + (e.phase === "standby" ? e.minutes * 60 + zs : 0);
+}
+function Vs(e) {
 	let t = e.minutes * 60, n = Math.min(1, Math.max(0, 1 - e.phase_left_s / t));
 	return (+(e.phase === "awake") + n) / 2;
 }
-function Vs(e) {
+function Hs(e) {
 	return Math.max(+(e > 0), Math.ceil(e / 60));
 }
-function Hs(e) {
+function Us(e) {
 	let t = (e, t) => e !== null && t !== null && Math.abs(e - t) > 5;
 	return t(e.standby_w, e.standby_packs_w) || t(e.awake_w, e.awake_packs_w);
 }
-function Us(e) {
+function Ws(e) {
 	return e * 24 / 1e3;
 }
-function Ws(e) {
+function Gs(e) {
 	return e ? !e.complete && e.stopped ? {
 		result: null,
 		attempt: e
@@ -18833,7 +18853,7 @@ function Ws(e) {
 		attempt: null
 	};
 }
-function Gs(e) {
+function Ks(e) {
 	return `selfuse.stop.${e && [
 		"live",
 		"mode",
@@ -18843,22 +18863,22 @@ function Gs(e) {
 		"restart"
 	].includes(e) ? e : "other"}`;
 }
-function Ks(e, t, n = {}, r = "Set") {
+function qs(e, t, n = {}, r = "Set") {
 	let i = {};
 	return e.forEach((e, a) => {
 		let o = t[e] ?? a + 1;
 		i[e] = n[o] ?? `${r} ${o}`;
 	}), i;
 }
-function qs(e, t) {
+function Js(e, t) {
 	return !!e?.source || !!e?.shadow && t !== !0;
 }
 // src/small-power.ts
-function Js(e) {
+function Ys(e) {
 	let t = Math.max(0, Math.round(e));
 	return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
 }
-function Ys(e, t) {
+function Xs(e, t) {
 	let n = Math.max(0, e.remaining_s - t), r = e.step_remaining_s === void 0 ? null : Math.max(0, e.step_remaining_s - t), i = r !== null && e.step_s && !e.pause ? Math.min(1, 1 - r / e.step_s) : 0;
 	return {
 		stepLeft: r,
@@ -18866,7 +18886,7 @@ function Ys(e, t) {
 		progress: Math.min(1, (e.step - 1 + i) / e.of)
 	};
 }
-function Xs(e) {
+function Zs(e) {
 	if (e.ac_w === null) return null;
 	if (e.not_started?.length) return !1;
 	let t = Math.abs(e.asked_w), n = (e, n) => {
@@ -18876,20 +18896,20 @@ function Xs(e) {
 	};
 	return e.sets?.length ? e.sets.every((e) => n(e.ac_w, e.stdev_w)) : n(e.ac_w, e.stdev_w);
 }
-var Zs = [
+var Qs = [
 	"1-30",
 	"30-60",
 	"60-100",
 	"100-150"
-], Qs = {
+], $s = {
 	fault: "set_error",
 	low_load: "low_use"
-}, $s = {
+}, ec = {
 	fault: "set_error",
 	load_jump: "jump",
 	user: "stop"
 };
-function ec(e) {
+function tc(e) {
 	if (!e || typeof e != "object") return;
 	let t = (e) => Array.isArray(e) ? e.filter((e) => !!e && typeof e == "object").map((e) => {
 		let t = String(e.code ?? ""), n = [
@@ -18899,7 +18919,7 @@ function ec(e) {
 			e.solar_w
 		].find((e) => typeof e == "number");
 		return {
-			code: Qs[t] ?? t,
+			code: $s[t] ?? t,
 			value: n ?? null
 		};
 	}) : [], n = e.running, r = n && typeof n == "object" ? {
@@ -18916,7 +18936,7 @@ function ec(e) {
 		start: e.started ?? "",
 		end: e.finished ?? null,
 		status: e.status === "done" ? "done" : "aborted",
-		reason: e.reason ? $s[e.reason] ?? e.reason : null,
+		reason: e.reason ? ec[e.reason] ?? e.reason : null,
 		soc_start: e.soc_start ?? null,
 		steps: (Array.isArray(e.steps) ? e.steps : []).map((e) => ({
 			asked_w: Number(e.power) || 0,
@@ -18971,7 +18991,7 @@ function ec(e) {
 		};
 		for (let [e, r] of Object.entries(t)) {
 			let [t, i] = e.split(" ");
-			t !== "deliver" && t !== "charge" || !Zs.includes(i) || n[t].push({
+			t !== "deliver" && t !== "charge" || !Qs.includes(i) || n[t].push({
 				band: i,
 				samples: r.n,
 				within: r.within / r.n,
@@ -18992,7 +19012,7 @@ function ec(e) {
 	};
 }
 // src/diagnostics.ts
-var tc = 5, nc = 3, Z = class extends w {
+var nc = 5, rc = 3, Z = class extends w {
 	constructor(...e) {
 		super(...e), this.uiLang = "en", this.locale = "en", this.timeZone = "UTC", this.fqDay = "1", this.peakInfo = !1, this.runsOpen = /* @__PURE__ */ new Set(), this.kindTip = null, this.allGapsOpen = !1, this.allExecOpen = !1, this.admin = !1, this.setNumbers = {}, this.setNames = {}, this.readOnlySets = [], this.smallPowerMeasured = !1, this.spBusy = !1, this.spReadAt = 0, this.spNow = 0, this.selfBusy = !1, this.selfError = null, this.busy = null, this.note = null, this.dayKind = "workday", this.metric = "load";
 	}
@@ -19082,7 +19102,7 @@ var tc = 5, nc = 3, Z = class extends w {
         <div class="col">
           ${this.selfUse?.shadow || this.selfUse?.source ? this.safe(() => this.renderSelfUse(this.selfUse)) : C}
           ${this.smallPower && (!this.smallPowerMeasured || this.smallPower.running) ? this.safe(() => this.renderSmallPower(this.smallPower)) : C}
-          ${this.forecast && Ls(this.forecast).length ? this.safe(() => this.renderForecast(this.forecast)) : C}
+          ${this.forecast && Rs(this.forecast).length ? this.safe(() => this.renderForecast(this.forecast)) : C}
         </div>
       </div>
       <h2 class="sec">${this.tr("diag.sec_log")}</h2>
@@ -19118,7 +19138,7 @@ var tc = 5, nc = 3, Z = class extends w {
     </p>` : C;
 	}
 	renderForecast(e) {
-		let t = Ls(e), n = Fs(e), r = n.includes(this.fqDay) ? this.fqDay : n[0] ?? "1", i = (t) => e.sources[t].quality[r], a = (e, t) => e === "rank_corr" ? k(t, this.locale, 2) : e === "cheap_hit" || e === "dear_hit" ? N(t * 100, this.locale) : e === "level_bias" ? `${t > 0 ? "+" : ""}${A(t, this.locale)}` : `€ ${k(t, this.locale, 3)}`, o = (e) => {
+		let t = Rs(e), n = Is(e), r = n.includes(this.fqDay) ? this.fqDay : n[0] ?? "1", i = (t) => e.sources[t].quality[r], a = (e, t) => e === "rank_corr" ? k(t, this.locale, 2) : e === "cheap_hit" || e === "dear_hit" ? N(t * 100, this.locale) : e === "level_bias" ? `${t > 0 ? "+" : ""}${A(t, this.locale)}` : `€ ${k(t, this.locale, 3)}`, o = (e) => {
 			let t = i(e)?.inside_band_raw, n = i(e)?.inside_band_scaled;
 			return t == null ? "–" : n == null ? N(t * 100, this.locale) : `${N(t * 100, this.locale)} → ${N(n * 100, this.locale)}`;
 		}, s = e.compare?.choice, c = t.filter((t) => e.sources[t].suspect_offset);
@@ -19149,10 +19169,10 @@ var tc = 5, nc = 3, Z = class extends w {
           </tr>
         </thead>
         <tbody>
-          ${Ps.map((e) => {
+          ${Fs.map((e) => {
 			let n = Object.fromEntries(t.map((t) => [t, i(t)?.[e.key]]));
 			if (t.every((e) => n[e] == null)) return C;
-			let r = Is(n, e.better);
+			let r = Ls(n, e.better);
 			return b`<tr>
               <td>${this.tr(`fq.${e.key}`)}</td>
               ${t.map((t) => b`<td class=${r === t ? "best" : ""}>
@@ -19217,7 +19237,7 @@ var tc = 5, nc = 3, Z = class extends w {
 		return b`<section class="card smallp" aria-labelledby="sp-title">
       <h2 id="sp-title">${this.tr("sp.title")}</h2>
       ${r ? (() => {
-			let e = Ys(r, (this.spNow - this.spReadAt) / 1e3);
+			let e = Xs(r, (this.spNow - this.spReadAt) / 1e3);
 			return b`<div class="surow spread">
                   <span>
                     <b>${this.tr("sp.step", {
@@ -19226,8 +19246,8 @@ var tc = 5, nc = 3, Z = class extends w {
 			})}</b>
                     ·
                     ${r.pause ? this.tr("sp.pause_short") : this.spAsked(r.asked_w)}
-                    ${e.stepLeft === null ? C : b` · <b class="spclock">${this.tr("sp.left_step", { t: Js(e.stepLeft) })}</b>`}
-                    · ${this.tr("sp.left_total", { t: Js(e.totalLeft) })}
+                    ${e.stepLeft === null ? C : b` · <b class="spclock">${this.tr("sp.left_step", { t: Ys(e.stepLeft) })}</b>`}
+                    · ${this.tr("sp.left_total", { t: Ys(e.totalLeft) })}
                   </span>
                   ${this.admin ? b`<button
                           type="button"
@@ -19300,7 +19320,7 @@ var tc = 5, nc = 3, Z = class extends w {
               </thead>
               <tbody>
                 ${e.steps.map((e) => {
-			let n = Xs(e), r = e.sets?.length ? e.sets.map((e) => t(e.ac_w)).join(" · ") : null;
+			let n = Zs(e), r = e.sets?.length ? e.sets.map((e) => t(e.ac_w)).join(" · ") : null;
 			return b`<tr>
                     <th scope="row">${this.spAsked(e.asked_w)}</th>
                     <td>
@@ -19340,7 +19360,7 @@ var tc = 5, nc = 3, Z = class extends w {
 				pct: Math.round(r.within * 100)
 			})}
           </td>` : b`<td class="muted">–</td>`;
-		}, n = Zs.filter((t) => ["deliver", "charge"].some((n) => e.passive[n].some((e) => e.band === t && e.samples > 0)));
+		}, n = Qs.filter((t) => ["deliver", "charge"].some((n) => e.passive[n].some((e) => e.band === t && e.samples > 0)));
 		return b`<h3>${this.tr("sp.passive")}</h3>
       <p class="muted small">${this.tr("sp.passive_intro")}</p>
       <table class="sptable">
@@ -19372,7 +19392,7 @@ var tc = 5, nc = 3, Z = class extends w {
 		}
 	}
 	renderSelfUse(e) {
-		let t = e.running, { result: n, attempt: r } = Ws(e.last);
+		let t = e.running, { result: n, attempt: r } = Gs(e.last);
 		return b`<section class="card selfuse" aria-labelledby="su-title">
       <h2 id="su-title">${this.tr("selfuse.title")}</h2>
       ${this.renderSelfUseUsed(e)}
@@ -19381,7 +19401,7 @@ var tc = 5, nc = 3, Z = class extends w {
       ${n ? this.renderSelfUseResult(n) : C}
       ${r ? b`<p class="note">
               ${this.tr("selfuse.attempt", {
-			reason: this.tr(Gs(r.stopped)),
+			reason: this.tr(Ks(r.stopped)),
 			when: this.when(r.finished ?? r.started)
 		})}
               ${n ? this.tr("selfuse.attempt_kept") : ""}
@@ -19427,7 +19447,7 @@ var tc = 5, nc = 3, Z = class extends w {
 		return `${F(e, this.locale, this.timeZone)}, ${P(e, this.locale, this.timeZone)}`;
 	}
 	duration(e) {
-		let t = Vs(e), n = Math.floor(t / 60);
+		let t = Hs(e), n = Math.floor(t / 60);
 		return n ? this.tr("selfuse.hm", {
 			h: n,
 			m: t % 60
@@ -19444,7 +19464,7 @@ var tc = 5, nc = 3, Z = class extends w {
         <span>
           ${this.tr("selfuse.left", {
 			phase: this.duration(e.phase_left_s),
-			total: this.duration(zs(e))
+			total: this.duration(Bs(e))
 		})}
         </span>
         ${this.admin ? b`<button
@@ -19461,16 +19481,16 @@ var tc = 5, nc = 3, Z = class extends w {
         role="progressbar"
         aria-valuemin="0"
         aria-valuemax="100"
-        aria-valuenow=${Math.round(Bs(e) * 100)}
+        aria-valuenow=${Math.round(Vs(e) * 100)}
       >
-        <i style=${`width:${(Bs(e) * 100).toFixed(1)}%`}></i>
+        <i style=${`width:${(Vs(e) * 100).toFixed(1)}%`}></i>
       </div>
       <p class="muted small">
         ${this.tr("selfuse.started", { time: P(e.started, this.locale, this.timeZone) })}
       </p>`;
 	}
 	renderSelfUseResult(e) {
-		let t = Object.keys(e.sets), n = Ks(t, this.setNumbers, this.setNames, this.tr("sets.set", { n: "" }).trim()), r = (e) => e === null ? "–" : `${k(Math.round(e), this.locale, 0)} W`, i = (e) => e === null ? "–" : `${k(e, this.locale, 1)} W`, a = this.when(e.finished ?? e.started);
+		let t = Object.keys(e.sets), n = qs(t, this.setNumbers, this.setNames, this.tr("sets.set", { n: "" }).trim()), r = (e) => e === null ? "–" : `${k(Math.round(e), this.locale, 0)} W`, i = (e) => e === null ? "–" : `${k(e, this.locale, 1)} W`, a = this.when(e.finished ?? e.started);
 		return b`${t.map((o) => {
 			let s = e.sets[o];
 			return b`<div class="suset">
@@ -19487,7 +19507,7 @@ var tc = 5, nc = 3, Z = class extends w {
                   <span class="x"
                     >${this.tr("selfuse.extra", { w: r(s.extra_awake_w) })}</span
                   >
-                  ${this.tr("selfuse.per_day", { kwh: k(Us(s.extra_awake_w), this.locale, 1) })}`}
+                  ${this.tr("selfuse.per_day", { kwh: k(Ws(s.extra_awake_w), this.locale, 1) })}`}
         </p>
         <p class="muted small">
           ${this.tr("selfuse.packs", {
@@ -19495,7 +19515,7 @@ var tc = 5, nc = 3, Z = class extends w {
 				a: i(s.awake_packs_w)
 			})}
         </p>
-        ${Hs(s) ? b`<p class="warnl">${this.tr("selfuse.diverge")}</p>` : C}
+        ${Us(s) ? b`<p class="warnl">${this.tr("selfuse.diverge")}</p>` : C}
       </div>`;
 		})}`;
 	}
@@ -19552,7 +19572,7 @@ var tc = 5, nc = 3, Z = class extends w {
                   >
                     ${this.tr("diag.power_switches")}
                   </th>` : C}
-            ${Zo.map((e) => b`<th scope="col" title=${this.tr(`diag.cause_${e}_tip`)}>
+            ${Qo.map((e) => b`<th scope="col" title=${this.tr(`diag.cause_${e}_tip`)}>
                   ${this.tr(`diag.cause_${e}`)}
                 </th>`)}
             ${i ? b`<th
@@ -19574,29 +19594,29 @@ var tc = 5, nc = 3, Z = class extends w {
                     ${F(e.day + "T12:00:00", this.locale, this.timeZone)}
                   </th>
                   ${i ? b`<td
-                          class=${Qo(e) ? "bad strong" : "strong"}
+                          class=${$o(e) ? "bad strong" : "strong"}
                           title=${e.power_switches == null ? C : this.tr("diag.power_switches_day_tip", {
 			charge: e.power_switches_by_dir?.to_charge ?? 0,
 			deliver: e.power_switches_by_dir?.to_deliver ?? 0,
 			own: e.power_switches_commanded ?? 0
 		})}
                         >
-                          ${n(es(e))}${Qo(e) ? b` <span title=${this.tr("diag.relay_mismatch", { n: 100 })}>!</span>` : C}
+                          ${n(ts(e))}${$o(e) ? b` <span title=${this.tr("diag.relay_mismatch", { n: 100 })}>!</span>` : C}
                         </td>` : C}
-                  ${$o(e).slice(0, -1).map((e) => b`<td>${n(e)}</td>`)}
+                  ${es(e).slice(0, -1).map((e) => b`<td>${n(e)}</td>`)}
                   ${i ? b`<td>${n(e.status_switches)}</td>
-                          <td>${n(e.relay_full_idle)}</td>` : b`<td class=${Qo(e) ? "bad" : ""}>
-                          ${n($o(e).at(-1))}${Qo(e) ? b` <span title=${this.tr("diag.relay_mismatch", { n: 100 })}>!</span>` : C}
+                          <td>${n(e.relay_full_idle)}</td>` : b`<td class=${$o(e) ? "bad" : ""}>
+                          ${n(es(e).at(-1))}${$o(e) ? b` <span title=${this.tr("diag.relay_mismatch", { n: 100 })}>!</span>` : C}
                         </td>`}
                 </tr>`)}
         </tbody>
       </table>
-      ${t.some(Qo) ? b`<p class="warnl small">
+      ${t.some($o) ? b`<p class="warnl small">
               ${this.tr("diag.relay_mismatch", { n: 100 })}
             </p>` : C}`;
 	}
 	renderPeaks(e) {
-		let t = D("en-CA", { timeZone: this.timeZone }).format(/* @__PURE__ */ new Date()), n = is(e, t), r = Math.max(.05, ...e.map((e) => e.kwh)), i = (e) => M(e, this.locale, 2);
+		let t = D("en-CA", { timeZone: this.timeZone }).format(/* @__PURE__ */ new Date()), n = as(e, t), r = Math.max(.05, ...e.map((e) => e.kwh)), i = (e) => M(e, this.locale, 2);
 		return b`<section class="card" aria-labelledby="pk-title">
       <div class="head">
         <h2 id="pk-title">${this.tr("diag.peaks_title")}</h2>
@@ -19662,7 +19682,7 @@ var tc = 5, nc = 3, Z = class extends w {
       <div class="ahead">
         <b>${e.name}</b>
         <span class="muted small"
-          >${this.tr(`diag.kind_${xi(e.kind)}`)}</span
+          >${this.tr(`diag.kind_${Si(e.kind)}`)}</span
         >
         ${[
 			"dishwasher",
@@ -19766,7 +19786,7 @@ var tc = 5, nc = 3, Z = class extends w {
 			hour: "2-digit",
 			minute: "2-digit",
 			timeZone: this.timeZone
-		}).format(new Date(e)), r = (e) => e < 120 ? `${Math.round(e)} s` : e < 7200 ? `${Math.round(e / 60)} min` : `${O(this.locale, { maximumFractionDigits: 1 }).format(e / 3600)} h`, i = rs(e), a = this.allGapsOpen ? i : i.slice(0, tc), o = e.sets.length > 1;
+		}).format(new Date(e)), r = (e) => e < 120 ? `${Math.round(e)} s` : e < 7200 ? `${Math.round(e / 60)} min` : `${O(this.locale, { maximumFractionDigits: 1 }).format(e / 3600)} h`, i = is(e), a = this.allGapsOpen ? i : i.slice(0, nc), o = e.sets.length > 1;
 		return b`<section class="card" aria-labelledby="en-title">
       <div>
         <h2 id="en-title">${this.tr("diag.energy_title")}</h2>
@@ -19776,19 +19796,19 @@ var tc = 5, nc = 3, Z = class extends w {
         <thead>
           <tr>
             <th scope="col">${this.tr("diag.set")}</th>
-            ${ts.map((e) => b`<th scope="col">${this.tr(`diag.energy_${e}`)}</th>`)}
+            ${ns.map((e) => b`<th scope="col">${this.tr(`diag.energy_${e}`)}</th>`)}
             <th scope="col">${this.tr("diag.energy_estimated")}</th>
             <th scope="col">${this.tr("diag.energy_failed")}</th>
           </tr>
         </thead>
         <tbody>
           ${e.sets.map((e, r) => {
-			let i = ns(e);
+			let i = rs(e);
 			return b`<tr>
                 <th scope="row">
                   ${this.setNames[e.set ?? r + 1] ?? e.set ?? r + 1}
                 </th>
-                ${ts.map((n) => b`<td>${t(e.kwh[n])}</td>`)}
+                ${ns.map((n) => b`<td>${t(e.kwh[n])}</td>`)}
                 <td>
                   ${t(i.kwh)}${i.share !== null && i.kwh > 0 ? b` <span class="muted">(${N(i.share * 100, this.locale)})</span>` : C}
                 </td>
@@ -19802,7 +19822,7 @@ var tc = 5, nc = 3, Z = class extends w {
 		})}
           ${o ? b`<tr class="total">
                   <th scope="row">${this.tr("diag.energy_total")}</th>
-                  ${ts.map((n) => b`<td>${t(e.totals[n])}</td>`)}
+                  ${ns.map((n) => b`<td>${t(e.totals[n])}</td>`)}
                   <td></td>
                   <td></td>
                 </tr>` : C}
@@ -19813,7 +19833,7 @@ var tc = 5, nc = 3, Z = class extends w {
                 ${a.map((e) => b`<li>
                       <span class="when"
                         >${n(e.start)} ·
-                        ${r(e.seconds)}${o ? b` · ${as(e.set, this.uiLang, this.setNames)}` : C}</span
+                        ${r(e.seconds)}${o ? b` · ${os(e.set, this.uiLang, this.setNames)}` : C}</span
                       >
                       <span
                         >${this.tr(`diag.energy_m_${[
@@ -19823,11 +19843,11 @@ var tc = 5, nc = 3, Z = class extends w {
 		].includes(e.method) ? e.method : "none"}`)}${e.restart ? ` · ${this.tr("diag.energy_restart")}` : ""}</span
                       >
                       <span class="muted"
-                        >${Object.entries(e.kwh).filter(([e]) => ts.includes(e)).map(([e, n]) => `${this.tr(`diag.energy_${e}`).toLowerCase()} ${t(n)} kWh`).join(" · ") || this.tr("diag.energy_nothing")}</span
+                        >${Object.entries(e.kwh).filter(([e]) => ns.includes(e)).map(([e, n]) => `${this.tr(`diag.energy_${e}`).toLowerCase()} ${t(n)} kWh`).join(" · ") || this.tr("diag.energy_nothing")}</span
                       >
                     </li>`)}
               </ul>
-              ${i.length > tc ? b`<button
+              ${i.length > nc ? b`<button
                       type="button"
                       class="linkish"
                       aria-expanded=${this.allGapsOpen ? "true" : "false"}
@@ -19874,7 +19894,7 @@ var tc = 5, nc = 3, Z = class extends w {
                   ${t.map((t) => {
 			let r = e.summary[t];
 			if (!r) return C;
-			let i = _s(r);
+			let i = vs(r);
 			return b`<tr
                       class=${t === this.metric ? "on" : ""}
                       @click=${() => this.metric = t}
@@ -20018,7 +20038,7 @@ var tc = 5, nc = 3, Z = class extends w {
 	renderExecution(e, t) {
 		let n = e.days.filter((e) => e.actions || e.plan_changed).slice(-7).reverse();
 		if (!n.length) return C;
-		let r = this.allExecOpen ? n : n.slice(0, nc), i = (e) => e >= 90 ? this.tr("diag.exec_min", { n: Math.round(e / 60) }) : `${Math.round(e)} s`, a = (e) => {
+		let r = this.allExecOpen ? n : n.slice(0, rc), i = (e) => e >= 90 ? this.tr("diag.exec_min", { n: Math.round(e / 60) }) : `${Math.round(e)} s`, a = (e) => {
 			let t = `diag.exec_why.${e}`, n = this.tr(t);
 			return n === t ? e : n;
 		};
@@ -20030,8 +20050,8 @@ var tc = 5, nc = 3, Z = class extends w {
                       title=${this.tr("diag.exec_twin_tip")}
                       >${this.tr("diag.exec_twin")}</span
                     >` : C}
-              ${ps.map((t) => {
-			let n = hs(e, t);
+              ${ms.map((t) => {
+			let n = gs(e, t);
 			if (!n) return C;
 			let r = Object.entries(n.why).slice(0, 3).map(([e, t]) => `${a(e)} ${i(t)}`).join(", ");
 			return b`<span class="erow"
@@ -20045,7 +20065,7 @@ var tc = 5, nc = 3, Z = class extends w {
               ${e.plan_changed ? b`<span class="erow muted"
                       >${this.tr("diag.exec_changed", { n: e.plan_changed.quarters })}${(() => {
 			let t = Object.entries(e.plan_changed.how).slice(0, 3).map(([e, t]) => {
-				let [n, r] = gs(e), i = (e) => {
+				let [n, r] = _s(e), i = (e) => {
 					let t = `action.${e}`, n = this.tr(t);
 					return n === t ? e : n;
 				};
@@ -20062,7 +20082,7 @@ var tc = 5, nc = 3, Z = class extends w {
                     >` : C}
             </li>`)}
       </ul>
-      ${n.length > nc ? b`<button
+      ${n.length > rc ? b`<button
               type="button"
               class="linkish"
               aria-expanded=${this.allExecOpen ? "true" : "false"}
@@ -20075,11 +20095,11 @@ var tc = 5, nc = 3, Z = class extends w {
 		let t = (e, t = 1) => O(this.locale, {
 			minimumFractionDigits: t,
 			maximumFractionDigits: t
-		}).format(e), n = As(e), r = e.fit, i = ks(e), a = n.map((e) => e.x), o = n.map((e) => e.kwh), s = Math.max(1, ...a) * 1.05, c = ["workday", "weekend"].flatMap((t) => [0, s].map((n) => Ms(e, t, n) ?? 0)), l = Math.max(1, ...o, ...c) * 1.1, u = (e) => 40 + e / s * 470, d = (e) => 190 - e / l * 180, f = (e) => e > 40 ? 10 : e > 16 ? 5 : e > 8 ? 2 : 1, p = [];
+		}).format(e), n = js(e), r = e.fit, i = As(e), a = n.map((e) => e.x), o = n.map((e) => e.kwh), s = Math.max(1, ...a) * 1.05, c = ["workday", "weekend"].flatMap((t) => [0, s].map((n) => Ns(e, t, n) ?? 0)), l = Math.max(1, ...o, ...c) * 1.1, u = (e) => 40 + e / s * 470, d = (e) => 190 - e / l * 180, f = (e) => e > 40 ? 10 : e > 16 ? 5 : e > 8 ? 2 : 1, p = [];
 		for (let e = 0; e <= s; e += f(s)) p.push(e);
 		let m = l > 60 ? 20 : l > 30 ? 10 : 5, h = [];
 		for (let e = 0; e <= l; e += m) h.push(e);
-		let g = js(e), _ = Ns(e), ee = r?.active ? this.tr("diag.ht_active", { a: t(g ?? 0, 1) }) + (_ ? ` ${this.tr(_.kwh >= 0 ? `diag.ht_more_${_.day}` : `diag.ht_less_${_.day}`, { kwh: t(Math.abs(_.kwh), 1) })}` : "") : r?.reason === "too_little_spread" ? this.tr("diag.ht_spread") : r?.reason === "no_slope" || r?.reason === "weak" ? this.tr("diag.ht_no_slope") : this.tr("diag.ht_days", {
+		let g = Ms(e), _ = Ps(e), ee = r?.active ? this.tr("diag.ht_active", { a: t(g ?? 0, 1) }) + (_ ? ` ${this.tr(_.kwh >= 0 ? `diag.ht_more_${_.day}` : `diag.ht_less_${_.day}`, { kwh: t(Math.abs(_.kwh), 1) })}` : "") : r?.reason === "too_little_spread" ? this.tr("diag.ht_spread") : r?.reason === "no_slope" || r?.reason === "weak" ? this.tr("diag.ht_no_slope") : this.tr("diag.ht_days", {
 			n: r?.days ?? n.length,
 			of: r?.needed_days ?? 10
 		});
@@ -20107,7 +20127,7 @@ var tc = 5, nc = 3, Z = class extends w {
                   kWh
                 </text>
                 ${["workday", "weekend"].map((t) => {
-			let n = Ms(e, t, 0), i = Ms(e, t, s);
+			let n = Ns(e, t, 0), i = Ns(e, t, s);
 			return n == null || i == null ? C : x`<line class=${`fit ${t}${r?.active ? "" : " off"}`} x1=${u(0)} x2=${u(s)} y1=${d(n)} y2=${d(i)}></line>`;
 		})}
                 ${n.map((e) => x`<circle class=${`pt ${e.kind}${e.removed ? " removed" : ""}`} cx=${u(e.x)} cy=${d(e.kwh)} r="4">
@@ -20137,7 +20157,7 @@ var tc = 5, nc = 3, Z = class extends w {
     </section>`;
 	}
 	renderProfile(e) {
-		let t = e[this.dayKind], n = fs(t), r = (e, t = 1) => O(this.locale, {
+		let t = e[this.dayKind], n = ps(t), r = (e, t = 1) => O(this.locale, {
 			minimumFractionDigits: t,
 			maximumFractionDigits: t
 		}).format(e), i = t.airco.some((e) => e > 0) || e.workday.airco.some((e) => e > 0);
@@ -20229,12 +20249,12 @@ var tc = 5, nc = 3, Z = class extends w {
 		let t = (/* @__PURE__ */ new Date()).toISOString();
 		return b`<ol>
       ${e.events.map((e) => {
-			let n = ls(e), r = it(e.time, t, this.timeZone) ? P(e.time, this.locale, this.timeZone) : `${F(e.time, this.locale, this.timeZone)} ${P(e.time, this.locale, this.timeZone)}`;
+			let n = us(e), r = it(e.time, t, this.timeZone) ? P(e.time, this.locale, this.timeZone) : `${F(e.time, this.locale, this.timeZone)} ${P(e.time, this.locale, this.timeZone)}`;
 			return b`<li>
           <time datetime=${e.time}>${r}</time>
           <span class="kind k-${n}">${this.tr(`diag.kind.${n}`)}</span>
           <span class="text"
-            >${os(e, this.uiLang, this.locale, this.setNames)}</span
+            >${ss(e, this.uiLang, this.locale, this.setNames)}</span
           >
         </li>`;
 		})}
@@ -21119,10 +21139,10 @@ var tc = 5, nc = 3, Z = class extends w {
 };
 z([T({ attribute: !1 })], Z.prototype, "view", void 0), z([T({ attribute: !1 })], Z.prototype, "houseTemp", void 0), z([T({ attribute: !1 })], Z.prototype, "uiLang", void 0), z([T()], Z.prototype, "locale", void 0), z([T()], Z.prototype, "timeZone", void 0), z([T({ attribute: !1 })], Z.prototype, "appliances", void 0), z([T({ attribute: !1 })], Z.prototype, "elsewhere", void 0), z([T({ attribute: !1 })], Z.prototype, "largeItems", void 0), z([T({ attribute: !1 })], Z.prototype, "forecast", void 0), z([T({ attribute: !1 })], Z.prototype, "planForecast", void 0), z([E()], Z.prototype, "fqDay", void 0), z([E()], Z.prototype, "peakInfo", void 0), z([E()], Z.prototype, "runsOpen", void 0), z([E()], Z.prototype, "kindTip", void 0), z([E()], Z.prototype, "allGapsOpen", void 0), z([E()], Z.prototype, "allExecOpen", void 0), z([T({ type: Boolean })], Z.prototype, "admin", void 0), z([T({ attribute: !1 })], Z.prototype, "download", void 0), z([T({ attribute: !1 })], Z.prototype, "exportCosts", void 0), z([T({ attribute: !1 })], Z.prototype, "refresh", void 0), z([T({ attribute: !1 })], Z.prototype, "planCheck", void 0), z([T({ attribute: !1 })], Z.prototype, "selfUse", void 0), z([T({ attribute: !1 })], Z.prototype, "setNumbers", void 0), z([T({ attribute: !1 })], Z.prototype, "setNames", void 0), z([T({ attribute: !1 })], Z.prototype, "readOnlySets", void 0), z([T({ attribute: !1 })], Z.prototype, "selfUseAct", void 0), z([T({ attribute: !1 })], Z.prototype, "smallPower", void 0), z([T({ attribute: !1 })], Z.prototype, "smallPowerMeasured", void 0), z([T({ attribute: !1 })], Z.prototype, "smallPowerAct", void 0), z([E()], Z.prototype, "spBusy", void 0), z([E()], Z.prototype, "spNow", void 0), z([E()], Z.prototype, "selfBusy", void 0), z([E()], Z.prototype, "selfError", void 0), z([E()], Z.prototype, "busy", void 0), z([E()], Z.prototype, "note", void 0), z([E()], Z.prototype, "dayKind", void 0), z([E()], Z.prototype, "metric", void 0), Z = z([o("zephyr-diagnostics")], Z);
 // src/bill.ts
-function rc(e) {
+function ic(e) {
 	return e.fixed_month === null ? "no_fixed" : e.expected === null ? "early" : "full";
 }
-function ic(e) {
+function ac(e) {
 	if (e.expected === null || e.expected <= 0) return null;
 	let t = [
 		Math.max(e.cost_so_far ?? 0, 0),
@@ -21135,18 +21155,18 @@ function ic(e) {
 		fixed: t[2] / n
 	};
 }
-function ac(e) {
+function oc(e) {
 	return e.advance_month === null || e.expected === null ? null : e.advance_month - e.expected;
 }
-function oc(e) {
+function sc(e) {
 	return e.expected === null || e.expected_no_battery === null ? null : e.expected_no_battery - e.expected;
 }
-function sc(e) {
+function cc(e) {
 	return Math.round(e);
 }
 // src/savings.ts
-var cc;
-function lc(e) {
+var lc;
+function uc(e) {
 	let t = e.rows.reduce((e, t) => e + t.kwh, 0) + (e.rest?.kwh ?? 0), n = e.rows.reduce((e, t) => e + t.cost, 0) + (e.rest?.cost ?? 0), r = Math.max(1e-4, ...e.rows.map((e) => e.cost));
 	return {
 		rows: [...e.rows].sort((e, t) => t.cost - e.cost || t.kwh - e.kwh).map((e) => ({
@@ -21159,35 +21179,35 @@ function lc(e) {
 		}
 	};
 }
-var uc = (e) => e <= 0 ? 0 : Math.ceil(e * 2) / 2;
-function dc(e) {
+var dc = (e) => e <= 0 ? 0 : Math.ceil(e * 2) / 2;
+function fc(e) {
 	return e.estimated_quarters == null && e.missing_quarters == null ? null : {
 		est: e.estimated_quarters ?? 0,
 		miss: e.missing_quarters ?? 0
 	};
 }
-function fc(e) {
+function pc(e) {
 	if (e.savings_battery === null) return !1;
-	let t = dc(e);
+	let t = fc(e);
 	return t ? t.est + t.miss >= 4 : e.incomplete;
 }
-function pc(e, t = !1) {
+function mc(e, t = !1) {
 	let n = e.map((e) => t ? Math.max(e.savings_solar ?? 0, 0) + Math.max(e.savings_battery ?? 0, 0) : e.savings_battery ?? 0), r = e.map((e) => t ? Math.min(e.savings_battery ?? 0, 0) : e.savings_battery ?? 0), i = [...n, ...r], a = i.map(Math.abs).filter((e) => e > 0).sort((e, t) => e - t), o = a.length ? a[Math.floor(a.length * .75)] : .5, s = Math.max(.5, o * 2), c = Math.min(s, Math.max(0, ...i)), l = Math.max(-s, Math.min(0, ...i));
 	return {
-		top: Math.max(.5, uc(c)),
-		bottom: -uc(-l)
+		top: Math.max(.5, dc(c)),
+		bottom: -dc(-l)
 	};
 }
 var Q = class extends w {
 	static {
-		cc = this;
+		lc = this;
 	}
 	constructor(...e) {
 		super(...e), this.solarFromSets = !1, this.uiLang = "en", this.locale = "en", this.timeZone = "UTC", this.admin = !1, this.period = "today", this.usePeriod = "today", this.repairForm = {
 			date: "",
 			counters: "solar",
 			mode: "statistics"
-		}, this.repairOther = !1, this.repairAsk = !1, this.repairBusy = !1, this.repairResult = null, this.form = cc.storedForm(), this.busy = !1, this.result = null, this.batteryOnly = !1, this.dayPick = null, this.billYear = !1;
+		}, this.repairOther = !1, this.repairAsk = !1, this.repairBusy = !1, this.repairResult = null, this.form = lc.storedForm(), this.busy = !1, this.result = null, this.batteryOnly = !1, this.dayPick = null, this.billYear = !1;
 	}
 	tr(e, t = {}) {
 		return I(this.uiLang, e, t);
@@ -21280,7 +21300,7 @@ var Q = class extends w {
 			"year"
 		].filter((t) => e.periods[t]), n = e.periods[this.usePeriod] ?? e.periods.today;
 		if (!n) return b``;
-		let r = lc(n), i = (e) => M(e, this.locale);
+		let r = uc(n), i = (e) => M(e, this.locale);
 		return b`<section class="card use" aria-labelledby="sv-use">
       <div class="head">
         <h2 id="sv-use">${this.tr("savings.use_title")}</h2>
@@ -21342,7 +21362,7 @@ var Q = class extends w {
     </section>`;
 	}
 	approx(e) {
-		return `≈ ${A(sc(e), this.locale).replace(/[,.]00(?=\D*$)/, "")}`;
+		return `≈ ${A(cc(e), this.locale).replace(/[,.]00(?=\D*$)/, "")}`;
 	}
 	openTariffs() {
 		this.openGroup("tariffs");
@@ -21384,7 +21404,7 @@ var Q = class extends w {
     </section>`;
 	}
 	renderBillMonth(e, t) {
-		let n = rc(e), r = ic(e), i = oc(e), a = ac(e), o = (e) => e === null ? "–" : A(e, this.locale), s = b`<div class="bleft">
+		let n = ic(e), r = ac(e), i = sc(e), a = oc(e), o = (e) => e === null ? "–" : A(e, this.locale), s = b`<div class="bleft">
       ${n === "no_fixed" ? b`<div class="bask" role="status">
               <p>${this.tr("bill.ask_fixed")}</p>
               ${this.admin ? b`<button
@@ -21456,7 +21476,7 @@ var Q = class extends w {
               </p>` : b`<p class="bterm">
                 ${this.tr(Math.round(a) >= 0 ? "bill.advance_lower" : "bill.advance_higher", {
 			advance: A(e.advance_month, this.locale).replace(/[,.]00(?=\D*$)/, ""),
-			diff: A(Math.abs(sc(a)), this.locale).replace(/[,.]00(?=\D*$)/, "")
+			diff: A(Math.abs(cc(a)), this.locale).replace(/[,.]00(?=\D*$)/, "")
 		})}
               </p>`}
     </div>`, c = e.month + "-01", l = D(this.locale, {
@@ -21560,7 +21580,7 @@ var Q = class extends w {
     </div>`;
 	}
 	choices(e, t = "sensor") {
-		return Za(this.states, t, e);
+		return Qa(this.states, t, e);
 	}
 	picker(e, t, n, r, i) {
 		let a = `bf-${e}`, o = r ? n.find((e) => e.id === r) ?? {
@@ -21577,17 +21597,17 @@ var Q = class extends w {
         list=${`${a}-list`}
         autocomplete="off"
         placeholder=${this.tr("savings.choose_entity")}
-        .value=${o ? $a(o) : ""}
+        .value=${o ? eo(o) : ""}
         @change=${(t) => {
 			let r = t.target.value;
 			this.form = {
 				...this.form,
-				[e]: Qa(r, n) ?? (r.trim() ? r.trim() : null)
+				[e]: $a(r, n) ?? (r.trim() ? r.trim() : null)
 			};
 		}}
       />
       <datalist id=${`${a}-list`}>
-        ${n.map((e) => b`<option value=${$a(e)}></option>`)}
+        ${n.map((e) => b`<option value=${eo(e)}></option>`)}
       </datalist>
     </label>`;
 	}
@@ -21984,7 +22004,7 @@ var Q = class extends w {
 	}
 	renderDays(e) {
 		if (!e.length) return b`<p class="muted">${this.tr("savings.no_data")}</p>`;
-		let t = !this.batteryOnly && e.some((e) => e.savings_solar != null), { top: n, bottom: r } = pc(e, t), i = n - r, a = n / i * 100, o = (e) => D(this.locale, {
+		let t = !this.batteryOnly && e.some((e) => e.savings_solar != null), { top: n, bottom: r } = mc(e, t), i = n - r, a = n / i * 100, o = (e) => D(this.locale, {
 			weekday: "short",
 			day: "numeric",
 			month: "short",
@@ -21996,10 +22016,10 @@ var Q = class extends w {
             @change=${(e) => this.batteryOnly = e.target.checked}
           />
           ${this.tr("savings.battery_only")}
-        </label>` : C, l = this.dayPick == null ? void 0 : e[this.dayPick], u = fc, d = e.flatMap((e, t) => e.hourly ? [t] : []), f = (t) => t / e.length * 100;
+        </label>` : C, l = this.dayPick == null ? void 0 : e[this.dayPick], u = pc, d = e.flatMap((e, t) => e.hourly ? [t] : []), f = (t) => t / e.length * 100;
 		return b`<div class="dhead">
         <p class="readout" aria-live="polite">${l ? (() => {
-			let e = l.savings_battery, n = t ? l.savings_solar ?? 0 : 0, r = dc(l), i = [
+			let e = l.savings_battery, n = t ? l.savings_solar ?? 0 : 0, r = fc(l), i = [
 				r ? r.est ? this.tr("savings.day_est_q", { t: this.quarterTime(r.est) }) : "" : l.estimated ? this.tr("savings.day_estimated") : "",
 				r ? r.miss ? this.tr("savings.day_miss_q", { t: this.quarterTime(r.miss) }) : "" : l.incomplete ? this.tr("savings.day_incomplete") : "",
 				l.hourly ? this.tr("savings.day_hourly") : ""
@@ -22963,9 +22983,9 @@ var Q = class extends w {
   `;
 	}
 };
-z([T({ attribute: !1 })], Q.prototype, "view", void 0), z([T({ attribute: !1 })], Q.prototype, "solarFromSets", void 0), z([T({ attribute: !1 })], Q.prototype, "uiLang", void 0), z([T()], Q.prototype, "locale", void 0), z([T()], Q.prototype, "timeZone", void 0), z([T({ type: Boolean })], Q.prototype, "admin", void 0), z([T({ attribute: !1 })], Q.prototype, "states", void 0), z([T({ attribute: !1 })], Q.prototype, "backfill", void 0), z([T({ attribute: !1 })], Q.prototype, "confirmDay", void 0), z([T({ attribute: !1 })], Q.prototype, "repair", void 0), z([E()], Q.prototype, "period", void 0), z([E()], Q.prototype, "usePeriod", void 0), z([E()], Q.prototype, "repairForm", void 0), z([E()], Q.prototype, "repairOther", void 0), z([E()], Q.prototype, "repairAsk", void 0), z([E()], Q.prototype, "repairBusy", void 0), z([E()], Q.prototype, "repairResult", void 0), z([E()], Q.prototype, "form", void 0), z([E()], Q.prototype, "busy", void 0), z([E()], Q.prototype, "result", void 0), z([E()], Q.prototype, "batteryOnly", void 0), z([E()], Q.prototype, "dayPick", void 0), z([E()], Q.prototype, "billYear", void 0), Q = cc = z([o("zephyr-savings")], Q);
+z([T({ attribute: !1 })], Q.prototype, "view", void 0), z([T({ attribute: !1 })], Q.prototype, "solarFromSets", void 0), z([T({ attribute: !1 })], Q.prototype, "uiLang", void 0), z([T()], Q.prototype, "locale", void 0), z([T()], Q.prototype, "timeZone", void 0), z([T({ type: Boolean })], Q.prototype, "admin", void 0), z([T({ attribute: !1 })], Q.prototype, "states", void 0), z([T({ attribute: !1 })], Q.prototype, "backfill", void 0), z([T({ attribute: !1 })], Q.prototype, "confirmDay", void 0), z([T({ attribute: !1 })], Q.prototype, "repair", void 0), z([E()], Q.prototype, "period", void 0), z([E()], Q.prototype, "usePeriod", void 0), z([E()], Q.prototype, "repairForm", void 0), z([E()], Q.prototype, "repairOther", void 0), z([E()], Q.prototype, "repairAsk", void 0), z([E()], Q.prototype, "repairBusy", void 0), z([E()], Q.prototype, "repairResult", void 0), z([E()], Q.prototype, "form", void 0), z([E()], Q.prototype, "busy", void 0), z([E()], Q.prototype, "result", void 0), z([E()], Q.prototype, "batteryOnly", void 0), z([E()], Q.prototype, "dayPick", void 0), z([E()], Q.prototype, "billYear", void 0), Q = lc = z([o("zephyr-savings")], Q);
 // src/zephyr-panel.ts
-var mc = [], hc = "/zephyr_static", gc = [
+var hc = [], gc = "/zephyr_static", _c = [
 	[
 		"Inter",
 		400,
@@ -22987,14 +23007,14 @@ var mc = [], hc = "/zephyr_static", gc = [
 		"space-grotesk-latin-700-normal.woff2"
 	]
 ];
-function _c(e) {
+function vc(e) {
 	let t = "zephyr-fonts";
 	if (document.getElementById(t)) return;
 	let n = document.createElement("style");
-	n.id = t, n.textContent = gc.map(([t, n, r]) => `@font-face{font-family:"${t}";font-style:normal;font-weight:${n};font-display:swap;src:url("${e}/fonts/${r}") format("woff2");}`).join("\n"), document.head.appendChild(n);
+	n.id = t, n.textContent = _c.map(([t, n, r]) => `@font-face{font-family:"${t}";font-style:normal;font-weight:${n};font-display:swap;src:url("${e}/fonts/${r}") format("woff2");}`).join("\n"), document.head.appendChild(n);
 }
-var vc = ["testing"];
-function yc(e) {
+var yc = ["testing"];
+function bc(e) {
 	return e?.groups.flatMap((e) => e.fields).find((e) => e.key === "min_power_deliver")?.auto_source === "model";
 }
 var $ = class extends w {
@@ -23087,7 +23107,7 @@ var $ = class extends w {
 			});
 			return t.ok && await this.loadSavings(), t.ok;
 		}, this.settingsAsked = !1, this.smallPowerAct = async (e) => {
-			this.hass && (this.smallPower = ec(await this.hass.callWS({ type: `zephyr/measure_small_power/${e.kind}` })), this.smallPower?.running && await this.loadSmallPower());
+			this.hass && (this.smallPower = tc(await this.hass.callWS({ type: `zephyr/measure_small_power/${e.kind}` })), this.smallPower?.running && await this.loadSmallPower());
 		}, this.selfUseAct = async (e) => {
 			if (this.hass) {
 				if (e.kind === "standby") {
@@ -23232,7 +23252,7 @@ var $ = class extends w {
 		};
 	}
 	get base() {
-		return this.panel?.config?.static ?? hc;
+		return this.panel?.config?.static ?? gc;
 	}
 	get uiLang() {
 		let e = this.now?.ui_language;
@@ -23248,7 +23268,7 @@ var $ = class extends w {
 		return I(this.uiLang, e, t);
 	}
 	connectedCallback() {
-		super.connectedCallback(), window.addEventListener(pn, this.applyTheme), _c(this.base), this.clockTimer = window.setInterval(() => this.clockMs = Date.now(), 3e4), this.planTimer = window.setInterval(() => void this.loadPlan(!0), 3e5), this.hass && this.subscribe();
+		super.connectedCallback(), window.addEventListener(pn, this.applyTheme), vc(this.base), this.clockTimer = window.setInterval(() => this.clockMs = Date.now(), 3e4), this.planTimer = window.setInterval(() => void this.loadPlan(!0), 3e5), this.hass && this.subscribe();
 	}
 	disconnectedCallback() {
 		super.disconnectedCallback(), window.removeEventListener(pn, this.applyTheme), window.clearInterval(this.clockTimer), window.clearInterval(this.planTimer), window.clearInterval(this.setsTimer), window.clearTimeout(this.retryTimer), this.watch(void 0), this.stop();
@@ -23336,12 +23356,12 @@ var $ = class extends w {
 		return this.clockMs - this.clockMs % 6e4;
 	}
 	runInputs() {
-		if (n("runs")) return mc;
+		if (n("runs")) return hc;
 		let e = this.appliancesView;
 		return e === this.runsFor || (this.runsFor = e, this.runsCache = this.buildRunInputs(e)), this.runsCache;
 	}
 	buildRunInputs(e) {
-		if (!e) return mc;
+		if (!e) return hc;
 		let t = new Map(e.appliances.map((e) => [e.id, e]));
 		return e.planned.flatMap((e) => {
 			let n = e.fixed_start ?? e.best_start, r = t.get(e.appliance);
@@ -23405,7 +23425,7 @@ var $ = class extends w {
 			let e = await this.hass.callWS({ type: "zephyr/settings/get" });
 			this.settingsView = {
 				...e,
-				groups: e.groups.filter((e) => !vc.includes(e.key))
+				groups: e.groups.filter((e) => !yc.includes(e.key))
 			};
 		} catch {}
 	}
@@ -23428,7 +23448,7 @@ var $ = class extends w {
 	async loadSmallPower() {
 		if (this.hass) {
 			try {
-				this.smallPower = ec(await this.hass.callWS({ type: "zephyr/small_power" }));
+				this.smallPower = tc(await this.hass.callWS({ type: "zephyr/small_power" }));
 			} catch {
 				this.smallPower = void 0;
 			}
@@ -23530,7 +23550,7 @@ var $ = class extends w {
 		let t = e.find((e) => e.id === this.reserveFor);
 		return b`<div class="reserve-row">
       ${e.map((e) => {
-			let t = this.flexLoads[Ss(e.id)]?.request?.fixed_blocks?.[0];
+			let t = this.flexLoads[Cs(e.id)]?.request?.fixed_blocks?.[0];
 			return b`<button
           type="button"
           class=${t ? "rtile on" : "rtile"}
@@ -23543,7 +23563,7 @@ var $ = class extends w {
 				to: P(t.end, this.locale, this.timeZone)
 			}) : this.tr("reserve.tile_add")}</span
           >
-          ${t ? this.tileFeedback(this.flexLoads[Ss(e.id)]) : C}
+          ${t ? this.tileFeedback(this.flexLoads[Cs(e.id)]) : C}
         </button>`;
 		})}
       ${t ? b`<zephyr-reservation
@@ -23554,7 +23574,7 @@ var $ = class extends w {
               .name=${t.name}
               .hasMeter=${t.hasMeter}
               .measuredMaxW=${t.maxW}
-              .saved=${this.flexLoads[Ss(t.id)] ?? null}
+              .saved=${this.flexLoads[Cs(t.id)] ?? null}
               .save=${this.saveReservation}
               .clear=${this.clearReservation}
               @close=${() => this.reserveFor = null}
@@ -23607,7 +23627,7 @@ var $ = class extends w {
     `;
 	}
 	renderMenuButton() {
-		let e = bc(this.narrow, !!customElements.get("ha-menu-button"));
+		let e = xc(this.narrow, !!customElements.get("ha-menu-button"));
 		return e ? e === "ha" ? b`<ha-menu-button
         .hass=${this.hass}
         .narrow=${this.narrow}
@@ -23702,7 +23722,7 @@ var $ = class extends w {
 	renderVersion() {
 		let e = this.panel?.config?.version;
 		if (!e) return C;
-		let t = Bi(e, Ri(this.hass?.states));
+		let t = Vi(e, zi(this.hass?.states));
 		return t.kind === "version" ? b`<span class="version" title=${ft}
         >v${t.running}</span
       >` : t.kind === "restart" ? this.admin ? b`<span class="livewrap verwrap">
@@ -23771,18 +23791,18 @@ var $ = class extends w {
 	blockerItems(e) {
 		let t = this.elsewhereView?.integrations ?? [], n = /* @__PURE__ */ new Set(), r = [];
 		for (let i of e) {
-			let e = oi(i), a = e ? t.find((t) => t.integration === e && !t.read_only) : void 0;
+			let e = si(i), a = e ? t.find((t) => t.integration === e && !t.read_only) : void 0;
 			a ? n.has(a.integration) || (n.add(a.integration), r.push(b`<li>
-          ${ai(a, this.uiLang, this.locale)}
+          ${oi(a, this.uiLang, this.locale)}
           ${this.admin ? b`<br /><button
                     type="button"
                     class="ghost ew"
                     @click=${() => this.elsewhereAsk = a}
                   >
-                    ${this.tr("elsewhere.confirm", { name: ei(a) })}
+                    ${this.tr("elsewhere.confirm", { name: ti(a) })}
                   </button>` : C}
         </li>`)) : r.push(b`<li>
-            ${ds(i, this.uiLang, Gn(this.setsView))}
+            ${fs(i, this.uiLang, Kn(this.setsView))}
           </li>`);
 		}
 		return r;
@@ -23950,14 +23970,14 @@ var $ = class extends w {
         .planForecast=${this.planView?.price_forecast}
         .appliances=${this.appliancesView}
         .largeItems=${this.now?.excluded?.items}
-        .selfUse=${qs(this.selfUse, this.now?.live) ? this.selfUse : void 0}
+        .selfUse=${Js(this.selfUse, this.now?.live) ? this.selfUse : void 0}
         .setNumbers=${Object.fromEntries((this.setsView?.sets ?? []).map((e) => [e.id, e.number]))}
-        .setNames=${Gn(this.setsView)}
+        .setNames=${Kn(this.setsView)}
         .elsewhere=${this.elsewhereView}
-        .readOnlySets=${(this.setsView?.sets ?? []).filter((e) => e.read_only_elsewhere).map((e) => Wn(e, this.uiLang))}
+        .readOnlySets=${(this.setsView?.sets ?? []).filter((e) => e.read_only_elsewhere).map((e) => Gn(e, this.uiLang))}
         .selfUseAct=${this.selfUseAct}
         .smallPower=${this.smallPower}
-        .smallPowerMeasured=${yc(this.settingsView)}
+        .smallPowerMeasured=${bc(this.settingsView)}
         .houseTemp=${this.settingsView?.house_temperature ?? null}
         .forecast=${this.forecastQuality}
         .smallPowerAct=${this.smallPowerAct}
@@ -23977,7 +23997,7 @@ var $ = class extends w {
 			2
 		].map(() => b`<div class="card skeleton" aria-hidden="true"></div>`)}
       </section>`;
-		let t = this.status === "ok" ? "" : "stale", r = Ho(this.settingsView);
+		let t = this.status === "ok" ? "" : "stale", r = Uo(this.settingsView);
 		return b`${r ? b`<div class="banner" role="alert">
             ${r.to ? this.tr("settings.src_replaced", {
 			from: r.from ?? "",
@@ -24013,7 +24033,7 @@ var $ = class extends w {
       .clockMs=${this.minuteMs()}
       .plan=${this.planAppliance}
       .clear=${this.clearAppliance}
-    ></zephyr-appliances>`, a = !n("appliances") && di(this.appliancesView?.appliances ?? []).length > 0, o = n("tiles") ? C : this.renderReserveTiles(), s = n("tiles") ? [] : this.planView?.flex ?? [], c = a || o !== C || s.length ? b`<section class="card appl-card ${t}">
+    ></zephyr-appliances>`, a = !n("appliances") && fi(this.appliancesView?.appliances ?? []).length > 0, o = n("tiles") ? C : this.renderReserveTiles(), s = n("tiles") ? [] : this.planView?.flex ?? [], c = a || o !== C || s.length ? b`<section class="card appl-card ${t}">
             <h2>${this.tr("plan.plan_card_title")}</h2>
             <p class="muted appl-sub">${this.tr("plan.plan_card_sub")}</p>
             <div class="appl-row">${a ? i : C} ${o}</div>
@@ -24033,7 +24053,7 @@ var $ = class extends w {
         ?narrow=${this.narrow}
         .period=${this.period}
         .runs=${this.runInputs()}
-        .missingMarkup=${Xo(this.settingsView)}
+        .missingMarkup=${Zo(this.settingsView)}
         .breakerNames=${this.breakerNames()}
         @zephyr-period=${(e) => this.period = e.detail}
         @zephyr-force-charge=${(e) => void this.forceCharge(e.detail)}
@@ -24045,7 +24065,7 @@ var $ = class extends w {
 	}
 	bonusLines(e) {
 		return e.filter((e) => e.code === "no_export_bonus").map((e) => {
-			let t = so(this.settingsView, e.supplier);
+			let t = co(this.settingsView, e.supplier);
 			return b`<p class="why-foot">
           ${this.tr(t ? "why.b.no_export_bonus" : "why.b.no_export_bonus_plain", {
 				from: e.from,
@@ -24446,7 +24466,7 @@ var $ = class extends w {
     </article>`;
 	}
 	renderNow(e) {
-		let t = e.action ?? "standby", n = Ui(e), r = n !== null && Math.abs(n) >= 10 ? ` · ${j(n, this.locale).replace(" ", "\xA0")}` : "", i = e.grid_w === null ? [] : Hi(Gi(e, "computed").paths), a = Li(e.reason_code);
+		let t = e.action ?? "standby", n = Wi(e), r = n !== null && Math.abs(n) >= 10 ? ` · ${j(n, this.locale).replace(" ", "\xA0")}` : "", i = e.grid_w === null ? [] : Ui(Ki(e, "computed").paths), a = Ri(e.reason_code);
 		return b`<article class="card">
       <div class="label">
         <span class="dot" style="background:${R(t)}"></span
@@ -24529,7 +24549,7 @@ var $ = class extends w {
     </table>`;
 	}
 	renderP1(e, t, n = null) {
-		let r = Vi(e, this.locale), i = t === null ? null : Vi(t, this.locale).text, a = i === null ? "" : this.tr("now.p1_computed_hint").replace("{measured}", i);
+		let r = Hi(e, this.locale), i = t === null ? null : Hi(t, this.locale).text, a = i === null ? "" : this.tr("now.p1_computed_hint").replace("{measured}", i);
 		return b`<div class="p1 ${r.kind}">
       <strong>${r.text}</strong>
       <span>${this.tr(`now.p1_${r.kind}`)}</span>
@@ -24541,7 +24561,7 @@ var $ = class extends w {
               >${this.tr("now.p1_computed")} ·
               ${n === null ? `${this.tr("now.p1_measured")} ${i}` : this.tr("now.p1_measured_both", {
 			grid: i,
-			battery: Vi(n, this.locale).text
+			battery: Hi(n, this.locale).text
 		})}</span
             >`}
     </div>`;
@@ -24558,7 +24578,7 @@ var $ = class extends w {
 		return b`<article class="card">
       <div class="label">${this.tr("battery.title")}</div>
       <div class="big-row">
-        <span class="big t-${$n(t)}">${N(t, this.locale)}</span>
+        <span class="big t-${er(t)}">${N(t, this.locale)}</span>
         ${e.energy_kwh !== null && e.capacity_kwh !== null ? b`<span class="muted"
                 >${this.tr("battery.of", {
 			energy: M(e.energy_kwh, this.locale),
@@ -24583,7 +24603,7 @@ var $ = class extends w {
         aria-valuenow=${Math.round(t)}
         aria-label=${this.tr("battery.title")}
       >
-        <div class="fill" style=${tr(t)}></div>
+        <div class="fill" style=${nr(t)}></div>
         ${n > 0 ? b`<div
                 class="buffer"
                 style="left:${e.min_soc}%;width:${Math.min(n, 100 - e.min_soc)}%"
@@ -24605,7 +24625,7 @@ var $ = class extends w {
     </article>`;
 	}
 	renderEta(e) {
-		let t = qi(e);
+		let t = Ji(e);
 		if (!t) return C;
 		let n = Math.floor(t.minutes / 60), r = t.minutes % 60, i = t.minutes >= 2880 ? this.tr("battery.eta_days", { d: Math.round(t.minutes / 1440) }) : n > 0 ? this.tr("battery.eta_hm", {
 			h: n,
@@ -25503,7 +25523,7 @@ var $ = class extends w {
 	}
 };
 z([T({ attribute: !1 })], $.prototype, "hass", void 0), z([T({ type: Boolean })], $.prototype, "narrow", void 0), z([T({ attribute: !1 })], $.prototype, "panel", void 0), z([E()], $.prototype, "now", void 0), z([E()], $.prototype, "status", void 0), z([E()], $.prototype, "view", void 0), z([E()], $.prototype, "clockMs", void 0), z([E()], $.prototype, "planView", void 0), z([E()], $.prototype, "setsView", void 0), z([E()], $.prototype, "selfUse", void 0), z([E()], $.prototype, "smallPower", void 0), z([E()], $.prototype, "forecastQuality", void 0), z([E()], $.prototype, "batteryDays", void 0), z([E()], $.prototype, "settingsView", void 0), z([E()], $.prototype, "period", void 0), z([E()], $.prototype, "eventsView", void 0), z([E()], $.prototype, "savingsView", void 0), z([E()], $.prototype, "stroomView", void 0), z([E()], $.prototype, "appliancesView", void 0), z([E()], $.prototype, "consumersView", void 0), z([E()], $.prototype, "consumersReloading", void 0), z([E()], $.prototype, "openGroup", void 0), z([E()], $.prototype, "planCheck", void 0), z([E()], $.prototype, "confirmLive", void 0), z([E()], $.prototype, "elsewhereView", void 0), z([E()], $.prototype, "elsewhereAsk", void 0), z([E()], $.prototype, "confirmUpdate", void 0), z([E()], $.prototype, "controlBusy", void 0), z([E()], $.prototype, "controlError", void 0), z([E()], $.prototype, "pendingMode", void 0), z([E()], $.prototype, "flexLoads", void 0), z([E()], $.prototype, "reserveFor", void 0), $ = z([o("zephyr-panel")], $);
-function bc(e, t) {
+function xc(e, t) {
 	return e ? t ? "ha" : "own" : null;
 }
-export { $ as ZephyrPanel, bc as menuButton, yc as smallPowerMeasured };
+export { $ as ZephyrPanel, xc as menuButton, bc as smallPowerMeasured };

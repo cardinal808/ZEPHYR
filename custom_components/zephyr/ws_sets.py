@@ -264,9 +264,15 @@ def _planner_efficiency(runtime: Any, key: str) -> dict[str, Any] | None:
         "soc_days_in": int(soc.get("days_in") or 0),
         "soc_days_out": int(soc.get("days_out") or 0),
     }
-    counter = runtime.energy.counters.sets.get(key) if runtime.energy is not None else None
+    # The counters are kept per serial, not per subentry (``outside_bands_kwh`` was never found before).
+    coordinator = runtime.coordinators.get(key)
+    serial = coordinator.serial if coordinator is not None else key
+    counter = runtime.energy.counters.sets.get(serial) if runtime.energy is not None else None
     if counter is not None:
         view["outside_bands_kwh"] = outside_bands(counter)
+    # OPDRACHT-ui-planner-rekent-met-over-0-dagen: the days the bands (and so η) were measured on (at
+    # most 14); ``days`` above is the SOC correction's, not this.
+    view["days_learned"] = len(counter.bands) if counter is not None else None
     # OPDRACHT-rendement-nieuwe-set §3.5: what the meter choice used and why (null without a meter).
     view["meter_basis"] = runtime.set_meters.basis_of(key) if runtime.set_meters is not None else None
     return view
