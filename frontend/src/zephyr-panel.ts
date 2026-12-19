@@ -1257,6 +1257,33 @@ export class ZephyrPanel extends LitElement {
     `;
   }
 
+  /** #758: HA hides its sidebar on a narrow screen and expects the panel to show the menu button. */
+  private renderMenuButton(): TemplateResult | typeof nothing {
+    const kind = menuButton(
+      this.narrow,
+      !!customElements.get("ha-menu-button"),
+    );
+    if (!kind) return nothing;
+    if (kind === "ha")
+      return html`<ha-menu-button
+        .hass=${this.hass}
+        .narrow=${this.narrow}
+      ></ha-menu-button>`;
+    return html`<button
+      type="button"
+      class="menubtn"
+      aria-label=${this.tr("menu.sidebar")}
+      @click=${() =>
+        this.dispatchEvent(
+          new Event("hass-toggle-menu", { bubbles: true, composed: true }),
+        )}
+    >
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+        <path d="M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z" />
+      </svg>
+    </button>`;
+  }
+
   private renderHeader(): TemplateResult {
     const now = this.now;
     const oneSet = (now?.sets_total ?? 1) <= 1;
@@ -1271,6 +1298,7 @@ export class ZephyrPanel extends LitElement {
     return html`
       <header>
         <div class="brand">
+          ${this.renderMenuButton()}
           <img src="${this.base}/logo.png" alt="" width="32" height="32" />
           <span>ZEPHYR</span>
         </div>
@@ -3075,6 +3103,26 @@ export class ZephyrPanel extends LitElement {
         background: var(--z-card);
         border-bottom: 1px solid var(--z-border);
       }
+      .menubtn {
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        margin-left: -8px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: none;
+        color: var(--z-text);
+        cursor: pointer;
+      }
+      .menubtn svg {
+        fill: currentColor;
+      }
+      ha-menu-button {
+        margin-left: -8px;
+        color: var(--z-text);
+      }
       .brand {
         display: flex;
         align-items: center;
@@ -3765,4 +3813,13 @@ declare global {
   interface HTMLElementTagNameMap {
     "zephyr-panel": ZephyrPanel;
   }
+}
+
+/** #758: which menu button the header shows: HA's own on a narrow screen, ours if HA's is not defined, none on a wide screen. */
+export function menuButton(
+  narrow: boolean,
+  haDefined: boolean,
+): "ha" | "own" | null {
+  if (!narrow) return null;
+  return haDefined ? "ha" : "own";
 }

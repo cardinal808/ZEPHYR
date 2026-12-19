@@ -626,7 +626,8 @@ var qe = {
 		settings: "Settings",
 		diagnostics: "Diagnostics",
 		savings: "Savings",
-		stroom: "Power"
+		stroom: "Power",
+		sidebar: "Home Assistant menu"
 	},
 	header: {
 		live: "Active",
@@ -1986,7 +1987,8 @@ var qe = {
 			settings: "Instellingen",
 			diagnostics: "Diagnose",
 			savings: "Besparing",
-			stroom: "Stroom"
+			stroom: "Stroom",
+			sidebar: "Menu van Home Assistant"
 		},
 		header: {
 			live: "Actief",

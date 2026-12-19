@@ -701,7 +701,8 @@ var ot = {
 		settings: "Settings",
 		diagnostics: "Diagnostics",
 		savings: "Savings",
-		stroom: "Power"
+		stroom: "Power",
+		sidebar: "Home Assistant menu"
 	},
 	header: {
 		live: "Active",
@@ -2061,7 +2062,8 @@ var ot = {
 			settings: "Instellingen",
 			diagnostics: "Diagnose",
 			savings: "Besparing",
-			stroom: "Stroom"
+			stroom: "Stroom",
+			sidebar: "Menu van Home Assistant"
 		},
 		header: {
 			live: "Actief",
@@ -3441,7 +3443,7 @@ function ft(e, t) {
 	return r && dt.has(r) ? F(t, `ws_errors.${r}`, n.translation_placeholders ?? {}) : n.message ?? String(e);
 }
 // src/build.ts
-var pt = "zephyr-build:f4a7d391d5f4", mt = pt.slice(13);
+var pt = "zephyr-build:ab3e9b6b8741", mt = pt.slice(13);
 function ht(e) {
 	return !!e && mt !== "dev" && e !== mt;
 }
@@ -23449,6 +23451,25 @@ var $ = class extends C {
       </div>
     `;
 	}
+	renderMenuButton() {
+		let e = vc(this.narrow, !!customElements.get("ha-menu-button"));
+		return e ? e === "ha" ? b`<ha-menu-button
+        .hass=${this.hass}
+        .narrow=${this.narrow}
+      ></ha-menu-button>` : b`<button
+      type="button"
+      class="menubtn"
+      aria-label=${this.tr("menu.sidebar")}
+      @click=${() => this.dispatchEvent(new Event("hass-toggle-menu", {
+			bubbles: !0,
+			composed: !0
+		}))}
+    >
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+        <path d="M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z" />
+      </svg>
+    </button>` : S;
+	}
 	renderHeader() {
 		let e = this.now, t = [
 			["plan", "menu.plan"],
@@ -23461,6 +23482,7 @@ var $ = class extends C {
 		return b`
       <header>
         <div class="brand">
+          ${this.renderMenuButton()}
           <img src="${this.base}/logo.png" alt="" width="32" height="32" />
           <span>ZEPHYR</span>
         </div>
@@ -24596,6 +24618,26 @@ var $ = class extends C {
         background: var(--z-card);
         border-bottom: 1px solid var(--z-border);
       }
+      .menubtn {
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        margin-left: -8px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: none;
+        color: var(--z-text);
+        cursor: pointer;
+      }
+      .menubtn svg {
+        fill: currentColor;
+      }
+      ha-menu-button {
+        margin-left: -8px;
+        color: var(--z-text);
+      }
       .brand {
         display: flex;
         align-items: center;
@@ -25282,4 +25324,7 @@ var $ = class extends C {
 	}
 };
 R([w({ attribute: !1 })], $.prototype, "hass", void 0), R([w({ type: Boolean })], $.prototype, "narrow", void 0), R([w({ attribute: !1 })], $.prototype, "panel", void 0), R([T()], $.prototype, "now", void 0), R([T()], $.prototype, "status", void 0), R([T()], $.prototype, "view", void 0), R([T()], $.prototype, "clockMs", void 0), R([T()], $.prototype, "planView", void 0), R([T()], $.prototype, "setsView", void 0), R([T()], $.prototype, "selfUse", void 0), R([T()], $.prototype, "smallPower", void 0), R([T()], $.prototype, "forecastQuality", void 0), R([T()], $.prototype, "batteryDays", void 0), R([T()], $.prototype, "settingsView", void 0), R([T()], $.prototype, "period", void 0), R([T()], $.prototype, "eventsView", void 0), R([T()], $.prototype, "savingsView", void 0), R([T()], $.prototype, "stroomView", void 0), R([T()], $.prototype, "appliancesView", void 0), R([T()], $.prototype, "consumersView", void 0), R([T()], $.prototype, "consumersReloading", void 0), R([T()], $.prototype, "openGroup", void 0), R([T()], $.prototype, "planCheck", void 0), R([T()], $.prototype, "confirmLive", void 0), R([T()], $.prototype, "elsewhereView", void 0), R([T()], $.prototype, "elsewhereAsk", void 0), R([T()], $.prototype, "confirmUpdate", void 0), R([T()], $.prototype, "controlBusy", void 0), R([T()], $.prototype, "controlError", void 0), R([T()], $.prototype, "pendingMode", void 0), R([T()], $.prototype, "flexLoads", void 0), R([T()], $.prototype, "reserveFor", void 0), $ = R([o("zephyr-panel")], $);
-export { $ as ZephyrPanel, _c as smallPowerMeasured };
+function vc(e, t) {
+	return e ? t ? "ha" : "own" : null;
+}
+export { $ as ZephyrPanel, vc as menuButton, _c as smallPowerMeasured };
