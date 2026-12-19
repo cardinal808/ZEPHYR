@@ -65,6 +65,7 @@ from .core.appliances import (
     judge_run,
     learned_profile,
     merge_runs,
+    not_before_for,
     parts_from_window,
     quarter_energy,
     ready_window,
@@ -154,6 +155,17 @@ class Appliance:
         if self.parts:
             return now, now + PARTS_HORIZON
         return standard_window(now, self.window_from, self.window_until)
+
+    def setting_key(self) -> str:
+        """The *Wanneer* setting as one value, kept with a planned run (OPDRACHT-zephyr-api-plan-snelheid §2)."""
+        return "|".join(
+            (self.time_mode or "", self.time or "", self.time_from or "", ",".join(self.parts), self.window_from, self.window_until)
+        )
+
+    def start_window(self, now: datetime) -> tuple[datetime, datetime, datetime | None]:
+        """The window and, with *Starten om*, the fixed start: the run goes exactly then."""
+        start, end = self.window(now)
+        return start, end, start if self.time_mode == "start" and self.time else None
 
     @property
     def plan_mode(self) -> str:
@@ -272,6 +284,7 @@ class ApplianceManager:
         stored = await self._store.async_load() or {}
         tidied = False
         self.planned = [PlannedRun.from_dict(p) for p in stored.get("planned") or [] if p.get("appliance") in self.appliances]
+        rebuilt = self._follow_settings(dt_util.now())
         for appliance_id, runs in (stored.get("runs") or {}).items():
             if appliance_id in self.appliances:
                 appliance = self.appliances[appliance_id]
@@ -287,7 +300,7 @@ class ApplianceManager:
                 self.appliances[appliance_id].since = datetime.fromisoformat(since)
         for appliance in self.appliances.values():
             appliance.since = appliance.since or now
-        if tidied:
+        if tidied or rebuilt:
             self._save()
         # OPDRACHT-snelle-opstart §3: a plug whose history was read before (same entity) is not
         # read again at every reload; its base power is kept with it.
@@ -615,6 +628,23 @@ class ApplianceManager:
         self._changed()
         return added
 
+    def _follow_settings(self, now: datetime) -> bool:
+        """A run planned with another *Wanneer* setting than the appliance has now (changed after
+        planning) is built again from the new one; a run told to start stays (OPDRACHT-zephyr-api-plan-snelheid §2)."""
+        changed = False
+        for run in self.planned:
+            appliance = self.appliances.get(run.appliance)
+            if appliance is None or run.signalled_at is not None or run.setting is None:
+                continue
+            setting = appliance.setting_key()
+            if run.setting == setting:
+                continue
+            run.window_start, run.window_end, run.fixed_start = appliance.start_window(now)
+            run.parts, run.setting, run.best_start, run.details = tuple(appliance.parts), setting, None, {}
+            LOGGER.info("The planned run of %s follows its changed setting", appliance.name)
+            changed = True
+        return changed
+
     def new_runs(
         self,
         appliance_id: str,
@@ -625,7 +655,14 @@ class ApplianceManager:
     ) -> list[PlannedRun]:
         """The runs ``plan`` would announce, not stored (also for a preview)."""
         appliance = self.appliances[appliance_id]
-        start, end = appliance.window(dt_util.now())
+        start, end, at = appliance.start_window(dt_util.now())
+        if at is not None and fixed_start is None:
+            # *Starten om*: exactly then, also when a caller sends its own window (§2).
+            fixed_start, start_after, done_before = at, None, None
+        if done_before is not None and start_after is None and appliance.time_mode == "ready" and appliance.time_from:
+            # *Niet vóór* also with the caller's own deadline: not before that time on the deadline's
+            # day (or the day before, when the deadline comes earlier in the day) (§3).
+            start = max(start, not_before_for(dt_util.as_local(done_before), appliance.time_from))
         start = start_after or start
         end = done_before or end
         if fixed_start is not None:
@@ -635,7 +672,8 @@ class ApplianceManager:
             washers = [a.id for a in self.appliances.values() if a.kind == WASHER]
             after = next((w for w in washers if any(p.appliance == w for p in self.planned)), None)
         parts = tuple(appliance.parts) if start_after is None and done_before is None else ()
-        return [PlannedRun(appliance_id, start, end, fixed_start, after, parts=parts) for _ in range(max(runs, 1))]
+        setting = appliance.setting_key()
+        return [PlannedRun(appliance_id, start, end, fixed_start, after, parts=parts, setting=setting) for _ in range(max(runs, 1))]
 
     def run_view(self, run: PlannedRun) -> dict[str, Any]:
         """A planned run for the contract (OPDRACHT-zephyr-api-appliance-plan §1): its chosen
@@ -704,8 +742,8 @@ class ApplianceManager:
                 continue
             if dryer.after_washer_id is not None and dryer.after_washer_id != washer_id:
                 continue  # it follows another washer
-            start, end = dryer.window(now)
-            run = PlannedRun(dryer.id, start, end, None, washer_id, parts=tuple(dryer.parts))
+            start, end, at = dryer.start_window(now)
+            run = PlannedRun(dryer.id, start, end, at, washer_id, parts=tuple(dryer.parts), setting=dryer.setting_key())
             self.planned.append(run)
             added.append(run)
         return added

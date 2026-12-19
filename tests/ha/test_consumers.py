@@ -703,3 +703,68 @@ async def test_the_weather_choice_lives_in_the_consumers_list(
     from custom_components.zephyr import websocket_api as zephyr_ws
 
     assert "ws_aircos_update" not in dir(zephyr_ws)
+
+
+async def _plan(hass: HomeAssistant, name: str, **data: Any) -> Any:
+    reply = await hass.services.async_call("zephyr", "plan_appliance", {"appliance": name, **data}, blocking=True, return_response=True)
+    await hass.async_block_till_done()
+    return reply
+
+
+async def test_start_at_is_a_fixed_start_also_with_a_window_from_the_caller(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: Any
+) -> None:
+    """OPDRACHT-zephyr-api-plan-snelheid §2: *Starten om 15:00* plans exactly 15:00, also when a
+    caller (Control) sends its own ``start_after``/``done_before``."""
+    client, entry = await _start(hass, fake_sets, freezer, hass_ws_client)
+    dish = next(c for c in (await _ws(client, type="zephyr/consumers"))["consumers"] if c["name"] == "Vaatwasser")
+    await _ws(
+        client, type="zephyr/consumers/update", consumer={"id": dish["id"], "kind": "dishwasher", "time_mode": "start", "time": "15:00"}
+    )
+    await hass.async_block_till_done()
+    now = dt_util.now()
+    await _plan(hass, "Vaatwasser", start_after=now.isoformat(), done_before=(now + timedelta(hours=24)).isoformat())
+    run = next(p for p in entry.runtime_data.appliances.planned if p.appliance == dish["id"])
+    assert run.fixed_start is not None and dt_util.as_local(run.fixed_start).strftime("%H:%M") == "15:00"
+    assert run.start == run.fixed_start
+
+
+async def test_a_planned_run_follows_a_changed_when_setting(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: Any
+) -> None:
+    """§2 (a): planned as *Zo goedkoop mogelijk*, then set to *Starten om 15:00*: the run goes at 15:00."""
+    client, entry = await _start(hass, fake_sets, freezer, hass_ws_client)
+    dish = next(c for c in (await _ws(client, type="zephyr/consumers"))["consumers"] if c["name"] == "Vaatwasser")
+    await _ws(client, type="zephyr/consumers/update", consumer={"id": dish["id"], "kind": "dishwasher", "time_mode": "cheapest"})
+    await hass.async_block_till_done()
+    await _plan(hass, "Vaatwasser")
+    manager = entry.runtime_data.appliances
+    assert next(p for p in manager.planned if p.appliance == dish["id"]).fixed_start is None
+    await _ws(
+        client, type="zephyr/consumers/update", consumer={"id": dish["id"], "kind": "dishwasher", "time_mode": "start", "time": "15:00"}
+    )
+    await hass.async_block_till_done()
+    manager = entry.runtime_data.appliances
+    runs = [p for p in manager.planned if p.appliance == dish["id"]]
+    assert len(runs) == 1 and runs[0].fixed_start is not None
+    assert dt_util.as_local(runs[0].fixed_start).strftime("%H:%M") == "15:00"
+
+
+async def test_not_before_holds_when_the_caller_sends_only_done_before(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: Any
+) -> None:
+    """§3: *Klaar om 15:00, niet vóór 08:00* with Control's ``done_before``: no start before 08:00."""
+    client, entry = await _start(hass, fake_sets, freezer, hass_ws_client)
+    dish = next(c for c in (await _ws(client, type="zephyr/consumers"))["consumers"] if c["name"] == "Vaatwasser")
+    await _ws(
+        client,
+        type="zephyr/consumers/update",
+        consumer={"id": dish["id"], "kind": "dishwasher", "time_mode": "ready", "time": "15:00", "time_from": "08:00"},
+    )
+    await hass.async_block_till_done()
+    # Control's own goal: tomorrow 15:00. Without *Niet vóór* the window would run through the night.
+    tomorrow = dt_util.now().replace(hour=15, minute=0, second=0, microsecond=0) + timedelta(days=1)
+    await _plan(hass, "Vaatwasser", done_before=tomorrow.isoformat())
+    run = next(p for p in entry.runtime_data.appliances.planned if p.appliance == dish["id"])
+    assert dt_util.as_local(run.window_start) == tomorrow.replace(hour=8)
+    assert run.start is not None and run.start >= run.window_start
