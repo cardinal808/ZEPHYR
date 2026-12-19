@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### 0.8.685 — No more Home Assistant deprecation warnings about the device registry
+The repair step for the off-grid socket switch and renaming an appliance used device-registry calls that Home Assistant has deprecated since 2026.8 (they stop working in 2027.8 and 2027.10). They now use the new calls where Home Assistant has them, and the old ones only on older versions.
+
+### 0.8.684 — "Start at" plans exactly that time, and a planned run follows a changed setting
+With *Starten om* (start at) a run was only given a window around that time: a caller that sent its own window (ZEPHYR Control) replaced it, and a run planned before the setting changed kept its old window (a dryer set to start at 15:00 was planned at 13:00). Now *Starten om* fixes the start, and a run that has not started follows a changed *Wanneer* setting after it is saved. *Niet vóór* (not before) with *Klaar om* also holds when a caller sends its own deadline.
+
 ### 0.8.683 — Planning appliances takes far less computing
 Every planned run tried every quarter in its window with a full plan, so a few runs could keep Home Assistant busy for many seconds. Now a run is judged every two hours, at the starts a quick estimate finds cheapest, and then per quarter around the best one: in tests just as cheap, with about a quarter of the full plans. A preview only searches for the new run (the planned ones stay where they are) and gives the same answer for a minute. A replan keeps the chosen starts while the wish and the known prices stay the same, and only one placement runs at a time. The diagnostics show how many full plans the last search took and how long.
 
