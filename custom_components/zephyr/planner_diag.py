@@ -68,6 +68,7 @@ class DiagnosticsMixin(PlanRunnerBase):
             "excluded_profile": None if not self.excluded_entity else self.excluded_profile.as_dict(),
             "rare_profile": None if not self.excluded_entity else self.rare_profile.as_dict(),
             "appliance_plugs": self._plugs(),
+            "appliance_search": self._appliance_cache.as_dict(),
             "calibration": self.calibration.view(dt_util.utcnow()),
             "force_charge_since": None if self.force_charge_since is None else self.force_charge_since.isoformat(),
             "vacation_profile": self.vacation_profile.as_dict() if self.vacation_profile.mean_count else None,

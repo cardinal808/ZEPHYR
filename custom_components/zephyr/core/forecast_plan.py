@@ -20,6 +20,7 @@ Slots are counted in UTC, so days with 92 or 100 quarters come out right.
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta, tzinfo
@@ -804,10 +805,15 @@ def plan_appliances(
     runs: Sequence[PlannedRun],
     profiles: Mapping[str, Sequence[float]],
     previous: Action = Action.DELIVER,
+    stats: dict[str, Any] | None = None,
 ) -> dict[datetime, float]:
-    """Best starts for the planned runs (set on the runs) and their use per quarter."""
+    """Best starts for the planned runs (set on the runs) and their use per quarter.
+
+    ``stats`` gets the number of full plans and the CPU seconds (OPDRACHT-zephyr-api-plan-snelheid)."""
     if not runs or not slots:
         return {}
+    began = time.process_time()
+    plans = 0
     battery = bat.battery()
     trial = replace(settings, steps=min(settings.steps, TRIAL_STEPS))
     end = slots[-1].start + QUARTER
@@ -817,6 +823,8 @@ def plan_appliances(
     end_value = sum(s.buy for s in slots) / len(slots) * bat.eta_out
 
     def cost(extra: Mapping[datetime, float]) -> float:
+        nonlocal plans
+        plans += 1
         horizon = [s.planner_slot() for s in with_appliances(slots, extra)]
         result = plan(horizon, battery, bat.energy_now, trial, previous)
         left = result.steps[-1].energy_after if result.steps else bat.energy_now
@@ -824,8 +832,19 @@ def plan_appliances(
         beyond = sum(kwh for start, kwh in extra.items() if start >= end)
         return result.cost - left * end_value + beyond * slots[-1].buy
 
-    extra = place_runs(runs, profiles, now, cost)
+    # The quick estimate that picks which starts to judge: per quarter what one kWh more costs in the
+    # plan without the runs: the sell price where it exports or spills solar, else the buy price.
+    base = plan([s.planner_slot() for s in slots], battery, bat.energy_now, trial, previous)
+    plans += 1
+    margin = {s.start: (s.sell if step.grid_export > 0 or step.spill > 0 else s.buy) for s, step in zip(slots, base.steps, strict=False)}
+
+    def rank(extra: Mapping[datetime, float]) -> float:
+        return sum(kwh * margin.get(start, slots[-1].buy) for start, kwh in extra.items())
+
+    extra = place_runs(runs, profiles, now, cost, rank)
     solar_shares(slots, runs, profiles)
+    if stats is not None:
+        stats.update(plans=plans, seconds=round(time.process_time() - began, 3), runs=len(runs))
     return extra
 
 
@@ -960,6 +979,13 @@ class ApplianceCache:
     extra: dict[datetime, float] = field(default_factory=dict)
     hits: int = 0
     misses: int = 0
+    reused: int = 0
+    """Replans that kept the chosen starts (same wish, same known prices, SOC close): no search."""
+    wish: Any = None
+    prices: dict[datetime, tuple[float, float]] = field(default_factory=dict)
+    judged_at: datetime | None = None
+    last: dict[str, Any] = field(default_factory=dict)
+    """The last search: full plans, CPU seconds, runs (OPDRACHT-zephyr-api-plan-snelheid §5)."""
 
     def plan(
         self,
@@ -978,11 +1004,54 @@ class ApplianceCache:
                 run.best_start, run.details = start, dict(details)
             return dict(self.extra)
         self.misses += 1
-        extra = plan_appliances(slots, bat, now, settings, runs, profiles, previous)
+        wish = _appliance_wish(bat, settings, runs, profiles)
+        prices = {s.start: (round(s.buy, 4), round(s.sell, 4)) for s in slots if not s.indicative}
+        if self._still_good(wish, prices, now, runs):
+            # The same runs, the same known prices, the SOC close: the starts stay. Only new prices,
+            # another wish or an hour later judge them again (OPDRACHT-zephyr-api-plan-snelheid §3).
+            self.reused += 1
+            extra: dict[datetime, float] = {}
+            for run, (start, details) in zip(runs, self.starts, strict=True):
+                run.best_start, run.details = start, dict(details)
+                assert start is not None
+                profile = profiles.get(run.appliance) or default_profile(OTHER)
+                for quarter, kwh in quarter_energy(profile, start).items():
+                    extra[quarter] = extra.get(quarter, 0.0) + kwh
+        else:
+            stats: dict[str, Any] = {}
+            extra = plan_appliances(slots, bat, now, settings, runs, profiles, previous, stats)
+            self.last = {**stats, "at": now.isoformat()}
+            self.wish, self.prices, self.judged_at = wish, prices, now
         self.key = key
         self.starts = [(r.best_start, dict(r.details)) for r in runs]
         self.extra = dict(extra)
         return extra
+
+    def _still_good(self, wish: Any, prices: Mapping[datetime, tuple[float, float]], now: datetime, runs: Sequence[PlannedRun]) -> bool:
+        if wish != self.wish or self.judged_at is None or now - self.judged_at > KEEP_STARTS or len(self.starts) != len(runs):
+            return False
+        if any(start is None or start < now - QUARTER for start, _ in self.starts):
+            return False  # a start passed (not signalled): choose again
+        return all(self.prices.get(start) == price for start, price in prices.items())
+
+    def as_dict(self) -> dict[str, Any]:
+        return {"hits": self.hits, "misses": self.misses, "reused": self.reused, "last": dict(self.last)}
+
+
+KEEP_STARTS: Final = timedelta(hours=1)
+"""How long chosen starts stay without a new search when nothing but the forecast changes."""
+SOC_KEEP: Final = 5.0
+"""The SOC may move this much (%) before the starts are chosen again."""
+
+
+def _appliance_wish(
+    bat: BatteryInput, settings: PlannerSettings, runs: Sequence[PlannedRun], profiles: Mapping[str, Sequence[float]]
+) -> Any:
+    """What the user asked and what the battery can do: a change here chooses the starts again."""
+    battery = repr(replace(bat, soc=round(bat.soc / SOC_KEEP) * SOC_KEEP))
+    planned = tuple((r.appliance, r.window_start, r.window_end, r.fixed_start, r.after, r.parts, r.signalled_at) for r in runs)
+    shapes = tuple(sorted((k, tuple(round(x, 4) for x in v)) for k, v in profiles.items()))
+    return (battery, repr(settings), planned, shapes)
 
 
 def _appliance_key(

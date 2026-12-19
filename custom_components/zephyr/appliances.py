@@ -12,7 +12,7 @@ import contextlib
 import time
 from collections.abc import Callable, Collection, Mapping
 from datetime import datetime, timedelta
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
@@ -249,6 +249,16 @@ class Appliance:
     @property
     def profile_source(self) -> str:
         return "learned" if learned_profile(self.runs[-RUNS_KEPT:]) else "default"
+
+
+MAX_WAITING: Final = 5
+"""Runs of one appliance that may wait in the plan (``plan_appliance`` allows 5 at once)."""
+
+
+def _started(run: PlannedRun) -> bool:
+    """ZEPHYR said "start now" for it: such a run stays when the appliance is planned again. A run
+    whose chosen start just passed but was not signalled yet is still only a plan."""
+    return run.signalled_at is not None
 
 
 class ApplianceManager:
@@ -616,14 +626,22 @@ class ApplianceManager:
         start_after: datetime | None = None,
         done_before: datetime | None = None,
         fixed_start: datetime | None = None,
+        replace: bool = False,
     ) -> list[PlannedRun]:
-        """Announce runs; the window is the appliance's standard one unless given."""
+        """Announce runs; the window is the appliance's standard one unless given.
+
+        ``replace``: these runs replace the appliance's runs that have not started (and the dryer
+        runs planned along with a washer), so planning again changes the plan instead of adding to
+        it. Without it they are added (the button: one wash more), at most ``MAX_WAITING`` waiting."""
         appliance = self.appliances[appliance_id]
         now = dt_util.now()
+        if replace:
+            self.planned = [p for p in self.planned if not self.replaceable(p, appliance_id, now)]
         added = self.new_runs(appliance_id, runs, start_after, done_before, fixed_start)
         self.planned.extend(added)
         if appliance.kind == WASHER:
             added += self._dryers_along(appliance_id, now)
+        self._cap_waiting(appliance_id, now)
         self._save()
         self._changed()
         return added
@@ -644,6 +662,23 @@ class ApplianceManager:
             LOGGER.info("The planned run of %s follows its changed setting", appliance.name)
             changed = True
         return changed
+
+    def replaceable(self, run: PlannedRun, appliance_id: str, now: datetime) -> bool:
+        """A run of ``appliance_id`` (or a dryer run planned along with it) that has not started."""
+        mine = run.appliance == appliance_id or (run.after == appliance_id and self._along(run.appliance))
+        return mine and not _started(run)
+
+    def _along(self, appliance_id: str) -> bool:
+        appliance = self.appliances.get(appliance_id)
+        return appliance is not None and appliance.kind in DRYERS and bool(appliance.after_washer)
+
+    def _cap_waiting(self, appliance_id: str, now: datetime) -> None:
+        """At most ``MAX_WAITING`` runs of one appliance waiting; the oldest go first. A safety net:
+        each run is many full plans (OPDRACHT-zephyr-api-plan-snelheid: 9 washes after re-planning)."""
+        waiting = [p for p in self.planned if p.appliance == appliance_id and not _started(p)]
+        for run in waiting[: max(len(waiting) - MAX_WAITING, 0)]:
+            self.planned.remove(run)
+            LOGGER.warning("More than %s runs of one appliance planned: the oldest was dropped", MAX_WAITING)
 
     def new_runs(
         self,

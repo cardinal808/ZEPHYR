@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### 0.8.683 — Planning appliances takes far less computing
+Every planned run tried every quarter in its window with a full plan, so a few runs could keep Home Assistant busy for many seconds. Now a run is judged every two hours, at the starts a quick estimate finds cheapest, and then per quarter around the best one: in tests just as cheap, with about a quarter of the full plans. A preview only searches for the new run (the planned ones stay where they are) and gives the same answer for a minute. A replan keeps the chosen starts while the wish and the known prices stay the same, and only one placement runs at a time. The diagnostics show how many full plans the last search took and how long.
+
+### 0.8.682 — Planning an appliance again can replace its plan instead of adding runs
+`zephyr.plan_appliance` adds runs. When ZEPHYR Control changed a plan, the new runs came on top of the old ones (9 washes and 2 dryers after a few changes), and every run costs many full plans. The new option `replace` (feature `appliance_replace`) replaces the runs of that appliance that have not started yet, and the dryer runs planned along with a washer. As a safety net, at most 5 runs of one appliance wait in the plan; beyond that the oldest is dropped. The plan button still adds one run per press.
+
 ### 0.8.681 — Planner settings: 72 hours view and better visible switches
 - The 72 hours view of prices and plan is now a switch under the planner settings, no longer under the experimental section. It applies to this browser and at once.
 - The switches in the planner settings come after the numbers.
