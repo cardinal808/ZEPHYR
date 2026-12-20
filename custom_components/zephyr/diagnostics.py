@@ -164,6 +164,7 @@ async def _set_meters(runtime: Any) -> dict[str, Any] | None:
             out[str(s["number"])]["week"] = {
                 k: s[k] for k in ("efficiency", "efficiency_meter", "efficiency_meter_days", "standby_w", "power_sensor", "power_hours")
             }
+    out["planner"] = meters.last_planner
     return out
 
 

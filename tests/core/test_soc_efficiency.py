@@ -46,3 +46,11 @@ def test_bounded_and_not_from_the_first_or_short_days() -> None:
     short = {**CHARGE, "quarters": 60}
     result = soc_correction(_days(CHARGE, CHARGE, CHARGE, short), ETA_IN, ETA_OUT, CAPACITY, first_day="2026-12-10")
     assert result["days_in"] == 2 and result["in"] == 1.0
+
+
+def test_an_impossible_day_is_listed_but_not_counted() -> None:
+    """OPDRACHT-planner-rendement-splitsing §5: a day with a factor of −0.42 (a counting gap)."""
+    broken = {**CHARGE, "soc_change_kwh": -2.6}  # charged 6 kWh, SOC down: (−2.6 + 0.19) / 5.7 = −0.42
+    result = soc_correction(_days(broken, CHARGE, CHARGE), ETA_IN, ETA_OUT, CAPACITY)
+    assert result["days_in"] == 2 and result["in"] == 1.0
+    assert result["days"][0]["ignored"] is True and result["days"][0]["factor"] < 0

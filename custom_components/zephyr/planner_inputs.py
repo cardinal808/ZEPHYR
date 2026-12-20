@@ -24,6 +24,7 @@ from .core.forecast_plan import (
 )
 from .core.load_profile import WEEKEND, WORKDAY
 from .core.price_window import PriceSlot
+from .core.set_meter import ETA_MAX
 from .core.tariff_table import billed_market
 from .core.totals import planner_limits
 from .core.vacation import base_load
@@ -66,6 +67,7 @@ class InputsMixin(PlanRunnerBase):
         # the SOC shows what falls outside it (losses in the cells). A factor per direction, 1.0
         # until there are enough days. A set's meter history (below) measures at the socket and
         # replaces it for that set.
+        reported = (eta_in, eta_out)
         correction = self.runtime.costs.soc_efficiency if self.runtime.costs is not None else {}
         f_in, f_out = float(correction.get("in", 1.0)), float(correction.get("out", 1.0))
         if f_in != 1.0 or f_out != 1.0:
@@ -75,11 +77,13 @@ class InputsMixin(PlanRunnerBase):
         # OPDRACHT-ac-meter-per-set §B: the efficiency from a set meter's history, once the user chose it.
         meters = self.runtime.set_meters
         if meters is not None:
-            use = meters.planner_efficiency(eta_in, eta_out, self_use_w)
+            # The split of a meter's round trip follows the set's reports, not the SOC correction: that
+            # has one direction only until both have days (OPDRACHT-planner-rendement-splitsing §1).
+            use = meters.planner_efficiency(eta_in, eta_out, self_use_w, reported)
             if use["source"] != "set":
                 f_in, f_out = use["eta_in"] / eta_in, use["eta_out"] / eta_out
-                bands_in = tuple((lo, hi, round(min(e * f_in, 0.99), 4)) for lo, hi, e in bands_in)
-                bands_out = tuple((lo, hi, round(min(e * f_out, 0.99), 4)) for lo, hi, e in bands_out)
+                bands_in = tuple((lo, hi, round(min(e * f_in, ETA_MAX), 4)) for lo, hi, e in bands_in)
+                bands_out = tuple((lo, hi, round(min(e * f_out, ETA_MAX), 4)) for lo, hi, e in bands_out)
                 eta_in, eta_out, self_use_w = use["eta_in"], use["eta_out"], use["drain_w"]
         general_max = 100.0 if self.calibration.active(dt_util.utcnow()) or self.force_charge else settings.max_soc
         soc, min_soc, max_soc = totals.soc, settings.min_soc, general_max

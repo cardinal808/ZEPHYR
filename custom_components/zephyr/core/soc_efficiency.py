@@ -39,6 +39,9 @@ BOUNDS: Final = (0.85, 1.0)
 RESOLUTION_STEPS: Final = 2
 """A difference within this many 1 % SOC steps of the whole battery is no evidence."""
 MIN_QUARTERS: Final = 92
+PLAUSIBLE_DAY: Final = (0.5, 1.5)
+"""A day's factor outside this is a counting error (a gap, a restart), not the battery: listed, not
+counted (OPDRACHT-planner-rendement-splitsing §5: a day with −0.42)."""
 
 
 def _day_factor(day: Mapping[str, Any], eta_in: float, eta_out: float, capacity_kwh: float) -> tuple[str, float] | None:
@@ -86,8 +89,12 @@ def soc_correction(
         if found is None:
             continue
         direction, factor = found
-        per[direction].append(factor)
-        out["days"].append({"day": day.get("day"), "direction": direction, "factor": round(factor, 4)})
+        entry = {"day": day.get("day"), "direction": direction, "factor": round(factor, 4)}
+        if PLAUSIBLE_DAY[0] <= factor <= PLAUSIBLE_DAY[1]:
+            per[direction].append(factor)
+        else:
+            entry["ignored"] = True
+        out["days"].append(entry)
     for direction, factors in per.items():
         recent = factors[-DAYS:]
         out[f"days_{direction}"] = len(recent)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from zephyr_core.set_meter import (
+    ETA_MAX,
     MISMATCH_FOR_S,
     MeterConfig,
     MeterHour,
@@ -156,8 +157,21 @@ def test_history_without_soc_or_too_short() -> None:
 
 
 def test_a_round_trip_split_like_the_learned_one() -> None:
-    eta_in, eta_out = planner_etas(0.95, 0.90, 0.81)
-    assert round(eta_in * eta_out, 3) == 0.81 and round(eta_in / eta_out, 3) == round(0.95 / 0.90, 3)
+    eta_in, eta_out = planner_etas(0.93, 0.90, 0.81)
+    assert round(eta_in * eta_out, 3) == 0.81 and round(eta_in / eta_out, 3) == round(0.93 / 0.90, 3)
+
+
+def test_an_implausible_learned_split_is_split_evenly() -> None:
+    """OPDRACHT-planner-rendement-splitsing: learned 0.85 / 1.00 gave 84 % / 99 % (capped, product off)."""
+    eta_in, eta_out = planner_etas(0.85, 1.00, 0.83)
+    assert round(eta_in * eta_out, 3) == 0.83
+    assert eta_in == eta_out == round(0.83**0.5, 4)
+    assert max(eta_in, eta_out) < 0.95
+
+
+def test_a_side_above_the_maximum_keeps_the_round_trip() -> None:
+    eta_in, eta_out = planner_etas(0.95, 0.91, 0.95)  # ratio 1.044: out 0.954, in 0.996
+    assert eta_in == ETA_MAX and round(eta_in * eta_out, 3) == 0.95
 
 
 def test_the_small_power_steps_carry_the_meter() -> None:
