@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.693 — Set meter: the history's period and the weights in the efficiency basis
+The efficiency basis of a set (panel and diagnostics) now carries the history's days and its first and last day, and how much the live meter week and the history each weigh (by energy) in the round trip the planner uses. A history read again also stores its first and last day.
+
 ### 0.8.692 — Planner efficiency: a realistic split of the meter's round trip
 A set meter measures only the round trip; the split over charging and delivering followed the learned values after the SOC correction, which with days for charging only (in 0.89, out 1.0) gave 84 % charging / 99 % delivering (capped, so the product no longer matched the meter). The split now follows the set's own reports, and only between 0.95 and 1.05, else the round trip is split evenly; a side above 98 % is set to 98 % and the other carries the rest. An impossible day in the SOC correction (a factor below 0.5 or above 1.5, from a counting gap) is listed but no longer counted. The diagnostics show the learned and reported values, the ratio used, the meter's round trip and each set's share.
 
