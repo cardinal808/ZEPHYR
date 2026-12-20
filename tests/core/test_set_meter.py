@@ -141,6 +141,7 @@ def test_history_over_periods_with_the_same_soc() -> None:
     assert result["efficiency"] == 0.84 and result["periods"] >= 12
     assert result["spread"] == [0.84, 0.84]
     assert [m["month"] for m in result["months"]] == ["2026-09", "2026-10", "2026-11"]
+    assert result["days"] == 90 and (result["from"], result["to"]) == ("2026-09-01", "2026-11-29")
 
 
 def test_history_takes_the_stand_by_apart_for_the_planner() -> None:

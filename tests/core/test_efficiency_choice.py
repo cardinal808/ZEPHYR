@@ -32,6 +32,7 @@ def test_enough_cycles_live_and_history_are_weighted_by_energy() -> None:
     chosen = choose_efficiency(_live(0.88, 30.0, 1.0), HISTORY, CAPACITY)  # 3.5 cycles
     assert chosen["source"] == "meter+history"
     assert chosen["efficiency"] == pytest.approx((0.88 * 30 + 0.86 * 120) / 150, abs=1e-4)
+    assert chosen["live_share"] == 0.2 and chosen["history_share"] == 0.8  # 30 vs 120 kWh
     alone = choose_efficiency(_live(0.86, 30.0, 1.0), {}, CAPACITY)
     assert alone["source"] == "meter" and alone["efficiency"] == pytest.approx(0.86)
 

@@ -164,6 +164,10 @@ async def test_the_efficiency_from_the_history_is_shown_first_and_used_after_the
     assert split is not None and split["source"] == "history" and split["rte_meter"] == 0.75
     assert split["learned_in"] == 0.95 and split["learned_out"] == 0.9 and split["ratio_used"] == 1.0  # 1.056: even
     assert [s["source"] for s in split["sets"].values()] == ["history"] and next(iter(split["sets"].values()))["share"] == 1.0
+    one = next(iter(split["sets"].values()))
+    assert one["history_share"] == 1.0 and one["live_share"] is None and one["history_days"] is not None
+    basis = meters.basis_of(key)
+    assert basis is not None and basis["history_days"] == one["history_days"] and basis["history_share"] == 1.0
     # §1: a one-sided SOC correction (in 0.89, out without days 1.0) does not skew the split; the
     # set's reports do.
     usable = meters.planner_efficiency(0.93 * 0.89, 0.92, 10.0, (0.93, 0.92))

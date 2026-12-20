@@ -8,7 +8,7 @@ the set's report; a difference that lasts 10 minutes goes into the log as ``set_
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, Final
 
@@ -231,6 +231,7 @@ class SetMeters:
                 "efficiency": picked["efficiency"] if picked is not None else round(learned, 4),
                 "meter_days": live.get("efficiency_meter_days"),
                 "history_periods": (self.history.get(key) or {}).get("periods"),
+                **self._history_span(key, picked or {}),
             }
             if picked is None:
                 weighted += learned * share
@@ -281,6 +282,18 @@ class SetMeters:
             "live_days": live.get("efficiency_meter_days"),
             "history_in_kwh": (self.history.get(key) or {}).get("in_kwh"),
             "history_periods": (self.history.get(key) or {}).get("periods"),
+            **self._history_span(key, chosen),
+        }
+
+    def _history_span(self, key: str, chosen: Mapping[str, Any]) -> dict[str, Any]:
+        """The history's days and dates, and the energy shares of the live week and the history."""
+        history = self.history.get(key) or {}
+        return {
+            "history_days": history.get("days"),
+            "history_from": history.get("from"),
+            "history_to": history.get("to"),
+            "live_share": chosen.get("live_share"),
+            "history_share": chosen.get("history_share"),
         }
 
     def _set_power(self, key: str) -> float | None:
