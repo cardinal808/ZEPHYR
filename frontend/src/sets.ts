@@ -20,6 +20,7 @@ import {
   signedWatts,
   watts,
   numberFormat,
+  dateFormat,
 } from "./format";
 import { t, type Lang } from "./i18n";
 import { wsErrorText } from "./ws-error";
@@ -637,11 +638,6 @@ export class ZephyrSets extends LitElement {
     string,
     { state?: string; attributes?: Record<string, unknown> }
   >;
-  /** ``zephyr/sets/meter_history`` (start) and ``…/use`` (OPDRACHT-ac-meter-per-set §B). */
-  @property({ attribute: false }) meterHistory?: (
-    id: string,
-    use?: boolean,
-  ) => Promise<void>;
   /** Reload the view (faster while the edit dialog is open, for the live power). */
   @property({ attribute: false }) reload?: () => Promise<void>;
   /** With 2 or more sets: the set whose batteries are shown under the cards. */
@@ -719,7 +715,6 @@ export class ZephyrSets extends LitElement {
               .save=${this.save}
               .reload=${this.reload}
               .states=${this.states}
-              .meterHistory=${this.meterHistory}
               .general=${this.general}
               @close=${() => (this.editing = null)}
             ></zephyr-set-edit>`
@@ -1668,14 +1663,28 @@ export class ZephyrSets extends LitElement {
       pe.drain_w != null && Math.round(pe.drain_w) > 0
         ? this.tr("sets.planner_eta_drain", { w: Math.round(pe.drain_w) })
         : "";
+    const mb = pe.source === "meter" ? pe.meter_basis : null;
+    const day = (iso: string) =>
+      dateFormat(this.locale, { day: "numeric", month: "short" }).format(
+        new Date(iso),
+      );
+    const window =
+      mb?.window_from && mb.window_to
+        ? ` ${this.tr("sets.planner_eta_window", { from: day(mb.window_from), to: day(mb.window_to) })}${mb.window_since ? ` ${this.tr("sets.planner_eta_since", { since: day(mb.window_since) })}` : ""}`
+        : "";
     return html`<p
       class="text small"
-      title=${this.tr("sets.planner_eta_title")}
+      title=${this.tr(mb ? "sets.planner_eta_title_meter" : "sets.planner_eta_title") + window}
     >
       ${this.tr("sets.planner_eta", { in: p.in, out: p.out, rte: p.rte })}${plannerEtaBasis(
         pe,
       )
-        .map((b) => this.tr(`sets.${b.key}`, { n: b.n ?? 0 }))
+        .map((b) =>
+          this.tr(`sets.${b.key}`, {
+            n: b.n ?? 0,
+            kwh: b.kwh != null ? this.num(b.kwh, 0) : "",
+          }),
+        )
         .join("")}${drain}
     </p>`;
   }

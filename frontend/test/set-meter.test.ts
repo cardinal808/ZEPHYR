@@ -109,8 +109,15 @@ describe("planner efficiency: what it rests on (OPDRACHT-ui-planner-rekent-met-o
       }),
     ).toEqual([{ key: "planner_eta_meter_days", n: 12 }]);
     expect(
-      plannerEtaBasis({ ...base, source: "meter+history", meter_basis: null }),
+      plannerEtaBasis({ ...base, source: "meter", meter_basis: null }),
     ).toEqual([{ key: "planner_eta_meter" }]);
+    expect(
+      plannerEtaBasis({
+        ...base,
+        source: "meter",
+        meter_basis: { live_days: 60, live_in_kwh: 412 },
+      }),
+    ).toEqual([{ key: "planner_eta_meter_window", n: 60, kwh: 412 }]);
   });
   it("adds the SOC correction only when it counts", () => {
     expect(
@@ -119,7 +126,7 @@ describe("planner efficiency: what it rests on (OPDRACHT-ui-planner-rekent-met-o
       { key: "planner_eta_set_days", n: 9 },
       { key: "planner_eta_soc", n: 3 },
     ]);
-    expect(plannerEtaBasis({ ...base, source: "history", days: 1 })).toEqual([
+    expect(plannerEtaBasis({ ...base, source: "meter", days: 1 })).toEqual([
       { key: "planner_eta_meter" },
       { key: "planner_eta_soc_one" },
     ]);
@@ -131,6 +138,9 @@ describe("planner efficiency: what it rests on (OPDRACHT-ui-planner-rekent-met-o
       "planner_eta_set_day",
       "planner_eta_meter",
       "planner_eta_meter_days",
+      "planner_eta_meter_window",
+      "planner_eta_window",
+      "planner_eta_since",
       "planner_eta_soc",
       "planner_eta_soc_one",
     ]) {

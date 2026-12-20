@@ -746,10 +746,6 @@ export class ZephyrSettings extends LitElement {
   ) => Promise<void>;
   @property({ attribute: false }) reloadSets?: () => Promise<void>;
   /** OPDRACHT-ac-meter-per-set §B: start the history (no ``use``) or use it in the planner. */
-  @property({ attribute: false }) meterHistory?: (
-    id: string,
-    use?: boolean,
-  ) => Promise<void>;
   /** Finds the price sources in HA (can take a few seconds). */
   @property({ attribute: false })
   loadPriceSources?: () => Promise<PriceSourcesView>;
@@ -1760,7 +1756,6 @@ export class ZephyrSettings extends LitElement {
                 .save=${this.saveSets}
                 .reload=${this.reloadSets}
                 .states=${this.states}
-                .meterHistory=${this.meterHistory}
                 .general=${this.generalSoc()}
                 @close=${() => (this.editingSet = null)}
               ></zephyr-set-edit>`
