@@ -57,12 +57,19 @@ export interface MeterHistory {
 export interface PlannerEfficiency {
   eta_in: number;
   eta_out: number;
-  source: "set" | "meter" | "history" | "meter+history";
+  source: "set" | "meter";
   /** The days of the SOC correction (OPDRACHT-planner-rendement-celverlies §2.4), not of η. */
   days?: number;
   /** The days the set's own bands were measured on (at most 14). */
   days_learned?: number | null;
-  meter_basis?: { live_days?: number | null } | null;
+  /** #775: the rolling window from the meter's long-term statistics. */
+  meter_basis?: {
+    live_days?: number | null;
+    live_in_kwh?: number | null;
+    window_from?: string | null;
+    window_to?: string | null;
+    window_since?: string | null;
+  } | null;
   drain_w?: number | null;
 }
 
@@ -70,17 +77,20 @@ export interface PlannerEfficiency {
  * correction only when it counts: the text keys after "Planner rekent met: …". */
 export function plannerEtaBasis(
   pe: PlannerEfficiency,
-): { key: string; n?: number }[] {
-  const out: { key: string; n?: number }[] = [];
+): { key: string; n?: number; kwh?: number }[] {
+  const out: { key: string; n?: number; kwh?: number }[] = [];
   if (pe.source === "set") {
     const n = pe.days_learned ?? 0;
     if (n === 1) out.push({ key: "planner_eta_set_day" });
     else if (n > 1) out.push({ key: "planner_eta_set_days", n });
   } else {
     const n = pe.meter_basis?.live_days ?? 0;
+    const kwh = pe.meter_basis?.live_in_kwh ?? null;
     out.push(
       n > 0
-        ? { key: "planner_eta_meter_days", n }
+        ? kwh != null
+          ? { key: "planner_eta_meter_window", n, kwh }
+          : { key: "planner_eta_meter_days", n }
         : { key: "planner_eta_meter" },
     );
   }

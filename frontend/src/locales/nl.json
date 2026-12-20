@@ -603,7 +603,11 @@
     "eff_power_off": "Geen rendement (set) en stand-by: de vermogenssensor van deze set staat uit.",
     "eff_power_open": "Sensor openen",
     "eff_power_wait": "Geen rendement (set) en stand-by: nog te weinig gegevens van de vermogenssensor.",
-    "eff_power_missing": "Geen rendement (set) en stand-by: deze set heeft geen vermogenssensor."
+    "eff_power_missing": "Geen rendement (set) en stand-by: deze set heeft geen vermogenssensor.",
+    "planner_eta_meter_window": ", uit de meter: laatste {n} dagen ({kwh} kWh erin)",
+    "planner_eta_window": "Venster van de meter: {from} t/m {to}.",
+    "planner_eta_since": "Opnieuw begonnen op {since}, na een wijziging van de meter of de capaciteit.",
+    "planner_eta_title_meter": "De planner rekent met het rendement uit de meter van de set, over de laatste dagen (hooguit 60), en het eigen verbruik in rust apart. De SOC telt alleen aan het begin en eind van dat venster."
   },
   "settings": {
     "title": "Instellingen",
@@ -2469,8 +2473,6 @@
     "invert_label": "Teken omdraaien (de meter telt leveren als positief)",
     "energy_in": "Energie in (laden)",
     "energy_out": "Energie uit (leveren)",
-    "soc": "SOC uit een eerdere integratie",
-    "soc_sub": "optioneel, voor de historie",
     "choose": "Kies een sensor",
     "none": "Geen",
     "check": {
@@ -2488,27 +2490,6 @@
       "energy_state_class": "Geen oplopend totaal (state_class total_increasing).",
       "energy_unavailable": "Niet beschikbaar.",
       "power_sign_off": "Teken omgekeerd? Meter {meter}, set {set}. Zet Teken omdraaien uit."
-    },
-    "history": {
-      "title": "Rendement uit historie",
-      "intro": "Uit de uurwaarden van de tellers over de laatste 90 dagen, tussen momenten met dezelfde SOC.",
-      "start": "Rendement uit historie berekenen",
-      "again": "Opnieuw berekenen",
-      "running": "Bezig met berekenen…",
-      "use": "Gebruiken in de planner",
-      "stop_use": "Niet meer gebruiken",
-      "efficiency": "Rendement (meter)",
-      "periods": "{n} periodes · spreiding {lo}–{hi}",
-      "approx": "Benadering over {days} dagen, zonder SOC",
-      "standby": "Stand-by",
-      "per_day": "≈ {kwh} kWh per dag",
-      "per_month": "Per maand",
-      "error_no_statistics": "Geen historie van de tellers gevonden in de statistiek van Home Assistant.",
-      "error_too_short": "Te weinig historie om een rendement te berekenen.",
-      "error_no_soc": "Geen SOC gevonden voor deze periode; kies een SOC-sensor.",
-      "planner_set": "De planner rekent nu met {pct}, geleerd uit de set.",
-      "planner_meter": "De planner rekent nu met {pct} uit de meter.",
-      "planner_history": "De planner rekent nu met {pct} uit de historie."
     }
   },
   "reserve": {

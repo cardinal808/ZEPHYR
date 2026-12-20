@@ -562,19 +562,6 @@ export class ZephyrPanel extends LitElement {
   };
 
   /** OPDRACHT-ac-meter-per-set §B: without ``use`` start *Rendement uit historie*, with it switch its use. */
-  private meterHistory = async (id: string, use?: boolean): Promise<void> => {
-    if (!this.hass) return;
-    // "set_id", not "id": callWS uses "id" for the message number.
-    if (use === undefined)
-      await this.hass.callWS({ type: "zephyr/sets/meter_history", set_id: id });
-    else
-      await this.hass.callWS({
-        type: "zephyr/sets/meter_history/use",
-        set_id: id,
-        use,
-      });
-    await this.refreshSets();
-  };
 
   private setOffgrid = async (
     id: string,
@@ -1697,7 +1684,6 @@ export class ZephyrPanel extends LitElement {
         .setOffgrid=${this.setOffgrid}
         .reload=${() => this.refreshSets()}
         .states=${this.hass?.states}
-        .meterHistory=${this.meterHistory}
       ></zephyr-sets>`;
     }
     if (this.view === "settings") {
@@ -1732,7 +1718,6 @@ export class ZephyrPanel extends LitElement {
         .elsewhere=${this.elsewhereView}
         .ackElsewhere=${this.admin ? this.ackElsewhere : undefined}
         ?live=${!!this.now?.live}
-        .meterHistory=${this.meterHistory}
         .uiLang=${this.uiLang}
         .locale=${this.locale}
         .friendlyName=${(id: string) => this.hass?.states?.[id]?.attributes?.friendly_name as string | undefined}

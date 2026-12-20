@@ -603,7 +603,11 @@
     "eff_power_off": "No efficiency (set) and stand-by: this set's power sensor is switched off.",
     "eff_power_open": "Open the sensor",
     "eff_power_wait": "No efficiency (set) and stand-by: too little data from the power sensor yet.",
-    "eff_power_missing": "No efficiency (set) and stand-by: this set has no power sensor."
+    "eff_power_missing": "No efficiency (set) and stand-by: this set has no power sensor.",
+    "planner_eta_meter_window": ", from the meter: last {n} days ({kwh} kWh in)",
+    "planner_eta_window": "Meter window: {from} to {to}.",
+    "planner_eta_since": "Started again on {since}, after a change of the meter or the capacity.",
+    "planner_eta_title_meter": "The planner counts with the efficiency from the set's meter, over the last days (at most 60), and the self-use at rest apart. The SOC only counts at the start and end of that window."
   },
   "settings": {
     "title": "Settings",
@@ -2469,8 +2473,6 @@
     "invert_label": "Invert the sign (the meter counts delivering as positive)",
     "energy_in": "Energy in (charging)",
     "energy_out": "Energy out (delivering)",
-    "soc": "SOC from an earlier integration",
-    "soc_sub": "optional, for the history",
     "choose": "Choose a sensor",
     "none": "None",
     "check": {
@@ -2488,27 +2490,6 @@
       "energy_state_class": "Not an increasing total (state_class total_increasing).",
       "energy_unavailable": "Unavailable.",
       "power_sign_off": "Sign the wrong way round? Meter {meter}, set {set}. Turn off Invert the sign."
-    },
-    "history": {
-      "title": "Efficiency from the history",
-      "intro": "From the hourly values of the counters over the last 90 days, between moments with the same SOC.",
-      "start": "Work out the efficiency from the history",
-      "again": "Work out again",
-      "running": "Working it out…",
-      "use": "Use in the planner",
-      "stop_use": "Stop using",
-      "efficiency": "Efficiency (meter)",
-      "periods": "{n} periods · spread {lo}–{hi}",
-      "approx": "Estimate over {days} days, without SOC",
-      "standby": "Stand-by",
-      "per_day": "≈ {kwh} kWh per day",
-      "per_month": "Per month",
-      "error_no_statistics": "No history of the counters in Home Assistant's statistics.",
-      "error_too_short": "Too little history to work out an efficiency.",
-      "error_no_soc": "No SOC for this period; choose a SOC sensor.",
-      "planner_set": "The planner now uses {pct}, learned from the set.",
-      "planner_meter": "The planner now uses {pct} from the meter.",
-      "planner_history": "The planner now uses {pct} from the history."
     }
   },
   "reserve": {

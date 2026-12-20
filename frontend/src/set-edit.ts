@@ -11,7 +11,7 @@ import {
 import { property, state } from "lit/decorators.js";
 
 import { element } from "./define";
-import { percent, signedWatts, numberFormat, dateFormat } from "./format";
+import { signedWatts, dateFormat } from "./format";
 import { t, type Lang } from "./i18n";
 import { wsErrorText } from "./ws-error";
 import {
@@ -134,10 +134,6 @@ export class ZephyrSetEdit extends LitElement {
     { state?: string; attributes?: Record<string, unknown> }
   >;
   /** §B: start *Rendement uit historie* (no ``use``) or switch its use in the planner. */
-  @property({ attribute: false }) meterHistory?: (
-    id: string,
-    use?: boolean,
-  ) => Promise<void>;
   /** Reload the sets; every 3 s while open, for the live power. */
   @property({ attribute: false }) reload?: () => Promise<void>;
   @state() private draftName = "";
@@ -157,7 +153,6 @@ export class ZephyrSetEdit extends LitElement {
   /** OPDRACHT-ac-meter-per-set §A: the meter as typed; open when the set has one. */
   @state() private draftMeter: SetMeterConfig = meterDraft(null);
   @state() private meterOpen = false;
-  @state() private historyBusy = false;
   private forId: string | null = null;
   private liveTimer: number | undefined;
 
@@ -590,163 +585,8 @@ export class ZephyrSetEdit extends LitElement {
               : nothing
           }
         </div>
-        <label for="sm-soc"
-          >${this.tr("meter.soc")}
-          <span class="sub">${this.tr("meter.soc_sub")}</span></label
-        >
-        <div>
-          ${this.sensorSelect("sm-soc", "soc", d.soc_entity, (v) =>
-            this.setMeter({ soc_entity: v }),
-          )}
-        </div>
       </div>
-      ${this.renderHistory(s)}
     </details>`;
-  }
-
-  /** §B: *Rendement uit historie*, once both energy counters are saved. */
-  private renderHistory(s: SetInfo): TemplateResult | typeof nothing {
-    const saved = s.meter;
-    if (
-      !saved?.energy_in_entity ||
-      !saved.energy_out_entity ||
-      !this.meterHistory
-    )
-      return nothing;
-    const h = s.meter_history ?? null;
-    const pe = s.planner_efficiency ?? null;
-    const pct = (v: number | null | undefined) =>
-      v == null ? "–" : percent(v * 100, this.locale);
-    const run = async (use?: boolean) => {
-      this.historyBusy = true;
-      try {
-        await this.meterHistory?.(s.id, use);
-      } catch (err) {
-        this.editError = wsErrorText(err, this.uiLang);
-      } finally {
-        this.historyBusy = false;
-      }
-    };
-    const running = h?.state === "running" || this.historyBusy;
-    const done = h?.state === "done";
-    const months = done ? (h.months ?? []) : [];
-    const lo = Math.min(...months.map((m) => m.efficiency), 1);
-    const floor = Math.max(0, Math.floor(lo * 10) / 10 - 0.1);
-    const monthName = (m: string) =>
-      dateFormat(this.locale, { month: "short" }).format(
-        new Date(`${m}-15T12:00:00Z`),
-      );
-    return html`<div class="hist">
-      <h4>${this.tr("meter.history.title")}</h4>
-      <p class="hint">${this.tr("meter.history.intro")}</p>
-      ${
-        h?.state === "error"
-          ? html`<p class="mline warn">
-              ${this.tr(`meter.history.error_${h.error ?? "no_statistics"}`)}
-            </p>`
-          : nothing
-      }
-      ${
-        done
-          ? html`<div class="res">
-              <div>
-                <span class="sub">${this.tr("meter.history.efficiency")}</span>
-                <b class="big">${pct(h.efficiency)}</b>
-                <span class="sub"
-                  >${
-                    h.method === "same_soc" && h.spread
-                      ? this.tr("meter.history.periods", {
-                          n: h.periods ?? 0,
-                          lo: pct(h.spread[0]),
-                          hi: pct(h.spread[1]),
-                        })
-                      : this.tr("meter.history.approx", { days: h.days ?? 0 })
-                  }</span
-                >
-              </div>
-              <div>
-                <span class="sub">${this.tr("meter.history.standby")}</span>
-                <b class="big"
-                  >${h.standby_w == null ? "–" : `${Math.round(h.standby_w)} W`}</b
-                >
-                <span class="sub"
-                  >${
-                    h.standby_w == null
-                      ? ""
-                      : this.tr("meter.history.per_day", {
-                          kwh: numberFormat(this.locale, {
-                            maximumFractionDigits: 2,
-                          }).format((h.standby_w * 24) / 1000),
-                        })
-                  }</span
-                >
-              </div>
-              ${
-                months.length
-                  ? html`<div>
-                      <span class="sub"
-                        >${this.tr("meter.history.per_month")}</span
-                      >
-                      <div
-                        class="bars"
-                        role="img"
-                        aria-label=${this.tr("meter.history.per_month")}
-                      >
-                        ${months.map(
-                          (m) =>
-                            html`<div class="bar">
-                              <b>${pct(m.efficiency)}</b>
-                              <i
-                                style=${`height:${Math.max(4, ((m.efficiency - floor) / (1 - floor)) * 64)}px`}
-                              ></i>
-                              <span>${monthName(m.month)}</span>
-                            </div>`,
-                        )}
-                      </div>
-                    </div>`
-                  : nothing
-              }
-            </div>`
-          : nothing
-      }
-      <div class="hactions">
-        ${
-          done
-            ? html`<button
-                type="button"
-                class=${h.in_use ? "ghost" : "primary"}
-                ?disabled=${running}
-                @click=${() => void run(!h.in_use)}
-              >
-                ${this.tr(h.in_use ? "meter.history.stop_use" : "meter.history.use")}
-              </button>`
-            : nothing
-        }
-        <button
-          type="button"
-          class="ghost"
-          ?disabled=${running || this.meterChanged()}
-          @click=${() => void run()}
-        >
-          ${this.tr(
-            running
-              ? "meter.history.running"
-              : h
-                ? "meter.history.again"
-                : "meter.history.start",
-          )}
-        </button>
-        ${
-          pe
-            ? html`<span class="sub"
-                >${this.tr(`meter.history.planner_${pe.source}`, {
-                  pct: pct(pe.eta_in * pe.eta_out),
-                })}</span
-              >`
-            : nothing
-        }
-      </div>
-    </div>`;
   }
 
   /** OPDRACHT-groepszekering-per-fase: only with another set on the same phase, or when a group is set. */
@@ -1014,70 +854,6 @@ export class ZephyrSetEdit extends LitElement {
       font-size: 0.78rem;
       opacity: 0.65;
       font-weight: 400;
-    }
-    .hist {
-      margin-top: 14px;
-      padding: 12px 14px;
-      border-radius: 10px;
-      background: rgba(127, 127, 127, 0.06);
-    }
-    .hist h4 {
-      margin: 0 0 4px;
-    }
-    .hist .res {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 24px;
-      margin: 10px 0;
-    }
-    .hist .big {
-      display: block;
-      font-size: 1.5rem;
-    }
-    .hist .bars {
-      display: flex;
-      gap: 8px;
-      align-items: flex-end;
-      margin-top: 4px;
-    }
-    .hist .bar {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      font-size: 0.72rem;
-    }
-    .hist .bar b {
-      font-weight: 500;
-    }
-    .hist .bar i {
-      display: block;
-      width: 30px;
-      border-radius: 4px 4px 0 0;
-      background: var(--primary-color, #3ba7c4);
-    }
-    .hist .bar span {
-      opacity: 0.65;
-    }
-    .hactions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-    }
-    .hactions button {
-      padding: 6px 14px;
-      border-radius: 999px;
-      border: 1px solid var(--divider-color, #3a423e);
-      background: transparent;
-      color: inherit;
-      font: inherit;
-      cursor: pointer;
-    }
-    .hactions button.primary {
-      background: var(--primary-color, #3ba7c4);
-      border-color: var(--primary-color, #3ba7c4);
-      color: #06222b;
-      font-weight: 600;
     }
     .hint {
       margin: 4px 0 0;
