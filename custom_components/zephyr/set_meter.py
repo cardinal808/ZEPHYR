@@ -19,6 +19,7 @@ from homeassistant.util import dt as dt_util
 from .const import DOMAIN, LOGGER
 from .core.set_meter import (
     HISTORY_DAYS,
+    WINDOW_DAYS,
     MeterConfig,
     MeterHour,
     MismatchWatch,
@@ -29,6 +30,7 @@ from .core.set_meter import (
     meter_power,
     meter_together,
     meter_week,
+    meter_window,
     planner_etas,
     power_check,
     split_ratio,
@@ -72,6 +74,11 @@ class SetMeters:
 
         self.hass = hass
         self.history: dict[str, dict[str, Any]] = {}
+        self.window: dict[str, dict[str, Any]] = {}
+        """Per set what its rolling window rests on (meter entities, capacity) and since when: a change
+        starts the window again (VOORSTEL-meter-rte-rollend-venster)."""
+        self._live_day: Any = None
+        self._live_due = True
         self.last_planner: dict[str, Any] | None = None
         """The last split of :meth:`planner_efficiency` (diagnostics)."""
         """OPDRACHT-ac-meter-per-set §B: per set the result of *Rendement uit historie* (kept)."""
@@ -96,15 +103,19 @@ class SetMeters:
             self.configs.pop(key, None)
             self.watches.pop(key, None)
             return
+        if self.configs.get(key) != cfg:
+            self._live_due = True  # another meter: work the window out again soon
         self.configs[key] = cfg
         self.watches.setdefault(key, MismatchWatch())
 
     async def async_load(self) -> None:
         stored = await self._store.async_load() or {}
         self.history = {str(k): dict(v) for k, v in (stored.get("sets") or {}).items() if isinstance(v, dict)}
+        self.window = {str(k): dict(v) for k, v in (stored.get("window") or {}).items() if isinstance(v, dict)}
 
     def _save(self) -> None:
-        self.hass.async_create_task(self._store.async_save({"sets": self.history}), "zephyr: set meter history")
+        data = {"sets": self.history, "window": self.window}
+        self.hass.async_create_task(self._store.async_save(data), "zephyr: set meter history")
 
     def async_start(self) -> Callable[[], None]:
         from homeassistant.helpers.event import async_call_later
@@ -123,12 +134,40 @@ class SetMeters:
         return stop_all
 
     async def _refresh_live(self, _now: datetime | None = None) -> None:
-        """The live efficiency from the meters over the last 7 days, for the planner (§2)."""
+        """The efficiency from the meters over a rolling window of ``WINDOW_DAYS``, for the planner
+        (VOORSTEL-meter-rte-rollend-venster): once a night (checked hourly), after the start and after
+        a meter changed. A set whose meter or capacity changed starts its window again."""
+        today = dt_util.now().date()
+        if _now is not None and not self._live_due and (self._live_day == today or dt_util.now().hour < 3):
+            return
+        self._live_due = False
+        self._live_day = today
         if not any(c.has_energy for c in self.configs.values()):
             self.live = {}
             return
-        week = await self.async_week(dt_util.utcnow() - timedelta(days=7), dt_util.utcnow())
+        end = dt_util.utcnow()
+        since = {key: self._window_since(key, end) for key in self.configs}
+        week = await self.async_week(end - timedelta(days=WINDOW_DAYS), end, since=since)
         self.live = {k: v for k, v in week["sets"].items() if v.get("meter")}
+
+    def _window_since(self, key: str, now: datetime) -> datetime | None:
+        """Since when set ``key``'s window may count: None (all of it) unless its meter or capacity
+        changed since a window was last worked out; then from that moment."""
+        cfg = self.configs.get(key)
+        coordinator = self.coordinators.get(key)
+        capacity = (coordinator.snapshot().capacity_kwh or 0.0) if coordinator is not None else 0.0
+        rests_on = [cfg.energy_in_entity if cfg else None, cfg.energy_out_entity if cfg else None, round(capacity, 1)]
+        known = self.window.get(key)
+        if known is None or not capacity:
+            if capacity:
+                self.window[key] = {"rests_on": rests_on, "since": None}
+                self._save()
+            return None
+        if known.get("rests_on") != rests_on:
+            known = self.window[key] = {"rests_on": rests_on, "since": now.isoformat(timespec="seconds")}
+            self._save()
+        since = known.get("since")
+        return datetime.fromisoformat(since) if since else None
 
     def start_history(self, key: str) -> bool:
         """§B: work out the efficiency from the meter's history in the background; False: no meter."""
@@ -197,8 +236,8 @@ class SetMeters:
     def planner_efficiency(
         self, learned_in: float, learned_out: float, self_use_w: float, reported: tuple[float, float] | None = None
     ) -> dict[str, Any]:
-        """The efficiency and stand-by the planner uses: the history of the sets that use it (by
-        capacity), the learned one for the rest. ``source``: ``set`` or ``history``. ``reported``: the
+        """The efficiency and stand-by the planner uses: the meter's rolling window of the sets where it
+        counts (by capacity), the learned one for the rest. ``source``: ``set`` or ``meter``. ``reported``: the
         learned in/out before the SOC correction, for the split of the meter's round trip."""
         split_in, split_out = reported if reported is not None else (learned_in, learned_out)
         capacities = {k: c.snapshot().capacity_kwh or 0.0 for k, c in self.coordinators.items()}
@@ -206,8 +245,7 @@ class SetMeters:
         used: dict[str, dict[str, Any]] = {}
         sources: set[str] = set()
         for key, capacity in capacities.items():
-            # OPDRACHT-rendement-nieuwe-set: the live week only with enough energy through it, the
-            # history when done, both weighted by their energy (before, 5 days of meter data won).
+            # VOORSTEL-meter-rte-rollend-venster: the meter's rolling window, with enough days and energy.
             chosen = self._choice(key, capacity)
             if chosen["efficiency"] is not None:
                 used[key] = chosen
@@ -224,14 +262,11 @@ class SetMeters:
             share = capacity / total
             coordinator = self.coordinators.get(key)
             label = str(coordinator.number) if coordinator is not None else key
-            live = self.live.get(key) or {}
             per_set[label] = {
                 "source": picked["source"] if picked is not None else "set",
                 "share": round(share, 3),
                 "efficiency": picked["efficiency"] if picked is not None else round(learned, 4),
-                "meter_days": live.get("efficiency_meter_days"),
-                "history_periods": (self.history.get(key) or {}).get("periods"),
-                **self._history_span(key, picked or {}),
+                **self._window_span(key),
             }
             if picked is None:
                 weighted += learned * share
@@ -243,7 +278,7 @@ class SetMeters:
         eta_in, eta_out = planner_etas(split_in, split_out, weighted)
         # OPDRACHT-planner-rendement-splitsing §3: what the split was made of, for the diagnostics.
         self.last_planner = {
-            "source": "meter" if "meter" in sources else "history",
+            "source": "meter",
             "learned_in": round(learned_in, 4),
             "learned_out": round(learned_out, 4),
             "reported_in": round(split_in, 4),
@@ -254,46 +289,41 @@ class SetMeters:
             "eta_out": eta_out,
             "sets": per_set,
         }
-        return {"eta_in": eta_in, "eta_out": eta_out, "drain_w": round(drain, 1), "source": "meter" if "meter" in sources else "history"}
+        return {"eta_in": eta_in, "eta_out": eta_out, "drain_w": round(drain, 1), "source": "meter"}
 
     def _choice(self, key: str, capacity: float | None = None) -> dict[str, Any]:
         if capacity is None:
             coordinator = self.coordinators.get(key)
             capacity = (coordinator.snapshot().capacity_kwh or 0.0) if coordinator is not None else 0.0
-        return choose_efficiency(self.live.get(key) or {}, self.history.get(key) or {}, capacity)
+        return choose_efficiency(self.live.get(key) or {}, capacity)
 
     def source_of(self, key: str) -> str:
-        """Where the planner's efficiency for set ``key`` comes from: ``meter``, ``history``,
-        ``meter+history`` (weighted by energy) or ``set``."""
+        """Where the planner's efficiency for set ``key`` comes from: ``meter`` or ``set``."""
         return str(self._choice(key)["source"])
 
     def basis_of(self, key: str) -> dict[str, Any] | None:
         """For the panel and the diagnostics: what the meter choice used and why (``why.live``:
         ``used``, ``too_few_days``, ``too_little_energy``, ``soc_change``, ``implausible``)."""
-        if key not in self.configs and key not in self.live and key not in self.history:
+        if key not in self.configs and key not in self.live:
             return None
         chosen = self._choice(key)
-        live = self.live.get(key) or {}
         return {
             "source": chosen["source"],
             "efficiency": chosen["efficiency"],
             "why": chosen["why"],
-            "live_in_kwh": live.get("meter_in_kwh"),
-            "live_days": live.get("efficiency_meter_days"),
-            "history_in_kwh": (self.history.get(key) or {}).get("in_kwh"),
-            "history_periods": (self.history.get(key) or {}).get("periods"),
-            **self._history_span(key, chosen),
+            **self._window_span(key),
         }
 
-    def _history_span(self, key: str, chosen: Mapping[str, Any]) -> dict[str, Any]:
-        """The history's days and dates, and the energy shares of the live week and the history."""
-        history = self.history.get(key) or {}
+    def _window_span(self, key: str) -> dict[str, Any]:
+        """The rolling window: its days, first and last day, kWh in, and since when after a change."""
+        live = self.live.get(key) or {}
         return {
-            "history_days": history.get("days"),
-            "history_from": history.get("from"),
-            "history_to": history.get("to"),
-            "live_share": chosen.get("live_share"),
-            "history_share": chosen.get("history_share"),
+            "live_in_kwh": live.get("meter_in_kwh"),
+            "live_days": live.get("efficiency_meter_days"),
+            "window_days": WINDOW_DAYS,
+            "window_from": live.get("from"),
+            "window_to": live.get("to"),
+            "window_since": (self.window.get(key) or {}).get("since"),
         }
 
     def _set_power(self, key: str) -> float | None:
@@ -430,9 +460,11 @@ class SetMeters:
             state = "ok" if hours else "no_statistics"
         return {"power_sensor": state, "power_entity": entity, "power_hours": hours}
 
-    async def async_week(self, start: datetime, end: datetime) -> dict[str, Any]:
+    async def async_week(self, start: datetime, end: datetime, since: Mapping[str, datetime | None] | None = None) -> dict[str, Any]:
         """OPDRACHT-ac-meter-per-set §C: per set the efficiency from its report and from its meter,
-        and the stand-by; ``together`` over the sets with a meter. From HA's hourly statistics."""
+        and the stand-by; ``together`` over the sets with a meter. From HA's hourly statistics.
+        ``since`` (the planner's rolling window): per set from when its hours count, and the window's
+        rules (:func:`meter_window`) instead of the week's."""
         wanted: dict[str, tuple[str | None, str | None, str | None, str | None]] = {}
         for key in self.coordinators:
             cfg = self.configs.get(key)
@@ -462,7 +494,12 @@ class SetMeters:
             ]
             coordinator = self.coordinators[key]
             capacity = coordinator.snapshot().capacity_kwh or None
-            week = meter_week(hours, capacity, lambda m: m.astimezone(tz).date())
+            if since is None:
+                week = meter_week(hours, capacity, lambda m: m.astimezone(tz).date())
+            else:
+                begin = since.get(key)
+                counted = [h for h in hours if begin is None or h.start >= begin]
+                week = meter_window(counted, capacity, lambda m: m.astimezone(tz).date())
             sets[key] = {
                 "id": key,
                 "number": coordinator.number,

@@ -1573,11 +1573,11 @@ async def test_fixed_blocks_of_evcc_are_planned_around_and_not_learned_twice(
     assert entry.runtime_data.control._block_rule() is None  # not running yet
 
 
-async def test_the_planner_uses_a_set_meters_history_once_chosen(
+async def test_the_planner_uses_a_set_meters_rolling_window(
     hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
 ) -> None:
-    """OPDRACHT-ac-meter-per-set §B: *Gebruiken in de planner* puts the meter's round trip and
-    stand-by into the planner's battery."""
+    """VOORSTEL-meter-rte-rollend-venster: the meter's round trip (without stand-by) and stand-by
+    over its rolling window go into the planner's battery; a history read once no longer does."""
     _set_prices(hass)
     entry = await _setup(hass, fake_sets, freezer, (17, 30), price_entity=PRICE)
     await _tick(hass, freezer, 10)
@@ -1586,48 +1586,50 @@ async def test_the_planner_uses_a_set_meters_history_once_chosen(
     assert learned is not None
     key = next(iter(entry.runtime_data.coordinators))
     meters = entry.runtime_data.set_meters
-    meters.history[key] = {"state": "done", "efficiency": 0.75, "efficiency_ex_standby": 0.78, "standby_w": 15, "in_use": False}
-    assert meters.use_history(key, True)
+    meters.history[key] = {"state": "done", "efficiency": 0.70, "efficiency_ex_standby": 0.70, "standby_w": 5, "in_use": True}
+    assert meters.source_of(key) == "set"
+    meters.live[key] = {
+        "meter": True,
+        "efficiency_meter": 0.77,
+        "efficiency_meter_ex_standby": 0.78,
+        "efficiency_meter_days": 60,
+        "standby_w": 15,
+        "meter_in_kwh": 300.0,
+        "stored_kwh": 1.0,
+    }
+    assert meters.source_of(key) == "meter"
+    planner.async_request("settings")
     await planner.async_wait()
     battery = planner.outcome.battery
     assert round(battery.eta_in * battery.eta_out, 2) == 0.78  # without the stand-by: that is the drain
     assert battery.drain_kw == pytest.approx(0.015)
-    assert round(battery.eta_in / battery.eta_out, 3) == round(learned.eta_in / learned.eta_out, 3)
 
 
-async def test_the_live_meter_efficiency_goes_before_a_history(
+async def test_the_window_counts_only_with_a_week_and_enough_energy(
     hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
 ) -> None:
-    """OPDRACHT-ac-meter-per-set §2, OPDRACHT-rendement-nieuwe-set: the live efficiency from the
-    meter counts only with enough days *and* energy through it; with a history both are weighted
-    by their energy."""
+    """OPDRACHT-rendement-nieuwe-set: the window counts from a week and enough energy through it;
+    before that the set's learned efficiency."""
     _set_prices(hass)
     entry = await _setup(hass, fake_sets, freezer, (17, 30), price_entity=PRICE)
     await _tick(hass, freezer, 10)
     planner = entry.runtime_data.planner
     key = next(iter(entry.runtime_data.coordinators))
     meters = entry.runtime_data.set_meters
-    meters.history[key] = {"state": "done", "efficiency": 0.75, "efficiency_ex_standby": 0.76, "in_use": True, "in_kwh": 40.0}
     meters.live[key] = {
         "meter": True,
         "efficiency_meter": 0.8,
         "efficiency_meter_ex_standby": 0.82,
-        "efficiency_meter_days": 3,
+        "efficiency_meter_days": 6,
         "standby_w": 12,
         "meter_in_kwh": 40.0,
         "stored_kwh": 1.0,
     }
-    assert meters.source_of(key) == "history"  # 3 days: not enough yet
-    meters.live[key]["efficiency_meter_days"] = 6
-    meters.live[key]["meter_in_kwh"] = 3.3  # six days, but hardly used
-    assert meters.source_of(key) == "history" and meters.basis_of(key)["why"]["live"] == "too_little_energy"
+    assert meters.source_of(key) == "set" and meters.basis_of(key)["why"]["live"] == "too_few_days"
+    meters.live[key]["efficiency_meter_days"] = 9
+    meters.live[key]["meter_in_kwh"] = 3.3  # nine days, but hardly used
+    assert meters.source_of(key) == "set" and meters.basis_of(key)["why"]["live"] == "too_little_energy"
     meters.live[key]["meter_in_kwh"] = 40.0
-    assert meters.source_of(key) == "meter+history"
-    planner.async_request("settings")
-    await planner.async_wait()
-    battery = planner.outcome.battery
-    assert round(battery.eta_in * battery.eta_out, 2) == round((0.82 + 0.76) / 2, 2)  # 40 kWh each
-    meters.history.pop(key)
     assert meters.source_of(key) == "meter"
     planner.async_request("settings")
     await planner.async_wait()

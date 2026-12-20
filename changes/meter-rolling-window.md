@@ -1,0 +1,3 @@
+### Set meter: the planner's efficiency from a rolling window of 60 days
+
+The round trip and stand-by the planner takes from a set's own meter now come from the last 60 days of the meter's statistics, worked out each night, instead of the last week weighted together with a history read once. The window counts from a week and enough energy through it; it starts at the first hour with both the meter and the battery's charge (a meter older than ZEPHYR), its start moves within two days to the charge nearest the end's, and it starts again when the set's meter or capacity changes. *Use in the planner* of the history no longer changes the planner.
