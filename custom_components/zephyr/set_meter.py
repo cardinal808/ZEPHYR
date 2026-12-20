@@ -194,9 +194,13 @@ class SetMeters:
         self._on_use()
         return True
 
-    def planner_efficiency(self, learned_in: float, learned_out: float, self_use_w: float) -> dict[str, Any]:
+    def planner_efficiency(
+        self, learned_in: float, learned_out: float, self_use_w: float, reported: tuple[float, float] | None = None
+    ) -> dict[str, Any]:
         """The efficiency and stand-by the planner uses: the history of the sets that use it (by
-        capacity), the learned one for the rest. ``source``: ``set`` or ``history``."""
+        capacity), the learned one for the rest. ``source``: ``set`` or ``history``. ``reported``: the
+        learned in/out before the SOC correction, for the split of the meter's round trip."""
+        split_in, split_out = reported if reported is not None else (learned_in, learned_out)
         capacities = {k: c.snapshot().capacity_kwh or 0.0 for k, c in self.coordinators.items()}
         total = sum(capacities.values())
         used: dict[str, dict[str, Any]] = {}
@@ -235,13 +239,15 @@ class SetMeters:
             weighted += float(picked["efficiency"]) * share
             standby = picked.get("standby_w")
             drain += float(standby) if standby is not None else self_use_w * share
-        eta_in, eta_out = planner_etas(learned_in, learned_out, weighted)
+        eta_in, eta_out = planner_etas(split_in, split_out, weighted)
         # OPDRACHT-planner-rendement-splitsing §3: what the split was made of, for the diagnostics.
         self.last_planner = {
             "source": "meter" if "meter" in sources else "history",
             "learned_in": round(learned_in, 4),
             "learned_out": round(learned_out, 4),
-            "ratio_used": round(split_ratio(learned_in, learned_out), 4),
+            "reported_in": round(split_in, 4),
+            "reported_out": round(split_out, 4),
+            "ratio_used": round(split_ratio(split_in, split_out), 4),
             "rte_meter": round(weighted, 4),
             "eta_in": eta_in,
             "eta_out": eta_out,
