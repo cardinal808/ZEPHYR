@@ -696,7 +696,12 @@ var Je = {
 		rte_meter_rest: "(meter) · {value} (set)",
 		rte_meter_title: "Meter: what went in and out at the socket, stand-by included. Set: what the set reports itself, with the change in SOC taken into account. The difference is mostly the set's own use at rest.",
 		usable: "Usable {kwh} (above {min} %, after losses)",
-		usable_title: "What the sets can still deliver: the charge above the minimum state of charge, times the delivering efficiency. What comes out at the socket; the buffer counts here."
+		usable_title: "What the sets can still deliver: the charge above the minimum state of charge, times the delivering efficiency. What comes out at the socket; the buffer counts here.",
+		stored_cost: "Cost of contents {cost} · charged {avg} ct/kWh",
+		stored_cost_partial: "over {kwh} of known origin",
+		stored_cost_title: "What the energy in the battery cost, from the cost log (updated every quarter). Charged from the grid counts at that quarter's all-in price, solar surplus at the export price given up. Charged: the average price per kWh that went in. Losses do not change it; the cost log books them as a loss. Delivering takes off a proportional share.",
+		stored_cost_out: "Out of the battery approx. {out} ct/kWh",
+		stored_cost_out_title: "An estimate: the price per kWh charged divided by the round-trip efficiency the planner uses ({rt} %). So it includes the losses of charging and of delivering, and compares with buying from the grid now. The real efficiency depends on the power, the temperature and the SOC."
 	},
 	next: {
 		title: "Next step",
@@ -2073,7 +2078,12 @@ var Je = {
 			rte_meter_rest: "(meter) · {value} (set)",
 			rte_meter_title: "Meter: wat er aan het stopcontact in en uit ging, inclusief stand-by. Set: wat de set zelf meldt, met de verandering in SOC verrekend. Het verschil is vooral het eigen verbruik in rust.",
 			usable: "Bruikbaar {kwh} (boven {min} %, na verlies)",
-			usable_title: "Wat de sets nog kunnen leveren: de lading boven het minimale laadpercentage, maal het rendement van leveren. Wat aan het stopcontact uitkomt; de buffer telt hier mee."
+			usable_title: "Wat de sets nog kunnen leveren: de lading boven het minimale laadpercentage, maal het rendement van leveren. Wat aan het stopcontact uitkomt; de buffer telt hier mee.",
+			stored_cost: "Kostprijs inhoud {cost} · geladen {avg} ct/kWh",
+			stored_cost_partial: "over {kwh} met bekende herkomst",
+			stored_cost_title: "Wat de energie in de accu gekost heeft, uit het kostenlogboek (elk kwartier bijgewerkt). Uit het net geladen telt tegen de all-in prijs van dat kwartier, zonne-overschot tegen de terugleverprijs die je misliep. Geladen: de gemiddelde prijs per kWh die erin ging. Verlies verandert die niet; het kostenlogboek boekt het als verlies. Bij leveren gaat er naar verhouding af.",
+			stored_cost_out: "Uit de accu ca. {out} ct/kWh",
+			stored_cost_out_title: "Een schatting: de prijs per geladen kWh gedeeld door het rendement (laden + leveren) waarmee de planner rekent ({rt} %). Daarmee zit het verlies bij laden én bij leveren erin, zodat je hem kunt vergelijken met nu uit het net kopen. Het werkelijke rendement hangt af van het vermogen, de temperatuur en de SOC."
 		},
 		next: {
 			title: "Volgende stap",
