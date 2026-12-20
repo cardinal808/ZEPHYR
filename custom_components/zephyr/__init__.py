@@ -144,6 +144,15 @@ class ZephyrRuntime:
         """Battery and set-PV flows for the cost log (B44 T0)."""
         return cost_flows((c.snapshot() for c in self.coordinators.values()), time.monotonic())
 
+    def stored_cost(self) -> dict[str, float | None] | None:
+        """What the energy in the battery cost (the cost log's pools), with the estimated price per
+        kWh out of the battery at the planner's delivering efficiency; None without a cost log."""
+        if self.costs is None:
+            return None
+        outcome = self.planner.outcome if self.planner is not None else None
+        battery = outcome.battery if outcome is not None else None
+        return self.costs.pools.stored_cost(battery.eta_out if battery is not None else None)
+
 
 type ZephyrConfigEntry = ConfigEntry[ZephyrRuntime]
 

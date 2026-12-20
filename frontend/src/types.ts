@@ -91,13 +91,17 @@ export interface Now {
     ac_kwh: number;
     above_buffer_kwh?: number | null;
   } | null;
-  /** What the charge in the battery cost (the cost log, per quarter): `cost` in €, `avg` in €/kWh
-   * (null below 0.05 kWh), `kwh` of known origin. Grid at its all-in price, solar at the export
-   * price given up. Null without a cost log. */
+  /** What the energy in the battery cost (the cost log, per quarter): `cost` in €, `avg` the price
+   * per kWh charged in €/kWh (null below 0.05 kWh; losses do not change it), `kwh` of known origin.
+   * Grid at its all-in price, solar at the export price given up. `avg_out` is an estimate of the
+   * price per kWh out of the battery: `avg` ÷ `eta_out`, the planner's delivering efficiency (null
+   * without a planner). Null without a cost log. */
   stored_cost?: {
     kwh: number;
     cost: number;
     avg: number | null;
+    avg_out?: number | null;
+    eta_out?: number | null;
     solar_kwh: number;
     grid_kwh: number;
     solar_cost: number;

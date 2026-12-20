@@ -269,14 +269,27 @@ export function batteryEta(now: {
 const STORED_COST_FULL_SHARE = 0.9;
 
 /**
- * What the charge in the battery cost, for the Accu card: the total (€), the average price
- * (ct/kWh) and, when the cost log knows the origin of only part of the charge (ZEPHYR was installed
- * on a charged battery), the kWh the figures cover. Null without a cost log or below 0.05 kWh.
+ * What the energy in the battery cost, for the Accu card: the total (€), the price per kWh charged
+ * (ct/kWh) and, when the planner's delivering efficiency is known, an estimate of the price per kWh
+ * out of the battery (ct/kWh) with that efficiency (%). When the cost log knows the origin of only
+ * part of the charge (ZEPHYR was installed on a charged battery), the kWh the figures cover. Null
+ * without a cost log or below 0.05 kWh.
  */
 export function storedCost(now: {
   energy_kwh: number | null;
-  stored_cost?: { kwh: number; cost: number; avg: number | null } | null;
-}): { cost: number; avg_ct: number; partial_kwh: number | null } | null {
+  stored_cost?: {
+    kwh: number;
+    cost: number;
+    avg: number | null;
+    avg_out?: number | null;
+    eta_out?: number | null;
+  } | null;
+}): {
+  cost: number;
+  avg_ct: number;
+  out: { ct: number; eta_pct: number } | null;
+  partial_kwh: number | null;
+} | null {
   const s = now.stored_cost;
   if (!s || s.avg === null || !(s.kwh > 0)) return null;
   const stored = now.energy_kwh;
@@ -284,5 +297,9 @@ export function storedCost(now: {
     stored !== null && stored > 0 && s.kwh < stored * STORED_COST_FULL_SHARE
       ? s.kwh
       : null;
-  return { cost: s.cost, avg_ct: s.avg * 100, partial_kwh: partial };
+  const out =
+    s.avg_out != null && s.eta_out != null
+      ? { ct: s.avg_out * 100, eta_pct: s.eta_out * 100 }
+      : null;
+  return { cost: s.cost, avg_ct: s.avg * 100, out, partial_kwh: partial };
 }

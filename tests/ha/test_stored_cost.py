@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
@@ -35,3 +37,29 @@ async def test_stored_cost_sensors_and_snapshot(hass: HomeAssistant, fake_sets: 
 
     snapshot = now_snapshot(hass, entry)["stored_cost"]
     assert snapshot["cost"] == pytest.approx(0.8) and snapshot["avg"] == pytest.approx(0.2)
+
+
+async def test_price_out_follows_the_planner(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
+    entry = await _setup(hass, fake_sets, freezer)
+    runtime = entry.runtime_data
+    assert runtime.costs is not None and runtime.planner is not None
+    runtime.costs.pools = Pools(grid_kwh=9.0, grid_value=1.719)
+
+    runtime.planner.outcome = None  # no plan: no estimate
+    for listener in list(runtime.costs._listeners):
+        listener()
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.zephyr_stored_energy_price_out").state == "unknown"
+    assert now_snapshot(hass, entry)["stored_cost"]["avg_out"] is None
+
+    runtime.planner.outcome = SimpleNamespace(battery=SimpleNamespace(eta_out=0.88))  # type: ignore[assignment]
+    for listener in list(runtime.costs._listeners):
+        listener()
+    await hass.async_block_till_done()
+    out = hass.states.get("sensor.zephyr_stored_energy_price_out")
+    assert float(out.state) == pytest.approx(0.191 / 0.88, abs=1e-4)
+    assert out.attributes["estimate"] is True
+    assert out.attributes["eta_out"] == 0.88
+    assert out.attributes["price_charged"] == pytest.approx(0.191)
+    view = runtime.stored_cost()  # what the snapshot sends as stored_cost
+    assert view is not None and view["avg_out"] == pytest.approx(0.191 / 0.88, abs=1e-5)

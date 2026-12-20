@@ -35,6 +35,8 @@ MAX_SAMPLE_GAP: Final = 10.0
 """s; a longer gap between samples is not integrated (HA was busy or stopped)."""
 STORED_COST_MIN_KWH: Final = 0.05
 """kWh; below this the battery's charge has no average price (``Pools.stored_cost``)."""
+STORED_COST_ETA_MIN: Final = 0.5
+"""Below this a delivering efficiency is not plausible: no price per kWh out of the battery."""
 
 
 # --- tariffs -------------------------------------------------------------------
@@ -568,18 +570,27 @@ class Pools:
         """What the energy in the battery cost (paid or given up): the battery's content in €."""
         return self.solar_value + self.grid_value
 
-    def stored_cost(self) -> dict[str, float | None]:
-        """What the charge in the battery cost: total (€), per kWh (€/kWh) and its origin.
+    def stored_cost(self, eta_out: float | None = None) -> dict[str, float | None]:
+        """What the energy in the battery cost: total (€), per kWh charged (€/kWh) and its origin.
 
         ``kwh`` is the energy whose origin the cost log knows (charged since the log started,
-        capped by what the battery holds); ``avg`` is ``None`` below ``STORED_COST_MIN_KWH``, where a
-        few Wh would give a meaningless price. Solar counts at the export price it gave up."""
+        capped by what the battery holds). ``avg`` is the price per kWh charged: grid at its all-in
+        price, solar at the export price it gave up. Losses do not change it: the cap scales kWh and
+        value by the same factor and books the rest as a loss. ``None`` below ``STORED_COST_MIN_KWH``,
+        where a few Wh would give a meaningless price.
+
+        ``avg_out`` is an estimate of what a kWh out of the battery costs: ``avg`` ÷ ``eta_out``, the
+        delivering efficiency the planner uses. ``None`` without a plausible ``eta_out``."""
         kwh = max(self.solar_kwh, 0.0) + max(self.grid_kwh, 0.0)
         value = self.value
+        avg = value / kwh if kwh >= STORED_COST_MIN_KWH else None
+        eta = eta_out if eta_out is not None and STORED_COST_ETA_MIN <= eta_out <= 1.0 else None
         return {
             "kwh": round(kwh, 3),
             "cost": round(value, 4),
-            "avg": round(value / kwh, 5) if kwh >= STORED_COST_MIN_KWH else None,
+            "avg": None if avg is None else round(avg, 5),
+            "avg_out": None if avg is None or eta is None else round(avg / eta, 5),
+            "eta_out": None if eta is None else round(eta, 4),
             "solar_kwh": round(max(self.solar_kwh, 0.0), 3),
             "grid_kwh": round(max(self.grid_kwh, 0.0), 3),
             "solar_cost": round(self.solar_value, 4),

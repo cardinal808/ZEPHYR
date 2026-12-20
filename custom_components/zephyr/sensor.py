@@ -257,7 +257,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrConfigEntry, async
         async_add_entities(ZephyrPlanSensor(runtime.planner, entry, d) for d in PLAN_SENSORS)
     if runtime.costs is not None:
         async_add_entities(ZephyrCostSensor(runtime.costs, entry, kind, period) for kind in ("costs", "savings") for period in COST_PERIODS)
-        async_add_entities(ZephyrStoredCostSensor(runtime.costs, entry, key) for key in STORED_COST_KEYS)
+        async_add_entities(ZephyrStoredCostSensor(runtime, entry, key) for key in STORED_COST_KEYS)
     energy = runtime.energy
     if energy is not None:
         with_solar = any(
@@ -857,19 +857,22 @@ class ZephyrCostSensor(InstallationIds, SensorEntity):
         return {**data, **extra}
 
 
-STORED_COST_KEYS = ("stored_energy_cost", "stored_energy_price")
+STORED_COST_KEYS = ("stored_energy_cost", "stored_energy_price", "stored_energy_price_out")
 
 
 class ZephyrStoredCostSensor(InstallationIds, SensorEntity):
-    """What the charge in the battery cost (€) and its average price (€/kWh), from the cost log's
-    pools: grid energy at the all-in price it was bought at, solar at the export price given up.
-    Updated at the end of each quarter."""
+    """What the energy in the battery cost, from the cost log's pools (grid energy at the all-in
+    price it was bought at, solar at the export price given up): the total (€), the price per kWh
+    charged (€/kWh) and an estimate of the price per kWh out of the battery (÷ the planner's
+    delivering efficiency). Updated at the end of each quarter."""
 
     _attr_has_entity_name = True
     _attr_should_poll = False
 
-    def __init__(self, costs: CostRecorder, entry: ZephyrConfigEntry, key: str) -> None:
-        self._costs = costs
+    def __init__(self, runtime: ZephyrRuntime, entry: ZephyrConfigEntry, key: str) -> None:
+        assert runtime.costs is not None
+        self._runtime = runtime
+        self._costs = runtime.costs
         self._key = key
         self._attr_unique_id = f"{entry.entry_id}_{key}"
         self._attr_translation_key = key
@@ -892,18 +895,24 @@ class ZephyrStoredCostSensor(InstallationIds, SensorEntity):
     def _handle_update(self) -> None:
         self.async_write_ha_state()
 
+    def _view(self) -> dict[str, float | None]:
+        return self._runtime.stored_cost() or {}
+
     @property
     def native_value(self) -> float | None:
-        view = self._costs.pools.stored_cost()
+        view = self._view()
         if self._key == "stored_energy_cost":
-            return round(float(view["cost"] or 0.0), 2)
-        avg = view["avg"]
-        return None if avg is None else round(avg, 4)
+            return round(float(view.get("cost") or 0.0), 2)
+        value = view.get("avg_out" if self._key == "stored_energy_price_out" else "avg")
+        return None if value is None else round(value, 4)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        view = self._costs.pools.stored_cost()
-        return {k: view[k] for k in ("kwh", "solar_kwh", "grid_kwh", "solar_cost", "grid_cost")}
+        view = self._view()
+        if self._key == "stored_energy_price_out":
+            # An estimate: the price per kWh charged ÷ the planner's delivering efficiency.
+            return {"estimate": True, "eta_out": view.get("eta_out"), "price_charged": view.get("avg")}
+        return {k: view.get(k) for k in ("kwh", "solar_kwh", "grid_kwh", "solar_cost", "grid_cost")}
 
 
 # --- planner (M5, SPEC-planner §4) ------------------------------------------------------

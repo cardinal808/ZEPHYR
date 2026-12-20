@@ -61,3 +61,30 @@ def test_delivering_keeps_the_average_and_lowers_the_total() -> None:
 def test_a_few_wh_give_no_average() -> None:
     view = Pools(grid_kwh=0.01, grid_value=0.003).stored_cost()
     assert view["avg"] is None and view["cost"] == pytest.approx(0.003)
+
+
+def test_losses_do_not_change_the_price_per_kwh_charged() -> None:
+    """The maintainer's example: 10 kWh charged at 19.1 ct, 9 kWh ends up in the battery."""
+    pools = Pools(grid_kwh=10.0, grid_value=1.91)
+    evaluate(q(NIGHT, market=None, stored_kwh=9.0), T, pools)
+    view = pools.stored_cost()
+    assert view["kwh"] == pytest.approx(9.0)
+    assert view["avg"] == pytest.approx(0.191)
+    assert view["cost"] == pytest.approx(1.719, abs=1e-4)
+
+
+def test_price_out_of_the_battery_is_the_price_charged_over_the_delivering_efficiency() -> None:
+    view = Pools(grid_kwh=9.0, grid_value=1.719).stored_cost(eta_out=0.88)
+    assert view["avg_out"] == pytest.approx(0.191 / 0.88, abs=1e-5)
+    assert view["eta_out"] == 0.88
+
+
+@pytest.mark.parametrize("eta", [None, 0.0, 0.3, 1.2])
+def test_no_price_out_without_a_plausible_efficiency(eta: float | None) -> None:
+    view = Pools(grid_kwh=9.0, grid_value=1.719).stored_cost(eta_out=eta)
+    assert view["avg_out"] is None and view["eta_out"] is None
+    assert view["avg"] == pytest.approx(0.191)
+
+
+def test_no_price_out_without_a_price_charged() -> None:
+    assert Pools(grid_kwh=0.01, grid_value=0.003).stored_cost(eta_out=0.9)["avg_out"] is None
