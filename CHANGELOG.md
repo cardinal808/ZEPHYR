@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.692 — Planner efficiency: a realistic split of the meter's round trip
+A set meter measures only the round trip; the split over charging and delivering followed the learned values after the SOC correction, which with days for charging only (in 0.89, out 1.0) gave 84 % charging / 99 % delivering (capped, so the product no longer matched the meter). The split now follows the set's own reports, and only between 0.95 and 1.05, else the round trip is split evenly; a side above 98 % is set to 98 % and the other carries the rest. An impossible day in the SOC correction (a factor below 0.5 or above 1.5, from a counting gap) is listed but no longer counted. The diagnostics show the learned and reported values, the ratio used, the meter's round trip and each set's share.
+
 ### 0.8.691 — Appliances: plan the cheapest start, not a step halfway down
 A later start had to be 2 ct cheaper than the start chosen so far, so with prices falling in small steps the choice stopped on a step halfway down. A later start is now compared with the cheapest one: when that saves at least 2 ct over starting now, the earliest start within half a cent of the cheapest is planned. The diagnostics show the cheapest start and its cost next to the chosen one.
 
