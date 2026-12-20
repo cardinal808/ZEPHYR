@@ -64,7 +64,7 @@ function f(e, t, r) {
 function p(e) {
 	return (t) => (customElements.get(e) || customElements.define(e, t), t);
 }
-// node_modules/@lit/reactive-element/css-tag.js
+// ../../../home/claude/zephyr/frontend/node_modules/@lit/reactive-element/css-tag.js
 var m = globalThis, h = m.ShadowRoot && (m.ShadyCSS === void 0 || m.ShadyCSS.nativeShadow) && "adoptedStyleSheets" in Document.prototype && "replace" in CSSStyleSheet.prototype, g = Symbol(), ee = /* @__PURE__ */ new WeakMap(), te = class {
 	constructor(e, t, n) {
 		if (this._$cssResult$ = !0, n !== g) throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");
@@ -318,7 +318,7 @@ var S = class extends HTMLElement {
 	firstUpdated(e) {}
 };
 S.elementStyles = [], S.shadowRootOptions = { mode: "open" }, S[x("elementProperties")] = /* @__PURE__ */ new Map(), S[x("finalized")] = /* @__PURE__ */ new Map(), de?.({ ReactiveElement: S }), (b.reactiveElementVersions ??= []).push("2.1.2");
-// node_modules/lit-html/lit-html.js
+// ../../../home/claude/zephyr/frontend/node_modules/lit-html/lit-html.js
 var he = globalThis, ge = (e) => e, _e = he.trustedTypes, ve = _e ? _e.createPolicy("lit-html", { createHTML: (e) => e }) : void 0, ye = "$lit$", C = `lit$${Math.random().toFixed(9).slice(2)}$`, be = "?" + C, xe = `<${be}>`, w = document, T = () => w.createComment(""), E = (e) => e === null || typeof e != "object" && typeof e != "function", Se = Array.isArray, Ce = (e) => Se(e) || typeof e?.[Symbol.iterator] == "function", we = "[ 	\n\f\r]", D = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, Te = /-->/g, Ee = />/g, O = RegExp(`>|${we}(?:([^\\s"'>=/]+)(${we}*=${we}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`, "g"), De = /'/g, Oe = /"/g, ke = /^(?:script|style|textarea|title)$/i, Ae = (e) => (t, ...n) => ({
 	_$litType$: e,
 	strings: t,
@@ -573,7 +573,7 @@ var Ue = (e, t, n) => {
 F._$litElement$ = !0, F.finalized = !0, We.litElementHydrateSupport?.({ LitElement: F });
 var Ge = We.litElementPolyfillSupport;
 Ge?.({ LitElement: F }), (We.litElementVersions ??= []).push("4.2.2");
-// node_modules/@lit/reactive-element/decorators/property.js
+// ../../../home/claude/zephyr/frontend/node_modules/@lit/reactive-element/decorators/property.js
 var Ke = {
 	attribute: !0,
 	type: String,
@@ -609,7 +609,7 @@ function I(e) {
 		return t.constructor.createProperty(n, e), r ? Object.getOwnPropertyDescriptor(t, n) : void 0;
 	})(e, t, n);
 }
-// node_modules/@lit/reactive-element/decorators/state.js
+// ../../../home/claude/zephyr/frontend/node_modules/@lit/reactive-element/decorators/state.js
 function L(e) {
 	return I({
 		...e,
@@ -696,7 +696,12 @@ var Je = {
 		rte_meter_rest: "(meter) · {value} (set)",
 		rte_meter_title: "Meter: what went in and out at the socket, stand-by included. Set: what the set reports itself, with the change in SOC taken into account. The difference is mostly the set's own use at rest.",
 		usable: "Usable {kwh} (above {min} %, after losses)",
-		usable_title: "What the sets can still deliver: the charge above the minimum state of charge, times the delivering efficiency. What comes out at the socket; the buffer counts here."
+		usable_title: "What the sets can still deliver: the charge above the minimum state of charge, times the delivering efficiency. What comes out at the socket; the buffer counts here.",
+		stored_cost: "Cost of contents {cost} · charged {avg} ct/kWh",
+		stored_cost_partial: "over {kwh} of known origin",
+		stored_cost_title: "What the energy in the battery cost, from the cost log (updated every quarter). Charged from the grid counts at that quarter's all-in price, solar surplus at the export price given up. Charged: the average price per kWh that went in. Losses do not change it; the cost log books them as a loss. Delivering takes off a proportional share.",
+		stored_cost_out: "Out of the battery approx. {out} ct/kWh",
+		stored_cost_out_title: "An estimate: the price per kWh charged divided by the round-trip efficiency the planner uses ({rt} %). So it includes the losses of charging and of delivering, and compares with buying from the grid now. The real efficiency depends on the power, the temperature and the SOC."
 	},
 	next: {
 		title: "Next step",
@@ -2073,7 +2078,12 @@ var Je = {
 			rte_meter_rest: "(meter) · {value} (set)",
 			rte_meter_title: "Meter: wat er aan het stopcontact in en uit ging, inclusief stand-by. Set: wat de set zelf meldt, met de verandering in SOC verrekend. Het verschil is vooral het eigen verbruik in rust.",
 			usable: "Bruikbaar {kwh} (boven {min} %, na verlies)",
-			usable_title: "Wat de sets nog kunnen leveren: de lading boven het minimale laadpercentage, maal het rendement van leveren. Wat aan het stopcontact uitkomt; de buffer telt hier mee."
+			usable_title: "Wat de sets nog kunnen leveren: de lading boven het minimale laadpercentage, maal het rendement van leveren. Wat aan het stopcontact uitkomt; de buffer telt hier mee.",
+			stored_cost: "Kostprijs inhoud {cost} · geladen {avg} ct/kWh",
+			stored_cost_partial: "over {kwh} met bekende herkomst",
+			stored_cost_title: "Wat de energie in de accu gekost heeft, uit het kostenlogboek (elk kwartier bijgewerkt). Uit het net geladen telt tegen de all-in prijs van dat kwartier, zonne-overschot tegen de terugleverprijs die je misliep. Geladen: de gemiddelde prijs per kWh die erin ging. Verlies verandert die niet; het kostenlogboek boekt het als verlies. Bij leveren gaat er naar verhouding af.",
+			stored_cost_out: "Uit de accu ca. {out} ct/kWh",
+			stored_cost_out_title: "Een schatting: de prijs per geladen kWh gedeeld door het rendement (laden + leveren) waarmee de planner rekent ({rt} %). Daarmee zit het verlies bij laden én bij leveren erin, zodat je hem kunt vergelijken met nu uit het net kopen. Het werkelijke rendement hangt af van het vermogen, de temperatuur en de SOC."
 		},
 		next: {
 			title: "Volgende stap",
