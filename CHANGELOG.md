@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### 0.8.698 — Battery efficiency from the meter: panel follows the rolling window
+- The planner line on the battery tab says over how many days and kWh the meter's efficiency counts; the explanation shows the window and when it started again.
+- The section to compute the efficiency from history, and the field for a state of charge from an earlier integration, are gone from the set dialog; the meter now keeps a rolling window by itself.
+
+### 0.8.697 — Set meter: the planner's efficiency from a rolling window of 60 days
+The round trip and stand-by the planner takes from a set's own meter now come from the last 60 days of the meter's statistics, worked out each night, instead of the last week weighted together with a history read once. The window counts from a week and enough energy through it; it starts at the first hour with both the meter and the battery's charge (a meter older than ZEPHYR), its start moves within two days to the charge nearest the end's, and it starts again when the set's meter or capacity changes. *Use in the planner* of the history no longer changes the planner.
+
 ### 0.8.696 — Panel: rebuilt with the Battery card cost lines
 The built panel in 0.8.695 missed the lines on the Battery card that say what the energy in the battery cost and the estimate per kWh out of the battery; the sensors were already there. The panel is built again from its source.
 
