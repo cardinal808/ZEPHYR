@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### 0.8.695 — The Battery card shows what the energy in the battery cost
+OPDRACHT-stored-energy-cost (user request: show the cost of the charged kWh next to the state of charge).
+- The *Battery* card (*Accu*) on the panel's home screen shows, under *Usable*, what the energy in the battery cost and its price per kWh charged, for example *Cost of contents € 2.10 · charged 19.1 ct/kWh*. When ZEPHYR knows the origin of only part of the charge (installed on a charged battery), the line says over how many kWh.
+- A second line gives an estimate of what a kWh out of the battery costs, with the losses of charging and delivering: the price per kWh charged divided by the round-trip efficiency the planner uses (charging × delivering), for example *Out of the battery approx. 23.6 ct/kWh*. So it compares with buying from the grid now. It is an estimate: the real efficiency depends on the power, the temperature and the SOC. Without a planner (no price sensor) this line is left out.
+- New sensors `sensor.zephyr_stored_energy_cost` (€), `sensor.zephyr_stored_energy_price` (€ per kWh charged, with the split into solar and grid as attributes) and `sensor.zephyr_stored_energy_price_out` (€ per kWh out of the battery, an estimate; attributes `estimate`, `round_trip`, `eta_in`, `eta_out` and `price_charged`).
+- The figures come from the cost log, which already kept them: energy from the grid counts at the all-in price of its quarter, solar surplus at the export price given up. Losses do not change the price per kWh charged: the cost log books them as a loss, so the total drops and the price stays. Delivering takes off a proportional share. Updated every quarter.
+
 ### 0.8.694 — Tariffs: core 0.19, indications from comparison sites and a floor on export
 The tariff table's core goes to 0.19 (with 0.17 and 0.18), so ZEPHYR keeps receiving new tables.
 - Budget Thuis never pays a negative export compensation: at a negative market price the export price per quarter no longer goes below 0.
