@@ -59,7 +59,7 @@ function a(e, t) {
 function o(e) {
 	return (t) => (customElements.get(e) || customElements.define(e, t), t);
 }
-// ../../../home/claude/zephyr/frontend/node_modules/@lit/reactive-element/css-tag.js
+// node_modules/@lit/reactive-element/css-tag.js
 var s = globalThis, c = s.ShadowRoot && (s.ShadyCSS === void 0 || s.ShadyCSS.nativeShadow) && "adoptedStyleSheets" in Document.prototype && "replace" in CSSStyleSheet.prototype, l = Symbol(), u = /* @__PURE__ */ new WeakMap(), d = class {
 	constructor(e, t, n) {
 		if (this._$cssResult$ = !0, n !== l) throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");
@@ -313,7 +313,7 @@ var ue = class extends HTMLElement {
 	firstUpdated(e) {}
 };
 ue.elementStyles = [], ue.shadowRootOptions = { mode: "open" }, ue[se("elementProperties")] = /* @__PURE__ */ new Map(), ue[se("finalized")] = /* @__PURE__ */ new Map(), oe?.({ ReactiveElement: ue }), (re.reactiveElementVersions ??= []).push("2.1.2");
-// ../../../home/claude/zephyr/frontend/node_modules/lit-html/lit-html.js
+// node_modules/lit-html/lit-html.js
 var de = globalThis, fe = (e) => e, pe = de.trustedTypes, me = pe ? pe.createPolicy("lit-html", { createHTML: (e) => e }) : void 0, he = "$lit$", ge = `lit$${Math.random().toFixed(9).slice(2)}$`, _e = "?" + ge, ve = `<${_e}>`, ye = document, be = () => ye.createComment(""), xe = (e) => e === null || typeof e != "object" && typeof e != "function", Se = Array.isArray, Ce = (e) => Se(e) || typeof e?.[Symbol.iterator] == "function", we = "[ 	\n\f\r]", Te = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, Ee = /-->/g, De = />/g, Oe = RegExp(`>|${we}(?:([^\\s"'>=/]+)(${we}*=${we}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`, "g"), ke = /'/g, Ae = /"/g, je = /^(?:script|style|textarea|title)$/i, Me = (e) => (t, ...n) => ({
 	_$litType$: e,
 	strings: t,
@@ -583,7 +583,7 @@ var Ye = (e, t, n) => {
 C._$litElement$ = !0, C.finalized = !0, Xe.litElementHydrateSupport?.({ LitElement: C });
 var Ze = Xe.litElementPolyfillSupport;
 Ze?.({ LitElement: C }), (Xe.litElementVersions ??= []).push("4.2.2");
-// ../../../home/claude/zephyr/frontend/node_modules/@lit/reactive-element/decorators/property.js
+// node_modules/@lit/reactive-element/decorators/property.js
 var Qe = {
 	attribute: !0,
 	type: String,
@@ -619,7 +619,7 @@ function w(e) {
 		return t.constructor.createProperty(n, e), r ? Object.getOwnPropertyDescriptor(t, n) : void 0;
 	})(e, t, n);
 }
-// ../../../home/claude/zephyr/frontend/node_modules/@lit/reactive-element/decorators/state.js
+// node_modules/@lit/reactive-element/decorators/state.js
 function T(e) {
 	return w({
 		...e,
@@ -10743,7 +10743,7 @@ R([w({ attribute: !1 })], Si.prototype, "view", void 0), R([w({ attribute: !1 })
 function Ci(e) {
 	return e.startsWith("dryer") ? "dryer" : ["washer", "dishwasher"].includes(e) ? e : "other";
 }
-// ../../../home/claude/zephyr/frontend/node_modules/lit-html/directive.js
+// node_modules/lit-html/directive.js
 var wi = {
 	ATTRIBUTE: 1,
 	CHILD: 2,
@@ -10787,7 +10787,7 @@ var wi = {
 	}
 };
 Di.directiveName = "unsafeHTML", Di.resultType = 1;
-// ../../../home/claude/zephyr/frontend/node_modules/lit-html/directives/unsafe-svg.js
+// node_modules/lit-html/directives/unsafe-svg.js
 var Oi = class extends Di {};
 Oi.directiveName = "unsafeSVG", Oi.resultType = 2;
 var ki = Ti(Oi);
@@ -14441,7 +14441,7 @@ var qa = b`<svg viewBox="0 0 200 110">
 	}
 };
 R([w({ attribute: !1 })], q.prototype, "picture", void 0), R([w({ attribute: !1 })], q.prototype, "canEdit", void 0), R([w({ attribute: !1 })], q.prototype, "uiLang", void 0), R([w({ attribute: !1 })], q.prototype, "call", void 0), R([w({ attribute: !1 })], q.prototype, "sign", void 0), R([w({ attribute: !1 })], q.prototype, "changed", void 0), R([w()], q.prototype, "base", void 0), R([T()], q.prototype, "draft", void 0), R([T()], q.prototype, "selected", void 0), R([T()], q.prototype, "busy", void 0), R([T()], q.prototype, "error", void 0), R([T()], q.prototype, "url", void 0), q = R([o("zephyr-house-editor")], q);
-// ../../../home/claude/zephyr/frontend/node_modules/lit-html/directive-helpers.js
+// node_modules/lit-html/directive-helpers.js
 var { I: Ja } = qe, Ya = (e) => e.strings === void 0, Xa = {}, Za = (e, t = Xa) => e._$AH = t, Qa = Ti(class extends Ei {
 	constructor(e) {
 		if (super(e), e.type !== wi.PROPERTY && e.type !== wi.ATTRIBUTE && e.type !== wi.BOOLEAN_ATTRIBUTE) throw Error("The `live` directive is not allowed on child or event bindings");
