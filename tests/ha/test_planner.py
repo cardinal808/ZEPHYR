@@ -1941,3 +1941,19 @@ async def test_the_hour_after_a_counter_gap_is_not_learned(
     hour = dt_util.as_local(dt_util.utc_from_timestamp(gap_hours[0])).hour
     for kind in ("workday", "weekend"):
         assert planner.profile.expected(kind, hour) == pytest.approx(0.3, abs=0.05)
+
+
+async def test_the_sets_reports_never_give_more_than_the_maximum(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Without a meter that counts, the set's own reports: 98.5 % delivering was planned with while the
+    sets' meters measured ~81 % round trip. Never above ETA_MAX (as with a meter)."""
+    from custom_components.zephyr import planner_inputs
+    from custom_components.zephyr.core.set_meter import ETA_MAX
+
+    monkeypatch.setattr(planner_inputs, "effective_eta", lambda counters, direction, full: 0.931 if direction == "in" else 0.985)
+    _set_prices(hass)
+    entry = await _setup(hass, fake_sets, freezer, (17, 30), price_entity=PRICE)
+    await _tick(hass, freezer, 10)
+    battery = entry.runtime_data.planner.outcome.battery
+    assert battery.eta_in == 0.931 and battery.eta_out == ETA_MAX

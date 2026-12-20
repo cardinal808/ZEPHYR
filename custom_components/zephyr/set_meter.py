@@ -148,7 +148,12 @@ class SetMeters:
         end = dt_util.utcnow()
         since = {key: self._window_since(key, end) for key in self.configs}
         week = await self.async_week(end - timedelta(days=WINDOW_DAYS), end, since=since)
+        before = {k: self._choice(k)["efficiency"] for k in self.configs}
         self.live = {k: v for k, v in week["sets"].items() if v.get("meter")}
+        # The planner reads this on its next plan; a new window asks for one now, so its battery and
+        # the panel's "uit de meter" line say the same thing.
+        if {k: self._choice(k)["efficiency"] for k in self.configs} != before:
+            self._on_use()
 
     def _window_since(self, key: str, now: datetime) -> datetime | None:
         """Since when set ``key``'s window may count: None (all of it) unless its meter or capacity

@@ -232,6 +232,20 @@ async def test_the_rolling_window_starts_again_after_a_change(hass: HomeAssistan
     assert meters._live_due
     await meters._refresh_live(dt_util.utcnow())
     assert len(asked) == 1 and key in asked[0]
+    # A window that now counts asks the planner for a new plan (its battery and the panel agree).
+    replans: list[bool] = []
+    meters._on_use = lambda: replans.append(True)  # type: ignore[method-assign]
+    window = {"meter": True, "efficiency_meter": 0.81, "efficiency_meter_ex_standby": 0.81, "efficiency_meter_days": 12}
+    window |= {"meter_in_kwh": 57.0, "stored_kwh": 0.5, "standby_w": 1}
+
+    async def counted(start, end, since=None):
+        return {"sets": {key: dict(window)}}
+
+    meters.async_week = counted  # type: ignore[method-assign]
+    await meters._refresh_live()
+    assert replans == [True] and meters.source_of(key) == "meter"
+    await meters._refresh_live()  # the same window again: no new plan
+    assert replans == [True]
 
 
 async def test_the_small_power_measurement_checks_with_the_set_meters(hass: HomeAssistant, fake_sets: FakeSets) -> None:
