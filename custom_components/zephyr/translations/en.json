@@ -309,6 +309,12 @@
       "savings_year": {
         "name": "Savings this year"
       },
+      "stored_energy_cost": {
+        "name": "Cost of the battery's charge"
+      },
+      "stored_energy_price": {
+        "name": "Average price of the battery's charge"
+      },
       "plan_action": {
         "name": "Plan: action now",
         "state": {

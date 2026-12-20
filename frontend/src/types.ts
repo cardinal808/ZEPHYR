@@ -91,6 +91,18 @@ export interface Now {
     ac_kwh: number;
     above_buffer_kwh?: number | null;
   } | null;
+  /** What the charge in the battery cost (the cost log, per quarter): `cost` in €, `avg` in €/kWh
+   * (null below 0.05 kWh), `kwh` of known origin. Grid at its all-in price, solar at the export
+   * price given up. Null without a cost log. */
+  stored_cost?: {
+    kwh: number;
+    cost: number;
+    avg: number | null;
+    solar_kwh: number;
+    grid_kwh: number;
+    solar_cost: number;
+    grid_cost: number;
+  } | null;
   min_soc: number;
   max_soc: number;
   buffer_pct: number;

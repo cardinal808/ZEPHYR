@@ -225,6 +225,8 @@ def now_snapshot(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any
         "soc": _round(totals.soc),
         "energy_kwh": _round(totals.energy_kwh, 2),
         "capacity_kwh": _round(totals.capacity_kwh, 2),
+        # What the charge in the battery cost (the cost log's pools, per quarter); null without a cost log.
+        "stored_cost": runtime.costs.pools.stored_cost() if runtime.costs is not None else None,
         "min_soc": settings.min_soc,
         "max_soc": settings.max_soc,
         "buffer_pct": float(entry.options.get(CONF_PLAN_BUFFER, 0) or 0),

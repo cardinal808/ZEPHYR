@@ -109,6 +109,7 @@ import {
   NOW_ROW_MIN_W,
   nowNote,
   batteryEta,
+  storedCost,
   nowBattery,
   nowFlows,
   nowRows,
@@ -2939,6 +2940,7 @@ export class ZephyrPanel extends LitElement {
         <div class="mark" style="left:${now.max_soc}%"></div>
       </div>
       ${this.renderEta(now)}
+      ${this.renderStoredCost(now)}
       <div class="foot">
         <span
           >${this.tr("battery.limits", { min: Math.round(now.min_soc), max: Math.round(now.max_soc) })}${
@@ -2951,6 +2953,28 @@ export class ZephyrPanel extends LitElement {
         <span>${sets}</span>
       </div>
     </article>`;
+  }
+
+  /**
+   * "Lading € 1,23 · gemiddeld 18,4 ct/kWh" just above the footer, in its style: what the charge
+   * in the battery cost (cost log).
+   */
+  private renderStoredCost(now: Now): TemplateResult | typeof nothing {
+    const sc = storedCost(now);
+    if (!sc) return nothing;
+    return html`<div class="stored-cost" title=${this.tr("battery.stored_cost_title")}>
+      <span
+        >${this.tr("battery.stored_cost")} <b>${euro(sc.cost, this.locale)}</b>
+        · ${this.tr("battery.stored_cost_avg")}
+        <b>${number(sc.avg_ct, this.locale, 1)} ct/kWh</b></span
+      >${
+        sc.partial_kwh !== null
+          ? html`<span
+              >${this.tr("battery.stored_cost_partial", { kwh: kwh(sc.partial_kwh, this.locale) })}</span
+            >`
+          : nothing
+      }
+    </div>`;
   }
 
   /**
@@ -3769,6 +3793,23 @@ export class ZephyrPanel extends LitElement {
       }
       .rte {
         color: var(--z-text);
+      }
+      /* Same look as the footer, right above it; the footer then follows closely. */
+      .stored-cost {
+        margin-top: auto;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 4px 12px;
+        font-size: 13px;
+        color: var(--z-muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .stored-cost b {
+        color: var(--z-text);
+      }
+      .stored-cost + .foot {
+        margin-top: 6px;
       }
       .big-row {
         display: flex;

@@ -264,3 +264,25 @@ export function batteryEta(now: {
     minutes: Math.round((kwh / (Math.abs(w) / 1000)) * 60),
   };
 }
+
+/** Below this share of the battery's energy the line says over how many kWh the price is known. */
+const STORED_COST_FULL_SHARE = 0.9;
+
+/**
+ * What the charge in the battery cost, for the Accu card: the total (€), the average price
+ * (ct/kWh) and, when the cost log knows the origin of only part of the charge (ZEPHYR was installed
+ * on a charged battery), the kWh the figures cover. Null without a cost log or below 0.05 kWh.
+ */
+export function storedCost(now: {
+  energy_kwh: number | null;
+  stored_cost?: { kwh: number; cost: number; avg: number | null } | null;
+}): { cost: number; avg_ct: number; partial_kwh: number | null } | null {
+  const s = now.stored_cost;
+  if (!s || s.avg === null || !(s.kwh > 0)) return null;
+  const stored = now.energy_kwh;
+  const partial =
+    stored !== null && stored > 0 && s.kwh < stored * STORED_COST_FULL_SHARE
+      ? s.kwh
+      : null;
+  return { cost: s.cost, avg_ct: s.avg * 100, partial_kwh: partial };
+}

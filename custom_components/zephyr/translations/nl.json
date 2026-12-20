@@ -309,6 +309,12 @@
       "savings_year": {
         "name": "Besparing dit jaar"
       },
+      "stored_energy_cost": {
+        "name": "Kosten van de lading in de accu"
+      },
+      "stored_energy_price": {
+        "name": "Gemiddelde prijs van de lading in de accu"
+      },
       "plan_action": {
         "name": "Plan: actie nu",
         "state": {

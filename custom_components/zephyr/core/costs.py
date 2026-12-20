@@ -33,6 +33,8 @@ COMPLETE_SHARE: Final = 0.95
 """A quarter counts as complete when at least this share of its time was measured."""
 MAX_SAMPLE_GAP: Final = 10.0
 """s; a longer gap between samples is not integrated (HA was busy or stopped)."""
+STORED_COST_MIN_KWH: Final = 0.05
+"""kWh; below this the battery's charge has no average price (``Pools.stored_cost``)."""
 
 
 # --- tariffs -------------------------------------------------------------------
@@ -565,6 +567,24 @@ class Pools:
     def value(self) -> float:
         """What the energy in the battery cost (paid or given up): the battery's content in €."""
         return self.solar_value + self.grid_value
+
+    def stored_cost(self) -> dict[str, float | None]:
+        """What the charge in the battery cost: total (€), per kWh (€/kWh) and its origin.
+
+        ``kwh`` is the energy whose origin the cost log knows (charged since the log started,
+        capped by what the battery holds); ``avg`` is ``None`` below ``STORED_COST_MIN_KWH``, where a
+        few Wh would give a meaningless price. Solar counts at the export price it gave up."""
+        kwh = max(self.solar_kwh, 0.0) + max(self.grid_kwh, 0.0)
+        value = self.value
+        return {
+            "kwh": round(kwh, 3),
+            "cost": round(value, 4),
+            "avg": round(value / kwh, 5) if kwh >= STORED_COST_MIN_KWH else None,
+            "solar_kwh": round(max(self.solar_kwh, 0.0), 3),
+            "grid_kwh": round(max(self.grid_kwh, 0.0), 3),
+            "solar_cost": round(self.solar_value, 4),
+            "grid_cost": round(self.grid_value, 4),
+        }
 
     def as_dict(self) -> dict[str, float]:
         return {
