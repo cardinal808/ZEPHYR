@@ -358,6 +358,7 @@ def history_result(hours: list[MeterHour], month_of: Any) -> dict[str, Any]:
         return base | {"error": "no_statistics"}
     days = (metered[-1].start - metered[0].start).days + 1
     base["days"] = days
+    base["from"], base["to"] = metered[0].start.date().isoformat(), metered[-1].start.date().isoformat()
     if days < HISTORY_MIN_DAYS:
         return base | {"error": "too_short"}
     standby = _standby(metered)
@@ -448,7 +449,10 @@ def choose_efficiency(live: dict[str, Any], history: dict[str, Any], capacity_kw
     standby = next((c[2] for c in sorted(candidates, key=lambda c: -c[1]) if c[2] is not None), None)
     names = [c[3] for c in candidates]
     source = names[0] if len(names) == 1 else "meter+history"
+    # OPDRACHT-planner-rendement-splitsing (15:15): how much each part weighs (by its energy).
+    shares = {("live_share" if c[3] == "meter" else "history_share"): round(c[1] / weight, 3) for c in candidates}
     return {
+        **shares,
         "efficiency": round(efficiency, 4),
         "standby_w": standby,
         "source": source,
