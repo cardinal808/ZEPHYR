@@ -152,9 +152,10 @@ class TariffTable:
             return self._be_tariffs(supplier, day, values, fixed_month, grid_area)
         values = {k: v for k, v in values.items() if k not in ("factor", "factor_export", "certificates_kwh")}
         on = day
-        if s is not None and active_period(s["contracts"]["dynamic"]["periods"], day) is None:
+        periods = _dynamic_periods(s)
+        if periods and active_period(periods, day) is None:
             # Before the supplier's first period in the table (e.g. older quarters): its earliest values.
-            on = min(date.fromisoformat(p["from"]) for p in s["contracts"]["dynamic"]["periods"])
+            on = min(date.fromisoformat(p["from"]) for p in periods)
         try:
             rates = resolve_rates(self.data, supplier, on, values, options=tuple(options))
         except (ValueMissing, WrongCountry):
@@ -186,14 +187,19 @@ class TariffTable:
             bonus_battery_household=rates.bonus_battery_household,
             bonus_vat=rates.bonus_vat,
             options=tuple(rates.options),
+            export_min=rates.export_min,
+            estimated=tuple(rates.estimated),
+            export_vat_known=rates.export_vat_known,
         )
 
     def options(self, supplier: str, day: date) -> list[dict[str, Any]]:
         """The options the supplier offers on ``day`` (core 0.16): id, label, description, source.
         Before the supplier's first period: those of its earliest one (as ``tariffs``)."""
-        s = self.data["suppliers"].get(supplier)
-        if s is not None and active_period(s["contracts"]["dynamic"]["periods"], day) is None:
-            day = min(date.fromisoformat(p["from"]) for p in s["contracts"]["dynamic"]["periods"])
+        periods = _dynamic_periods(self.data["suppliers"].get(supplier))
+        if not periods:
+            return []  # core 0.17: a supplier with a variable contract only
+        if active_period(periods, day) is None:
+            day = min(date.fromisoformat(p["from"]) for p in periods)
         return [
             {k: o.get(k) for k in ("id", "label", "description", "source", "checked")} for o in available_options(self.data, supplier, day)
         ]
@@ -231,6 +237,8 @@ class TariffTable:
             levies=rates.levies,
             certificates_kwh=rates.certificates,
             grid_area=rates.grid_area,
+            export_min=rates.export_min,
+            estimated=tuple(rates.estimated),
         )
 
     def be_missing(self, supplier: str, day: date, user: Mapping[str, float] | None, grid_area: str | None) -> str | None:
@@ -279,8 +287,8 @@ class TariffTable:
     def field_info(self, supplier: str, day: date) -> dict[str, Any]:
         """Per user field the table value as entered, whether incl. VAT, source and check date
         (for the panel: the default with where it comes from). None values: not published."""
-        s = self.data["suppliers"].get(supplier)
-        period = active_period(s["contracts"]["dynamic"]["periods"], day) if s else None
+        periods = _dynamic_periods(self.data["suppliers"].get(supplier))
+        period = active_period(periods, day) if periods else None
         out: dict[str, Any] = {}
         for name in USER_FIELDS:
             tv = (period or {}).get(name)
@@ -293,9 +301,17 @@ class TariffTable:
                     "source": tv.get("source"),
                     "checked": tv.get("checked"),
                     "verified": bool(tv.get("verified")),
+                    # Core 0.19: an amount from comparison sites, not published by the supplier.
+                    "indicative": bool(tv.get("indicative")),
+                    "indicative_sources": list(tv.get("indicative_sources") or []),
                 }
             )
         return out
+
+
+def _dynamic_periods(supplier: Mapping[str, Any] | None) -> list[dict[str, Any]]:
+    """The periods of a supplier's dynamic contract; [] without one (core 0.17: variable only)."""
+    return list((((supplier or {}).get("contracts") or {}).get("dynamic") or {}).get("periods") or [])
 
 
 def parse_table(data: Any) -> TariffTable:

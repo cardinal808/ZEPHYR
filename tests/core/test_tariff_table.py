@@ -42,12 +42,13 @@ def test_custom_needs_the_import_margin() -> None:
 
 def test_unpublished_export_margin_is_missing_not_blocking() -> None:
     table = parse_table(SHIPPED)
-    frank = table.tariffs("frank_energie", DAY)
-    assert frank is not None and frank.markup_export is None and "markup_export" in frank.missing
-    assert frank.resolution_minutes == 60
+    # Table 2026-12-20: Frank Energie publishes its export margin now; Eneco does not (sites disagree).
+    eneco = table.tariffs("eneco", DAY)
+    assert eneco is not None and eneco.markup_export is None and "markup_export" in eneco.missing
+    assert eneco.resolution_minutes == 60
     start = dt.datetime(2027, 1, 5, 12, tzinfo=dt.UTC)
-    assert frank.sell(0.10, start)[0] == pytest.approx(0.10)  # outside net metering: the market price
-    assert table.tariffs("frank_energie", DAY, {"markup_export": -0.02}).missing == ()  # type: ignore[union-attr]
+    assert eneco.sell(0.10, start)[0] == pytest.approx(0.10)  # outside net metering: the market price
+    assert table.tariffs("eneco", DAY, {"markup_export": -0.02}).missing == ()  # type: ignore[union-attr]
 
 
 def test_field_info_shows_source_and_date() -> None:

@@ -849,7 +849,9 @@ class ZephyrCostSensor(InstallationIds, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         data = self._costs.summary(self._period).as_dict()
-        extra: dict[str, Any] = {"tariffs": self._costs.tariffs.tariffs_for(dt_util.now().date()).source}
+        in_use = self._costs.tariffs.tariffs_for(dt_util.now().date())
+        # Core 0.19: the fields that are an indication from comparison sites, not the supplier's own.
+        extra: dict[str, Any] = {"tariffs": in_use.source, "tariffs_estimated": list(in_use.estimated)}
         if self._kind == "savings":
             # OPDRACHT-besparing-zon: the saving split; solar and total only with a solar counter.
             extra.update({"solar": data["savings_solar"], "battery": data["savings_battery"], "total": data["savings_total"]})

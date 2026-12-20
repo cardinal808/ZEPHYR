@@ -299,6 +299,8 @@ def settings_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, An
         "supplier_unsupported": "country" in (in_use.get("missing") or []),
         # Core 0.12: what the tariffs miss now (``grid_area`` for Belgian prices, ``markup_export``, …).
         "tariffs_missing": list(in_use.get("missing") or []),
+        # Core 0.19: fields in use that are an indication from comparison sites (VERZOEK-zephyr-kern-0.19).
+        "tariffs_estimated": list(in_use.get("estimated") or []),
         "vacation": _vacation(hass, entry),
         "house": runtime.house.view() if runtime.house is not None else [],
         "house_picture": runtime.house.picture_view() if runtime.house is not None else None,

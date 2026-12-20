@@ -142,6 +142,14 @@ class Tariffs:
     """ZEPHYR's household has a home battery (the sets): always, outside tests."""
     contract_start: date | None = None
     """The contract start, for a cap in euros counted pro rata (core ``bonus_cap_eur``)."""
+    # Core 0.19 (VERZOEK-zephyr-kern-0.19-indicaties): a floor on the export compensation per
+    # quarter (Budget Thuis: never negative), and the fields that are an indication only.
+    export_min: float | None = None
+    """Lowest export compensation (market + export margin) per kWh excl. VAT; None: no floor."""
+    estimated: tuple[str, ...] = ()
+    """Fields whose table value comes from comparison sites, not from the supplier (``markup_export``)."""
+    export_vat_known: bool = True
+    """Core 0.18: False when neither the table nor the user says whether VAT is paid on export."""
 
     @property
     def vat_factor(self) -> float:
@@ -170,6 +178,7 @@ class Tariffs:
                 resolution_minutes=15,  # the caller already averaged the hour (billed_market)
                 meta=(),
                 missing=self.missing,
+                export_min=self.export_min,
             )
 
         return SupplierRates(
@@ -195,6 +204,7 @@ class Tariffs:
             bonus_eur_year=self.bonus_eur_year,
             bonus_battery_household=self.bonus_battery_household,
             bonus_vat=self.bonus_vat,
+            export_min=self.export_min,
         )
 
     def _point(self, market: float, daylight: bool, saldering: bool, start: datetime | None = None) -> tuple[Any, Any]:
@@ -293,6 +303,7 @@ class Tariffs:
         data["fixed"] = None if self.fixed is None else asdict(self.fixed)
         data["saldering_until"] = self.saldering_until.isoformat()
         data["missing"] = list(self.missing)
+        data["estimated"] = list(self.estimated)
         data["bonus_from"] = None if self.bonus_from is None else self.bonus_from.isoformat()
         data["bonus_hours"] = None if self.bonus_hours is None else [list(h) for h in self.bonus_hours]
         return data

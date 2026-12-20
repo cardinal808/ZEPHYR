@@ -375,6 +375,8 @@ class TariffProvider:
             if tariffs is None and (belgium or self.table.supplier_country(self.core_supplier) == "BE"):
                 # Core 0.12: Belgian rules need the grid area, the factor and the import margin.
                 field = self.table.be_missing(self.core_supplier, day, user, self.grid_area) or "grid_area"
+                if field == "contract:dynamic":
+                    field = "country"  # core 0.17: a variable contract only; no Belgian rules for it yet
                 if field in ("factor", "markup_import") and self.supplier != TARIFF_OWN:
                     field = "supplier_values"  # the table has no amounts for this supplier yet (P5b-2)
                 tariffs = Tariffs(fixed_month=self.fixed_month, source="fallback", missing=(field,), country="BE")
@@ -490,7 +492,12 @@ class TariffProvider:
         if self.supplier == TARIFF_OWN or self.table is None:
             return dict(self.user)
         info = self.table.field_info(self.supplier, day)
-        kept = {name: value for name, value in self.user.items() if (info.get(name) or {}).get("value") is None}
+        # Core 0.19: an indication from comparison sites is replaced by an own amount, like a missing one.
+        kept = {
+            name: value
+            for name, value in self.user.items()
+            if (info.get(name) or {}).get("value") is None or (info.get(name) or {}).get("indicative")
+        }
         ignored = sorted(set(self.user) - set(kept))
         self.ignored_own = ignored
         new = [name for name in ignored if f"{self.supplier}:{name}" not in self._warned]
