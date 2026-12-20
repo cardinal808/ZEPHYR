@@ -2979,7 +2979,7 @@ export class ZephyrPanel extends LitElement {
         sc.out
           ? html`<div
               class="muted small"
-              title=${this.tr("battery.stored_cost_out_title", { eta: Math.round(sc.out.eta_pct) })}
+              title=${this.tr("battery.stored_cost_out_title", { rt: Math.round(sc.out.round_trip_pct) })}
             >
               ${this.tr("battery.stored_cost_out", { out: number(sc.out.ct, this.locale, 1) })}
             </div>`

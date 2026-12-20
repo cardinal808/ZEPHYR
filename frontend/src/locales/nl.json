@@ -82,7 +82,7 @@
     "stored_cost_partial": "over {kwh} met bekende herkomst",
     "stored_cost_title": "Wat de energie in de accu gekost heeft, uit het kostenlogboek (elk kwartier bijgewerkt). Uit het net geladen telt tegen de all-in prijs van dat kwartier, zonne-overschot tegen de terugleverprijs die je misliep. Geladen: de gemiddelde prijs per kWh die erin ging. Verlies verandert die niet; het kostenlogboek boekt het als verlies. Bij leveren gaat er naar verhouding af.",
     "stored_cost_out": "Uit de accu ca. {out} ct/kWh",
-    "stored_cost_out_title": "Een schatting: de prijs per geladen kWh gedeeld door het rendement van leveren waarmee de planner rekent ({eta} %). Het werkelijke rendement hangt af van het vermogen, de temperatuur en de SOC."
+    "stored_cost_out_title": "Een schatting: de prijs per geladen kWh gedeeld door het rendement (laden + leveren) waarmee de planner rekent ({rt} %). Daarmee zit het verlies bij laden én bij leveren erin, zodat je hem kunt vergelijken met nu uit het net kopen. Het werkelijke rendement hangt af van het vermogen, de temperatuur en de SOC."
   },
   "next": {
     "title": "Volgende stap",

@@ -73,18 +73,28 @@ def test_losses_do_not_change_the_price_per_kwh_charged() -> None:
     assert view["cost"] == pytest.approx(1.719, abs=1e-4)
 
 
-def test_price_out_of_the_battery_is_the_price_charged_over_the_delivering_efficiency() -> None:
-    view = Pools(grid_kwh=9.0, grid_value=1.719).stored_cost(eta_out=0.88)
-    assert view["avg_out"] == pytest.approx(0.191 / 0.88, abs=1e-5)
-    assert view["eta_out"] == 0.88
+def test_price_out_of_the_battery_includes_the_losses_of_charging_and_delivering() -> None:
+    """The maintainer's example: 10 kWh charged at 19.1 ct (€ 1.91), 9 kWh stored, 8.1 kWh out
+    at 90 % each way: they cost 1.91 / 8.1 = 23.6 ct, not 19.1 / 0.9 = 21.2 ct."""
+    pools = Pools(grid_kwh=10.0, grid_value=1.91)
+    evaluate(q(NIGHT, market=None, stored_kwh=9.0), T, pools)
+    view = pools.stored_cost(eta_in=0.9, eta_out=0.9)
+    assert view["avg"] == pytest.approx(0.191)
+    assert view["avg_out"] == pytest.approx(1.91 / 8.1, abs=1e-5)
+    assert view["round_trip"] == pytest.approx(0.81)
+    assert view["eta_in"] == 0.9 and view["eta_out"] == 0.9
 
 
-@pytest.mark.parametrize("eta", [None, 0.0, 0.3, 1.2])
-def test_no_price_out_without_a_plausible_efficiency(eta: float | None) -> None:
-    view = Pools(grid_kwh=9.0, grid_value=1.719).stored_cost(eta_out=eta)
-    assert view["avg_out"] is None and view["eta_out"] is None
+@pytest.mark.parametrize(
+    ("eta_in", "eta_out"),
+    [(None, None), (0.9, None), (None, 0.9), (0.3, 0.9), (0.9, 0.0), (1.2, 0.9), (0.9, 1.2)],
+)
+def test_no_price_out_without_two_plausible_efficiencies(eta_in: float | None, eta_out: float | None) -> None:
+    view = Pools(grid_kwh=9.0, grid_value=1.719).stored_cost(eta_in=eta_in, eta_out=eta_out)
+    assert view["avg_out"] is None and view["round_trip"] is None
+    assert view["eta_in"] is None and view["eta_out"] is None
     assert view["avg"] == pytest.approx(0.191)
 
 
 def test_no_price_out_without_a_price_charged() -> None:
-    assert Pools(grid_kwh=0.01, grid_value=0.003).stored_cost(eta_out=0.9)["avg_out"] is None
+    assert Pools(grid_kwh=0.01, grid_value=0.003).stored_cost(eta_in=0.9, eta_out=0.9)["avg_out"] is None

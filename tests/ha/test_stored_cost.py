@@ -52,14 +52,15 @@ async def test_price_out_follows_the_planner(hass: HomeAssistant, fake_sets: Fak
     assert hass.states.get("sensor.zephyr_stored_energy_price_out").state == "unknown"
     assert now_snapshot(hass, entry)["stored_cost"]["avg_out"] is None
 
-    runtime.planner.outcome = SimpleNamespace(battery=SimpleNamespace(eta_out=0.88))  # type: ignore[assignment]
+    runtime.planner.outcome = SimpleNamespace(battery=SimpleNamespace(eta_in=0.9, eta_out=0.9))  # type: ignore[assignment]
     for listener in list(runtime.costs._listeners):
         listener()
     await hass.async_block_till_done()
     out = hass.states.get("sensor.zephyr_stored_energy_price_out")
-    assert float(out.state) == pytest.approx(0.191 / 0.88, abs=1e-4)
+    assert float(out.state) == pytest.approx(1.91 / 8.1, abs=1e-4)  # ÷ (0.9 × 0.9)
     assert out.attributes["estimate"] is True
-    assert out.attributes["eta_out"] == 0.88
+    assert out.attributes["round_trip"] == pytest.approx(0.81)
+    assert out.attributes["eta_in"] == 0.9 and out.attributes["eta_out"] == 0.9
     assert out.attributes["price_charged"] == pytest.approx(0.191)
     view = runtime.stored_cost()  # what the snapshot sends as stored_cost
-    assert view is not None and view["avg_out"] == pytest.approx(0.191 / 0.88, abs=1e-5)
+    assert view is not None and view["avg_out"] == pytest.approx(1.91 / 8.1, abs=1e-5)

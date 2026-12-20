@@ -36,7 +36,12 @@ MAX_SAMPLE_GAP: Final = 10.0
 STORED_COST_MIN_KWH: Final = 0.05
 """kWh; below this the battery's charge has no average price (``Pools.stored_cost``)."""
 STORED_COST_ETA_MIN: Final = 0.5
-"""Below this a delivering efficiency is not plausible: no price per kWh out of the battery."""
+"""Below this an efficiency (charging or delivering) is not plausible: no price per kWh out of the battery."""
+
+
+def _plausible_eta(eta: float | None) -> float | None:
+    """An efficiency between ``STORED_COST_ETA_MIN`` and 1, else None."""
+    return eta if eta is not None and STORED_COST_ETA_MIN <= eta <= 1.0 else None
 
 
 # --- tariffs -------------------------------------------------------------------
@@ -570,7 +575,7 @@ class Pools:
         """What the energy in the battery cost (paid or given up): the battery's content in €."""
         return self.solar_value + self.grid_value
 
-    def stored_cost(self, eta_out: float | None = None) -> dict[str, float | None]:
+    def stored_cost(self, eta_in: float | None = None, eta_out: float | None = None) -> dict[str, float | None]:
         """What the energy in the battery cost: total (€), per kWh charged (€/kWh) and its origin.
 
         ``kwh`` is the energy whose origin the cost log knows (charged since the log started,
@@ -579,18 +584,24 @@ class Pools:
         value by the same factor and books the rest as a loss. ``None`` below ``STORED_COST_MIN_KWH``,
         where a few Wh would give a meaningless price.
 
-        ``avg_out`` is an estimate of what a kWh out of the battery costs: ``avg`` ÷ ``eta_out``, the
-        delivering efficiency the planner uses. ``None`` without a plausible ``eta_out``."""
+        ``avg_out`` is an estimate of what a kWh out of the battery costs, with the losses of charging
+        and delivering: ``avg`` ÷ (``eta_in`` × ``eta_out``), the efficiencies the planner uses. The
+        cap wrote the charging loss off the contents' value, so ``avg`` ÷ ``eta_out`` alone would leave
+        it out: 10 kWh charged at 19.1 ct, 9 kWh stored and 8.1 kWh out cost 1.91 / 8.1 = 23.6 ct.
+        ``None`` unless both efficiencies are plausible."""
         kwh = max(self.solar_kwh, 0.0) + max(self.grid_kwh, 0.0)
         value = self.value
         avg = value / kwh if kwh >= STORED_COST_MIN_KWH else None
-        eta = eta_out if eta_out is not None and STORED_COST_ETA_MIN <= eta_out <= 1.0 else None
+        e_in, e_out = _plausible_eta(eta_in), _plausible_eta(eta_out)
+        round_trip = e_in * e_out if e_in is not None and e_out is not None else None
         return {
             "kwh": round(kwh, 3),
             "cost": round(value, 4),
             "avg": None if avg is None else round(avg, 5),
-            "avg_out": None if avg is None or eta is None else round(avg / eta, 5),
-            "eta_out": None if eta is None else round(eta, 4),
+            "avg_out": None if avg is None or round_trip is None else round(avg / round_trip, 5),
+            "round_trip": None if round_trip is None else round(round_trip, 4),
+            "eta_in": None if round_trip is None or e_in is None else round(e_in, 4),
+            "eta_out": None if round_trip is None or e_out is None else round(e_out, 4),
             "solar_kwh": round(max(self.solar_kwh, 0.0), 3),
             "grid_kwh": round(max(self.grid_kwh, 0.0), 3),
             "solar_cost": round(self.solar_value, 4),

@@ -864,7 +864,7 @@ class ZephyrStoredCostSensor(InstallationIds, SensorEntity):
     """What the energy in the battery cost, from the cost log's pools (grid energy at the all-in
     price it was bought at, solar at the export price given up): the total (€), the price per kWh
     charged (€/kWh) and an estimate of the price per kWh out of the battery (÷ the planner's
-    delivering efficiency). Updated at the end of each quarter."""
+    efficiencies of charging and delivering). Updated at the end of each quarter."""
 
     _attr_has_entity_name = True
     _attr_should_poll = False
@@ -910,8 +910,14 @@ class ZephyrStoredCostSensor(InstallationIds, SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         view = self._view()
         if self._key == "stored_energy_price_out":
-            # An estimate: the price per kWh charged ÷ the planner's delivering efficiency.
-            return {"estimate": True, "eta_out": view.get("eta_out"), "price_charged": view.get("avg")}
+            # An estimate: the price per kWh charged ÷ the planner's round trip (charging × delivering).
+            return {
+                "estimate": True,
+                "round_trip": view.get("round_trip"),
+                "eta_in": view.get("eta_in"),
+                "eta_out": view.get("eta_out"),
+                "price_charged": view.get("avg"),
+            }
         return {k: view.get(k) for k in ("kwh", "solar_kwh", "grid_kwh", "solar_cost", "grid_cost")}
 
 
