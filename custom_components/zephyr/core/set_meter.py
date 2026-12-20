@@ -200,7 +200,7 @@ class MismatchWatch:
         return False
 
 
-LIVE_MIN_DAYS: Final = 5
+LIVE_MIN_DAYS: Final = 7
 """The live efficiency from the meter goes to the planner (above a history) from this many days."""
 MIN_METER_KWH: Final = 2.0
 """Below this much energy in (after the change in storage) the efficiency says nothing."""
@@ -276,6 +276,32 @@ def meter_week(hours: list[MeterHour], capacity_kwh: float | None, day_of: Any) 
         if soc_first is None or soc_last is None or not capacity_kwh
         else round((soc_last - soc_first) / 100 * capacity_kwh, 3),
     }
+
+
+WINDOW_DAYS: Final = 60
+"""VOORSTEL-meter-rte-rollend-venster: the planner's meter efficiency over the last this many days,
+worked out each night (it replaces the meter week plus a history read once)."""
+ALIGN_HOURS: Final = 48
+"""The window's start may move this far to an hour whose SoC is nearest the end's: a smaller SoC
+correction at the edges, which matters in the first weeks."""
+
+
+def meter_window(hours: list[MeterHour], capacity_kwh: float | None, day_of: Any) -> dict[str, Any]:
+    """:func:`meter_week` over a rolling window: only the hours between the first and the last hour
+    with both meter and SoC (a meter older than ZEPHYR has energy before the first SoC), the start
+    moved within ``ALIGN_HOURS`` to the SoC nearest the end's. Adds ``from`` / ``to`` (local days)."""
+    both = [h for h in hours if h.meter_in is not None and h.meter_out is not None and h.soc is not None]
+    if not both:
+        return {**meter_week([], capacity_kwh, day_of), "from": None, "to": None}
+    first, last = both[0], both[-1]
+    span_h = (last.start - first.start).total_seconds() / 3600
+    end_soc = last.soc or 0.0
+    if span_h >= (LIVE_MIN_DAYS * 24 + ALIGN_HOURS):
+        near = [h for h in both if (h.start - first.start).total_seconds() <= ALIGN_HOURS * 3600]
+        first = min(near, key=lambda h: (abs((h.soc or 0.0) - end_soc), h.start))
+    inside = [h for h in hours if first.start <= h.start <= last.start]
+    result = meter_week(inside, capacity_kwh, day_of)
+    return {**result, "from": day_of(first.start).isoformat(), "to": day_of(last.start).isoformat()}
 
 
 def meter_together(sets: list[dict[str, Any]]) -> float | None:
@@ -411,10 +437,10 @@ PLAUSIBLE: Final = (0.70, 0.97)
 PLAUSIBLE_CYCLES: Final = 3.0
 
 
-def choose_efficiency(live: dict[str, Any], history: dict[str, Any], capacity_kwh: float) -> dict[str, Any]:
-    """§3.1–3.3: the round trip (without stand-by) and stand-by the planner takes for one set from its
-    meter: the live week only with enough energy through it, the history when done; both: weighted
-    by their energy. ``efficiency`` None when neither counts. ``why`` says what was used and why not."""
+def choose_efficiency(live: dict[str, Any], capacity_kwh: float) -> dict[str, Any]:
+    """§3.1–3.3: the round trip (without stand-by) and stand-by the planner takes for one set from the
+    meter's rolling window (VOORSTEL-meter-rte-rollend-venster), only with enough days and energy
+    through it. ``efficiency`` None when it does not count; ``why.live`` says why."""
     why: dict[str, str] = {}
     candidates: list[tuple[float, float, float | None, str]] = []  # (efficiency, kWh, stand-by, name)
     live_eff = live.get("efficiency_meter_ex_standby") or live.get("efficiency_meter")
@@ -431,26 +457,13 @@ def choose_efficiency(live: dict[str, Any], history: dict[str, Any], capacity_kw
     else:
         why["live"] = "used"
         candidates.append((float(live_eff), live_in, live.get("standby_w"), "meter"))
-    if history.get("in_use") and history.get("state") == "done":
-        eff = float(history.get("efficiency_ex_standby") or history["efficiency"])
-        hist_in = float(history.get("in_kwh") or 0.0)
-        if hist_in and not _plausible(eff, hist_in, capacity_kwh):
-            why["history"] = "implausible"
-        else:
-            why["history"] = "used"
-            # A history from before this field: its periods stand for at least as much as the live week.
-            candidates.append((eff, hist_in or live_in or 1.0, history.get("standby_w"), "history"))
-    else:
-        why["history"] = "none"
     if not candidates:
         return {"efficiency": None, "standby_w": None, "source": "set", "why": why, "live_in_kwh": round(live_in, 2)}
     weight = sum(c[1] for c in candidates)
     efficiency = sum(c[0] * c[1] for c in candidates) / weight
     standby = next((c[2] for c in sorted(candidates, key=lambda c: -c[1]) if c[2] is not None), None)
-    names = [c[3] for c in candidates]
-    source = names[0] if len(names) == 1 else "meter+history"
-    # OPDRACHT-planner-rendement-splitsing (15:15): how much each part weighs (by its energy).
-    shares = {("live_share" if c[3] == "meter" else "history_share"): round(c[1] / weight, 3) for c in candidates}
+    source = candidates[0][3]
+    shares = {"live_share": 1.0}
     return {
         **shares,
         "efficiency": round(efficiency, 4),
@@ -458,7 +471,6 @@ def choose_efficiency(live: dict[str, Any], history: dict[str, Any], capacity_kw
         "source": source,
         "why": why,
         "live_in_kwh": round(live_in, 2),
-        "history_in_kwh": history.get("in_kwh"),
     }
 
 

@@ -5,9 +5,11 @@ from __future__ import annotations
 
 from datetime import timedelta
 
+import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
@@ -149,39 +151,87 @@ async def test_the_efficiency_from_the_history_is_shown_first_and_used_after_the
         await client.send_json_auto_id({"type": "zephyr/sets/meter_history", "set_id": key})
         assert (await client.receive_json())["result"] == {"job": key}
         await hass.async_block_till_done()
+        # The rolling window from the same hourly statistics (no ``now``: worked out right away).
+        await meters._refresh_live()
+    window = meters.live[key]
+    # 60 days of hours in UTC: 61 local days.
+    assert window["efficiency_meter"] == pytest.approx(0.75, abs=0.01) and window["efficiency_meter_days"] in (60, 61)
+    assert window["from"] in ("2026-08-31", "2026-09-01") and abs(window["stored_kwh"]) < 0.1  # local day of HA's zone
+    meters.live.pop(key)
     await client.send_json_auto_id({"type": "zephyr/sets/meter_history/status", "job": key})
     result = (await client.receive_json())["result"]["meter_history"]
     assert result["state"] == "done" and result["efficiency"] == 0.75 and result["in_use"] is False
-    planner = entry.runtime_data.planner
     usable = meters.planner_efficiency(0.95, 0.9, 10.0)
     assert usable["source"] == "set"
+    # VOORSTEL-meter-rte-rollend-venster: *Gebruiken in de planner* is still kept, but the planner
+    # takes the meter's rolling window, not the history read once.
     await client.send_json_auto_id({"type": "zephyr/sets/meter_history/use", "set_id": key, "use": True})
     assert (await client.receive_json())["result"]["meter_history"]["in_use"] is True
+    assert meters.planner_efficiency(0.95, 0.9, 10.0)["source"] == "set"
+    meters.live[key] = {
+        "meter": True,
+        "efficiency_meter": 0.74,
+        "efficiency_meter_ex_standby": 0.75,
+        "efficiency_meter_days": 60,
+        "standby_w": 10,
+        "meter_in_kwh": 300.0,
+        "stored_kwh": 0.5,
+        "from": "2026-10-20",
+        "to": "2026-12-18",
+    }
     usable = meters.planner_efficiency(0.95, 0.9, 10.0)
-    assert usable["source"] == "history" and round(usable["eta_in"] * usable["eta_out"], 2) == 0.75
+    assert usable["source"] == "meter" and round(usable["eta_in"] * usable["eta_out"], 2) == 0.75
     # OPDRACHT-planner-rendement-splitsing §3: what the split was made of.
     split = meters.last_planner
-    assert split is not None and split["source"] == "history" and split["rte_meter"] == 0.75
+    assert split is not None and split["source"] == "meter" and split["rte_meter"] == 0.75
     assert split["learned_in"] == 0.95 and split["learned_out"] == 0.9 and split["ratio_used"] == 1.0  # 1.056: even
-    assert [s["source"] for s in split["sets"].values()] == ["history"] and next(iter(split["sets"].values()))["share"] == 1.0
     one = next(iter(split["sets"].values()))
-    assert one["history_share"] == 1.0 and one["live_share"] is None and one["history_days"] is not None
+    assert one["source"] == "meter" and one["share"] == 1.0 and one["live_days"] == 60
+    assert one["window_days"] == 60 and (one["window_from"], one["window_to"]) == ("2026-10-20", "2026-12-18")
     basis = meters.basis_of(key)
-    assert basis is not None and basis["history_days"] == one["history_days"] and basis["history_share"] == 1.0
+    assert basis is not None and basis["live_days"] == 60 and basis["window_from"] == "2026-10-20"
+    assert "history_days" not in basis
     # §1: a one-sided SOC correction (in 0.89, out without days 1.0) does not skew the split; the
     # set's reports do.
     usable = meters.planner_efficiency(0.93 * 0.89, 0.92, 10.0, (0.93, 0.92))
     assert meters.last_planner["ratio_used"] == round(0.93 / 0.92, 4) and usable["eta_in"] > usable["eta_out"]
     assert round(usable["eta_in"] * usable["eta_out"], 2) == 0.75
-    if planner is not None:
-        await planner.async_wait()
-    battery = planner.outcome.battery if planner is not None and planner.outcome is not None else None
-    if battery is not None:  # the plan runs with it (one set: all of the capacity)
-        assert round(battery.eta_in * battery.eta_out, 2) == 0.75
     # Kept over a reload.
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.runtime_data.set_meters.history[key]["in_use"] is True
+
+
+async def test_the_rolling_window_starts_again_after_a_change(hass: HomeAssistant, fake_sets: FakeSets) -> None:
+    """VOORSTEL-meter-rte-rollend-venster: a window counts all of its days until the set's meter or
+    capacity changes; then from that moment. Worked out once a night, and soon after a change."""
+    entry = await _install_with_p1(hass, fake_sets)
+    meters = entry.runtime_data.set_meters
+    key = next(iter(entry.runtime_data.coordinators))
+    meters.load(key, {"energy_in_entity": "sensor.socket_in", "energy_out_entity": "sensor.socket_out"})
+    now = dt_util.utcnow()
+    assert meters._window_since(key, now) is None and meters.window[key]["since"] is None
+    assert meters._window_since(key, now + timedelta(days=1)) is None  # nothing changed
+    meters.window[key]["rests_on"][2] = 1.0  # as if a pack was added since
+    later = now + timedelta(days=2)
+    assert meters._window_since(key, later) == later.replace(microsecond=0)
+    assert meters.basis_of(key)["window_since"] == later.isoformat(timespec="seconds")
+    # Once a night: the hourly check only works it out again after 03:00 on a new day or after a change.
+    asked: list[dict] = []
+
+    async def week(start, end, since=None):
+        asked.append(dict(since or {}))
+        return {"sets": {}}
+
+    meters.async_week = week  # type: ignore[method-assign]
+    meters._live_due, meters._live_day = False, dt_util.now().date()
+    await meters._refresh_live(dt_util.utcnow())
+    assert asked == []
+    meters.load(key, None)  # the meter is taken off …
+    meters.load(key, {"energy_in_entity": "sensor.other_in", "energy_out_entity": "sensor.other_out"})  # … another one
+    assert meters._live_due
+    await meters._refresh_live(dt_util.utcnow())
+    assert len(asked) == 1 and key in asked[0]
 
 
 async def test_the_small_power_measurement_checks_with_the_set_meters(hass: HomeAssistant, fake_sets: FakeSets) -> None:
