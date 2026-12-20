@@ -30,6 +30,8 @@ def test_zephyr_tariffs_match_the_vectors(vector: dict) -> None:
     day = dt.date.fromisoformat(vector["date"])
     tariffs = table.tariffs(vector["supplier"], day, vector["user_values"], options=vector.get("options") or ())
     assert tariffs is not None
+    # Core 0.19: the fields that are an indication from comparison sites (not the supplier's own).
+    assert list(tariffs.estimated) == list(vector.get("estimated") or [])
     if vector.get("bonus_used_kwh") is not None:  # core 0.14: the export counted towards the yearly cap
         tariffs = dataclasses.replace(tariffs, bonus_used_kwh=vector["bonus_used_kwh"])
     # Core 0.15: a home battery in the household, the bonus received, the contract start.
@@ -97,6 +99,12 @@ def test_zephyr_belgian_tariffs_match_the_vectors(vector: dict) -> None:
     """Core 0.12 (P5b-1) through ZEPHYR's path: grid area, no net metering, factor on Belpex."""
     table = parse_table(TABLE)
     day = dt.date.fromisoformat(vector["date"])
+    if vector.get("contract") == "variable":
+        # Core 0.17: a Belgian variable contract; ZEPHYR has no rules for it yet and says so.
+        assert table.tariffs(vector["supplier"], day, vector["user_values"], grid_area=vector["grid_area"]) is None
+        assert table.be_missing(vector["supplier"], day, vector["user_values"], vector["grid_area"]) == "contract:dynamic"
+        assert table.options(vector["supplier"], day) == [] and table.field_info(vector["supplier"], day)["markup_export"] is None
+        return
     tariffs = table.tariffs(vector["supplier"], day, vector["user_values"], grid_area=vector["grid_area"])
     assert tariffs is not None and tariffs.country == "BE"
     market = {dt.datetime.fromisoformat(m["start"]): m["price"] for m in vector["market"]}

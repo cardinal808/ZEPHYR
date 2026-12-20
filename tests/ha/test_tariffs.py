@@ -82,11 +82,31 @@ async def test_supplier_from_table_and_own_override(hass: HomeAssistant, fake_se
 
 
 async def test_missing_export_margin_raises_a_repair(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
-    entry = await _setup(hass, fake_sets, freezer, tariff_supplier="frank_energie")
+    # Table 2026-12-20: Frank Energie publishes its export margin now; Eneco does not.
+    entry = await _setup(hass, fake_sets, freezer, tariff_supplier="eneco")
     issue = ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_MISSING)
-    assert issue is not None and issue.translation_placeholders == {"supplier": "Frank Energie (per uur)", "fields": "export margin"}
-    entry.runtime_data.tariffs.apply_options({"tariff_supplier": "frank_energie", "tariff_markup_export": -0.02})  # type: ignore[union-attr]
+    assert issue is not None and issue.translation_placeholders == {"supplier": "Eneco", "fields": "export margin"}
+    entry.runtime_data.tariffs.apply_options({"tariff_supplier": "eneco", "tariff_markup_export": -0.02})  # type: ignore[union-attr]
     assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_MISSING) is None
+
+
+async def test_an_indicative_value_counts_and_is_marked(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
+    """Core 0.19: an export margin from comparison sites counts, is not missing, and is marked."""
+    entry = await _setup(hass, fake_sets, freezer, tariff_supplier="oxxio")
+    provider = entry.runtime_data.tariffs
+    assert provider is not None
+    day = date(2026, 12, 20)  # the indication is in the table from this day
+    got = provider.tariffs_for(day)
+    assert got.estimated == ("markup_export",) and got.markup_export == -0.0224 and "markup_export" not in got.missing
+    assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_MISSING) is None
+    info = provider.field_info(day)["markup_export"]
+    assert info["indicative"] is True and len(info["indicative_sources"]) >= 2 and info["verified"] is False
+    freezer.move_to("2026-12-20T12:00:00+00:00")
+    await _run(hass, freezer, 900)
+    assert hass.states.get("sensor.zephyr_costs_today").attributes["tariffs_estimated"] == ["markup_export"]
+    # An own amount replaces the indication.
+    provider.apply_options({"tariff_supplier": "oxxio", "tariff_markup_export": -0.02})
+    assert provider.tariffs_for(day).estimated == ()
 
 
 async def test_a_belgian_supplier_needs_the_grid_area(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
@@ -105,6 +125,17 @@ async def test_a_belgian_supplier_needs_the_grid_area(hass: HomeAssistant, fake_
     assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_GRID_AREA) is None
     # A fixed contract in Belgium: no rules yet.
     tariffs.apply_options({"tariff_supplier": "fixed", "tariff_country": "BE", "tariff_fixed_supply": 0.3})
+    assert tariffs.tariffs_for(dt_util.now().date()).missing == ("country",)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_COUNTRY) is not None
+    # Core 0.17: a supplier with a variable contract only: the same notice, not a missing field.
+    tariffs.apply_options(
+        {
+            "tariff_supplier": "ecopower_groene_burgerstroom",
+            "tariff_country": "BE",
+            "tariff_region": "VL",
+            "tariff_grid_area": "fluvius_west",
+        }
+    )
     assert tariffs.tariffs_for(dt_util.now().date()).missing == ("country",)
     assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_COUNTRY) is not None
     # Own tariffs in Belgium: Belgian rules.
@@ -276,7 +307,7 @@ async def test_own_amount_counts_where_the_table_has_none(hass: HomeAssistant, f
     provider = entry.runtime_data.tariffs
     assert provider is not None
     day = date(2026, 12, 1)
-    provider.apply_options({"tariff_supplier": "frank_energie", "tariff_markup_export": -0.02})
+    provider.apply_options({"tariff_supplier": "eneco", "tariff_markup_export": -0.02})
     assert provider.field_info(day)["markup_export"] is None or provider.field_info(day)["markup_export"]["value"] is None
     assert provider.tariffs_for(day).markup_export == pytest.approx(-0.02)
     assert "markup_export" not in provider.ignored_own
