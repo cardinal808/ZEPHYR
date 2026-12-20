@@ -24,6 +24,7 @@ from .core.forecast_plan import (
 )
 from .core.load_profile import WEEKEND, WORKDAY
 from .core.price_window import PriceSlot
+from .core.set_meter import ETA_MAX
 from .core.tariff_table import billed_market
 from .core.totals import planner_limits
 from .core.vacation import base_load
@@ -78,8 +79,8 @@ class InputsMixin(PlanRunnerBase):
             use = meters.planner_efficiency(eta_in, eta_out, self_use_w)
             if use["source"] != "set":
                 f_in, f_out = use["eta_in"] / eta_in, use["eta_out"] / eta_out
-                bands_in = tuple((lo, hi, round(min(e * f_in, 0.99), 4)) for lo, hi, e in bands_in)
-                bands_out = tuple((lo, hi, round(min(e * f_out, 0.99), 4)) for lo, hi, e in bands_out)
+                bands_in = tuple((lo, hi, round(min(e * f_in, ETA_MAX), 4)) for lo, hi, e in bands_in)
+                bands_out = tuple((lo, hi, round(min(e * f_out, ETA_MAX), 4)) for lo, hi, e in bands_out)
                 eta_in, eta_out, self_use_w = use["eta_in"], use["eta_out"], use["drain_w"]
         general_max = 100.0 if self.calibration.active(dt_util.utcnow()) or self.force_charge else settings.max_soc
         soc, min_soc, max_soc = totals.soc, settings.min_soc, general_max

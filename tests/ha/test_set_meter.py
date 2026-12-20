@@ -159,6 +159,11 @@ async def test_the_efficiency_from_the_history_is_shown_first_and_used_after_the
     assert (await client.receive_json())["result"]["meter_history"]["in_use"] is True
     usable = meters.planner_efficiency(0.95, 0.9, 10.0)
     assert usable["source"] == "history" and round(usable["eta_in"] * usable["eta_out"], 2) == 0.75
+    # OPDRACHT-planner-rendement-splitsing §3: what the split was made of.
+    split = meters.last_planner
+    assert split is not None and split["source"] == "history" and split["rte_meter"] == 0.75
+    assert split["learned_in"] == 0.95 and split["learned_out"] == 0.9 and split["ratio_used"] == 1.0  # 1.056: even
+    assert [s["source"] for s in split["sets"].values()] == ["history"] and next(iter(split["sets"].values()))["share"] == 1.0
     if planner is not None:
         await planner.async_wait()
     battery = planner.outcome.battery if planner is not None and planner.outcome is not None else None

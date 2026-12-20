@@ -468,9 +468,28 @@ def _ratio(part: list[MeterHour]) -> float:
     return sum(h.meter_out or 0.0 for h in part) / in_kwh if in_kwh > 0 else 0.0
 
 
-def planner_etas(learned_in: float, learned_out: float, round_trip_eff: float) -> tuple[float, float]:
-    """A round trip for the planner split like the learned one (``in``/``out`` keep their ratio)."""
+SPLIT_RATIO: Final = (0.95, 1.05)
+"""OPDRACHT-planner-rendement-splitsing: the meter measures only the round trip; its split over charging
+and delivering follows the learned ``in / out`` only within this range, else half and half (a learned
+delivering near 100 % is a reporting error, not physics)."""
+ETA_MAX: Final = 0.98
+"""Neither side above this; the other side then carries the rest, so in × out stays the round trip."""
+
+
+def split_ratio(learned_in: float, learned_out: float) -> float:
+    """The ``in / out`` ratio the round trip is split with: the learned one when plausible, else 1."""
     ratio = learned_in / learned_out if learned_out > 0 else 1.0
+    return ratio if SPLIT_RATIO[0] <= ratio <= SPLIT_RATIO[1] else 1.0
+
+
+def planner_etas(learned_in: float, learned_out: float, round_trip_eff: float) -> tuple[float, float]:
+    """A round trip for the planner split like the learned one (within ``SPLIT_RATIO``); a side above
+    ``ETA_MAX`` is set to it and the other carries the rest, so in × out is the round trip."""
+    ratio = split_ratio(learned_in, learned_out)
     eta_in = (round_trip_eff * ratio) ** 0.5
     eta_out = (round_trip_eff / ratio) ** 0.5
-    return round(min(eta_in, 0.99), 4), round(min(eta_out, 0.99), 4)
+    if eta_in > ETA_MAX:
+        eta_in, eta_out = ETA_MAX, min(round_trip_eff / ETA_MAX, ETA_MAX)
+    elif eta_out > ETA_MAX:
+        eta_in, eta_out = min(round_trip_eff / ETA_MAX, ETA_MAX), ETA_MAX
+    return round(eta_in, 4), round(eta_out, 4)

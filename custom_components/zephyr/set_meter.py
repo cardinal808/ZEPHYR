@@ -31,6 +31,7 @@ from .core.set_meter import (
     meter_week,
     planner_etas,
     power_check,
+    split_ratio,
 )
 
 if TYPE_CHECKING:
@@ -71,6 +72,8 @@ class SetMeters:
 
         self.hass = hass
         self.history: dict[str, dict[str, Any]] = {}
+        self.last_planner: dict[str, Any] | None = None
+        """The last split of :meth:`planner_efficiency` (diagnostics)."""
         """OPDRACHT-ac-meter-per-set §B: per set the result of *Rendement uit historie* (kept)."""
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, f"zephyr.{entry_id}.set_meter_history")
         self._on_use = on_use or (lambda: None)
@@ -206,13 +209,25 @@ class SetMeters:
                 used[key] = chosen
                 sources.update(chosen["source"].split("+"))
         if not used or total <= 0:
+            self.last_planner = {"source": "set", "learned_in": round(learned_in, 4), "learned_out": round(learned_out, 4)}
             return {"eta_in": learned_in, "eta_out": learned_out, "drain_w": self_use_w, "source": "set"}
         learned = learned_in * learned_out
         weighted = 0.0
         drain = 0.0
+        per_set: dict[str, dict[str, Any]] = {}
         for key, capacity in capacities.items():
             picked = used.get(key)
             share = capacity / total
+            coordinator = self.coordinators.get(key)
+            label = str(coordinator.number) if coordinator is not None else key
+            live = self.live.get(key) or {}
+            per_set[label] = {
+                "source": picked["source"] if picked is not None else "set",
+                "share": round(share, 3),
+                "efficiency": picked["efficiency"] if picked is not None else round(learned, 4),
+                "meter_days": live.get("efficiency_meter_days"),
+                "history_periods": (self.history.get(key) or {}).get("periods"),
+            }
             if picked is None:
                 weighted += learned * share
                 drain += self_use_w * share
@@ -221,6 +236,17 @@ class SetMeters:
             standby = picked.get("standby_w")
             drain += float(standby) if standby is not None else self_use_w * share
         eta_in, eta_out = planner_etas(learned_in, learned_out, weighted)
+        # OPDRACHT-planner-rendement-splitsing §3: what the split was made of, for the diagnostics.
+        self.last_planner = {
+            "source": "meter" if "meter" in sources else "history",
+            "learned_in": round(learned_in, 4),
+            "learned_out": round(learned_out, 4),
+            "ratio_used": round(split_ratio(learned_in, learned_out), 4),
+            "rte_meter": round(weighted, 4),
+            "eta_in": eta_in,
+            "eta_out": eta_out,
+            "sets": per_set,
+        }
         return {"eta_in": eta_in, "eta_out": eta_out, "drain_w": round(drain, 1), "source": "meter" if "meter" in sources else "history"}
 
     def _choice(self, key: str, capacity: float | None = None) -> dict[str, Any]:
