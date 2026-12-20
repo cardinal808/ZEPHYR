@@ -309,6 +309,15 @@
       "savings_year": {
         "name": "Savings this year"
       },
+      "stored_energy_cost": {
+        "name": "Cost of the battery's contents"
+      },
+      "stored_energy_price": {
+        "name": "Price per kWh charged"
+      },
+      "stored_energy_price_out": {
+        "name": "Price per kWh out of the battery (estimate)"
+      },
       "plan_action": {
         "name": "Plan: action now",
         "state": {

@@ -109,6 +109,7 @@ import {
   NOW_ROW_MIN_W,
   nowNote,
   batteryEta,
+  storedCost,
   nowBattery,
   nowFlows,
   nowRows,
@@ -2918,6 +2919,7 @@ export class ZephyrPanel extends LitElement {
             </div>`
           : nothing
       }
+      ${this.renderStoredCost(now)}
       <div
         class="bar"
         role="meter"
@@ -2951,6 +2953,38 @@ export class ZephyrPanel extends LitElement {
         <span>${sets}</span>
       </div>
     </article>`;
+  }
+
+  /**
+   * Under *Bruikbaar*, in the same style: "Kostprijs inhoud € 1,72 · geladen 19,1 ct/kWh" (cost
+   * log) and, on a line of its own, the estimate "Uit de accu ca. 21,7 ct/kWh".
+   */
+  private renderStoredCost(now: Now): TemplateResult | typeof nothing {
+    const sc = storedCost(now);
+    if (!sc) return nothing;
+    return html`<div
+        class="muted small"
+        title=${this.tr("battery.stored_cost_title")}
+      >
+        ${this.tr("battery.stored_cost", {
+          cost: euro(sc.cost, this.locale),
+          avg: number(sc.avg_ct, this.locale, 1),
+        })}${
+          sc.partial_kwh !== null
+            ? ` · ${this.tr("battery.stored_cost_partial", { kwh: kwh(sc.partial_kwh, this.locale) })}`
+            : ""
+        }
+      </div>
+      ${
+        sc.out
+          ? html`<div
+              class="muted small"
+              title=${this.tr("battery.stored_cost_out_title", { rt: Math.round(sc.out.round_trip_pct) })}
+            >
+              ${this.tr("battery.stored_cost_out", { out: number(sc.out.ct, this.locale, 1) })}
+            </div>`
+          : nothing
+      }`;
   }
 
   /**

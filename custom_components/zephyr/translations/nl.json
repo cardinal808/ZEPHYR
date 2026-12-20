@@ -309,6 +309,15 @@
       "savings_year": {
         "name": "Besparing dit jaar"
       },
+      "stored_energy_cost": {
+        "name": "Kostprijs van de inhoud van de accu"
+      },
+      "stored_energy_price": {
+        "name": "Prijs per geladen kWh"
+      },
+      "stored_energy_price_out": {
+        "name": "Prijs per kWh uit de accu (schatting)"
+      },
       "plan_action": {
         "name": "Plan: actie nu",
         "state": {
