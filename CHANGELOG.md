@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.696 — Panel: rebuilt with the Battery card cost lines
+The built panel in 0.8.695 missed the lines on the Battery card that say what the energy in the battery cost and the estimate per kWh out of the battery; the sensors were already there. The panel is built again from its source.
+
 ### 0.8.695 — The Battery card shows what the energy in the battery cost
 OPDRACHT-stored-energy-cost (user request: show the cost of the charged kWh next to the state of charge).
 - The *Battery* card (*Accu*) on the panel's home screen shows, under *Usable*, what the energy in the battery cost and its price per kWh charged, for example *Cost of contents € 2.10 · charged 19.1 ct/kWh*. When ZEPHYR knows the origin of only part of the charge (installed on a charged battery), the line says over how many kWh.
