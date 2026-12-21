@@ -251,6 +251,7 @@
           "not_expensive": "Price not high enough",
           "no_prices": "No prices",
           "reserve_charge": "Charging the reserve",
+          "peak_reserve_hold": "Keeping the reserve for peaks",
           "plan_charge": "Plan: charging from the grid",
           "plan_charge_wait": "Plan: charging soon",
           "plan_hold": "Plan: holding",

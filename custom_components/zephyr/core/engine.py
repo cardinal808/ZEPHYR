@@ -63,6 +63,12 @@ def mode_options(has_planner: bool) -> list[Mode]:
 ZERO_METER_MODES = (Mode.ZERO_METER, Mode.FORECAST)
 """Modes that follow the P1 meter."""
 PLAN_RESTART_PAUSE = 120.0
+RESERVE_NIGHT: Final = (1, 6)
+"""Local hours [from, to) the reserve for peaks is refilled from the grid in *Zero on the meter*."""
+RESERVE_HYSTERESIS: Final = 3.0
+"""%-points below the reserve before refilling starts (it stops at the reserve)."""
+RESERVE_CHARGE_W: Final = 800.0
+"""W per set the reserve is refilled with: gentle, and under the target peak anyway."""
 BATTERY_HISTORY_FOR = 60.0
 """s of real battery power kept for the virtual P1 at the moment of a measurement (§7.2)."""
 """s: grid charging (L) and export (X) start only after grid charging was off this long (§7)."""
@@ -131,6 +137,7 @@ class ReasonCode(StrEnum):
     NO_PRICES = "no_prices"
     """No longer given (0.8.152); kept for old logs."""
     RESERVE_CHARGE = "reserve_charge"
+    PEAK_RESERVE_HOLD = "peak_reserve_hold"
     """No longer given (0.8.152); kept for old logs."""
     PLAN_CHARGE = "plan_charge"
     PLAN_CHARGE_WAIT = "plan_charge_wait"
@@ -235,8 +242,12 @@ REASON_TEXT: dict[ReasonCode, tuple[str, str]] = {
     ),
     ReasonCode.NO_PRICES: ("No prices: delivering paused.", "Geen prijzen: leveren staat stil."),
     ReasonCode.RESERVE_CHARGE: (
-        "Charging {power} W from the grid to the reserve of {reserve} % (cheap hour).",
-        "Laadt {power} W uit het net tot de reserve van {reserve} % (goedkoop uur).",
+        "Charging {power} W from the grid to the reserve for peaks ({reserve} %), at night under the target peak.",
+        "Laadt {power} W uit het net tot de reserve voor pieken ({reserve} %), 's nachts onder de doelpiek.",
+    ),
+    ReasonCode.PEAK_RESERVE_HOLD: (
+        "Keeping the reserve for peaks ({reserve} %): only a quarter peak is shaved from it.",
+        "Houdt de reserve voor pieken vast ({reserve} %): alleen een kwartierpiek wordt eruit afgevlakt.",
     ),
     ReasonCode.PLAN_CHARGE: ("Plan: charging {power} W from the grid.", "Plan: laadt {power} W uit het net."),
     ReasonCode.PLAN_CHARGE_WAIT: (
@@ -596,6 +607,13 @@ class ZephyrEngine:
         self.peak = PeakShaver()
         """Quarter peak shaving (OPDRACHT-capaciteitstarief): configured by the HA layer, only in Flanders."""
         self.wall_of: Callable[[float], float | None] = lambda _now: None
+        self.hour_of: Callable[[float], int | None] = lambda _now: None
+        """Local hour of the day (set by the HA layer): the night the reserve for peaks is refilled."""
+        self.peak_reserve_pct = 0.0
+        """%-points above each set's minimum kept for quarter peaks (Belgium, peak shaving on; set by
+        control): normal delivering stops there, shaving a peak may go on to the minimum."""
+        self._peak_now = False
+        self._reserve_charging = False
         """Wall-clock time (s since the epoch) for the clock quarters (set by the HA layer)."""
         self.grid_filter = GridFilter(self.settings)
         self.pulsing = PulseDetector(self.settings.step_threshold)
@@ -944,6 +962,7 @@ class ZephyrEngine:
         s = self.settings
         self._now = now
         self._export_blocked = export_blocked
+        self._peak_now = False
         self._price_block = None
         self._plan = plan_action if self.mode is Mode.FORECAST else None
         self._hold_buffer = max(0.0, hold_buffer) if self._plan in (PlanAction.DELIVER, PlanAction.EXPORT) else 0.0
@@ -1064,7 +1083,8 @@ class ZephyrEngine:
             total, reason = self._forecast(now, primary, usable, blocked)
             total, reason = self._shave_peak(now, total, reason, primary, usable, discharge_blocked)
         else:
-            total, reason = self._zero_meter(now, primary, usable, blocked)
+            refill = self._reserve_charge(now, primary, usable) if self.mode is Mode.ZERO_METER else None
+            total, reason = refill or self._zero_meter(now, primary, usable, blocked)
             total, reason = self._shave_peak(now, total, reason, primary, usable, discharge_blocked)
         if reason.code not in (ReasonCode.PEAK_SHAVING, ReasonCode.PEAK_EXCEEDED) and not reason.params.get("peak"):
             self.peak.applied(0.0, 0.0)
@@ -1158,6 +1178,46 @@ class ZephyrEngine:
         """Quarter peak shaving now (diagnostics, panel)."""
         return self.peak.view(wall, self._p1_value)
 
+    def _peak_hold(self) -> float:
+        """%-points kept for quarter peaks now (0 without peak shaving or calibrating)."""
+        if self.mode is Mode.FAST_DISCHARGE or not self.peak.enabled:
+            return 0.0  # fast discharging is the user's own choice
+        return max(self.peak_reserve_pct, 0.0)
+
+    def _reserve_charge(self, now: float, primary: SetView, usable: Sequence[SetView]) -> tuple[int, Reason] | None:
+        """*Zero on the meter* with peak shaving: refill the reserve for peaks from the grid at night
+        (``RESERVE_NIGHT``) when the sets are below it, at a gentle power; ``_shave_peak`` keeps it
+        under the target peak. Without a planner there are no prices: the night is the quiet time.
+        Starts ``RESERVE_HYSTERESIS`` below the reserve, stops at it."""
+        hold = self._peak_hold()
+        hour = self.hour_of(now)
+        if hold <= 0 or hour is None or not (RESERVE_NIGHT[0] <= hour < RESERVE_NIGHT[1]):
+            self._reserve_charging = False
+            return None
+        s = self.settings
+        lows = []
+        for v in usable:
+            r = v.report
+            if r is None:
+                continue
+            floor = max(x for x in (s.min_soc, v.own_min_soc) if x is not None) + hold
+            lows.append(r.soc - floor)
+        if not lows:
+            self._reserve_charging = False
+            return None
+        lowest = min(lows)
+        if lowest >= 0 or (not self._reserve_charging and lowest > -RESERVE_HYSTERESIS):
+            self._reserve_charging = False
+            return None
+        charge, _, _ = self._group_limits(primary, False)
+        power = int(min(charge, RESERVE_CHARGE_W * max(len(usable), 1))) // 10 * 10
+        if power <= 0:
+            self._reserve_charging = False
+            return None
+        self._reserve_charging = True
+        self.controller.reset(now)
+        return power, Reason(ReasonCode.RESERVE_CHARGE, {"power": power, "reserve": round(hold)})
+
     def _shave_peak(
         self, now: float, total: int, reason: Reason, primary: SetView, usable: Sequence[SetView], discharge_blocked: bool
     ) -> tuple[int, Reason]:
@@ -1173,16 +1233,18 @@ class ZephyrEngine:
         if ceiling is None or total <= ceiling:
             return total, reason
         target = round(self.peak.target_kw(), 2)
-        if ceiling >= 0 and reason.code in (ReasonCode.PLAN_CHARGE, ReasonCode.FAST_CHARGE):
+        if ceiling >= 0 and reason.code in (ReasonCode.PLAN_CHARGE, ReasonCode.FAST_CHARGE, ReasonCode.RESERVE_CHARGE):
             limited = int(ceiling) // 10 * 10
             self.peak.applied(total, limited)
             return limited, Reason(reason.code, {**reason.params, "power": limited, "peak": target})
+        self._peak_now = True  # the reserve for peaks may be used for this (also in the distribution)
         _, deliver, _ = self._group_limits(primary, discharge_blocked)
         floor = -(int(deliver) // 10 * 10)
         limited = max(math.floor(ceiling / 10) * 10, floor)
         # Why a quarter that goes over could not be held (the card's "Mislukt").
         self.peak.limit_reason = "empty" if deliver <= 0 else "max_power" if limited == floor else self.peak.limit_reason
         if limited >= total:
+            self._peak_now = False
             return total, reason
         self.peak.applied(total, limited)
         self.controller.reset(now)
@@ -1624,7 +1686,11 @@ class ZephyrEngine:
             charge = 0.0  # OPDRACHT-soc-grenzen-per-set §2: full at its own limit (also below the firmware's 70 %)
         if self._buffer_held(view):
             deliver = 0.0
-            why = why or Reason(ReasonCode.PLAN_BUFFER_HOLD, {"buffer": round(self._hold_buffer)})
+            why = why or (
+                Reason(ReasonCode.PLAN_BUFFER_HOLD, {"buffer": round(self._hold_buffer)})
+                if self._hold_buffer > 0
+                else Reason(ReasonCode.PEAK_RESERVE_HOLD, {"reserve": round(self._peak_hold())})
+            )
         if blocked:
             deliver = 0.0
         if view.cap is not None:
@@ -1636,13 +1702,15 @@ class ZephyrEngine:
         return charge, deliver, why
 
     def _buffer_held(self, view: SetView) -> bool:
-        """The set is at the plan's buffer: its own minimum + ``hold_buffer``, with 1 % hysteresis."""
+        """The set is at the plan's buffer: its own minimum + ``hold_buffer``, with 1 % hysteresis.
+        With peak shaving the reserve for peaks counts too, except while a peak is shaved."""
         state = self._sets[view.key]
         r = view.report
-        if self._hold_buffer <= 0 or r is None:
+        hold = self._hold_buffer + (0.0 if self._peak_now else self._peak_hold())
+        if hold <= 0 or r is None:
             state.buffer_held = False
             return False
-        floor = min(max(x for x in (self.settings.min_soc, view.own_min_soc) if x is not None) + self._hold_buffer, 99.0)
+        floor = min(max(x for x in (self.settings.min_soc, view.own_min_soc) if x is not None) + hold, 99.0)
         if r.soc <= floor:
             state.buffer_held = True
         elif r.soc >= floor + BUFFER_HYSTERESIS:

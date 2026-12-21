@@ -290,3 +290,67 @@ def test_the_bill_adds_the_capacity_tariff_as_a_line() -> None:
     assert with_cap["year"]["capacity"] == 180.0
     assert with_cap["year"]["total"] == pytest.approx(without["year"]["total"] + 180.0)
     assert without["capacity_month"] is None and without["year"]["capacity"] is None
+
+
+# The reserve for peaks is for peaks only (Belgium): normal delivering keeps it, shaving uses it,
+# and in *Zero on the meter* it is refilled from the grid at night.
+
+
+def _at(soc: int, fixture: str = "standby") -> SetView:
+    data = load_fixture(fixture)
+    data["properties"]["electricLevel"] = soc
+    return SetView("a", 1, parse_report(data), True, capacity_kwh=8.64)
+
+
+def _zero(
+    reserve: float = 30.0, peak: bool = True, hour: int = 19, target: float | None = 5.0, mode: Mode = Mode.ZERO_METER
+) -> ZephyrEngine:
+    e = ZephyrEngine(Settings(min_soc=10, max_soc=95), mode)
+    e.wall_of = lambda now: T0 + now
+    e.hour_of = lambda _now: hour
+    e.peak.configure(peak, target)
+    e.peak_reserve_pct = reserve
+    return e
+
+
+def test_zero_on_the_meter_keeps_the_reserve_for_peaks() -> None:
+    # At min 10 % + 30 %: the house's 600 W comes from the grid, not from the reserve.
+    r = _steps(_zero(), 60, None, 600, _at(40))
+    assert r.setpoint == 0 and r.reason.code is ReasonCode.PEAK_RESERVE_HOLD
+    assert "reserve voor pieken" in r.reason.text("nl")
+    # Above it the battery delivers to the house as always.
+    r = _steps(_zero(), 60, None, 600, _at(60, "deliver_760"))
+    assert r.setpoint < 0
+
+
+def test_shaving_a_peak_delivers_from_the_reserve() -> None:
+    r = _steps(_zero(target=2.5), 60, None, 4000, _at(30))
+    assert r.reason.code is ReasonCode.PEAK_SHAVING and r.setpoint < -1000
+
+
+def test_the_plan_keeps_the_reserve_too_and_shaving_uses_it() -> None:
+    e = _zero(mode=Mode.FORECAST)
+    r = _steps(e, 60, Plan.DELIVER, 600, _at(40))
+    assert r.setpoint == 0 and r.reason.code is ReasonCode.PEAK_RESERVE_HOLD
+    r = _steps(_zero(mode=Mode.FORECAST, target=2.5), 60, Plan.DELIVER, 4000, _at(35))
+    assert r.reason.code is ReasonCode.PEAK_SHAVING and r.setpoint < -1000
+
+
+def test_the_reserve_is_refilled_at_night_under_the_target() -> None:
+    r = _steps(_zero(hour=3, target=5.0), 30, None, 300, _at(25))
+    assert r.reason.code is ReasonCode.RESERVE_CHARGE and r.setpoint == 800
+    assert "'s nachts onder de doelpiek" in r.reason.text("nl")
+    # The house already takes 4.9 kW: charging stays under the 5 kW target.
+    r = _steps(_zero(hour=3, target=5.0), 30, None, 4900, _at(25))
+    assert r.reason.code is ReasonCode.RESERVE_CHARGE and r.reason.params.get("peak") == 5.0 and r.setpoint < 800
+    # Not in the day, not just below the reserve (hysteresis), not without peak shaving.
+    assert _steps(_zero(hour=14), 30, None, 300, _at(25)).reason.code is not ReasonCode.RESERVE_CHARGE
+    assert _steps(_zero(hour=3), 30, None, 300, _at(39)).reason.code is not ReasonCode.RESERVE_CHARGE
+    assert _steps(_zero(hour=3, peak=False), 30, None, 300, _at(25)).reason.code is not ReasonCode.RESERVE_CHARGE
+
+
+def test_without_peak_shaving_or_when_fast_discharging_no_reserve_is_kept() -> None:
+    r = _steps(_zero(peak=False), 60, None, 600, _at(40, "deliver_760"))
+    assert r.setpoint < 0  # the Netherlands: the battery delivers to the minimum as before
+    r = _steps(_zero(mode=Mode.FAST_DISCHARGE), 30, None, 600, _at(40, "deliver_760"))
+    assert r.setpoint < 0  # the user's own choice
