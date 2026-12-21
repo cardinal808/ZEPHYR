@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.705 — Planner efficiency: one rule, and a value you can fill in yourself
+The planner's round-trip efficiency now follows one rule. Filled in under *Planner → Round-trip efficiency*, it is that value, split evenly over charging and delivering. Empty, it is per set the rolling window of the set's meter, else the set's own power measured over its charge (at least a week and twice the battery through), else a careful 85 %. The sets' own reports per power, which overestimated it (93 % reported against 81 % measured at the socket), no longer set it; they only shape the split. The window's edges now lie on quiet hours: an end in an hour of delivering raised the efficiency by several points within an hour, because the hour's mean charge was compared with the whole hour's energy. The panel's planner line shows the source and the kWh through all sets together.
+
 ### 0.8.704 — Plan screen: battery card as an aligned list
 - Below the bar the battery card is now a compact list with the label on the left and the value on the right, in the same style as the card for now: usable, empty or full in, cost of contents, out of the battery and efficiency this week.
 - Limits, buffer and the number of sets moved to the top right of the card.
