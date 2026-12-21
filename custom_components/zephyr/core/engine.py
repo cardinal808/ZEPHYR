@@ -137,8 +137,11 @@ class ReasonCode(StrEnum):
     NO_PRICES = "no_prices"
     """No longer given (0.8.152); kept for old logs."""
     RESERVE_CHARGE = "reserve_charge"
+    """Zero on the meter with peak shaving: refilling the reserve for peaks at night (#787)."""
     PEAK_RESERVE_HOLD = "peak_reserve_hold"
-    """No longer given (0.8.152); kept for old logs."""
+    """Delivering to the house stops at the reserve for peaks (#787)."""
+    PLAN_BUFFER_PEAK_HOLD = "plan_buffer_peak_hold"
+    """The plan's buffer and the reserve for peaks together (#787)."""
     PLAN_CHARGE = "plan_charge"
     PLAN_CHARGE_WAIT = "plan_charge_wait"
     PLAN_HOLD = "plan_hold"
@@ -262,6 +265,10 @@ REASON_TEXT: dict[ReasonCode, tuple[str, str]] = {
     ReasonCode.PLAN_BUFFER_HOLD: (
         "Plan: keeping the buffer ({buffer} % above the minimum), the battery does not deliver it now.",
         "Plan: houdt de buffer vast ({buffer} % boven het minimum), de accu levert die nu niet.",
+    ),
+    ReasonCode.PLAN_BUFFER_PEAK_HOLD: (
+        "Plan: keeping the buffer and the reserve for peaks ({buffer} % above the minimum); only a quarter peak is shaved from it.",
+        "Plan: houdt buffer en reserve voor pieken vast ({buffer} % boven het minimum); alleen een kwartierpiek gaat eruit.",
     ),
     ReasonCode.PLAN_EXPORT: ("Plan: exporting {power} W from the battery.", "Plan: levert {power} W terug uit de accu."),
     ReasonCode.KEEP_AWAKE: (
@@ -607,14 +614,16 @@ class ZephyrEngine:
         self.peak = PeakShaver()
         """Quarter peak shaving (OPDRACHT-capaciteitstarief): configured by the HA layer, only in Flanders."""
         self.wall_of: Callable[[float], float | None] = lambda _now: None
+        """Wall-clock time (s since the epoch) for the clock quarters (set by the HA layer)."""
         self.hour_of: Callable[[float], int | None] = lambda _now: None
         """Local hour of the day (set by the HA layer): the night the reserve for peaks is refilled."""
         self.peak_reserve_pct = 0.0
         """%-points above each set's minimum kept for quarter peaks (Belgium, peak shaving on; set by
         control): normal delivering stops there, shaving a peak may go on to the minimum."""
         self._peak_now = False
+        """A quarter peak is shaved in this step: the reserve for peaks may be used."""
         self._reserve_charging = False
-        """Wall-clock time (s since the epoch) for the clock quarters (set by the HA layer)."""
+        """Zero on the meter: refilling the reserve now (hysteresis)."""
         self.grid_filter = GridFilter(self.settings)
         self.pulsing = PulseDetector(self.settings.step_threshold)
         """Pulsing load (OPDRACHT-accu-naar-net §3.3): hold the base load instead of following."""
@@ -1179,7 +1188,8 @@ class ZephyrEngine:
         return self.peak.view(wall, self._p1_value)
 
     def _peak_hold(self) -> float:
-        """%-points kept for quarter peaks now (0 without peak shaving or calibrating)."""
+        """%-points kept for quarter peaks now (0 without peak shaving or while fast discharging; a set
+        that calibrates delivers nothing anyway)."""
         if self.mode is Mode.FAST_DISCHARGE or not self.peak.enabled:
             return 0.0  # fast discharging is the user's own choice
         return max(self.peak_reserve_pct, 0.0)
@@ -1687,7 +1697,12 @@ class ZephyrEngine:
         if self._buffer_held(view):
             deliver = 0.0
             why = why or (
-                Reason(ReasonCode.PLAN_BUFFER_HOLD, {"buffer": round(self._hold_buffer)})
+                (
+                    # Buffer and reserve for peaks together: say both, else the buffer looks higher than set.
+                    Reason(ReasonCode.PLAN_BUFFER_PEAK_HOLD, {"buffer": round(self._hold_buffer + self._peak_hold())})
+                    if self._peak_hold() > 0 and not self._peak_now
+                    else Reason(ReasonCode.PLAN_BUFFER_HOLD, {"buffer": round(self._hold_buffer)})
+                )
                 if self._hold_buffer > 0
                 else Reason(ReasonCode.PEAK_RESERVE_HOLD, {"reserve": round(self._peak_hold())})
             )
