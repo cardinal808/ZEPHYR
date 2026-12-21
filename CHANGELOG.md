@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.706 — Flexible loads keep their power when planned halfway through a quarter
+A plan made in the middle of a quarter (plugging in, a new goal, a replan) gave the quarter of now its remaining kWh spread over a whole quarter, so the power in `plan_flexible` blocks dropped with each plan (10 350 W at the start, 6 900 W five minutes in, 3 450 W ten minutes in, below the charger's minimum). The power of a quarter is now its kWh over the part of the quarter the plan covers, for the running run that carries on, for fixed blocks and for the grid-limit check as well.
+
 ### 0.8.705 — Planner efficiency: one rule, and a value you can fill in yourself
 The planner's round-trip efficiency now follows one rule. Filled in under *Planner → Round-trip efficiency*, it is that value, split evenly over charging and delivering. Empty, it is per set the rolling window of the set's meter, else the set's own power measured over its charge (at least a week and twice the battery through), else a careful 85 %. The sets' own reports per power, which overestimated it (93 % reported against 81 % measured at the socket), no longer set it; they only shape the split. The window's edges now lie on quiet hours: an end in an hour of delivering raised the efficiency by several points within an hour, because the hour's mean charge was compared with the whole hour's energy. The panel's planner line shows the source and the kWh through all sets together.
 
