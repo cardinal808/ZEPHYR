@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.8.709 — Card now: seven fixed rows grouped by source
+- The card now shows every flow on its own fixed row, grouped by source: from the sun (to the house, the battery and the grid), from the grid (to the house and the battery) and from the battery (to the house and the grid).
+- Each group has the colour of its source.
+- Charging from sun and grid together no longer gives one combined row, and sun to the grid has its own row.
+
 ### 0.8.708 — Diagnostics show the planner's meter window per set
 The diagnostics now list, per set, what the planner's rolling meter window counted: its days, the kWh in and out at the meter, the energy left in the packs between its ends, the stand-by and what the planner takes from it. A difference with the meter's own totals can be traced from one file.
 
