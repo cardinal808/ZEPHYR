@@ -120,6 +120,8 @@ import {
   type NowRow,
   type NowSource,
   type UpdateState,
+  nowShadowNote,
+  planShadowBar,
 } from "./now";
 import type {
   HomeAssistant,
@@ -1875,7 +1877,7 @@ export class ZephyrPanel extends LitElement {
     let note: string | null = null;
     if (now.mode !== "dynamic_forecasting")
       note = this.tr("plan.mode_note", { mode: this.tr(`mode.${now.mode}`) });
-    else if (!now.live) note = this.tr("plan.shadow_note");
+    else if (planShadowBar(now)) note = this.tr("plan.shadow_note");
     const parts = html`<zephyr-appliances
       inline
       .view=${this.appliancesView}
@@ -2716,7 +2718,7 @@ export class ZephyrPanel extends LitElement {
             </p>`
           : nothing
       }
-      ${now.live ? nothing : html`<div class="foot"><span>${this.tr("now.shadow_note")}</span></div>`}
+      ${nowShadowNote(now) ? html`<div class="foot"><span>${this.tr("now.shadow_note")}</span></div>` : nothing}
     </article>`;
   }
 

@@ -8,6 +8,8 @@ import {
   versionState,
   zephyrUpdate,
   type UpdateState,
+  nowShadowNote,
+  planShadowBar,
 } from "../src/now";
 import { flows } from "../src/flow";
 
@@ -214,5 +216,25 @@ describe("card Nu in shadow mode (OPDRACHT-ui-nu-kaart-schaduwmodus)", () => {
         battery_w: 0,
       }),
     ).toBe(0);
+  });
+});
+
+describe("shadow mode note: the bar on Plan or else the card Now", () => {
+  const base = { live: false, mode: "dynamic_forecasting", price_entity: true };
+  it("the bar says it in Dynamic Forecasting with a price sensor", () => {
+    expect(planShadowBar(base)).toBe(true);
+    expect(nowShadowNote(base)).toBe(false);
+  });
+  it("the card says it in another mode or without a price sensor", () => {
+    for (const now of [{ ...base, mode: "zero_meter" }, { ...base, price_entity: false }]) {
+      expect(planShadowBar(now)).toBe(false);
+      expect(nowShadowNote(now)).toBe(true);
+    }
+  });
+  it("neither says it when live", () => {
+    for (const now of [{ ...base, live: true }, { ...base, live: true, mode: "zero_meter" }]) {
+      expect(planShadowBar(now)).toBe(false);
+      expect(nowShadowNote(now)).toBe(false);
+    }
   });
 });

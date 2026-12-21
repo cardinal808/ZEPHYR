@@ -12,9 +12,9 @@
   },
   "header": {
     "live": "Actief",
-    "shadow": "Rekent mee",
+    "shadow": "Schaduw",
     "live_title": "ZEPHYR stuurt de accu",
-    "shadow_title": "Schaduwmodus: ZEPHYR rekent mee maar stuurt niets"
+    "shadow_title": "ZEPHYR stuurt de accu niet"
   },
   "mode": {
     "standby": "Stand-by",
@@ -38,7 +38,7 @@
   "now": {
     "title": "Nu",
     "waiting": "Wacht op de eerste meting…",
-    "shadow_note": "Zo zou ZEPHYR het doen (schaduwmodus).",
+    "shadow_note": "Schaduwmodus: je ziet wat ZEPHYR zou doen, maar de accu wordt niet aangestuurd.",
     "p1_import": "Net · afname",
     "p1_export": "Net · teruglevering",
     "p1_zero": "Net",
@@ -145,11 +145,10 @@
     "aria": "Prijzen per kwartier; laagst {low} om {low_time}, hoogst {high} om {high_time}. Pijltjestoetsen tonen een kwartier.",
     "legend_price": "Prijs per kwartier",
     "legend_soc": "SOC verwacht",
-    "legend_past": "Lichter = voorbij (wat er echt gebeurde)",
-    "mode_note": "Zo zou het plan zijn. ZEPHYR volgt nu de modus {mode}.",
-    "shadow_note": "ZEPHYR rekent dit plan mee, maar stuurt de accu niet (schaduwmodus).",
-    "tip_empty": "Accu leeg: leveren zodra er weer lading is",
-    "legend_empty": "Accu leeg (niets meer boven minimum en buffer)",
+    "mode_note": "ZEPHYR volgt dit plan nu niet, want de modus {mode} is gekozen.",
+    "shadow_note": "De schaduwmodus staat aan. Je ziet hier wat ZEPHYR zou doen, maar de accu wordt niet aangestuurd.",
+    "tip_empty": "Accu op minimum: leveren zodra er weer lading is",
+    "legend_empty": "Accu op minimum",
     "legend_soc_past": "SOC gemeten",
     "actual": "werkelijk",
     "no_record": "Niet vastgelegd (HA stond uit)",
@@ -388,7 +387,7 @@
       "null": "–"
     },
     "cell_note": "Celverschil = hoogste min laagste celspanning in de accu (de set meldt per 10 mV). In het midden van de lading zegt het weinig: de spanning van LiFePO4 is daar vlak. Het wordt beoordeeld als de accu (bijna) vol is en met weinig stroom laadt (hooguit 0,1 C): tot 30 mV Goed, tot 100 mV Balanceert (normaal bovenin; de set werkt het weg), daarboven Onbalans.",
-    "activity_title": "Wat deed de set · afgelopen 24 uur",
+    "activity_title": "Activiteit · afgelopen 24 uur",
     "no_activity": "Nog geen kwartieren in het kostenlogboek.",
     "status": {
       "offline": "Offline",
@@ -404,7 +403,7 @@
     },
     "not_judged": "bij vol beoordeeld",
     "not_judged_title": "Het celverschil wordt beoordeeld als de accu (bijna) vol is en met weinig stroom laadt.",
-    "days_title": "Wat deed de accu per dag · afgelopen 7 dagen",
+    "days_title": "Accutotalen · afgelopen 7 dagen",
     "days_solar": "laden uit zon",
     "days_grid": "laden uit net",
     "days_house": "leveren aan huis",
@@ -2273,7 +2272,7 @@
   },
   "bill": {
     "title": "Energierekening · {period}",
-    "sub_month": "Wat je stroomrekening deze maand ongeveer wordt: wat al gebruikt is, een schatting voor de rest van de maand en de vaste kosten.",
+    "sub_month": "Wat je stroomrekening deze maand ongeveer wordt, inclusief vaste kosten. Toekomstig verbruik is geschat.",
     "sub_year": "Alleen wat ZEPHYR gemeten of teruggerekend heeft: vanaf {date}.",
     "period": "Periode van de rekening",
     "month": "Maand",

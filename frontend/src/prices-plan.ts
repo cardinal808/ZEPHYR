@@ -1211,7 +1211,6 @@ export class ZephyrPricesPlan extends LitElement {
       <span class="li"
         ><span class="line"></span>${this.tr("plan.legend_soc")}</span
       >
-      <span class="li">${this.tr("plan.legend_past")}</span>
     </div>`;
   }
 

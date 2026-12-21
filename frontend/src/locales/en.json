@@ -14,7 +14,7 @@
     "live": "Active",
     "shadow": "Shadow",
     "live_title": "ZEPHYR controls the battery",
-    "shadow_title": "Shadow mode: ZEPHYR calculates but does not control"
+    "shadow_title": "ZEPHYR does not control the battery"
   },
   "mode": {
     "standby": "Standby",
@@ -38,7 +38,7 @@
   "now": {
     "title": "Now",
     "waiting": "Waiting for the first measurement…",
-    "shadow_note": "What ZEPHYR would do (shadow mode).",
+    "shadow_note": "Shadow mode: you see what ZEPHYR would do, but it does not control the battery.",
     "p1_import": "Grid · import",
     "p1_export": "Grid · export",
     "p1_zero": "Grid",
@@ -145,11 +145,10 @@
     "aria": "Prices per quarter; lowest {low} at {low_time}, highest {high} at {high_time}. Arrow keys show a quarter.",
     "legend_price": "Price per quarter",
     "legend_soc": "SOC expected",
-    "legend_past": "Lighter = past (what actually happened)",
-    "mode_note": "This is what the plan would be. ZEPHYR now follows the mode {mode}.",
-    "shadow_note": "ZEPHYR calculates this plan but does not control the battery (shadow mode).",
-    "tip_empty": "Battery empty: delivers as soon as there is charge again",
-    "legend_empty": "Battery empty (nothing left above minimum and buffer)",
+    "mode_note": "ZEPHYR is not following this plan now, because the mode {mode} is selected.",
+    "shadow_note": "Shadow mode is on. You see what ZEPHYR would do, but it does not control the battery.",
+    "tip_empty": "Battery at minimum: delivers as soon as there is charge again",
+    "legend_empty": "Battery at minimum",
     "legend_soc_past": "SOC measured",
     "actual": "actual",
     "no_record": "Not recorded (HA was off)",
@@ -323,7 +322,7 @@
       "no_grid_charge_small": "Charging from the grid would bring at most {eur}; the plan leaves it.",
       "no_grid_charge_pair": "Best pair: charge at {t1} for {p1}, use at {t2} for {p2}.",
       "no_grid_charge_full": "Charging from the grid is not needed: the battery is (nearly) full.",
-      "no_grid_charge_covered": "Charging from the grid is not needed: what is in the battery now already covers the dear quarters.",
+      "no_grid_charge_covered": "Charging from the grid is not needed: what is in the battery now already covers the expensive quarters.",
       "deliver_small": "The battery uses its last charge here ({later}); the gain is small.",
       "deliver_empty": "Empty from {time}; after that the house runs on the grid.",
       "hold_for_forecast": "Holding for {day}: expected {forecast} (± {margin}), {when} could get {known}.",
@@ -388,7 +387,7 @@
       "null": "–"
     },
     "cell_note": "Cell difference = highest minus lowest cell voltage in the battery (the set reports per 10 mV). In the middle of the charge it says little: the voltage of LiFePO4 is flat there. It is judged when the battery is (nearly) full with a small current (at most 0.1 C): up to 30 mV Good, up to 100 mV Balancing (normal near full; the set works it away), above that Imbalance.",
-    "activity_title": "What the set did · last 24 hours",
+    "activity_title": "Activity · last 24 hours",
     "no_activity": "No quarters in the cost log yet.",
     "status": {
       "offline": "Offline",
@@ -404,7 +403,7 @@
     },
     "not_judged": "judged when full",
     "not_judged_title": "The cell difference is judged when the battery is (nearly) full and the current is small.",
-    "days_title": "What the battery did per day · last 7 days",
+    "days_title": "Battery totals · last 7 days",
     "days_solar": "charged from solar",
     "days_grid": "charged from grid",
     "days_house": "delivered to house",
@@ -2273,7 +2272,7 @@
   },
   "bill": {
     "title": "Energy bill · {period}",
-    "sub_month": "Roughly what your electricity bill will be this month: what was used so far, an estimate for the rest of the month and the fixed costs.",
+    "sub_month": "Roughly what your electricity bill will be this month, fixed costs included. Future use is estimated.",
     "sub_year": "Only what ZEPHYR measured or worked out: from {date}.",
     "period": "Period of the bill",
     "month": "Month",
@@ -2438,7 +2437,7 @@
     "sub": "Per source, day {n} ahead, over the last 14 days. Green = better.",
     "rank_corr": "Order (rank correlation)",
     "cheap_hit": "8 cheapest quarters hit",
-    "dear_hit": "8 dearest quarters hit",
+    "dear_hit": "8 most expensive quarters hit",
     "level_bias": "Level (mean offset)",
     "mean_error": "Mean error",
     "mean_error_anchored": "Error after adjusting",
