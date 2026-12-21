@@ -785,7 +785,7 @@ async def test_price_forecast_indicative(hass: HomeAssistant, fake_sets: FakeSet
     assert planner.outcome.slots[-1].start < known_end  # still not in the plan
     panel = planner.forecast_panel()
     assert set(panel["sources"]) == {"jeroen", "dyntarnl", "epex"} and panel["sources"]["jeroen"]["runs"] == 1
-    assert panel["sources"]["epex"]["on"] is False and panel["sources"]["epex"]["runs"] == 0
+    assert panel["sources"]["epex"]["on"] is True and panel["sources"]["epex"]["runs"] == 0  # measured always; no answer here
     assert panel["anchor_on"] is False and "slots" not in panel["sources"]["jeroen"]
 
     hass.states.async_set(JEROEN, "0.36", {"unit_of_measurement": "€/kWh"})  # a value, but nothing to read
@@ -948,10 +948,11 @@ async def test_all_forecasts_side_by_side(hass: HomeAssistant) -> None:
     assert source.compare_all(lambda moment: 0.20) is None
 
 
-async def test_epex_predictor_is_always_asked_but_kept_only_when_measured(hass: HomeAssistant, aioclient_mock: Any) -> None:
+async def test_epex_predictor_is_always_asked_and_measured(hass: HomeAssistant, aioclient_mock: Any) -> None:
     """7-12: its documented /prices answer; the quarters from knownUntil on are the forecast.
-    OPDRACHT-prijsverwachting-alle-bronnen-ophalen: always asked (the list shows how far it looks),
-    its runs kept only when measured. A failing service is an error in the diagnosis, nothing more."""
+    OPDRACHT-prijsverwachting-alle-bronnen-ophalen: always asked (the list shows how far it looks).
+    OPDRACHT-prijsvoorspelling-jeroen-meten-ook-als-niet-gekozen: its runs are kept whether *Measure*
+    is on or not. A failing service is an error in the diagnosis, nothing more."""
     from custom_components.zephyr.price_forecast_source import EPEX_URL, PriceForecastSource
 
     first = dt_util.start_of_local_day(dt_util.now().date() + timedelta(days=1)).astimezone(dt_util.UTC)
@@ -963,7 +964,8 @@ async def test_epex_predictor_is_always_asked_but_kept_only_when_measured(hass: 
     assert source.candidates(lambda _m: None)["candidates"][-1]["pending"] is True
     source._on_epex_tick(dt_util.utcnow())
     await hass.async_block_till_done()
-    assert aioclient_mock.call_count == 1 and source.epex is not None and source.epex_runs == []
+    after_six = dt_util.now().hour >= 6  # one run a day, kept from 06:00
+    assert aioclient_mock.call_count == 1 and source.epex is not None and len(source.epex_runs) == int(after_six)
     epex = source.candidates(lambda _m: None)["candidates"][-1]
     assert epex["pending"] is False and epex["hours_ahead"] is not None and epex["error"] is None
     aioclient_mock.clear_requests()
@@ -1957,3 +1959,25 @@ async def test_the_sets_reports_never_give_more_than_the_maximum(
     await _tick(hass, freezer, 10)
     battery = entry.runtime_data.planner.outcome.battery
     assert battery.eta_in == 0.931 and battery.eta_out == ETA_MAX
+
+
+async def test_a_forecast_sensor_not_chosen_is_measured_too(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """OPDRACHT-prijsvoorspelling-jeroen-meten-ook-als-niet-gekozen: jeroen.nl's sensor is measured
+    while another source (or none) is chosen, one run a day from 06:00; before, only when chosen, so
+    its figures stood still after switching to DynTarNL."""
+    _set_prices(hass)
+    entry = await _setup(hass, fake_sets, freezer, (9, 0), price_entity=PRICE)
+    known_end = local_midnight(2, dt_util.utcnow(), dt_util.get_default_time_zone()).astimezone(dt_util.UTC)
+    _jeroen(hass, known_end, 2 * 96, dt_util.utcnow() - timedelta(hours=5))
+    source = entry.runtime_data.planner.price_forecast
+    await _tick(hass, freezer, 900)
+    assert source.runs == []  # looked for at 09:00, before the sensor was there: again at 10:00
+    await _tick(hass, freezer, 3600)
+    assert source.uses is None and source.measured_sensor == JEROEN
+    assert len(source.runs) == 1 and source.runs[0]["day"] == dt_util.now().date().isoformat()
+    candidate = next(c for c in source.candidates(lambda _m: None)["candidates"] if c.get("entity") == JEROEN)
+    assert candidate["runs"] == 1
+    await _tick(hass, freezer, 900)
+    assert len(source.runs) == 1  # one run a day

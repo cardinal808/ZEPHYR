@@ -237,6 +237,9 @@ class PriceForecastSource:
         self._scales: dict[int, float] = {}
         self._scales_at: datetime | None = None
         """§2.1.3 per source: the fixed offset of its last run's first day, or None."""
+        self._found_sensor: str | None = None
+        """A forecast sensor found while none is chosen (its runs are kept for the comparison)."""
+        self._sensor_looked: datetime | None = None
         self.apply_options(options)
 
     def apply_options(self, options: Mapping[str, Any]) -> None:
@@ -387,8 +390,10 @@ class PriceForecastSource:
         kind = self.epex_kind
         forecast = raw if kind == "market" else converted(raw, lambda v: to_market(v, kind, energy_tax, vat))
         self.epex = forecast
-        if self.epex_on and forecast.slots:
-            self._keep_run(forecast, dt_util.utcnow(), self.epex_runs)  # measured or chosen only
+        if forecast.slots:
+            # OPDRACHT-prijsvoorspelling-jeroen-meten-ook-als-niet-gekozen: every source present is
+            # measured, chosen or not (before: only with *Measure* on or chosen).
+            self._keep_run(forecast, dt_util.utcnow(), self.epex_runs)
 
     def _known_at(self, start: datetime) -> float | None:
         known = self._known.get(start)
@@ -399,8 +404,39 @@ class PriceForecastSource:
         """The planner uses DynTarNL's forecast (chosen, or a DynTarNL sensor chosen)."""
         return self.uses == DYNTARNL
 
+    @property
+    def measured_sensor(self) -> str | None:
+        """The forecast sensor (jeroen.nl's format) whose runs are kept: the chosen one, else the first
+        found (OPDRACHT-prijsvoorspelling-jeroen-meten-ook-als-niet-gekozen)."""
+        if self.source == "sensor" and self.entity and not self._dyntarnl_sensor(self.entity):
+            return self.entity
+        return self._found_sensor
+
+    def _measure_sensor(self, now: datetime) -> None:
+        """Keep a run a day of the forecast sensor, chosen or not: every source present is measured.
+        A sensor not chosen is looked for at most once an hour while the day has no run yet; its run is
+        the forecast as the sensor gives it."""
+        local = dt_util.as_local(now)
+        if not self._loaded or local.hour < SAVE_AFTER_HOUR or any(r.get("day") == local.date().isoformat() for r in self.runs):
+            return
+        chosen = self.source == "sensor" and self.entity and not self._dyntarnl_sensor(self.entity)
+        if not chosen:
+            hour = now.replace(minute=0, second=0, microsecond=0)
+            if self._sensor_looked == hour:
+                return
+            self._sensor_looked = hour
+            self._found_sensor = next(iter(self._forecast_sensors()), None)
+        entity = self.measured_sensor
+        state = self.hass.states.get(entity) if entity else None
+        if state is None:
+            return
+        forecast = parse_forecast(state.state, state.attributes)
+        if forecast.readable and forecast.slots:
+            self._keep_run(forecast, now, self.runs)
+
     def extend(self, markets: Sequence[tuple[datetime, float, bool]], now: datetime, tz: tzinfo) -> Extension | None:
         """The horizon with the forecast, or None when the source is off."""
+        self._measure_sensor(now)
         uses = self.uses
         if not self.active or uses is None:
             self.last = None
@@ -459,8 +495,6 @@ class PriceForecastSource:
             forecast = scaled(forecast, scale_for)
         self._extended = forecast
         self.last = extend_markets(markets, forecast, now, tz, self.days, self.value)
-        if uses == "jeroen":
-            self._keep_run(forecast, now, self.runs)  # DynTarNL and EpexPredictor keep theirs when asked
         return self.last
 
     # --- runs for the backtest (§3.6) ---------------------------------------------------
@@ -862,10 +896,10 @@ class PriceForecastSource:
                     "name": state.attributes.get("friendly_name") or state.entity_id,
                     "hours_ahead": ahead(forecast),
                     "made": made(forecast),
-                    # The kept runs are of the sensor in use; another sensor has none yet.
+                    # The kept runs are of the sensor measured (chosen or found); another has none yet.
                     **(
                         measured("jeroen")
-                        if state.entity_id == self.entity
+                        if state.entity_id == self.measured_sensor
                         else {"runs": 0, "quality": {}, "mean_error": None, "best": False}
                     ),
                 }
@@ -927,7 +961,7 @@ class PriceForecastSource:
                 },
                 EPEX: {
                     "name": EPEX_SOURCE["name"],
-                    "on": self.epex_on,
+                    "on": True,  # measured always now
                     "runs": len(self.epex_runs),
                     "quality": self.quality(actual, runs=self.epex_runs),
                     "suspect_offset": self.offsets.get(EPEX),
@@ -984,7 +1018,7 @@ class PriceForecastSource:
             "offset_runs": self.offset_runs.get("jeroen", []),
             "compare_sources": self.compare_sources(actual),
             "epex": {
-                "on": self.epex_on,
+                "on": True,  # measured always now
                 "region": self.epex_region,
                 "error": self.epex_error,
                 "made": None if self.epex is None or self.epex.made is None else self.epex.made.isoformat(),
