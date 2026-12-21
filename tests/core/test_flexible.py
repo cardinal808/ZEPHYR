@@ -348,3 +348,53 @@ def test_the_plan_says_what_fixed_blocks_changed_and_shows_them() -> None:
     assert view[0]["start"] == (NOW + 8 * QUARTER).isoformat() and view[0]["end"] == (NOW + 16 * QUARTER).isoformat()
     assert view[0]["cost"] == pytest.approx(plans["ev"].cost, abs=0.01)
     assert fixed_per_quarter(plans)[NOW + 8 * QUARTER] == [{"key": "ev", "kw": 3.7}]
+
+
+def _charger(kwh: float, **kw: object) -> FlexRequest:
+    return _req(kwh, hours=8, **{"max_w": 10350.0, "min_w": 4140.0, **kw})
+
+
+@pytest.mark.parametrize("minutes", [0, 5, 10])
+def test_planning_halfway_a_quarter_keeps_the_power_of_that_quarter(minutes: int) -> None:
+    """A plan made in the middle of a quarter gives that quarter the same power as at its start, not
+    the rest of its kWh spread over a whole quarter (10 350 W, 6 900 W, 3 450 W under the minimum)."""
+    slots = _slots([0.10] * 4 + [0.40] * 28)  # the first hour is the cheapest
+    now = NOW + timedelta(minutes=minutes)
+    plan = place_flexible(slots, _charger(20.0), (), now)
+    assert plan.blocks()[0]["power_w"] == 10350
+    assert plan.power_at(now) == pytest.approx(10350)
+    assert plan.quarters[NOW] == pytest.approx(10.35 * (15 - minutes) / 60)  # the energy: only the rest of the quarter
+
+
+def test_planning_again_in_a_running_run_keeps_its_power() -> None:
+    """Each new plan halfway through a quarter of a running run (plug in, a new goal, a replan)
+    keeps the power; before, it went down with every plan."""
+    slots = _slots([0.10] * 4 + [0.40] * 28)
+    plan = place_flexible(slots, _charger(20.0), (), NOW)
+    for minutes in (5, 10, 14):
+        now = NOW + timedelta(minutes=minutes)
+        plan = place_flexible(slots, _charger(20.0 - 10.35 * minutes / 60), (), now, previous=plan)
+        assert plan.power_at(now) == pytest.approx(10350)
+        assert plan.blocks()[0]["power_w"] == 10350
+
+
+def test_less_energy_lowers_the_power_but_not_the_rest_of_the_quarter() -> None:
+    """With less energy still needed the last run is lower, also in the quarter of now, and no
+    lower than the energy asks for."""
+    slots = _slots([0.10] + [0.40] * 31)  # only the quarter of now is cheap
+    now = NOW + timedelta(minutes=10)
+    # 5 minutes at 6 kW: 0.5 kWh.
+    plan = place_flexible(slots, _charger(0.5, min_block_min=0), (), now)
+    assert plan.reachable and plan.kwh == pytest.approx(0.5)
+    assert plan.power_at(now) == pytest.approx(6000)
+    assert [b["power_w"] for b in plan.blocks()] == [6000]
+
+
+def test_a_fixed_block_halfway_a_quarter_keeps_its_power() -> None:
+    from zephyr_core.flexible import place_fixed
+
+    req = _fixed(0, 8, watts=7400.0)
+    now = NOW + timedelta(minutes=10)
+    plan = place_fixed(_slots([0.2] * 32), req, now)
+    assert plan.power_at(now) == pytest.approx(7400)
+    assert plan.blocks() == [{"start": NOW.isoformat(), "end": (NOW + 8 * QUARTER).isoformat(), "power_w": 7400}]
