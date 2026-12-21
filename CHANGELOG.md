@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.699 — Planner: a new meter window plans again, and the set's reports stay below 98 %
+When the meter's rolling window is worked out and its result changes, ZEPHYR plans again right away, so the efficiency the planner uses and the panel's "from the meter" line say the same thing. Without a meter that counts, the set's own reports are used as before, but never above 98 % for charging or delivering: they gave 98.5 % delivering while the sets' meters measured a round trip of about 81 %.
+
 ### 0.8.698 — Battery efficiency from the meter: panel follows the rolling window
 - The planner line on the battery tab says over how many days and kWh the meter's efficiency counts; the explanation shows the window and when it started again.
 - The section to compute the efficiency from history, and the field for a state of charge from an earlier integration, are gone from the set dialog; the meter now keeps a rolling window by itself.
