@@ -275,6 +275,12 @@ def _planner_efficiency(runtime: Any, key: str) -> dict[str, Any] | None:
     view["days_learned"] = len(counter.bands) if counter is not None else None
     # OPDRACHT-rendement-nieuwe-set §3.5: what the meter choice used and why (null without a meter).
     view["meter_basis"] = runtime.set_meters.basis_of(key) if runtime.set_meters is not None else None
+    # OPDRACHT rendement 21-12: what the planner's one number rests on, for all sets together
+    # (source manual / meter / set / default, the days and the kWh through all sets).
+    last = runtime.set_meters.last_planner if runtime.set_meters is not None else None
+    view["planner_basis"] = (last or {}).get("basis")
+    if view["planner_basis"]:
+        view["source"] = view["planner_basis"]["source"]
     return view
 
 

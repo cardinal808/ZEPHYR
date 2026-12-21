@@ -162,12 +162,12 @@ async def test_the_efficiency_from_the_history_is_shown_first_and_used_after_the
     result = (await client.receive_json())["result"]["meter_history"]
     assert result["state"] == "done" and result["efficiency"] == 0.75 and result["in_use"] is False
     usable = meters.planner_efficiency(0.95, 0.9, 10.0)
-    assert usable["source"] == "set"
+    assert usable["source"] == "default"
     # VOORSTEL-meter-rte-rollend-venster: *Gebruiken in de planner* is still kept, but the planner
     # takes the meter's rolling window, not the history read once.
     await client.send_json_auto_id({"type": "zephyr/sets/meter_history/use", "set_id": key, "use": True})
     assert (await client.receive_json())["result"]["meter_history"]["in_use"] is True
-    assert meters.planner_efficiency(0.95, 0.9, 10.0)["source"] == "set"
+    assert meters.planner_efficiency(0.95, 0.9, 10.0)["source"] == "default"
     meters.live[key] = {
         "meter": True,
         "efficiency_meter": 0.74,

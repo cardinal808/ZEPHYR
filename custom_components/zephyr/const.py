@@ -171,6 +171,8 @@ CONF_PEAK_SHAVING: Final = "peak_shaving"
 CONF_PEAK_TARGET: Final = "peak_target_kw"
 CONF_PEAK_MONTH_ENTITY: Final = "peak_month_entity"
 CONF_PEAK_RESERVE: Final = "peak_reserve_kwh"
+CONF_PLANNER_RTE: Final = "planner_rte"
+"""The round trip (%) the planner takes when filled in, instead of what ZEPHYR measures."""
 """kWh the planner keeps for peaks (empty = automatic: 2 kWh per set, at most 30 % of the usable energy)."""
 """OPDRACHT-capaciteitstarief: quarter peak shaving (Flanders), a fixed target (kW, empty = automatic)
 and the meter's month peak (``1-0:1.6.0``)."""

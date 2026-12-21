@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.helpers.sun import is_up
 from homeassistant.util import dt as dt_util
 
+from .const import CONF_PLANNER_RTE
 from .core.energy_counters import LEARN_CYCLES, band_etas, effective_eta
 from .core.forecast_plan import (
     DEFAULT_LOAD_KWH_PER_HOUR,
@@ -79,12 +80,14 @@ class InputsMixin(PlanRunnerBase):
         if meters is not None:
             # The split of a meter's round trip follows the set's reports, not the SOC correction: that
             # has one direction only until both have days (OPDRACHT-planner-rendement-splitsing §1).
-            use = meters.planner_efficiency(eta_in, eta_out, self_use_w, reported)
-            if use["source"] != "set":
-                f_in, f_out = use["eta_in"] / eta_in, use["eta_out"] / eta_out
-                bands_in = tuple((lo, hi, round(min(e * f_in, ETA_MAX), 4)) for lo, hi, e in bands_in)
-                bands_out = tuple((lo, hi, round(min(e * f_out, ETA_MAX), 4)) for lo, hi, e in bands_out)
-                eta_in, eta_out, self_use_w = use["eta_in"], use["eta_out"], use["drain_w"]
+            # One rule (OPDRACHT rendement 21-12): the round trip filled in, else per set the meter,
+            # its own power over the SoC, or a careful default; the bands keep their shape.
+            manual = self.runtime.options.get(CONF_PLANNER_RTE)
+            use = meters.planner_efficiency(eta_in, eta_out, self_use_w, reported, float(manual) / 100 if manual else None)
+            f_in, f_out = use["eta_in"] / eta_in, use["eta_out"] / eta_out
+            bands_in = tuple((lo, hi, round(min(e * f_in, ETA_MAX), 4)) for lo, hi, e in bands_in)
+            bands_out = tuple((lo, hi, round(min(e * f_out, ETA_MAX), 4)) for lo, hi, e in bands_out)
+            eta_in, eta_out, self_use_w = use["eta_in"], use["eta_out"], use["drain_w"]
         # Without a meter that counts, the set's reports: never above ETA_MAX either (they gave 98.5 %
         # delivering, while the sets' meters measured a round trip of ~81 %).
         eta_in, eta_out = min(eta_in, ETA_MAX), min(eta_out, ETA_MAX)
