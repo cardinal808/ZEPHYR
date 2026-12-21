@@ -82,7 +82,8 @@
     "stored_cost_partial": "over {kwh} met bekende herkomst",
     "stored_cost_title": "Wat de energie in de accu gekost heeft, uit het kostenlogboek (elk kwartier bijgewerkt). Uit het net geladen telt tegen de all-in prijs van dat kwartier, zonne-overschot tegen de terugleverprijs die je misliep. Geladen: de gemiddelde prijs per kWh die erin ging. Verlies verandert die niet; het kostenlogboek boekt het als verlies. Bij leveren gaat er naar verhouding af.",
     "stored_cost_out": "Uit de accu ca. {out} ct/kWh",
-    "stored_cost_out_title": "Een schatting: de prijs per geladen kWh gedeeld door het rendement (laden + leveren) waarmee de planner rekent ({rt} %). Daarmee zit het verlies bij laden én bij leveren erin, zodat je hem kunt vergelijken met nu uit het net kopen. Het werkelijke rendement hangt af van het vermogen, de temperatuur en de SOC."
+    "stored_cost_out_title": "Een schatting: de prijs per geladen kWh gedeeld door het rendement (laden + leveren) waarmee de planner rekent ({rt} %). Daarmee zit het verlies bij laden én bij leveren erin, zodat je hem kunt vergelijken met nu uit het net kopen. Het werkelijke rendement hangt af van het vermogen, de temperatuur en de SOC.",
+    "rte_week": "deze week"
   },
   "next": {
     "title": "Volgende stap",
@@ -536,7 +537,7 @@
     "switches_today_tip": "gaan laden: {charge} · gaan leveren: {deliver} · waarvan door ZEPHYR gevraagd: {own}",
     "days_week_efficiency_meter": "rendement {meter} (meter) · {set} (set)",
     "eff_title": "Rendement per set",
-    "eff_note": "Laatste 7 dagen. Meter: aan het stopcontact, inclusief stand-by. Set: wat de set zelf meldt.",
+    "eff_note": "Deze week. Meter: aan het stopcontact, inclusief stand-by. Set: wat de set zelf meldt.",
     "eff_both": "{meter} (meter) · {set} (set)",
     "eff_no_meter": "geen meter · {set} (set)",
     "eff_standby": "stand-by {w} W",
@@ -584,7 +585,6 @@
       "no": "Nee",
       "help": "Alleen met een omvormer op die poort meldt ZEPHYR als de poort dicht staat. Panelen op de MPPT-ingangen tellen hier niet."
     },
-    "planner_eta": "Planner rekent met: laden {in} %, leveren {out} % (heen en terug {rte} %)",
     "planner_eta_set_days": ", gemeten over de laatste {n} dagen",
     "planner_eta_set_day": ", gemeten over de laatste dag",
     "planner_eta_meter": ", uit de meter van de set",
@@ -607,7 +607,10 @@
     "planner_eta_meter_window": ", uit de meter: laatste {n} dagen ({kwh} kWh erin)",
     "planner_eta_window": "Venster van de meter: {from} t/m {to}.",
     "planner_eta_since": "Opnieuw begonnen op {since}, na een wijziging van de meter of de capaciteit.",
-    "planner_eta_title_meter": "De planner rekent met het rendement uit de meter van de set, over de laatste dagen (hooguit 60), en het eigen verbruik in rust apart. De SOC telt alleen aan het begin en eind van dat venster."
+    "planner_eta_title_meter": "De planner rekent met het rendement uit de meter van de set, over de laatste dagen (hooguit 60), en het eigen verbruik in rust apart. De SOC telt alleen aan het begin en eind van dat venster.",
+    "eff_title_planner": "Rendement",
+    "planner_eta_label": "Planner (alle sets)",
+    "planner_eta_value": "laden {in} %, leveren {out} % (heen en terug {rte} %)"
   },
   "settings": {
     "title": "Instellingen",

@@ -3026,7 +3026,10 @@ export class ZephyrPanel extends LitElement {
               ${this.tr("battery.rte_meter_rest", { value })}`
           : this.tr("battery.rte", { value })
       }
-      <span class="muted">· ${this.tr("sets.days_n", { n: days })}</span></span
+      <span class="muted"
+        >·
+        ${days === 7 ? this.tr("battery.rte_week") : this.tr("sets.days_n", { n: days })}</span
+      ></span
     >`;
   }
 

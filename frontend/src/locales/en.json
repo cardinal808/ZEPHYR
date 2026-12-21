@@ -82,7 +82,8 @@
     "stored_cost_partial": "over {kwh} of known origin",
     "stored_cost_title": "What the energy in the battery cost, from the cost log (updated every quarter). Charged from the grid counts at that quarter's all-in price, solar surplus at the export price given up. Charged: the average price per kWh that went in. Losses do not change it; the cost log books them as a loss. Delivering takes off a proportional share.",
     "stored_cost_out": "Out of the battery approx. {out} ct/kWh",
-    "stored_cost_out_title": "An estimate: the price per kWh charged divided by the round-trip efficiency the planner uses ({rt} %). So it includes the losses of charging and of delivering, and compares with buying from the grid now. The real efficiency depends on the power, the temperature and the SOC."
+    "stored_cost_out_title": "An estimate: the price per kWh charged divided by the round-trip efficiency the planner uses ({rt} %). So it includes the losses of charging and of delivering, and compares with buying from the grid now. The real efficiency depends on the power, the temperature and the SOC.",
+    "rte_week": "this week"
   },
   "next": {
     "title": "Next step",
@@ -536,7 +537,7 @@
     "switches_today_tip": "started charging: {charge} · started delivering: {deliver} · asked by ZEPHYR: {own}",
     "days_week_efficiency_meter": "efficiency {meter} (meter) · {set} (set)",
     "eff_title": "Efficiency per set",
-    "eff_note": "Last 7 days. Meter: at the socket, stand-by included. Set: what the set reports itself.",
+    "eff_note": "This week. Meter: at the socket, stand-by included. Set: what the set reports itself.",
     "eff_both": "{meter} (meter) · {set} (set)",
     "eff_no_meter": "no meter · {set} (set)",
     "eff_standby": "stand-by {w} W",
@@ -584,7 +585,6 @@
       "no": "No",
       "help": "Only with an inverter on that port does ZEPHYR warn when the port is closed. Panels on the MPPT inputs do not count here."
     },
-    "planner_eta": "The planner counts with: charging {in} %, delivering {out} % (round trip {rte} %)",
     "planner_eta_set_days": ", measured over the last {n} days",
     "planner_eta_set_day": ", measured over the last day",
     "planner_eta_meter": ", from the set's meter",
@@ -607,7 +607,10 @@
     "planner_eta_meter_window": ", from the meter: last {n} days ({kwh} kWh in)",
     "planner_eta_window": "Meter window: {from} to {to}.",
     "planner_eta_since": "Started again on {since}, after a change of the meter or the capacity.",
-    "planner_eta_title_meter": "The planner counts with the efficiency from the set's meter, over the last days (at most 60), and the self-use at rest apart. The SOC only counts at the start and end of that window."
+    "planner_eta_title_meter": "The planner counts with the efficiency from the set's meter, over the last days (at most 60), and the self-use at rest apart. The SOC only counts at the start and end of that window.",
+    "eff_title_planner": "Efficiency",
+    "planner_eta_label": "Planner (all sets)",
+    "planner_eta_value": "charging {in} %, delivering {out} % (round trip {rte} %)"
   },
   "settings": {
     "title": "Settings",
