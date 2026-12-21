@@ -43,6 +43,9 @@ class Totals:
     solar_power: float
     sets_online: int
     sets_configured: int
+    pack_power: float = 0.0
+    """Net power into the packs (+ charging, − delivering), the same fields as the energy counters:
+    with DC solar it charges the packs while ``power`` (the set's AC exchange) stays ~0 (#781)."""
 
 
 def _counts_for_energy(s: SetSnapshot, now: float) -> bool:
@@ -72,6 +75,7 @@ def compute_totals(sets: Iterable[SetSnapshot], now: float) -> Totals:
     charge = sum(max(s.report.battery_power_ac, 0.0) for s in power_sets if s.report is not None)
     discharge = sum(max(-s.report.battery_power_ac, 0.0) for s in power_sets if s.report is not None)
     solar = sum(s.report.solar_power for s in power_sets if s.report is not None)
+    packs = sum(pack_power(s.report) for s in power_sets if s.report is not None)
     return Totals(
         soc=soc,
         capacity_kwh=capacity_out,
@@ -82,7 +86,14 @@ def compute_totals(sets: Iterable[SetSnapshot], now: float) -> Totals:
         solar_power=round(solar, 1),
         sets_online=len(power_sets),
         sets_configured=len(sets),
+        pack_power=round(packs, 1),
     )
+
+
+def pack_power(report: SetReport) -> float:
+    """W into the set's packs (+) or out of them (−): ``outputPackPower`` − ``packInputPower``, the
+    fields ``energy_charged`` / ``energy_discharged`` count (issue #781)."""
+    return max(report.charge_power_ac, 0.0) - max(report.deliver_power_ac, 0.0)
 
 
 COST_HOLD_SECONDS: Final = 60.0

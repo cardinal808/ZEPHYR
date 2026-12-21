@@ -51,7 +51,7 @@ async def test_install_creates_entities(hass: HomeAssistant, fake_sets: FakeSets
     assert float(hass.states.get("sensor.zephyr_set_1_state_of_charge").state) == 54
     # Recorder §2.4/§2.5: with one set the power per set duplicates the total: off by default.
     registry = er.async_get(hass)
-    for key in ("power", "discharge_power", "charge_power", "setpoint"):
+    for key in ("power", "pack_power", "discharge_power", "charge_power", "setpoint"):
         item = registry.async_get(f"sensor.zephyr_set_1_{key}")
         assert item is not None and item.disabled_by is er.RegistryEntryDisabler.INTEGRATION, key
         assert hass.states.get(f"sensor.zephyr_set_1_{key}") is None
@@ -66,6 +66,7 @@ async def test_install_creates_entities(hass: HomeAssistant, fake_sets: FakeSets
     assert float(hass.states.get("sensor.zephyr_state_of_charge").state) == 54
     assert float(hass.states.get("sensor.zephyr_capacity").state) == pytest.approx(11.04)
     assert float(hass.states.get("sensor.zephyr_power").state) == -760
+    assert float(hass.states.get("sensor.zephyr_pack_power").state) < 0  # #781: out of the packs
     assert hass.states.get("sensor.zephyr_sets_online").state == "1"
 
 

@@ -161,6 +161,9 @@
       "power": {
         "name": "Battery power"
       },
+      "pack_power": {
+        "name": "Battery power (packs)"
+      },
       "charge_power": {
         "name": "Charge power"
       },
