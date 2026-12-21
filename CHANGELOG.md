@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.701 — Price forecast: every source present is measured, chosen or not
+The comparison of price forecasts now keeps a run a day of every source that is there: a jeroen.nl sensor is measured also when DynTarNL or EpexPredictor is chosen (its figures stood still after switching), and EpexPredictor also with *Measure* off. Only error figures are compared and shown, as before.
+
 ### 0.8.700 — Battery tab: planner efficiency apart from the weekly figures
 - The line with what the planner counts with moved from the weekly report to its own row "Planner (all sets)" in the efficiency card, with its source (for example the meter window) below it.
 - Without meters per set, that card shows only the planner row.
