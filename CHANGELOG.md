@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.703 — Belgium: the reserve for peaks is kept for quarter peaks, also in *Zero on the meter*
+With quarter peak shaving on (Flanders), the battery's *Reserve for peaks* is now for peaks only: delivering to the house stops at it (on top of the minimum and the buffer), and only shaving a quarter peak may deliver from it, down to the minimum. Before, the planner planned around it but delivering to the house could still use it, and shaving a peak stopped at the buffer. In *Zero on the meter*, which has no planner, ZEPHYR now refills the reserve from the grid at night (01:00–06:00) when the battery is below it, at a gentle power and always under the target peak. Fast discharging is not held back. In the Netherlands nothing changes.
+
 ### 0.8.702 — Panel: times in Dutch always in 24 hours
 Dates, times and numbers in the panel now follow the language chosen in ZEPHYR, not that of Home Assistant: a Dutch panel in an English Home Assistant showed times like "2:05 PM" and English day names (battery full or empty at, the diagnostics, the vacation block, power today). In Dutch the times are always 24 hours; English keeps the notation of Home Assistant.
 

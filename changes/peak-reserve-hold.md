@@ -1,3 +1,0 @@
-### Belgium: the reserve for peaks is kept for quarter peaks, also in *Zero on the meter*
-
-With quarter peak shaving on (Flanders), the battery's *Reserve for peaks* is now for peaks only: delivering to the house stops at it (on top of the minimum and the buffer), and only shaving a quarter peak may deliver from it, down to the minimum. Before, the planner planned around it but delivering to the house could still use it, and shaving a peak stopped at the buffer. In *Zero on the meter*, which has no planner, ZEPHYR now refills the reserve from the grid at night (01:00–06:00) when the battery is below it, at a gentle power and always under the target peak. Fast discharging is not held back. In the Netherlands nothing changes.
