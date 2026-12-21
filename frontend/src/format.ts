@@ -7,11 +7,30 @@ const MINUS = "−";
 const dateFormats = new Map<string, Intl.DateTimeFormat>();
 const numberFormats = new Map<string, Intl.NumberFormat>();
 
-/** A cached ``Intl.DateTimeFormat``. */
+/** The locale to format dates, times and numbers in for ZEPHYR's language ``lang``: Home
+ * Assistant's own when it is of that language, else Dutch (nl-NL) or English. A Dutch panel in an
+ * English Home Assistant wrote "2:05 PM" and "Fri" in Dutch text. */
+export function localeFor(
+  lang: "nl" | "en",
+  haLocale: string | undefined,
+): string {
+  const ha = haLocale || "en";
+  if (ha.toLowerCase().startsWith(lang)) return ha;
+  return lang === "nl" ? "nl-NL" : "en";
+}
+
+/** A cached ``Intl.DateTimeFormat``. In Dutch always 24 hours (13:00, never 1:00 PM). */
 export function dateFormat(
   locale: string,
   options: Intl.DateTimeFormatOptions = {},
 ): Intl.DateTimeFormat {
+  if (
+    locale.toLowerCase().startsWith("nl") &&
+    options.hour !== undefined &&
+    options.hour12 === undefined &&
+    options.hourCycle === undefined
+  )
+    options = { ...options, hourCycle: "h23" };
   const key = `${locale}|${JSON.stringify(options)}`;
   let f = dateFormats.get(key);
   if (!f) {

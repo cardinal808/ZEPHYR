@@ -557,6 +557,8 @@ async def test_peak_shaving_only_in_flanders(hass: HomeAssistant, fake_sets: Fak
 
     await put({"peak_shaving": True})
     assert not control.engine.peak.enabled  # the Netherlands
+    control.async_step()
+    assert control.engine.peak_reserve_pct == 0.0  # no reserve for peaks kept in the Netherlands
     await put({"tariff_country": "BE", "tariff_region": "WAL"})
     assert not entry.runtime_data.control.engine.peak.enabled  # Wallonia: no capacity tariff
     hass.states.async_set("sensor.month_peak", "4.2", {"unit_of_measurement": "kW", "device_class": "power"})
@@ -565,6 +567,12 @@ async def test_peak_shaving_only_in_flanders(hass: HomeAssistant, fake_sets: Fak
     assert control.engine.peak.enabled and control.engine.peak.target_kw() == 3.5
     control.async_step()
     assert control.engine.peak.meter_month_peak_kw == 4.2
+    # The reserve for peaks for the engine: 2 kWh of one set's capacity, at most 30 % of the usable.
+    capacity = entry.runtime_data.totals().capacity_kwh
+    settings = control.engine.settings
+    kwh, how = control.peak_reserve_kwh(entry.runtime_data.usable_kwh(settings.min_soc, settings.max_soc), 1)
+    assert how == "auto" and kwh > 0
+    assert control.engine.peak_reserve_pct == pytest.approx(100 * kwh / capacity, abs=0.1)
     await put({"peak_target_kw": None})
     assert entry.runtime_data.control.engine.peak.target_kw() == 4.2
 

@@ -64,26 +64,26 @@
     "set": "1 set",
     "set_offline": "set offline",
     "unknown": "No data from the set yet",
-    "rte": "RTE {value}",
     "rte_title": "Round-trip efficiency: delivered ÷ charged, corrected for the change in SoC, over the last 7 days (or fewer if the cost log is shorter). Same as on the screen Accu.",
     "eta_empty": "Empty in",
     "eta_full": "Full in",
     "eta_hm": "±{h} h {m} min",
     "eta_m": "±{m} min",
     "eta_days": "±{d} days",
-    "eta_at": "around {time}",
     "eta_title": "At the power of now, to the lower limit (with buffer) or the upper limit. An estimate: the power changes with use and the plan.",
     "rte_label": "Efficiency",
-    "rte_meter_rest": "(meter) · {value} (set)",
     "rte_meter_title": "Meter: what went in and out at the socket, stand-by included. Set: what the set reports itself, with the change in SOC taken into account. The difference is mostly the set's own use at rest.",
-    "usable": "Usable {kwh} (above {min} %, after losses)",
     "usable_title": "What the sets can still deliver: the charge above the minimum state of charge, times the delivering efficiency. What comes out at the socket; the buffer counts here.",
-    "stored_cost": "Cost of contents {cost} · charged {avg} ct/kWh",
-    "stored_cost_partial": "over {kwh} of known origin",
+    "stored_cost_partial": "over {kwh}",
     "stored_cost_title": "What the energy in the battery cost, from the cost log (updated every quarter). Charged from the grid counts at that quarter's all-in price, solar surplus at the export price given up. Charged: the average price per kWh that went in. Losses do not change it; the cost log books them as a loss. Delivering takes off a proportional share.",
-    "stored_cost_out": "Out of the battery approx. {out} ct/kWh",
     "stored_cost_out_title": "An estimate: the price per kWh charged divided by the round-trip efficiency the planner uses ({rt} %). So it includes the losses of charging and of delivering, and compares with buying from the grid now. The real efficiency depends on the power, the temperature and the SOC.",
-    "rte_week": "this week"
+    "usable_k": "Usable",
+    "stored_cost_k": "Cost of contents",
+    "stored_cost_out_k": "Out of the battery",
+    "stored_cost_out_v": "approx. {out} ct/kWh",
+    "rte_set_v": "set {value}",
+    "rte_week_k": "Efficiency this week",
+    "stored_cost_avg_v": "charged {ct} ct/kWh"
   },
   "next": {
     "title": "Next step",
@@ -1126,7 +1126,7 @@
       "peak_reserve_kwh": {
         "label": "Reserve for peaks",
         "help": "Empty: 2 kWh per set.",
-        "more": "The planner keeps this charge for peaks, on top of the buffer, so there is charge left in the evening to shave a quarter. Automatic (empty): 2 kWh per set, at most 30 % of the usable charge (the backtest on Flemish meter data). 0 = no reserve; the planner then only weighs a new monthly peak in euros."
+        "more": "For quarter peaks only: normal delivering stops at this charge (on top of the minimum and the buffer); only shaving a peak may deliver from it, down to the minimum. In Dynamic Forecasting the planner refills the reserve at cheap moments; in Zero on the meter ZEPHYR refills it from the grid at night (01:00–06:00) when the battery is below it, always under the target peak; that refill does not look at the price. Automatic (empty): 2 kWh per set, at most 30 % of the usable charge (backtested on Flemish meter data). 0 = no reserve; the planner then weighs a new monthly peak in euros only."
       },
       "peak_month_entity": {
         "label": "Month peak of the meter",
@@ -1753,6 +1753,8 @@
       "plan_hold_export": "holding",
       "plan_buffer_hold": "keeping the buffer",
       "reserve_charge": "reserve",
+      "peak_reserve_hold": "reserve for peaks",
+      "plan_buffer_peak_hold": "buffer and reserve for peaks",
       "bonus_no_export": "solar bonus: house only",
       "passing_offgrid": "passing to the off-grid socket",
       "passing_solar": "solar straight to the house",

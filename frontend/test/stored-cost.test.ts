@@ -53,8 +53,8 @@ describe("what the energy in the battery cost", () => {
     expect(storedCost({ energy_kwh: 0, stored_cost: sc(0.01, 0.003, null) })).toBeNull();
   });
   it("the price out of the battery reads as an estimate", () => {
-    expect(nl.battery.stored_cost_out).toContain("ca.");
-    expect(en.battery.stored_cost_out).toContain("approx.");
+    expect(nl.battery.stored_cost_out_v).toContain("ca.");
+    expect(en.battery.stored_cost_out_v).toContain("approx.");
     expect(nl.battery.stored_cost_out_title).toMatch(/^Een schatting/);
     expect(en.battery.stored_cost_out_title).toMatch(/^An estimate/);
   });
@@ -65,7 +65,7 @@ describe("what the energy in the battery cost", () => {
     expect(en.battery.stored_cost_out_title).toContain("{rt}");
   });
   it("the total does not read as the state of charge", () => {
-    expect(nl.battery.stored_cost).toMatch(/^Kostprijs inhoud/);
-    expect(en.battery.stored_cost).toMatch(/^Cost of contents/);
+    expect(nl.battery.stored_cost_k).toMatch(/^Kostprijs/);
+    expect(en.battery.stored_cost_k).toMatch(/^Cost of contents/);
   });
 });
