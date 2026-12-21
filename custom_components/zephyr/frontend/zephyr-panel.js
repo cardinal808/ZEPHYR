@@ -766,26 +766,26 @@ var st = {
 		set: "1 set",
 		set_offline: "set offline",
 		unknown: "No data from the set yet",
-		rte: "RTE {value}",
 		rte_title: "Round-trip efficiency: delivered ÷ charged, corrected for the change in SoC, over the last 7 days (or fewer if the cost log is shorter). Same as on the screen Accu.",
 		eta_empty: "Empty in",
 		eta_full: "Full in",
 		eta_hm: "±{h} h {m} min",
 		eta_m: "±{m} min",
 		eta_days: "±{d} days",
-		eta_at: "around {time}",
 		eta_title: "At the power of now, to the lower limit (with buffer) or the upper limit. An estimate: the power changes with use and the plan.",
 		rte_label: "Efficiency",
-		rte_meter_rest: "(meter) · {value} (set)",
 		rte_meter_title: "Meter: what went in and out at the socket, stand-by included. Set: what the set reports itself, with the change in SOC taken into account. The difference is mostly the set's own use at rest.",
-		usable: "Usable {kwh} (above {min} %, after losses)",
 		usable_title: "What the sets can still deliver: the charge above the minimum state of charge, times the delivering efficiency. What comes out at the socket; the buffer counts here.",
-		stored_cost: "Cost of contents {cost} · charged {avg} ct/kWh",
-		stored_cost_partial: "over {kwh} of known origin",
+		stored_cost_partial: "over {kwh}",
 		stored_cost_title: "What the energy in the battery cost, from the cost log (updated every quarter). Charged from the grid counts at that quarter's all-in price, solar surplus at the export price given up. Charged: the average price per kWh that went in. Losses do not change it; the cost log books them as a loss. Delivering takes off a proportional share.",
-		stored_cost_out: "Out of the battery approx. {out} ct/kWh",
 		stored_cost_out_title: "An estimate: the price per kWh charged divided by the round-trip efficiency the planner uses ({rt} %). So it includes the losses of charging and of delivering, and compares with buying from the grid now. The real efficiency depends on the power, the temperature and the SOC.",
-		rte_week: "this week"
+		usable_k: "Usable",
+		stored_cost_k: "Cost of contents",
+		stored_cost_out_k: "Out of the battery",
+		stored_cost_out_v: "approx. {out} ct/kWh",
+		rte_set_v: "set {value}",
+		rte_week_k: "Efficiency this week",
+		stored_cost_avg_v: "charged {ct} ct/kWh"
 	},
 	next: {
 		title: "Next step",
@@ -2126,26 +2126,26 @@ var st = {
 			set: "1 set",
 			set_offline: "set offline",
 			unknown: "Nog geen gegevens van de set",
-			rte: "Rendement {value}",
 			rte_title: "Rendement (laden + leveren): geleverd ÷ geladen, met de verandering in SOC verrekend, over de laatste 7 dagen (of minder als het kostenlogboek korter loopt). Zelfde als op het scherm Accu.",
 			eta_empty: "Leeg over",
 			eta_full: "Vol over",
 			eta_hm: "±{h} u {m} min",
 			eta_m: "±{m} min",
 			eta_days: "±{d} dagen",
-			eta_at: "rond {time}",
 			eta_title: "Bij het vermogen van nu, tot de ondergrens (met buffer) of de bovengrens. Een schatting: het vermogen verandert met het verbruik en het plan.",
 			rte_label: "Rendement",
-			rte_meter_rest: "(meter) · {value} (set)",
 			rte_meter_title: "Meter: wat er aan het stopcontact in en uit ging, inclusief stand-by. Set: wat de set zelf meldt, met de verandering in SOC verrekend. Het verschil is vooral het eigen verbruik in rust.",
-			usable: "Bruikbaar {kwh} (boven {min} %, na verlies)",
 			usable_title: "Wat de sets nog kunnen leveren: de lading boven het minimale laadpercentage, maal het rendement van leveren. Wat aan het stopcontact uitkomt; de buffer telt hier mee.",
-			stored_cost: "Kostprijs inhoud {cost} · geladen {avg} ct/kWh",
-			stored_cost_partial: "over {kwh} met bekende herkomst",
+			stored_cost_partial: "over {kwh}",
 			stored_cost_title: "Wat de energie in de accu gekost heeft, uit het kostenlogboek (elk kwartier bijgewerkt). Uit het net geladen telt tegen de all-in prijs van dat kwartier, zonne-overschot tegen de terugleverprijs die je misliep. Geladen: de gemiddelde prijs per kWh die erin ging. Verlies verandert die niet; het kostenlogboek boekt het als verlies. Bij leveren gaat er naar verhouding af.",
-			stored_cost_out: "Uit de accu ca. {out} ct/kWh",
 			stored_cost_out_title: "Een schatting: de prijs per geladen kWh gedeeld door het rendement (laden + leveren) waarmee de planner rekent ({rt} %). Daarmee zit het verlies bij laden én bij leveren erin, zodat je hem kunt vergelijken met nu uit het net kopen. Het werkelijke rendement hangt af van het vermogen, de temperatuur en de SOC.",
-			rte_week: "deze week"
+			usable_k: "Bruikbaar",
+			stored_cost_k: "Kostprijs",
+			stored_cost_out_k: "Uit de accu",
+			stored_cost_out_v: "ca. {out} ct/kWh",
+			rte_set_v: "set {value}",
+			rte_week_k: "Weekrendement",
+			stored_cost_avg_v: "geladen {ct} ct/kWh"
 		},
 		next: {
 			title: "Volgende stap",
@@ -3449,7 +3449,7 @@ function pt(e, t) {
 	return r && ft.has(r) ? F(t, `ws_errors.${r}`, n.translation_placeholders ?? {}) : n.message ?? String(e);
 }
 // src/build.ts
-var mt = "zephyr-build:44d8ad2b417e", ht = mt.slice(13);
+var mt = "zephyr-build:439ed4b6b12d", ht = mt.slice(13);
 function gt(e) {
 	return !!e && ht !== "dev" && e !== ht;
 }
@@ -24427,7 +24427,16 @@ var $ = class extends C {
 			total: e.sets_total
 		});
 		return b`<article class="card">
-      <div class="label">${this.tr("battery.title")}</div>
+      <div class="label battery-label">
+        <span>${this.tr("battery.title")}</span
+        ><span class="bsets"
+          >${this.tr("battery.limits", {
+			min: Math.round(e.min_soc),
+			max: Math.round(e.max_soc)
+		})}${n > 0 ? ` · ${this.tr("battery.buffer", { value: Math.round(n) })}` : ""}
+          · ${r}</span
+        >
+      </div>
       <div class="big-row">
         <span class="big t-${nr(t)}">${M(t, this.locale)}</span>
         ${e.energy_kwh !== null && e.capacity_kwh !== null ? b`<span class="muted"
@@ -24437,16 +24446,6 @@ var $ = class extends C {
 		})}</span
               >` : S}
       </div>
-      ${e.energy_available ? b`<div
-              class="muted small"
-              title=${this.tr("battery.usable_title")}
-            >
-              ${this.tr("battery.usable", {
-			kwh: j(e.energy_available.ac_kwh, this.locale),
-			min: Math.round(e.min_soc)
-		})}
-            </div>` : S}
-      ${this.renderStoredCost(e)}
       <div
         class="bar"
         role="meter"
@@ -24463,36 +24462,32 @@ var $ = class extends C {
         <div class="mark" style="left:${e.min_soc}%"></div>
         <div class="mark" style="left:${e.max_soc}%"></div>
       </div>
-      ${this.renderEta(e)}
-      <div class="foot">
-        <span
-          >${this.tr("battery.limits", {
-			min: Math.round(e.min_soc),
-			max: Math.round(e.max_soc)
-		})}${n > 0 ? ` · ${this.tr("battery.buffer", { value: Math.round(n) })}` : ""}</span
-        >
-        ${this.renderRte()}
-        <span>${r}</span>
-      </div>
+      <dl class="kv">
+        ${e.energy_available ? b`<dt>${this.tr("battery.usable_k")}</dt>
+                <dd title=${this.tr("battery.usable_title")}>
+                  ${j(e.energy_available.ac_kwh, this.locale)}
+                </dd>` : S}
+        ${this.renderEta(e)} ${this.renderStoredCost(e)} ${this.renderRte()}
+      </dl>
     </article>`;
 	}
 	renderStoredCost(e) {
 		let t = Qi(e);
-		return t ? b`<div
-        class="muted small"
-        title=${this.tr("battery.stored_cost_title")}
+		return t ? b`<dt>${this.tr("battery.stored_cost_k")}</dt>
+      <dd
+        title=${this.tr("battery.stored_cost_title") + (t.partial_kwh === null ? "" : ` (${this.tr("battery.stored_cost_partial", { kwh: j(t.partial_kwh, this.locale) })})`)}
       >
-        ${this.tr("battery.stored_cost", {
-			cost: k(t.cost, this.locale),
-			avg: O(t.avg_ct, this.locale, 1)
-		})}${t.partial_kwh === null ? "" : ` · ${this.tr("battery.stored_cost_partial", { kwh: j(t.partial_kwh, this.locale) })}`}
-      </div>
-      ${t.out ? b`<div
-              class="muted small"
-              title=${this.tr("battery.stored_cost_out_title", { rt: Math.round(t.out.round_trip_pct) })}
-            >
-              ${this.tr("battery.stored_cost_out", { out: O(t.out.ct, this.locale, 1) })}
-            </div>` : S}` : S;
+        ${k(t.cost, this.locale)}<span class="muted">
+          ·
+          ${this.tr("battery.stored_cost_avg_v", { ct: O(t.avg_ct, this.locale, 1) })}</span
+        >
+      </dd>
+      ${t.out ? b`<dt>${this.tr("battery.stored_cost_out_k")}</dt>
+              <dd
+                title=${this.tr("battery.stored_cost_out_title", { rt: Math.round(t.out.round_trip_pct) })}
+              >
+                ${this.tr("battery.stored_cost_out_v", { out: O(t.out.ct, this.locale, 1) })}
+              </dd>` : S}` : S;
 	}
 	renderEta(e) {
 		let t = Xi(e);
@@ -24506,28 +24501,28 @@ var $ = class extends C {
 			timeZone: this.timeZone,
 			...t.minutes >= 720 ? { weekday: "short" } : {}
 		}).format(a);
-		return b`<p class="eta" title=${this.tr("battery.eta_title")}>
-      <span class="eta-k">${this.tr(`battery.eta_${t.kind}`)}</span>
-      ${i}<span class="muted">
-        · ${this.tr("battery.eta_at", { time: o })}</span
-      >
-    </p>`;
+		return b`<dt>${this.tr(`battery.eta_${t.kind}`)}</dt>
+      <dd class="eta" title=${this.tr("battery.eta_title")}>
+        ${i}<span class="muted"> · ${o}</span>
+      </dd>`;
 	}
 	renderRte() {
 		let e = this.batteryDays?.week;
 		if (!e) return S;
 		let t = e.efficiency === null ? "–" : M(e.efficiency * 100, this.locale), n = e.efficiency_meter, r = n == null ? e.efficiency_days ?? 7 : e.efficiency_meter_days ?? e.efficiency_days ?? 7;
-		return b`<span
-      class="rte"
-      title=${this.tr(n == null ? "battery.rte_title" : "battery.rte_meter_title")}
-      >${n == null ? this.tr("battery.rte", { value: t }) : b`${this.tr("battery.rte_label")}
-              <b>${M(n * 100, this.locale)}</b>
-              ${this.tr("battery.rte_meter_rest", { value: t })}`}
-      <span class="muted"
-        >·
-        ${r === 7 ? this.tr("battery.rte_week") : this.tr("sets.days_n", { n: r })}</span
-      ></span
-    >`;
+		return b`<dt>
+        ${r === 7 ? this.tr("battery.rte_week_k") : b`${this.tr("battery.rte_label")}
+              (${this.tr("sets.days_n", { n: r })})`}
+      </dt>
+      <dd
+        class="rte"
+        title=${this.tr(n == null ? "battery.rte_title" : "battery.rte_meter_title")}
+      >
+        ${n == null ? t : b`${M(n * 100, this.locale)}
+                <span class="muted"
+                  >· ${this.tr("battery.rte_set_v", { value: t })}</span
+                >`}
+      </dd>`;
 	}
 	renderNext(e) {
 		let t = e.plan, n = (e = "") => b`<div class="label">
@@ -25328,13 +25323,36 @@ var $ = class extends C {
         font-size: 14px;
         color: var(--z-muted);
       }
-      .eta {
-        margin: 10px 0 0;
-        font-size: 14px;
+      .battery-label {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
       }
-      .eta-k {
+      .bsets {
+        font-weight: 400;
+        letter-spacing: 0;
+        text-transform: none;
+      }
+      .kv {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 1px 12px;
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.4;
+        font-variant-numeric: tabular-nums;
+      }
+      .kv dt {
         color: var(--z-muted);
-        margin-right: 4px;
+      }
+      .kv dd {
+        margin: 0;
+        color: var(--z-text);
+        text-align: right;
+      }
+      .kv .muted {
+        font-size: inherit;
+        white-space: nowrap;
       }
       .foot {
         margin-top: auto;
