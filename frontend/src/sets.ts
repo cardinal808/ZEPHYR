@@ -1563,8 +1563,10 @@ export class ZephyrSets extends LitElement {
   private renderSetEfficiency(
     v: BatteryDaysView,
   ): TemplateResult | typeof nothing {
-    const list = v.sets ?? [];
-    if (!list.length || !v.week.meter_sets) return nothing;
+    const meters = v.week.meter_sets ? (v.sets ?? []) : [];
+    const planner = this.plannerEtaRow();
+    if (!meters.length && planner === nothing) return nothing;
+    const list = meters;
     const pct = (x: number | null | undefined) =>
       x == null ? "–" : percent(x * 100, this.locale);
     const nameOf = (s: BatteryDaysSet) =>
@@ -1574,8 +1576,10 @@ export class ZephyrSets extends LitElement {
       class="card seteff"
       aria-label=${this.tr("sets.eff_title")}
     >
-      <h2>${this.tr("sets.eff_title")}</h2>
-      <span class="muted">${this.tr("sets.eff_note")}</span>
+      <h2>
+        ${this.tr(list.length ? "sets.eff_title" : "sets.eff_title_planner")}
+      </h2>
+      ${list.length ? html`<span class="muted">${this.tr("sets.eff_note")}</span>` : nothing}
       <div class="effrows">
         ${list.map(
           (s) =>
@@ -1617,6 +1621,7 @@ export class ZephyrSets extends LitElement {
               </div>`
             : nothing
         }
+        ${planner}
       </div>
     </section>`;
   }
@@ -1652,8 +1657,9 @@ export class ZephyrSets extends LitElement {
     </span>`;
   }
 
-  /** S4: what the planner counts with, next to the 7-day figure (from the first set that has it). */
-  private plannerEtaLine(): TemplateResult | typeof nothing {
+  /** S4 / VOORSTEL-meter-rte-rollend-venster: what the planner counts with, for all sets together,
+   * as its own row under the efficiency per set (from the first set that has it). */
+  private plannerEtaRow(): TemplateResult | typeof nothing {
     const pe = this.view?.sets.find(
       (s) => s.planner_efficiency,
     )?.planner_efficiency;
@@ -1672,21 +1678,26 @@ export class ZephyrSets extends LitElement {
       mb?.window_from && mb.window_to
         ? ` ${this.tr("sets.planner_eta_window", { from: day(mb.window_from), to: day(mb.window_to) })}${mb.window_since ? ` ${this.tr("sets.planner_eta_since", { since: day(mb.window_since) })}` : ""}`
         : "";
-    return html`<p
-      class="text small"
-      title=${this.tr(mb ? "sets.planner_eta_title_meter" : "sets.planner_eta_title") + window}
-    >
-      ${this.tr("sets.planner_eta", { in: p.in, out: p.out, rte: p.rte })}${plannerEtaBasis(
-        pe,
-      )
+    const basis = (
+      plannerEtaBasis(pe)
         .map((b) =>
           this.tr(`sets.${b.key}`, {
             n: b.n ?? 0,
             kwh: b.kwh != null ? this.num(b.kwh, 0) : "",
           }),
         )
-        .join("")}${drain}
-    </p>`;
+        .join("") + drain
+    ).replace(/^[,;]\s*/, "");
+    return html`<div
+      class="effrow planner"
+      title=${this.tr(mb ? "sets.planner_eta_title_meter" : "sets.planner_eta_title") + window}
+    >
+      <span>${this.tr("sets.planner_eta_label")}</span>
+      <span class="pval">
+        ${this.tr("sets.planner_eta_value", { in: p.in, out: p.out, rte: p.rte })}
+        ${basis ? html`<span class="muted small">${basis}</span>` : nothing}
+      </span>
+    </div>`;
   }
 
   private renderDays(v: BatteryDaysView): TemplateResult {
@@ -1876,7 +1887,6 @@ export class ZephyrSets extends LitElement {
       <p class="text small">
         ${this.tr("sets.days_explain", { usable: v.usable_kwh === null ? "–" : k(v.usable_kwh) })}
       </p>
-      ${this.plannerEtaLine()}
     </section>`;
   }
 
@@ -1950,6 +1960,16 @@ export class ZephyrSets extends LitElement {
       gap: 4px 12px;
       padding: 7px 0;
       border-top: 1px solid var(--divider-color, #2b312e);
+    }
+    .seteff .effrow.planner {
+      border-top-width: 2px;
+      margin-top: 6px;
+    }
+    .seteff .pval {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      text-align: right;
     }
     .seteff .effwhy {
       flex-basis: 100%;

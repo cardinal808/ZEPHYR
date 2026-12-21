@@ -133,7 +133,8 @@ describe("planner efficiency: what it rests on (OPDRACHT-ui-planner-rekent-met-o
   });
   it("has every text in both languages", () => {
     for (const key of [
-      "planner_eta",
+      "planner_eta_value",
+      "planner_eta_label",
       "planner_eta_set_days",
       "planner_eta_set_day",
       "planner_eta_meter",
