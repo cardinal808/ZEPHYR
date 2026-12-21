@@ -607,10 +607,19 @@
     "planner_eta_meter_window": ", uit de meter: laatste {n} dagen ({kwh} kWh erin)",
     "planner_eta_window": "Venster van de meter: {from} t/m {to}.",
     "planner_eta_since": "Opnieuw begonnen op {since}, na een wijziging van de meter of de capaciteit.",
-    "planner_eta_title_meter": "De planner rekent met het rendement uit de meter van de set, over de laatste dagen (hooguit 60), en het eigen verbruik in rust apart. De SOC telt alleen aan het begin en eind van dat venster.",
+    "planner_eta_title_meter": "De planner rekent met het rendement uit de meter van de set, over de laatste dagen (hooguit 60), en het eigen verbruik in rust apart. Sets zonder meter tellen mee zoals gemeten aan de set of met de standaard. De SOC telt alleen aan het begin en eind van het venster, op een rustig uur.",
     "eff_title_planner": "Rendement",
     "planner_eta_label": "Planner (alle sets)",
-    "planner_eta_value": "laden {in} %, leveren {out} % (heen en terug {rte} %)"
+    "planner_eta_value": "laden {in} %, leveren {out} % (heen en terug {rte} %)",
+    "planner_eta_manual": ", zelf ingevuld",
+    "planner_eta_default": ", standaard (nog te weinig gemeten)",
+    "planner_eta_set_window": ", gemeten aan de sets: laatste {n} dagen ({kwh} kWh erin)",
+    "planner_eta_set_measured": ", gemeten aan de sets",
+    "planner_eta_mixed": "; niet alle sets op dezelfde manier",
+    "planner_eta_window_all": "Venster: {from} t/m {to}.",
+    "planner_eta_title_manual": "De planner rekent met het rendement dat je zelf invulde bij Planner → Rendement heen en terug, gelijk verdeeld over laden en leveren. Leegmaken: weer gemeten.",
+    "planner_eta_title_set": "De planner rekent met het rendement gemeten aan de set zelf: wat hij laadde en leverde tegen wat zijn SOC deed, over de laatste dagen (hooguit 60). Zonder meter is dat de beste maat; wat de set per vermogen meldt, overschat het rendement.",
+    "planner_eta_title_default": "Nog te weinig gemeten (minstens een week en twee keer de accu vol erdoor): de planner rekent voorzichtig met 85 % heen en terug. Je kunt zelf een rendement invullen bij Planner → Rendement heen en terug."
   },
   "settings": {
     "title": "Instellingen",
@@ -1173,6 +1182,11 @@
         "label": "Proef: AC-zon van een Mix doorlaten",
         "help": "SolarFlow Mix met een omvormer op de PV-IN AC-poort: nooit stil op 0 W als er zon verwacht wordt (hij laadt dan 150 W, zodat de zon de accu in kan), en bij een volle accu gaat de zon door naar huis en net.",
         "more": "Gemeten: een Mix met beide limieten op 0 W laat geen zon van zijn AC-poort door, en bij een volle accu begrenst hij zijn eigen zon op wat hij levert. Met deze proef laadt een stilstaande Mix 150 W zolang het plan zon verwacht; blijft de AC-zon dan 2 minuten onder 50 W, dan kwam dat uit het net en wacht de proef 15 minuten. Bij een volle accu levert de Mix minstens de AC-zon van de laatste minuten (niet bij een negatieve prijs met afknijpen aan). Alles wat hij doet staat in het logboek."
+      },
+      "planner_rte": {
+        "label": "Rendement heen en terug",
+        "help": "Leeg: gemeten door ZEPHYR.",
+        "more": "Wat van een kWh die de accu in gaat er weer uit komt (laden × leveren). Ingevuld rekent de planner altijd hiermee, gelijk verdeeld over laden en leveren. Leeg: per set uit de meter van de set, anders gemeten aan de set zelf over zijn SOC (minstens een week), anders voorzichtig 85 %. Wat de sets zelf per vermogen melden, overschat het rendement en telt niet."
       }
     },
     "restarting": "ZEPHYR start opnieuw met de nieuwe instellingen…",

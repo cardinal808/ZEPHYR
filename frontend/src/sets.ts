@@ -1669,15 +1669,18 @@ export class ZephyrSets extends LitElement {
       pe.drain_w != null && Math.round(pe.drain_w) > 0
         ? this.tr("sets.planner_eta_drain", { w: Math.round(pe.drain_w) })
         : "";
+    const pb = pe.planner_basis;
     const mb = pe.source === "meter" ? pe.meter_basis : null;
     const day = (iso: string) =>
       dateFormat(this.locale, { day: "numeric", month: "short" }).format(
         new Date(iso),
       );
     const window =
-      mb?.window_from && mb.window_to
-        ? ` ${this.tr("sets.planner_eta_window", { from: day(mb.window_from), to: day(mb.window_to) })}${mb.window_since ? ` ${this.tr("sets.planner_eta_since", { since: day(mb.window_since) })}` : ""}`
-        : "";
+      pb?.window_from && pb.window_to
+        ? ` ${this.tr("sets.planner_eta_window_all", { from: day(pb.window_from), to: day(pb.window_to) })}`
+        : mb?.window_from && mb.window_to
+          ? ` ${this.tr("sets.planner_eta_window", { from: day(mb.window_from), to: day(mb.window_to) })}${mb.window_since ? ` ${this.tr("sets.planner_eta_since", { since: day(mb.window_since) })}` : ""}`
+          : "";
     const basis = (
       plannerEtaBasis(pe)
         .map((b) =>
@@ -1690,7 +1693,7 @@ export class ZephyrSets extends LitElement {
     ).replace(/^[,;]\s*/, "");
     return html`<div
       class="effrow planner"
-      title=${this.tr(mb ? "sets.planner_eta_title_meter" : "sets.planner_eta_title") + window}
+      title=${this.tr(pb ? `sets.planner_eta_title_${pb.source}` : mb ? "sets.planner_eta_title_meter" : "sets.planner_eta_title") + window}
     >
       <span>${this.tr("sets.planner_eta_label")}</span>
       <span class="pval">

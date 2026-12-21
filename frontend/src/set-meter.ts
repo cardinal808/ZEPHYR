@@ -57,7 +57,17 @@ export interface MeterHistory {
 export interface PlannerEfficiency {
   eta_in: number;
   eta_out: number;
-  source: "set" | "meter";
+  source: "set" | "meter" | "manual" | "default";
+  /** OPDRACHT rendement 21-12: what the planner's one number rests on, for all sets together. */
+  planner_basis?: {
+    source: "manual" | "meter" | "set" | "default";
+    rte?: number | null;
+    days?: number | null;
+    in_kwh?: number | null;
+    window_from?: string | null;
+    window_to?: string | null;
+    mixed?: boolean;
+  } | null;
   /** The days of the SOC correction (OPDRACHT-planner-rendement-celverlies §2.4), not of η. */
   days?: number;
   /** The days the set's own bands were measured on (at most 14). */
@@ -78,6 +88,30 @@ export interface PlannerEfficiency {
 export function plannerEtaBasis(
   pe: PlannerEfficiency,
 ): { key: string; n?: number; kwh?: number }[] {
+  const b = pe.planner_basis;
+  if (b) {
+    // One rule (21-12): filled in, the meter, the set over its SOC, or the default.
+    if (b.source === "manual") return [{ key: "planner_eta_manual" }];
+    if (b.source === "default") return [{ key: "planner_eta_default" }];
+    const n = b.days ?? 0;
+    const kwh = b.in_kwh ?? null;
+    const key =
+      b.source === "meter"
+        ? "planner_eta_meter_window"
+        : "planner_eta_set_window";
+    const out: { key: string; n?: number; kwh?: number }[] = [
+      n > 0 && kwh != null
+        ? { key, n, kwh }
+        : {
+            key:
+              b.source === "meter"
+                ? "planner_eta_meter"
+                : "planner_eta_set_measured",
+          },
+    ];
+    if (b.mixed) out.push({ key: "planner_eta_mixed" });
+    return out;
+  }
   const out: { key: string; n?: number; kwh?: number }[] = [];
   if (pe.source === "set") {
     const n = pe.days_learned ?? 0;
