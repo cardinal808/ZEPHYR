@@ -32,6 +32,7 @@ import {
   number,
   numberFormat,
   dateFormat,
+  localeFor,
 } from "./format";
 import { language, t, type Lang } from "./i18n";
 import { wsErrorText } from "./ws-error";
@@ -234,7 +235,12 @@ export class ZephyrPanel extends LitElement {
   }
 
   private get locale(): string {
-    return this.hass?.locale?.language ?? this.hass?.language ?? "en";
+    // Dates, times and numbers in ZEPHYR's language (in Dutch 24 hours), also when Home
+    // Assistant's own language is another.
+    return localeFor(
+      this.uiLang,
+      this.hass?.locale?.language ?? this.hass?.language,
+    );
   }
 
   private get timeZone(): string {
