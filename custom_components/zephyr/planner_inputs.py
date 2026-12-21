@@ -85,6 +85,11 @@ class InputsMixin(PlanRunnerBase):
                 bands_in = tuple((lo, hi, round(min(e * f_in, ETA_MAX), 4)) for lo, hi, e in bands_in)
                 bands_out = tuple((lo, hi, round(min(e * f_out, ETA_MAX), 4)) for lo, hi, e in bands_out)
                 eta_in, eta_out, self_use_w = use["eta_in"], use["eta_out"], use["drain_w"]
+        # Without a meter that counts, the set's reports: never above ETA_MAX either (they gave 98.5 %
+        # delivering, while the sets' meters measured a round trip of ~81 %).
+        eta_in, eta_out = min(eta_in, ETA_MAX), min(eta_out, ETA_MAX)
+        bands_in = tuple((lo, hi, min(e, ETA_MAX)) for lo, hi, e in bands_in)
+        bands_out = tuple((lo, hi, min(e, ETA_MAX)) for lo, hi, e in bands_out)
         general_max = 100.0 if self.calibration.active(dt_util.utcnow()) or self.force_charge else settings.max_soc
         soc, min_soc, max_soc = totals.soc, settings.min_soc, general_max
         # OPDRACHT-soc-grenzen-per-set §2: sets with their own limits make one equivalent battery.
