@@ -123,39 +123,37 @@ describe("P1 on the card Nu", () => {
 
 describe("fixed rows on the card Nu", () => {
   const rows = (solar: number, grid: number, battery: number) =>
-    nowRows(flows(solar, grid, battery).paths).map(
-      (r) => `${r.from}>${r.to} ${r.w}`,
+    nowRows(flows(solar, grid, battery).paths).map((g) =>
+      g.map((r) => `${r.from}>${r.to} ${r.w}`),
     );
 
-  it("always has the same five rows, at least 0 W", () => {
+  it("always has the same seven rows, grouped by source, at least 0 W", () => {
     expect(rows(0, 6, -440)).toEqual([
-      "sun>house 0",
-      "batt>house 440",
-      "grid>house 6",
-      "sun>battery 0",
-      "sun>grid 0",
+      ["sun>house 0", "sun>battery 0", "sun>grid 0"],
+      ["grid>house 6", "grid>battery 0"],
+      ["batt>house 440", "batt>grid 0"],
     ]);
   });
 
-  it("names the source of what goes into the battery and the grid", () => {
+  it("gives every flow its own row", () => {
     // Noon: sun 2100 W, house 550 W, battery charges 1200 W, 350 W export.
-    expect(rows(2100, -350, 1200)).toEqual([
+    expect(rows(2100, -350, 1200)[0]).toEqual([
       "sun>house 550",
-      "batt>house 0",
-      "grid>house 0",
       "sun>battery 1200",
       "sun>grid 350",
     ]);
     // Night: charging 2400 W from the grid, house 150 W.
-    expect(rows(0, 2550, 2400).slice(3)).toEqual([
+    expect(rows(0, 2550, 2400)[1]).toEqual([
+      "grid>house 150",
       "grid>battery 2400",
-      "sun>grid 0",
     ]);
-    // Sun 400 W and grid together charge 1200 W.
-    expect(rows(400, 800, 1200)[3]).toBe("sun_grid>battery 1200");
+    // Sun 400 W and grid together charge 1200 W: two rows, no combined label.
+    const mixed = rows(400, 800, 1200);
+    expect(mixed[0][1]).toBe("sun>battery 400");
+    expect(mixed[1][1]).toBe("grid>battery 800");
     // The battery exports: house 300 W, battery 1000 W.
-    expect(rows(0, -700, -1000).slice(3)).toEqual([
-      "sun>battery 0",
+    expect(rows(0, -700, -1000)[2]).toEqual([
+      "batt>house 300",
       "batt>grid 700",
     ]);
   });
@@ -171,7 +169,7 @@ describe("card Nu in shadow mode (OPDRACHT-ui-nu-kaart-schaduwmodus)", () => {
 
   it("takes the battery from the computed scenario, so every row belongs to it", () => {
     expect(nowBattery(shadow)).toBe(-790);
-    const rows = nowRows(flows(49, 127, nowBattery(shadow)).paths);
+    const rows = nowRows(flows(49, 127, nowBattery(shadow)).paths).flat();
     const w = Object.fromEntries(rows.map((r) => [r.key, r.w]));
     expect(w).toMatchObject({
       solar_house: 49,
@@ -191,9 +189,11 @@ describe("card Nu in shadow mode (OPDRACHT-ui-nu-kaart-schaduwmodus)", () => {
     });
     expect(b).toBe(400);
     const w = Object.fromEntries(
-      nowRows(flows(600, 0, b).paths).map((r) => [r.key, r.w]),
+      nowRows(flows(600, 0, b).paths)
+        .flat()
+        .map((r) => [r.key, r.w]),
     );
-    expect(w.to_battery).toBe(400);
+    expect(w.solar_battery).toBe(400);
     expect(w.battery_house).toBe(0);
   });
 

@@ -2683,7 +2683,7 @@ export class ZephyrPanel extends LitElement {
       battery !== null && Math.abs(battery) >= 10
         ? ` · ${watts(battery, this.locale).replace(" ", "\u00a0")}`
         : "";
-    // One measurement for all flows; five fixed rows so the card does not jump (0.8.90).
+    // One measurement for all flows; seven fixed rows by source so the card does not jump.
     const rows =
       now.grid_w !== null ? nowRows(nowFlows(now, "computed").paths) : [];
     const note = nowNote(now.reason_code);
@@ -2797,35 +2797,28 @@ export class ZephyrPanel extends LitElement {
     </p>`;
   }
 
-  private renderNowRows(rows: NowRow[]): TemplateResult {
-    const colour: Record<NowRow["key"], string> = {
-      solar_house: "var(--z-solar)",
-      battery_house: "var(--z-deliver)",
-      grid_house: "var(--z-import)",
-      to_battery: "var(--z-charge)",
-      to_grid: "var(--z-export)",
+  private renderNowRows(rows: NowRow[][]): TemplateResult {
+    // The colour of the source, so each group has one colour.
+    const colour: Record<NowSource, string> = {
+      sun: "var(--z-solar)",
+      grid: "var(--z-import)",
+      batt: "var(--z-deliver)",
     };
-    const from = (s: NowSource): string =>
-      s === "sun_grid"
-        ? `${this.tr("house.src_sun")} + ${this.tr("house.src_grid").toLowerCase()}`
-        : s === "sun_batt"
-          ? `${this.tr("house.src_sun")} + ${this.tr("house.src_batt").toLowerCase()}`
-          : this.tr(`house.src_${s}`);
     const row = (r: NowRow) =>
       html`<tr class=${r.w >= NOW_ROW_MIN_W ? "" : "zero"}>
         <th scope="row">
-          <span class="sw" style="background:${colour[r.key]}"></span
-          >${from(r.from)} → ${this.tr(`house.dst_${r.to}`)}
+          <span class="sw" style="background:${colour[r.from]}"></span
+          >${this.tr(`house.src_${r.from}`)} → ${this.tr(`house.dst_${r.to}`)}
         </th>
         <td>${number(r.w, this.locale, 0)} W</td>
       </tr>`;
     return html`<table class="nowrows">
-      <tbody>
-        ${rows.slice(0, 3).map(row)}
-      </tbody>
-      <tbody class="out">
-        ${rows.slice(3).map(row)}
-      </tbody>
+      ${rows.map(
+        (g, i) =>
+          html`<tbody class=${i ? "out" : ""}>
+            ${g.map(row)}
+          </tbody>`,
+      )}
     </table>`;
   }
 
