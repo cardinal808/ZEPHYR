@@ -251,6 +251,8 @@
           "not_expensive": "Prijs niet hoog genoeg",
           "no_prices": "Geen prijzen",
           "reserve_charge": "Laadt de reserve",
+          "peak_reserve_hold": "Houdt de reserve voor pieken vast",
+          "plan_buffer_peak_hold": "Plan: houdt buffer en reserve voor pieken vast",
           "plan_charge": "Plan: laden uit het net",
           "plan_charge_wait": "Plan: laadt zo",
           "plan_hold": "Plan: vasthouden",

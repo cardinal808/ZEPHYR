@@ -1,6 +1,6 @@
 // Dashboard cards (mock 04-12): prices and plan, and the sets. Loaded on demand by
 // zephyr-cards.js (the small loader that HA loads on every page); this module is the real work.
-import { numberFormat } from "./format";
+import { localeFor, numberFormat } from "./format";
 import { cardShows } from "./prices-plan";
 import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
@@ -51,7 +51,10 @@ abstract class ZephyrCardBase extends LitElement {
     return language(this.hass?.locale?.language ?? this.hass?.language);
   }
   protected get locale(): string {
-    return this.hass?.locale?.language ?? this.hass?.language ?? "en";
+    return localeFor(
+      this.uiLang,
+      this.hass?.locale?.language ?? this.hass?.language,
+    );
   }
   protected get timeZone(): string {
     return (

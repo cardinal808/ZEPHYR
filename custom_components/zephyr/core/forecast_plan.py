@@ -425,7 +425,8 @@ class BatteryInput:
         1w-en-pass2-geen-set §3.3: the engine holds at the buffer in whole %, so X planned to exactly
         the buffer ended a few tenths short and counted as not carried out)."""
         usable = self.capacity_kwh * max(self.max_soc - self.min_soc, 0.0) / 100
-        margin = self.capacity_kwh * BUFFER_PLAN_MARGIN / 100 if self.buffer > 0 else 0.0
+        # Also with only a reserve for peaks: the engine holds it in whole % as well (REVIEW-pr-787 §2).
+        margin = self.capacity_kwh * BUFFER_PLAN_MARGIN / 100 if self.buffer > 0 or self.peak_reserve_kwh > 0 else 0.0
         return min(self.reserve_kwh + margin, usable)
 
     def battery(self) -> Battery:
@@ -445,6 +446,7 @@ class BatteryInput:
             self.sets,
             self.peak_kw,
             self.peak_eur_per_kw,
+            max(self.peak_reserve_kwh, 0.0),
         )
 
     @property
