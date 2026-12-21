@@ -1737,6 +1737,7 @@
       "peak_shaving": "kwartierpiek",
       "peak_exceeded": "piek overschreden",
       "plan_hold_export": "vasthouden",
+      "plan_export_solar": "eigen zon naar het net",
       "plan_buffer_hold": "buffer vasthouden",
       "reserve_charge": "reserve",
       "bonus_no_export": "zonnebonus: alleen huis",

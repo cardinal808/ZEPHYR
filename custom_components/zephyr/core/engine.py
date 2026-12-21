@@ -22,6 +22,7 @@ from typing import Any, Final
 
 from .controller import ControllerInput, ZeroMeterController
 from .counters import SetCounters
+from .dc_export import DcExport
 from .device_table import (
     charging_allowed_by_temperature,
     cold_startup_time,
@@ -63,6 +64,8 @@ def mode_options(has_planner: bool) -> list[Mode]:
 ZERO_METER_MODES = (Mode.ZERO_METER, Mode.FORECAST)
 """Modes that follow the P1 meter."""
 PLAN_RESTART_PAUSE = 120.0
+DC_TO_AC: Final = 0.95
+"""#780: AC out per W of a set's own DC solar (its inverter), when the set's efficiency is unknown."""
 BATTERY_HISTORY_FOR = 60.0
 """s of real battery power kept for the virtual P1 at the moment of a measurement (§7.2)."""
 """s: grid charging (L) and export (X) start only after grid charging was off this long (§7)."""
@@ -136,6 +139,7 @@ class ReasonCode(StrEnum):
     PLAN_CHARGE_WAIT = "plan_charge_wait"
     PLAN_HOLD = "plan_hold"
     PLAN_HOLD_EXPORT = "plan_hold_export"
+    PLAN_EXPORT_SOLAR = "plan_export_solar"
     PLAN_BUFFER_HOLD = "plan_buffer_hold"
     """OPDRACHT-buffer-motor-levert-uit-buffer: the plan keeps the buffer, the engine does not deliver it."""
     PLAN_EXPORT = "plan_export"
@@ -247,6 +251,10 @@ REASON_TEXT: dict[ReasonCode, tuple[str, str]] = {
     ReasonCode.PLAN_HOLD_EXPORT: (
         "Plan: holding, the solar surplus goes to the grid (exporting it now pays more than storing it).",
         "Plan: vasthouden, het zonne-overschot gaat naar het net (nu terugleveren levert meer op dan opslaan).",
+    ),
+    ReasonCode.PLAN_EXPORT_SOLAR: (
+        "Plan: holding, the sets deliver {power} W of their own solar to the house and the grid (exporting pays more now).",
+        "Plan: vasthouden, de sets leveren {power} W van hun eigen zon aan huis en net (terugleveren levert nu meer op).",
     ),
     ReasonCode.PLAN_BUFFER_HOLD: (
         "Plan: keeping the buffer ({buffer} % above the minimum), the battery does not deliver it now.",
@@ -728,6 +736,10 @@ class ZephyrEngine:
         self.block_rule_per_set: float | None = None
         """OPDRACHT-suggesties S3: a fixed block's ``limit`` per set (W) while charging from the grid."""
         self.no_battery_export = False
+        self._dc: dict[str, DcExport] = {}
+        """Issue #780: per set the level it delivers of its own DC solar under H0."""
+        self._dc_levels: dict[str, int] | None = None
+        """The levels of this tick (None: not delivering DC solar now)."""
         """OPDRACHT-zonnebonus-geen-accu-export-in-tijdvak: a solar bonus that excludes the battery
         runs now: no X and no fast discharging into the grid; delivering to the house stays."""
         """Z8b (set by control): the battery rule of the fixed block running now, and the W the
@@ -944,6 +956,7 @@ class ZephyrEngine:
         s = self.settings
         self._now = now
         self._export_blocked = export_blocked
+        self._dc_levels = None
         self._price_block = None
         self._plan = plan_action if self.mode is Mode.FORECAST else None
         self._hold_buffer = max(0.0, hold_buffer) if self._plan in (PlanAction.DELIVER, PlanAction.EXPORT) else 0.0
@@ -1835,6 +1848,9 @@ class ZephyrEngine:
             plan = PlanAction.HOLD
         if self.no_battery_export and plan is PlanAction.EXPORT:
             plan = PlanAction.DELIVER  # the bonus window: to the house only (a plan that lags)
+        if plan is not PlanAction.HOLD_EXPORT:
+            for one in self._dc.values():
+                one.reset()
         if plan is PlanAction.CHARGE:
             self._plan_l_seen = now
         elif self._grid_charging and now - self._plan_l_seen < PLAN_CHARGE_GRACE:
@@ -1868,6 +1884,9 @@ class ZephyrEngine:
         if plan is PlanAction.HOLD:
             return self._zero_meter(now, primary, usable, True)
         if plan is PlanAction.HOLD_EXPORT:
+            solar = self._dc_solar_export(now, primary, usable)
+            if solar is not None:
+                return solar
             return self._zero_meter(now, primary, usable, True, solar_to_grid=True)
         return self._zero_meter(now, primary, usable, blocked)
 
@@ -1899,6 +1918,51 @@ class ZephyrEngine:
                 state.recharge_starts.append(now)
                 state.recharge_starts[:] = [t for t in state.recharge_starts if now - t <= 86400]
         return state.recharging
+
+    def _dc_solar_export(self, now: float, primary: SetView, usable: Sequence[SetView]) -> tuple[int, Reason] | None:
+        """Issue #780: under H0 a set with solar on its own DC inputs delivers a steady level of it
+        (:class:`DcExport`), else it would store it all (there is no command to pass it through).
+        Per set its own DC solar (``solar_power``, not the Mix's AC port), within its delivering
+        limit; together within the group's. None: no set has lasting DC solar now, or exporting is
+        blocked (then as before: zero on the meter without delivering)."""
+        s = self.settings
+        keys = {v.key for v in usable}
+        for key, one in self._dc.items():
+            if key not in keys:
+                one.reset()
+        if self._export_blocked:
+            for one in self._dc.values():
+                one.reset()
+            return None
+        levels: dict[str, int] = {}
+        for v in usable:
+            r = v.report
+            if r is None:
+                continue
+            one = self._dc.setdefault(v.key, DcExport())
+            # AC out of DC solar goes through the inverter: deliver the solar × its efficiency, else
+            # the packs make up the inverter's loss and run down slowly.
+            to_ac = v.eta_deliver if v.eta_deliver is not None and 0.5 < v.eta_deliver <= 1.0 else DC_TO_AC
+            level = one.step(
+                now,
+                r.solar_power * to_ac,
+                start_power=float(s.solar_start_power),
+                start_window=s.solar_start_window,
+                stop_delay=s.solar_stop_delay,
+                min_on=s.solar_min_on,
+            )
+            level = min(level, int(self._limits(v, False)[1]) // 10 * 10)
+            if level > 0:
+                levels[v.key] = level
+        if not levels:
+            return None
+        _, deliver, _ = self._group_limits(primary, False)
+        total = int(min(sum(levels.values()), deliver)) // 10 * 10
+        if total <= 0:
+            return None
+        self._dc_levels = levels
+        self.controller.reset(now)
+        return -total, Reason(ReasonCode.PLAN_EXPORT_SOLAR, {"power": total})
 
     def _zero_meter(
         self, now: float, primary: SetView, usable: Sequence[SetView], blocked: bool, solar_to_grid: bool = False
@@ -2087,7 +2151,8 @@ class ZephyrEngine:
             if v.key in in_group and v.report is not None:
                 c, d, _ = self._limits(v, blocked)
                 charges[v.key] = max(0.0, c - max(v.report.solar_power, 0.0))  # AC from the grid
-                delivers[v.key] = d
+                # #780: delivering DC solar under H0 is allowed, within the circuit as always.
+                delivers[v.key] = d if self._dc_levels is None else min(self._limits(v, False)[1], float(self._dc_levels.get(v.key, 0)))
         group_charge = within_groups(charges, charge_groups(circuits, group, self.shared_breaker_w))
         group_deliver = within_groups(delivers, circuits)
         for v in group:
@@ -2096,6 +2161,11 @@ class ZephyrEngine:
             charge, deliver, _ = self._limits(v, blocked)
             if v.key in self._set_caps:
                 charge = min(charge, self._set_caps[v.key])  # §7.3: the share of its phase's cap
+            pv = r.solar_power
+            if self._dc_levels is not None:
+                # #780: each set delivers its own DC solar level, a set without one nothing.
+                pv = float(self._dc_levels.get(v.key, 0))
+                deliver = min(self._limits(v, False)[1], pv)
             if v.key in group_charge:
                 # OPDRACHT-groepszekering-per-fase: its share of its circuit.
                 charge = min(charge, group_charge[v.key] + max(r.solar_power, 0.0))
@@ -2109,7 +2179,7 @@ class ZephyrEngine:
                     max_charge=charge,
                     max_deliver=deliver,
                     power=r.ac_exchange,
-                    pv=r.solar_power,
+                    pv=pv,
                     standby=self._sets.get(v.key, _SetState()).standby,
                     startup_s=startup_time(r.product),
                     cold_startup_s=cold_startup_time(r.product),
@@ -2118,8 +2188,8 @@ class ZephyrEngine:
                     **self._room(v),
                 )
             )
-        if self.mode in (Mode.FAST_CHARGE, Mode.FAST_DISCHARGE):
-            how = FAST
+        if self.mode in (Mode.FAST_CHARGE, Mode.FAST_DISCHARGE) or reason.code is ReasonCode.PLAN_EXPORT_SOLAR:
+            how = FAST  # #780: every set with DC solar at once, each with its own level
         elif reason.code in DELIBERATE_CHARGE or reason.code is ReasonCode.PLAN_EXPORT:
             how = PLANNED
         else:
