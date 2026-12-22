@@ -114,6 +114,9 @@ async def test_the_meter_efficiency_on_the_battery_screen(
     # OPDRACHT-set1-vermogenssensor-uit §2/§4: with one set its power sensor is off by ZEPHYR.
     assert one["power_sensor"] == "off" and one["power_entity"] == power and one["power_hours"] == 30
     assert one["meter"] is True  # the panel only waits for a stand-by when the set has a meter
+    # The set's own figure counts its days; with fewer than 5 it does not count in "together".
+    assert "efficiency_days" in one and (one["efficiency_days"] or 0) < 5
+    assert result["week"]["efficiency_sets"] is None and result["week"]["efficiency_sets_n"] == 0
     er.async_get(hass).async_update_entity(power, disabled_by=None)
     rows.pop(power)
     with patch.object(type(meters), "_hourly", return_value=rows):
