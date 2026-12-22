@@ -232,12 +232,16 @@
     "plan_card_title": "Schedule",
     "plan_card_sub": "Tap an appliance to plan a run. For the charge point you set a reservation.",
     "flex_label": "Charging reservations",
-    "flex_title": "Charging reservations from outside ZEPHYR",
+    "flex_title": "Charging reservations",
     "flex_line": "{name} · {from}–{to} · {kw} kW · {kwh} · ± {cost}",
     "flex_line_via": "{name} · {from}–{to} · {kw} kW · {kwh} · ± {cost} · via {via}",
     "flex_battery_waits": "the battery does not charge in this block",
+    "flex_battery_limit": "the battery charges at most {w} in this block",
+    "flex_battery_limit_per_set": "the battery charges at most {w} per set in this block",
     "tip_flex": "Charging reservation {name}: {kw} kW (via {via})",
     "tip_flex_hold": "Charging reservation {name}: {kw} kW (via {via}); the battery does not charge",
+    "tip_flex_limit": "Charging reservation {name}: {kw} kW (via {via}); the battery charges at most {w}",
+    "tip_flex_limit_per_set": "Charging reservation {name}: {kw} kW (via {via}); the battery charges at most {w} per set",
     "legend_flex": "Charging reservation"
   },
   "blocks": {
