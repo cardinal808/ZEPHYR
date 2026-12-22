@@ -196,6 +196,8 @@ describe("plan helpers", () => {
     expect(starts("today")).toEqual(["12:45", "20:45"]);
     expect(starts("tomorrow")).toEqual(["20:45", "02:00", "04:15"]);
     expect(starts("both")).toEqual(["12:45", "20:45", "02:00", "04:15"]);
+    // 72 uur: everything still to come too, not only tomorrow.
+    expect(starts("all")).toEqual(["12:45", "20:45", "02:00", "04:15"]);
     expect(blocksFor(blocks, "tomorrow", now, null, tz)).toEqual([]);
   });
 
