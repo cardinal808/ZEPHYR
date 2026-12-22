@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.720 — Battery screen data: the days behind a set's own efficiency, and the sets' figure together
+`zephyr/battery_days` now gives per set `efficiency_days` (the days its own power sensor counted) and for the week `efficiency_sets`: the sets' own figures together, weighted by what went in, over the sets with at least 5 days (`efficiency_sets_n`). A set whose power sensor had gaps no longer shows a figure from a few days as if it were the week; the panel can use these to show the same measure per set and together.
+
 ### 0.8.719 — H0: a set's own DC solar keeps its level when the set holds its panels back
 Measured on a Mix Pro (#781): while its packs neither charge nor deliver, a set reports as solar what it delivers, holding its panels back, and its packs only make up the difference some 30 W above that. Delivering "the reported solar × the inverter's efficiency" therefore went down step by step under H0 until it stopped, most of all with little sun. The level now searches 20 W above the reported solar and goes up slowly (held-back panels then give more); when the packs start to help, it goes back to the reported solar at once and waits a minute before searching again.
 
