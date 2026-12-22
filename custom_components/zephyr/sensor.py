@@ -38,7 +38,7 @@ from .core.engine import Action, Mode, ReasonCode
 from .core.forecast_plan import ACTION_KEYS, PlanOutcome, PlanState, reason
 from .core.models import PackReport, SetStatus
 from .core.record_throttle import PowerThrottle, RssiThrottle, SlowThrottle
-from .core.totals import Totals
+from .core.totals import Totals, pack_power
 from .cost_recorder import CostRecorder
 from .energy_recorder import EnergyRecorder
 from .entity import (
@@ -90,6 +90,16 @@ SET_SENSORS: tuple[ZephyrSetSensorDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=0,
         value_fn=_r(lambda d: d.report.battery_power_ac if d.report else None),
+    ),
+    ZephyrSetSensorDescription(
+        # #781: what goes into (+) or out of (−) the packs, as ``energy_charged`` / ``_discharged``
+        # count it; with DC solar ``power`` (the AC exchange) stays ~0 while the packs charge.
+        key="pack_power",
+        device_class=SensorDeviceClass.POWER,
+        native_unit_of_measurement=UnitOfPower.WATT,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=0,
+        value_fn=_r(lambda d: pack_power(d.report) if d.report else None),
     ),
     ZephyrSetSensorDescription(
         key="charge_power",
@@ -211,6 +221,14 @@ TOTAL_SENSORS: tuple[ZephyrTotalSensorDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=0,
         value_fn=lambda t: t.power,
+    ),
+    ZephyrTotalSensorDescription(
+        key="pack_power",
+        device_class=SensorDeviceClass.POWER,
+        native_unit_of_measurement=UnitOfPower.WATT,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=0,
+        value_fn=lambda t: t.pack_power,
     ),
     ZephyrTotalSensorDescription(
         key="charge_power",
@@ -393,10 +411,21 @@ class ZephyrPlanFeedbackSensor(ZephyrFlexibleEntity, SensorEntity):
 
 
 POWER_KEYS = frozenset(
-    {"power", "charge_power", "discharge_power", "solar_power", "offgrid_power", "setpoint", "grid_power", "grid_headroom", "solar_surplus"}
+    {
+        "power",
+        "pack_power",
+        "charge_power",
+        "discharge_power",
+        "solar_power",
+        "offgrid_power",
+        "setpoint",
+        "grid_power",
+        "grid_headroom",
+        "solar_surplus",
+    }
 )
 """Recorder §2.3: these write a new state only by the rules of ``PowerThrottle``."""
-PER_SET_SINGLE_OFF = frozenset({"power", "charge_power", "discharge_power", "setpoint"})
+PER_SET_SINGLE_OFF = frozenset({"power", "pack_power", "charge_power", "discharge_power", "setpoint"})
 """Recorder §2.5: with one set these duplicate the total: diagnostic and off by default."""
 
 

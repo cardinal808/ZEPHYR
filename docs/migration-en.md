@@ -42,6 +42,7 @@ For users of the Zendure packages by Gielz and/or the Forecasting fork. ZEPHYR r
 | charge and discharge counters of the Gielz package | `sensor.zephyr_energy_charged`, `sensor.zephyr_energy_discharged` (kWh, increasing); per set `sensor.zephyr_set_1_energy_charged`, `…_energy_discharged` |
 | PV counter of the set | `sensor.zephyr_solar_energy`; per set `sensor.zephyr_set_1_solar_energy` |
 | — | diagnostic per set (off by default): `…_dc_energy_charged`, `…_dc_energy_discharged` (battery side), `…_grid_input_energy`, `…_output_home_energy`, `…_offgrid_energy` |
+| — | power to go with these counters: `sensor.zephyr_pack_power` (W, + charging, − delivering); per set `sensor.zephyr_set_1_pack_power`. Pick this power for the battery in the Energy dashboard's power view, and turn on *invert* there (HA expects + = delivering). `sensor.zephyr_power` is the set's AC exchange with the house: with DC solar panels it reads ~0 W while the battery charges. |
 
 Note: ZEPHYR's counters start at 0 at installation. For the days before, *Savings → Recalculate earlier days* uses the old counters.
 

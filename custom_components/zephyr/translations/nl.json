@@ -161,6 +161,9 @@
       "power": {
         "name": "Vermogen accu"
       },
+      "pack_power": {
+        "name": "Accuvermogen (packs)"
+      },
       "charge_power": {
         "name": "Laadvermogen"
       },
