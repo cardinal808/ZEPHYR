@@ -165,6 +165,10 @@ RECHARGE_HYSTERESIS: Final = EMPTY_RELEASE + 1.0
 """%-points above the minimum SOC that recharging goes on to: past ``EMPTY_RELEASE``, so the set
 is free afterwards (OPDRACHT-bijladen-tot-minimum-pendelt; with 1 % it stood still between the two,
 used itself below the minimum again and recharged anew: 90–160 starts a day)."""
+EXPORT_START_ABOVE: Final = RECHARGE_HYSTERESIS + 2.0
+"""%-points above its minimum a set needs before the plan may start exporting from it: what a
+recharge bought to protect the minimum is not sold again straight away (a loop of recharge 15 min,
+export 2 min, every quarter of an hour)."""
 RECHARGE_PAUSE_S: Final = 1800.0
 """After a recharge no new one for this long, unless the SOC is ``RECHARGE_DEEP`` below the minimum."""
 RECHARGE_DEEP: Final = 2.0
@@ -1888,6 +1892,14 @@ class ZephyrEngine:
     def _all_full(self, primary: SetView) -> bool:
         return all(self._sets[v.key].full for v in self._group or [primary])
 
+    def _room_to_export(self, primary: SetView) -> bool:
+        """A planned export may start: no set of the group is recharging below its minimum, and one
+        has at least ``EXPORT_START_ABOVE`` above it."""
+        group = self._group or [primary]
+        if any(self._sets[v.key].recharging for v in group):
+            return False
+        return any(v.report is not None and v.report.soc >= self.own_limits(v)[0] + EXPORT_START_ABOVE for v in group)
+
     def _all_empty(self, primary: SetView) -> bool:
         return all(self._sets[v.key].empty for v in self._group or [primary])
 
@@ -1959,6 +1971,8 @@ class ZephyrEngine:
             return power, Reason(ReasonCode.PLAN_CHARGE, {"power": power})
         if plan is PlanAction.EXPORT:
             ready = self._exporting or now - self._grid_charge_stopped >= PLAN_RESTART_PAUSE
+            if ready and not self._exporting and not self._room_to_export(primary):
+                ready = False  # a set recharges, or there is only what a recharge put in
             if ready and deliver > 0 and not self._all_empty(primary):
                 self._exporting = True
                 self.controller.reset(now)
