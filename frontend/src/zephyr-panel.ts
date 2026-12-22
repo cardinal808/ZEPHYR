@@ -56,6 +56,8 @@ import {
   type PlanView,
   type WhyNote,
   type FlexBlock,
+  flexBattery,
+  flexVia,
 } from "./plan";
 import { hassNeedsDraw } from "./hass-draw";
 import { storedPeriod } from "./prices-plan";
@@ -921,6 +923,20 @@ export class ZephyrPanel extends LitElement {
 
   /** One tile per charge point under the appliances; a tap opens the reservation. */
   /** OPDRACHT-externe-laadblokken §5: one line per fixed block from the API, also without a charge point tile. */
+  /** What the battery may do in a reservation block, after its line; nothing when free. */
+  private flexBatteryNote(b: FlexBlock): TemplateResult | typeof nothing {
+    const note = flexBattery(b);
+    if (!note) return nothing;
+    const w = `${numberFormat(this.locale).format(Math.round(note.w))} W`;
+    const key =
+      note.key === "waits"
+        ? "plan.flex_battery_waits"
+        : note.key === "limit_per_set"
+          ? "plan.flex_battery_limit_per_set"
+          : "plan.flex_battery_limit";
+    return html`<span class="muted"> · ${this.tr(key, { w })}</span>`;
+  }
+
   private renderFlexList(flex: FlexBlock[]): TemplateResult | typeof nothing {
     if (!flex.length) return nothing;
     const n = (v: number) =>
@@ -934,7 +950,7 @@ export class ZephyrPanel extends LitElement {
               <i class="flexdot" aria-hidden="true"></i>
               <span
                 >${this.tr(
-                  b.planned_by ? "plan.flex_line_via" : "plan.flex_line",
+                  flexVia(b) ? "plan.flex_line_via" : "plan.flex_line",
                   {
                     name: b.name,
                     from: clock(b.start, this.locale, this.timeZone),
@@ -942,15 +958,9 @@ export class ZephyrPanel extends LitElement {
                     kw: n(b.kw),
                     kwh: kwh(b.kwh, this.locale, 1),
                     cost: b.cost != null ? euro(b.cost, this.locale) : "–",
-                    via: b.planned_by ?? "",
+                    via: flexVia(b) ?? "",
                   },
-                )}${
-                  b.battery !== "free"
-                    ? html`<span class="muted">
-                        · ${this.tr("plan.flex_battery_waits")}</span
-                      >`
-                    : nothing
-                }</span
+                )}${this.flexBatteryNote(b)}</span
               >
             </li>`,
         )}

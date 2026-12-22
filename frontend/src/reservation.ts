@@ -505,7 +505,9 @@ export class ZephyrReservation extends LitElement {
                         ? html`<span class="sub"
                             >${this.tr("reserve.limit_per_set_hint", {
                               a: String(
-                                limitPayload(d).battery_max_charge_a ?? 0,
+                                Math.round(
+                                  (d.battery_max_charge_w / 230) * 10,
+                                ) / 10,
                               ).replace(
                                 ".",
                                 this.locale.startsWith("nl") ? "," : ".",

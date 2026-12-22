@@ -106,8 +106,11 @@ export interface FlexBlock {
   kwh: number;
   /** Expected cost at the planner's prices, €. */
   cost: number | null;
-  /** What the battery does in the block: ``free``, ``no_charge`` or ``hold``. */
-  battery: "free" | "no_charge" | "hold";
+  /** What the battery does in the block: ``free``, ``no_charge``, ``hold`` or ``limit``. */
+  battery: "free" | "no_charge" | "hold" | "limit";
+  /** With ``limit``: W the batteries may charge in the block, in all or per set. */
+  battery_max_charge_w?: number | null;
+  battery_max_charge_w_per_set?: number | null;
   /** The parts when the block has gaps (#766); absent = one part from ``start`` to ``end``. */
   blocks?: { start: string; end: string; power_w: number }[];
 }
@@ -1030,4 +1033,26 @@ export function cents(value: number, locale: string): string {
  */
 export function spreadGain(sp: DaySpread): number {
   return (sp.diff - sp.break_even) * sp.kwh;
+}
+
+/** Who planned a fixed block, for "via …": null for a reservation made in ZEPHYR itself. */
+export function flexVia(b: Pick<FlexBlock, "planned_by">): string | null {
+  return b.planned_by && b.planned_by !== "manual" ? b.planned_by : null;
+}
+
+/** What the battery may do in a fixed block, as a text key and the W of a limit; null = free. */
+export function flexBattery(
+  b: Pick<
+    FlexBlock,
+    "battery" | "battery_max_charge_w" | "battery_max_charge_w_per_set"
+  >,
+): { key: "limit" | "limit_per_set" | "waits"; w: number } | null {
+  if (b.battery === "free") return null;
+  if (b.battery === "limit") {
+    if (b.battery_max_charge_w_per_set != null)
+      return { key: "limit_per_set", w: b.battery_max_charge_w_per_set };
+    if (b.battery_max_charge_w != null)
+      return { key: "limit", w: b.battery_max_charge_w };
+  }
+  return { key: "waits", w: 0 };
 }

@@ -675,6 +675,8 @@ def fixed_view(plans: Mapping[str, FlexPlan], names: Mapping[str, str | None]) -
                 "name": names.get(key) or plan.origin or key,
                 "planned_by": plan.origin,
                 "battery": plan.battery,
+                "battery_max_charge_w": plan.battery_max_charge_w,
+                "battery_max_charge_w_per_set": plan.battery_max_charge_w_per_set,
                 "start": starts[0].isoformat(),
                 "end": (starts[-1] + QUARTER).isoformat(),
                 "kw": round(max(plan.kw_of(start) for start in plan.quarters), 2),

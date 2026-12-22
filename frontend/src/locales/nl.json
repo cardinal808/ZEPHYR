@@ -232,12 +232,16 @@
     "plan_card_title": "Inplannen",
     "plan_card_sub": "Tik op een apparaat om een programma te plannen. Bij de laadpaal leg je een reservering vast.",
     "flex_label": "Laadreserveringen",
-    "flex_title": "Laadreserveringen van buiten ZEPHYR",
+    "flex_title": "Laadreserveringen",
     "flex_line": "{name} · {from}–{to} · {kw} kW · {kwh} · ± {cost}",
     "flex_line_via": "{name} · {from}–{to} · {kw} kW · {kwh} · ± {cost} · via {via}",
     "flex_battery_waits": "de accu laadt niet in dit blok",
+    "flex_battery_limit": "de accu laadt max. {w} in dit blok",
+    "flex_battery_limit_per_set": "de accu laadt max. {w} per set in dit blok",
     "tip_flex": "Laadreservering {name}: {kw} kW (via {via})",
     "tip_flex_hold": "Laadreservering {name}: {kw} kW (via {via}); de accu laadt niet",
+    "tip_flex_limit": "Laadreservering {name}: {kw} kW (via {via}); de accu laadt max. {w}",
+    "tip_flex_limit_per_set": "Laadreservering {name}: {kw} kW (via {via}); de accu laadt max. {w} per set",
     "legend_flex": "Laadreservering"
   },
   "blocks": {

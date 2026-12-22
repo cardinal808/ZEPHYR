@@ -398,3 +398,13 @@ def test_a_fixed_block_halfway_a_quarter_keeps_its_power() -> None:
     plan = place_fixed(_slots([0.2] * 32), req, now)
     assert plan.power_at(now) == pytest.approx(7400)
     assert plan.blocks() == [{"start": NOW.isoformat(), "end": (NOW + 8 * QUARTER).isoformat(), "power_w": 7400}]
+
+
+def test_the_fixed_view_carries_the_battery_limit() -> None:
+    """A reservation with a charge limit for the battery shows that limit, not "does not charge"."""
+    from zephyr_core.flexible import fixed_view, place_fixed
+
+    req = _fixed(0, 8, battery="limit", battery_max_charge_w_per_set=800.0)
+    view = fixed_view({"ev": place_fixed(_slots([0.2] * 32), req, NOW)}, {})
+    assert view[0]["battery"] == "limit" and view[0]["battery_max_charge_w_per_set"] == 800.0
+    assert view[0]["battery_max_charge_w"] is None
