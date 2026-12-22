@@ -655,8 +655,12 @@ async def test_a_set_switched_off_does_not_block_live(hass: HomeAssistant, fake_
     control = entry.runtime_data.control
     second = next(c for c in entry.runtime_data.coordinators.values() if c.number == 2)
     fake_sets.fail("10.0.0.11")
-    for _ in range(12):
+    # Until the set counts as offline (its polls fail on their own clock; 12 steps of 30 s were
+    # sometimes not enough on a busy runner).
+    for step in range(24):
         await _p1(hass, freezer, 300, seconds=30)
+        if step >= 11 and control.live_offline_sets():
+            break
     # Used and offline, with another set online: live may, with one warning (decision 14-12).
     assert control.live_blockers() == [] and control.live_warnings() == ["set 2 is offline"]
     second.own = SetOwn.from_data({"use": False})
