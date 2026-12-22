@@ -3449,7 +3449,7 @@ function pt(e, t) {
 	return r && ft.has(r) ? F(t, `ws_errors.${r}`, n.translation_placeholders ?? {}) : n.message ?? String(e);
 }
 // src/build.ts
-var mt = "zephyr-build:fdfc145b367e", ht = mt.slice(13);
+var mt = "zephyr-build:26b2c7b052e3", ht = mt.slice(13);
 function gt(e) {
 	return !!e && ht !== "dev" && e !== ht;
 }
@@ -3719,7 +3719,7 @@ function Gt(e, t) {
 }
 function Kt(e, t, n, r, i) {
 	let a = Gt(e, n);
-	if (t === "both") return a;
+	if (t === "both" || t === "all") return a;
 	let o = t === "today" ? I(n, i) : r;
 	return o ? a.filter((e) => {
 		let t = I(e.start, i), n = I((/* @__PURE__ */ new Date(new Date(e.end).getTime() - 1)).toISOString(), i);
