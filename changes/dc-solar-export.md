@@ -1,0 +1,3 @@
+### Exporting solar: a set with its own solar panels delivers it instead of storing it
+
+When the plan chooses to export the solar surplus, a set with panels on its own DC inputs (for example the SolarFlow 4000 Mix Pro or 2400 Pro) now delivers a steady part of its solar to the house and the grid; before, it stored all of it and the house even imported at the same time. The level follows the low side of the last two minutes of sun, goes up slowly and down at once, and starts and stops by the rules of charging from solar. Sets without their own panels, and solar on a separate inverter or the Mix's AC port, work as before; with exporting blocked it falls back to the old behaviour. In shadow mode the virtual set counts the set's own solar too.
