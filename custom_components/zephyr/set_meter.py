@@ -20,7 +20,6 @@ from .const import DOMAIN, LOGGER
 from .core.set_meter import (
     DEFAULT_RTE,
     ETA_MAX,
-    HISTORY_DAYS,
     WINDOW_DAYS,
     MeterConfig,
     MeterHour,
@@ -29,7 +28,6 @@ from .core.set_meter import (
     choose_efficiency,
     choose_set_efficiency,
     energy_issue,
-    history_result,
     meter_power,
     meter_together,
     meter_week,
@@ -76,7 +74,6 @@ class SetMeters:
         from homeassistant.helpers.storage import Store
 
         self.hass = hass
-        self.history: dict[str, dict[str, Any]] = {}
         self.window: dict[str, dict[str, Any]] = {}
         self.windows: dict[str, dict[str, Any]] = {}
         """Per set its rolling window (meter or own power over the SoC), for the planner."""
@@ -86,10 +83,9 @@ class SetMeters:
         self._live_due = True
         self.last_planner: dict[str, Any] | None = None
         """The last split of :meth:`planner_efficiency` (diagnostics)."""
-        """OPDRACHT-ac-meter-per-set §B: per set the result of *Rendement uit historie* (kept)."""
+        # The store keeps its old name (``set_meter_history``): it holds the windows' ``since``.
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, f"zephyr.{entry_id}.set_meter_history")
         self._on_use = on_use or (lambda: None)
-        self._jobs: set[str] = set()
         self.live: dict[str, dict[str, Any]] = {}
         """Per set the last 7 days from the meter (refreshed every hour), for the planner."""
         self.coordinators = coordinators
@@ -115,11 +111,10 @@ class SetMeters:
 
     async def async_load(self) -> None:
         stored = await self._store.async_load() or {}
-        self.history = {str(k): dict(v) for k, v in (stored.get("sets") or {}).items() if isinstance(v, dict)}
         self.window = {str(k): dict(v) for k, v in (stored.get("window") or {}).items() if isinstance(v, dict)}
 
     def _save(self) -> None:
-        data = {"sets": self.history, "window": self.window}
+        data = {"window": self.window}
         self.hass.async_create_task(self._store.async_save(data), "zephyr: set meter history")
 
     def async_start(self) -> Callable[[], None]:
@@ -198,70 +193,6 @@ class SetMeters:
             self._save()
         since = known.get("since")
         return datetime.fromisoformat(since) if since else None
-
-    def start_history(self, key: str) -> bool:
-        """§B: work out the efficiency from the meter's history in the background; False: no meter."""
-        cfg = self.configs.get(key)
-        if cfg is None or not cfg.has_energy:
-            return False
-        if key not in self._jobs:
-            self._jobs.add(key)
-            in_use = bool(self.history.get(key, {}).get("in_use"))
-            self.history[key] = {**self.history.get(key, {}), "state": "running", "in_use": in_use}
-            self.hass.async_create_task(self._history(key, cfg), "zephyr: set meter history")
-        return True
-
-    async def _history(self, key: str, cfg: MeterConfig) -> None:
-        try:
-            end = dt_util.utcnow()
-            start = end - timedelta(days=HISTORY_DAYS)
-            soc = cfg.soc_entity or self._set_entity(key, "state_of_charge")
-            power = self._set_entity(key, "power")
-            entities = {e for e in (cfg.energy_in_entity, cfg.energy_out_entity, soc, power) if e}
-            rows = await self._hourly(entities, start, end)
-
-            def value(entity: str | None, moment: datetime, field: str) -> float | None:
-                row = rows.get(entity or "", {}).get(moment)
-                raw = row.get(field) if row else None
-                return None if raw is None else float(raw)
-
-            starts = sorted(set(rows.get(cfg.energy_in_entity or "", {})) | set(rows.get(cfg.energy_out_entity or "", {})))
-            hours = [
-                MeterHour(
-                    start=moment,
-                    meter_in=value(cfg.energy_in_entity, moment, "change"),
-                    meter_out=value(cfg.energy_out_entity, moment, "change"),
-                    soc=value(soc, moment, "mean"),
-                    set_w=value(power, moment, "mean"),
-                )
-                for moment in starts
-            ]
-            tz = dt_util.get_default_time_zone()
-            result = history_result(hours, lambda m: m.astimezone(tz).strftime("%Y-%m"))
-        except Exception:
-            LOGGER.exception("Set meter history failed")
-            result = {"state": "error", "error": "no_statistics"}
-        finally:
-            self._jobs.discard(key)
-        in_use = bool(self.history.get(key, {}).get("in_use")) and result.get("state") == "done"
-        self.history[key] = {**result, "calculated": dt_util.utcnow().isoformat(timespec="seconds"), "in_use": in_use}
-        self._save()
-        if in_use:
-            self._on_use()
-
-    def history_view(self, key: str) -> dict[str, Any] | None:
-        result = self.history.get(key)
-        return None if result is None else dict(result)
-
-    def use_history(self, key: str, use: bool) -> bool:
-        """§B *Gebruiken in de planner*: False when there is no result to use."""
-        result = self.history.get(key)
-        if result is None or (use and result.get("state") != "done"):
-            return False
-        result["in_use"] = use
-        self._save()
-        self._on_use()
-        return True
 
     def planner_efficiency(
         self,
