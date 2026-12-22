@@ -122,11 +122,11 @@ async def test_the_meter_efficiency_on_the_battery_screen(
     assert one["power_sensor"] == "no_statistics" and one["power_hours"] == 0
 
 
-async def test_the_efficiency_from_the_history_is_shown_first_and_used_after_the_button(
+async def test_the_planner_takes_the_meters_rolling_window(
     hass: HomeAssistant, fake_sets: FakeSets, hass_ws_client: WebSocketGenerator
 ) -> None:
-    """§B: the job reads 90 days of hourly statistics; the result is kept and shown; the planner
-    uses it only after *Gebruiken in de planner*."""
+    """VOORSTEL-meter-rte-rollend-venster: the window from the meter's hourly statistics, in the
+    diagnostics and for the planner; the history read once (§B, its button and commands) is gone."""
     from unittest.mock import patch
 
     client = await hass_ws_client(hass)
@@ -148,9 +148,6 @@ async def test_the_efficiency_from_the_history_is_shown_first_and_used_after_the
         soc: {h.start: {"mean": h.soc} for h in hours},
     }
     with patch.object(type(meters), "_hourly", return_value=rows):
-        await client.send_json_auto_id({"type": "zephyr/sets/meter_history", "set_id": key})
-        assert (await client.receive_json())["result"] == {"job": key}
-        await hass.async_block_till_done()
         # The rolling window from the same hourly statistics (no ``now``: worked out right away).
         await meters._refresh_live()
         # The diagnostics show what the window counted per set.
@@ -162,17 +159,12 @@ async def test_the_efficiency_from_the_history_is_shown_first_and_used_after_the
     # 60 days of hours in UTC: 61 local days.
     assert window["efficiency_meter"] == pytest.approx(0.75, abs=0.01) and window["efficiency_meter_days"] in (60, 61)
     assert window["from"] in ("2026-08-31", "2026-09-01") and abs(window["stored_kwh"]) < 0.1  # local day of HA's zone
+    # Without the window the planner takes the default (the history read once is gone).
     meters.live.pop(key)
-    await client.send_json_auto_id({"type": "zephyr/sets/meter_history/status", "job": key})
-    result = (await client.receive_json())["result"]["meter_history"]
-    assert result["state"] == "done" and result["efficiency"] == 0.75 and result["in_use"] is False
-    usable = meters.planner_efficiency(0.95, 0.9, 10.0)
-    assert usable["source"] == "default"
-    # VOORSTEL-meter-rte-rollend-venster: *Gebruiken in de planner* is still kept, but the planner
-    # takes the meter's rolling window, not the history read once.
-    await client.send_json_auto_id({"type": "zephyr/sets/meter_history/use", "set_id": key, "use": True})
-    assert (await client.receive_json())["result"]["meter_history"]["in_use"] is True
     assert meters.planner_efficiency(0.95, 0.9, 10.0)["source"] == "default"
+    # The commands of the history read once are gone.
+    await client.send_json_auto_id({"type": "zephyr/sets/meter_history", "set_id": key})
+    assert (await client.receive_json())["error"]["code"] == "unknown_command"
     meters.live[key] = {
         "meter": True,
         "efficiency_meter": 0.74,
@@ -201,10 +193,10 @@ async def test_the_efficiency_from_the_history_is_shown_first_and_used_after_the
     usable = meters.planner_efficiency(0.93 * 0.89, 0.92, 10.0, (0.93, 0.92))
     assert meters.last_planner["ratio_used"] == round(0.93 / 0.92, 4) and usable["eta_in"] > usable["eta_out"]
     assert round(usable["eta_in"] * usable["eta_out"], 2) == 0.75
-    # Kept over a reload.
+    # The window's ``since`` is kept over a reload (the store keeps its old name).
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
-    assert entry.runtime_data.set_meters.history[key]["in_use"] is True
+    assert key in entry.runtime_data.set_meters.window
 
 
 async def test_the_rolling_window_starts_again_after_a_change(hass: HomeAssistant, fake_sets: FakeSets) -> None:

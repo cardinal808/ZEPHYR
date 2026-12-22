@@ -5280,8 +5280,7 @@ var Kt = {
 	power_out_entity: null,
 	invert: !1,
 	energy_in_entity: null,
-	energy_out_entity: null,
-	soc_entity: null
+	energy_out_entity: null
 };
 function qt(e) {
 	return e ? {
@@ -5291,8 +5290,7 @@ function qt(e) {
 		power_out_entity: e.power_out_entity ?? null,
 		invert: !!e.invert,
 		energy_in_entity: e.energy_in_entity ?? null,
-		energy_out_entity: e.energy_out_entity ?? null,
-		soc_entity: e.soc_entity ?? null
+		energy_out_entity: e.energy_out_entity ?? null
 	} : { ...Kt };
 }
 function Jt(e) {

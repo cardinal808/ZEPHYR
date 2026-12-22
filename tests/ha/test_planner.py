@@ -1602,7 +1602,6 @@ async def test_the_planner_uses_a_set_meters_rolling_window(
     assert learned is not None
     key = next(iter(entry.runtime_data.coordinators))
     meters = entry.runtime_data.set_meters
-    meters.history[key] = {"state": "done", "efficiency": 0.70, "efficiency_ex_standby": 0.70, "standby_w": 5, "in_use": True}
     assert meters.source_of(key) == "default"
     meters.live[key] = {
         "meter": True,

@@ -3455,7 +3455,7 @@ function pt(e, t) {
 	return r && ft.has(r) ? F(t, `ws_errors.${r}`, n.translation_placeholders ?? {}) : n.message ?? String(e);
 }
 // src/build.ts
-var mt = "zephyr-build:e43543d37049", ht = mt.slice(13);
+var mt = "zephyr-build:36f54186239a", ht = mt.slice(13);
 function gt(e) {
 	return !!e && ht !== "dev" && e !== ht;
 }
@@ -5495,8 +5495,7 @@ var Nn = {
 	power_out_entity: null,
 	invert: !1,
 	energy_in_entity: null,
-	energy_out_entity: null,
-	soc_entity: null
+	energy_out_entity: null
 };
 function Pn(e) {
 	return e ? {
@@ -5506,8 +5505,7 @@ function Pn(e) {
 		power_out_entity: e.power_out_entity ?? null,
 		invert: !!e.invert,
 		energy_in_entity: e.energy_in_entity ?? null,
-		energy_out_entity: e.energy_out_entity ?? null,
-		soc_entity: e.soc_entity ?? null
+		energy_out_entity: e.energy_out_entity ?? null
 	} : { ...Nn };
 }
 function Fn(e) {
