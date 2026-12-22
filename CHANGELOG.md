@@ -2,6 +2,47 @@
 
 ## Unreleased
 
+### 0.8.715 — Next step and Blocks show the price the energy moves at
+A delivering block runs on in the plan after the battery is empty, often into the night and tomorrow's forecast. Its price was the plain mean over all its quarters, so *Next step* said "power then costs €0.27 on average" for a block that delivers at €0.38–0.41, and called it indicative. The price of a charging, delivering or exporting block is now the mean over the quarters where energy moves, weighted by it.
+
+### 0.8.714 — Charging reservations show the battery limit instead of "does not charge"
+A charging reservation with a charge limit for the battery (for example at most 800 W per set) said "the battery does not charge in this block" in *Plan → Schedule* and in the chart, was listed as coming "from outside ZEPHYR" with "via manual", and the reservation card showed ±0 A per set. The plan now carries the limit and the panel shows it ("the battery charges at most 800 W per set"); reservations made in ZEPHYR have no "via", the list is titled *Charging reservations*, and the hint shows the amps of the chosen W per set. A reservation on a charge point also carries the charge point's name again instead of "manual": the names now come from every large consumer, not only the temperature-dependent ones.
+
+### 0.8.713 — Blocks and Why this plan show the plan in the 72-hour view
+With the 72-hour view chosen, the *Blocks* and *Why this plan* cards were empty: they filtered as if only tomorrow was asked. They now show every block still to come, as in the 48-hour view.
+
+### 0.8.712 — Energy per route: the sun on a set's own panels goes to its battery first
+On *Stroom*, the sun on the sets' own (DC) panels counted as sun to the house while it charged the packs and the grid fed the house. The split now gives that sun to the battery first; the rest of the sun, and the sun of other panels, goes to the house first as before.
+
+### 0.8.711 — Exporting solar: a set with its own solar panels delivers it instead of storing it
+When the plan chooses to export the solar surplus, a set with panels on its own DC inputs (for example the SolarFlow 4000 Mix Pro or 2400 Pro) now delivers a steady part of its solar to the house and the grid; before, it stored all of it and the house even imported at the same time. The level follows the low side of the last two minutes of sun, goes up slowly and down at once, and starts and stops by the rules of charging from solar. Sets without their own panels, and solar on a separate inverter or the Mix's AC port, work as before; with exporting blocked it falls back to the old behaviour. In shadow mode the virtual set counts the set's own solar too.
+
+### 0.8.710 — Battery power into and out of the packs, for the Energy dashboard's power view
+New sensors *Battery power (packs)*, in total and per set: what goes into the packs (+) or out of them (−), the same as the charged and discharged energy counters. With solar panels on the set's own inputs the sun charges the packs while the set exchanges nothing with the house, so *Battery power* (the set's exchange with the house) stays near 0 W and HA's power view counted that solar as home use. Pick the new sensor for the battery in the Energy dashboard's power view and turn on *invert* there.
+
+### 0.8.709 — Card now: seven fixed rows grouped by source
+- The card now shows every flow on its own fixed row, grouped by source: from the sun (to the house, the battery and the grid), from the grid (to the house and the battery) and from the battery (to the house and the grid).
+- Each group has the colour of its source.
+- Charging from sun and grid together no longer gives one combined row, and sun to the grid has its own row.
+
+### 0.8.708 — Diagnostics show the planner's meter window per set
+The diagnostics now list, per set, what the planner's rolling meter window counted: its days, the kWh in and out at the meter, the energy left in the packs between its ends, the stand-by and what the planner takes from it. A difference with the meter's own totals can be traced from one file.
+
+### 0.8.707 — Consumers today: the whole list without a button when it fits
+- Up to 12 consumers the card shows all of them, without a button to show more or fewer.
+- With more than 12, the card shows the 8 largest and the rest of the house, the others behind the button.
+
+### 0.8.706 — Flexible loads keep their power when planned halfway through a quarter
+A plan made in the middle of a quarter (plugging in, a new goal, a replan) gave the quarter of now its remaining kWh spread over a whole quarter, so the power in `plan_flexible` blocks dropped with each plan (10 350 W at the start, 6 900 W five minutes in, 3 450 W ten minutes in, below the charger's minimum). The power of a quarter is now its kWh over the part of the quarter the plan covers, for the running run that carries on, for fixed blocks and for the grid-limit check as well.
+
+### 0.8.705 — Planner efficiency: one rule, and a value you can fill in yourself
+The planner's round-trip efficiency now follows one rule. Filled in under *Planner → Round-trip efficiency*, it is that value, split evenly over charging and delivering. Empty, it is per set the rolling window of the set's meter, else the set's own power measured over its charge (at least a week and twice the battery through), else a careful 85 %. The sets' own reports per power, which overestimated it (93 % reported against 81 % measured at the socket), no longer set it; they only shape the split. The window's edges now lie on quiet hours: an end in an hour of delivering raised the efficiency by several points within an hour, because the hour's mean charge was compared with the whole hour's energy. The panel's planner line shows the source and the kWh through all sets together.
+
+### 0.8.704 — Plan screen: battery card as an aligned list
+- Below the bar the battery card is now a compact list with the label on the left and the value on the right, in the same style as the card for now: usable, empty or full in, cost of contents, out of the battery and efficiency this week.
+- Limits, buffer and the number of sets moved to the top right of the card.
+- Longer explanations moved to the tooltips.
+
 ### 0.8.703 — Belgium: the reserve for peaks is kept for quarter peaks, also in *Zero on the meter*
 With quarter peak shaving on (Flanders), the battery's *Reserve for peaks* is now for peaks only: delivering to the house stops at it (on top of the minimum and the buffer), and only shaving a quarter peak may deliver from it, down to the minimum. Before, the planner planned around it but delivering to the house could still use it, and shaving a peak stopped at the buffer. In *Zero on the meter*, which has no planner, ZEPHYR now refills the reserve from the grid at night (01:00–06:00) when the battery is below it, at a gentle power and always under the target peak. Fast discharging is not held back. In the Netherlands nothing changes.
 

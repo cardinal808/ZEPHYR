@@ -42,6 +42,7 @@ Voor wie de Zendure-pakketten van Gielz en/of de Forecasting-fork gebruikte. ZEP
 | tellers van het Gielz-pakket voor laden en leveren | `sensor.zephyr_energy_charged`, `sensor.zephyr_energy_discharged` (kWh, oplopend); per set `sensor.zephyr_set_1_energy_charged`, `…_energy_discharged` |
 | PV-teller van de set | `sensor.zephyr_solar_energy`; per set `sensor.zephyr_set_1_solar_energy` |
 | — | diagnostisch per set (standaard uit): `…_dc_energy_charged`, `…_dc_energy_discharged` (accukant), `…_grid_input_energy`, `…_output_home_energy`, `…_offgrid_energy` |
+| — | vermogen bij deze tellers: `sensor.zephyr_pack_power` (W, + laden, − leveren); per set `sensor.zephyr_set_1_pack_power`. Kies dit vermogen voor de accu in de vermogensweergave van het Energie-dashboard, en zet daar *omkeren* aan (HA verwacht + = leveren). `sensor.zephyr_power` is de AC-uitwisseling van de set met het huis: bij DC-zonnepanelen staat die op ~0 W terwijl de accu laadt. |
 
 Let op: de tellers van ZEPHYR beginnen bij de installatie op 0. Voor de dagen daarvoor rekent *Besparing → Eerdere dagen terugrekenen* met de oude tellers.
 

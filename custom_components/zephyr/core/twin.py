@@ -46,7 +46,7 @@ from __future__ import annotations
 
 from collections import deque
 from dataclasses import dataclass, field, replace
-from typing import Any
+from typing import Any, Final
 
 from .energy_counters import ETA_IN, ETA_OUT
 from .models import AcMode, PackState, SetReport
@@ -115,6 +115,10 @@ class EtaLearner:
         return recent[mid] if len(recent) % 2 else (recent[mid - 1] + recent[mid]) / 2
 
 
+DC_SOLAR_ETA: Final = 0.97
+"""Solar on a set's own DC inputs into its packs (MPPT and DC/DC), without the inverter."""
+
+
 @dataclass(slots=True)
 class TwinSet:
     """One virtual set, following the commands ZEPHYR would send."""
@@ -141,6 +145,9 @@ class TwinSet:
     """The model's measured start time (s); None = ``settings.startup_time`` (M7b toets 2-12)."""
     self_use_w: float = 0.0
     """Own use of the set (W), drained all the time (from the own-use estimate)."""
+    dc_solar_w: float = 0.0
+    """The real set's solar on its own DC inputs (W): it goes into the packs first, whatever the
+    AC side does (issue #780: under H0 the twin delivers about this, its content stays level)."""
     learner: EtaLearner = field(default_factory=EtaLearner)
     _eta_in: float = ETA_IN
     _eta_out: float = ETA_OUT
@@ -218,6 +225,9 @@ class TwinSet:
             kwh = wh / 1000
             change = kwh * self._eta_in if kwh > 0 else kwh / self._eta_out
             change -= self.self_use_w * dt / 3600 / 1000
+            # The own DC solar: into the packs; what the AC side delivers comes out of it (the AC
+            # power is already counted above).
+            change += self.dc_solar_w * DC_SOLAR_ETA * dt / 3600 / 1000
             room = self.capacity_kwh - self.energy_kwh if change > 0 else self.energy_kwh
             if abs(change) > room:
                 wh *= room / abs(change) if change else 0.0
@@ -331,6 +341,7 @@ class TwinSet:
     def view(self, real: SetReport, now: float, at: str | None = None) -> SetReport:
         """The real report with the battery (power and, with a capacity, SOC) swapped for the twin."""
         self.advance(now)
+        self.dc_solar_w = max(real.solar_power, 0.0)
         self._check_real(real, at)
         self._follow(real, now)
         soc = self.soc

@@ -82,6 +82,7 @@ from .const import (
     CONF_PLAN_GRID_CHARGE_COST,
     CONF_PLAN_LOAD_MARGIN,
     CONF_PLAN_WEAR_COST,
+    CONF_PLANNER_RTE,
     CONF_PREFERRED_SET,
     CONF_PRICE_ALL_IN,
     CONF_PRICE_ENTITY,
@@ -1022,6 +1023,7 @@ class ZephyrOptionsFlow(OptionsFlow):
             vol.Required(CONF_PLAN_BUFFER_RELEASE, default=options.get(CONF_PLAN_BUFFER_RELEASE, DEFAULT_PLAN_BUFFER_RELEASE)): vol.All(
                 vol.Coerce(float), vol.Range(min=0, max=24)
             ),
+            vol.Optional(CONF_PLANNER_RTE, description={"suggested_value": options.get(CONF_PLANNER_RTE)}): _box(50, 96, 1, "%"),
             vol.Required(CONF_CALIBRATION_DAYS, default=options.get(CONF_CALIBRATION_DAYS, 21)): _box(0, 90, 1, "d"),
             vol.Required(
                 CONF_PRICE_FORECAST_SOURCE,

@@ -3,7 +3,8 @@
 **Routes** come from the closed quarters of the cost log. Per quarter the energy is split
 in a fixed order, so the numbers add up to what the log measured:
 
-1. sun to the house, then sun to the battery, the rest of the sun to the grid;
+1. the sun on the sets' own panels to the battery first (it charges the packs without passing the
+   house: issue #781), then the rest of the sun to the house, then to the battery, the rest to the grid;
 2. battery to the house, the rest of the battery to the grid;
 3. the grid covers the rest of the house and the rest of the charging.
 
@@ -57,8 +58,9 @@ def split_quarter(record: dict[str, Any]) -> dict[str, float]:
     charge = max(_num(record, "charge_kwh"), 0.0)
     discharge = max(_num(record, "discharge_kwh"), 0.0)
     house = max(_num(record, "house_kwh"), 0.0)
-    solar_house = min(solar, house)
-    solar_battery = min(solar - solar_house, charge)
+    own = min(max(_num(record, "solar_set_kwh"), 0.0), solar, charge)  # behind the set: its packs first
+    solar_house = min(solar - own, house)
+    solar_battery = own + min(solar - own - solar_house, charge - own)
     solar_grid = solar - solar_house - solar_battery
     battery_house = min(discharge, house - solar_house)
     battery_grid = discharge - battery_house

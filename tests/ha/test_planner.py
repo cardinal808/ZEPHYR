@@ -1501,6 +1501,20 @@ async def test_fixed_blocks_of_evcc_are_planned_around_and_not_learned_twice(
     assert view["flex"][0]["kwh"] == pytest.approx(11.1) and view["flex"][0]["cost"] > 0
     quarters = {datetime.fromisoformat(q["start"]): q for q in view["quarters"]}
     assert quarters[dt_util.as_utc(start)]["flex"] == [{"key": "ev", "kw": 3.7}]
+    # A reservation made in the panel on a charge point (a large consumer that is not
+    # temperature-dependent) carries the charge point's name, not "manual".
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
+    later = start + timedelta(hours=4)
+    own = [{"start": later.isoformat(), "end": (later + timedelta(hours=1)).isoformat(), "power_w": 3700}]
+    await hass.services.async_call(
+        DOMAIN, "plan_flexible", {"load": "reservering_lp", "fixed_blocks": own, "origin": "manual"}, blocking=True, return_response=True
+    )
+    control = entry.runtime_data.control
+    with patch.object(control, "consumers", [SimpleNamespace(id="charger", name="Laadpaal")]):
+        names = entry.runtime_data.planner._flex_names()
+    assert names.get("reservering_lp") == "Laadpaal"
     # Appliances are placed on a horizon that has the fixed blocks already (they do not move).
     seen = {s.start: s for s in entry.runtime_data.planner._appliance_inputs[0]}
     assert seen[dt_util.as_utc(start)].excluded_kwh >= 0.92
@@ -1589,7 +1603,7 @@ async def test_the_planner_uses_a_set_meters_rolling_window(
     key = next(iter(entry.runtime_data.coordinators))
     meters = entry.runtime_data.set_meters
     meters.history[key] = {"state": "done", "efficiency": 0.70, "efficiency_ex_standby": 0.70, "standby_w": 5, "in_use": True}
-    assert meters.source_of(key) == "set"
+    assert meters.source_of(key) == "default"
     meters.live[key] = {
         "meter": True,
         "efficiency_meter": 0.77,
@@ -1627,10 +1641,10 @@ async def test_the_window_counts_only_with_a_week_and_enough_energy(
         "meter_in_kwh": 40.0,
         "stored_kwh": 1.0,
     }
-    assert meters.source_of(key) == "set" and meters.basis_of(key)["why"]["live"] == "too_few_days"
+    assert meters.source_of(key) == "default" and meters.basis_of(key)["why"]["live"] == "too_few_days"
     meters.live[key]["efficiency_meter_days"] = 9
     meters.live[key]["meter_in_kwh"] = 3.3  # nine days, but hardly used
-    assert meters.source_of(key) == "set" and meters.basis_of(key)["why"]["live"] == "too_little_energy"
+    assert meters.source_of(key) == "default" and meters.basis_of(key)["why"]["live"] == "too_little_energy"
     meters.live[key]["meter_in_kwh"] = 40.0
     assert meters.source_of(key) == "meter"
     planner.async_request("settings")
@@ -1874,19 +1888,26 @@ async def test_expensive_moments_to_avoid(hass: HomeAssistant, fake_sets: FakeSe
 async def test_the_planner_uses_the_efficiency_corrected_by_the_soc(
     hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
 ) -> None:
-    """OPDRACHT-planner-rendement-celverlies: the learned η × the factors from what the SOC does;
-    the sets view shows the factors and the days."""
+    """OPDRACHT rendement 21-12: one rule. Without a meter or enough measured at the set, the
+    careful default (85 % round trip), not the sets' reports nor their SOC factors; filled in, the
+    planner takes that. The sets view still shows the SOC factors and the days."""
+    from custom_components.zephyr.const import CONF_PLANNER_RTE
+    from custom_components.zephyr.core.set_meter import DEFAULT_RTE
     from custom_components.zephyr.ws_sets import sets_view
 
     _set_prices(hass)
     entry = await _setup(hass, fake_sets, freezer, (12, 0), price_entity=PRICE)
     planner = entry.runtime_data.planner
     before = planner._battery()
-    assert before is not None
+    assert before is not None and before.eta_in * before.eta_out == pytest.approx(DEFAULT_RTE, abs=0.002)
     entry.runtime_data.costs.soc_efficiency = {"in": 0.97, "out": 0.96, "days_in": 3, "days_out": 4, "days": []}
     after = planner._battery()
-    assert after is not None
-    assert after.eta_in == pytest.approx(before.eta_in * 0.97) and after.eta_out == pytest.approx(before.eta_out * 0.96)
+    assert after is not None and after.eta_in * after.eta_out == pytest.approx(DEFAULT_RTE, abs=0.002)
+    entry.runtime_data.options = {**entry.runtime_data.options, CONF_PLANNER_RTE: 81}
+    manual = planner._battery()
+    assert manual is not None and manual.eta_in == manual.eta_out == pytest.approx(0.9, abs=1e-4)
+    assert sets_view(hass, entry)["sets"][0]["planner_efficiency"]["planner_basis"]["source"] == "manual"
+    entry.runtime_data.options = {k: v for k, v in entry.runtime_data.options.items() if k != CONF_PLANNER_RTE}
     await _tick(hass, freezer, 10)
     efficiency = sets_view(hass, entry)["sets"][0]["planner_efficiency"]
     assert efficiency["soc_correction_in"] == 0.97 and efficiency["soc_correction_out"] == 0.96 and efficiency["days"] == 3
@@ -1958,7 +1979,10 @@ async def test_the_sets_reports_never_give_more_than_the_maximum(
     entry = await _setup(hass, fake_sets, freezer, (17, 30), price_entity=PRICE)
     await _tick(hass, freezer, 10)
     battery = entry.runtime_data.planner.outcome.battery
-    assert battery.eta_in == 0.931 and battery.eta_out == ETA_MAX
+    # OPDRACHT rendement 21-12: the reports do not set the round trip any more (the default does),
+    # only its split, and neither side above ETA_MAX.
+    assert battery.eta_in <= ETA_MAX and battery.eta_out <= ETA_MAX
+    assert battery.eta_in * battery.eta_out == pytest.approx(0.85, abs=0.002)
 
 
 async def test_a_forecast_sensor_not_chosen_is_measured_too(

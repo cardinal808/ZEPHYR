@@ -84,3 +84,23 @@ def test_totals_unknown_without_sets() -> None:
     t = compute_totals([SetSnapshot(report=None, capacity_kwh=0, online=False)], now=0)
     assert t.soc is None and t.capacity_kwh is None
     assert t.sets_online == 0
+
+
+def test_pack_power_follows_the_packs_with_dc_solar() -> None:
+    """#781: with DC panels in hold the sun charges the packs while the set exchanges nothing on its
+    AC side: ``power`` stays 0, ``pack_power`` is what goes into the packs (as ``energy_charged``)."""
+    snap = _snap("standby", 11.04, 60, online=True)
+    assert snap.report is not None
+    report = dataclasses.replace(
+        snap.report,
+        grid_input_power=0.0,
+        output_home_power=0.0,
+        battery_power_ac=0.0,
+        charge_power_ac=1200.0,
+        deliver_power_ac=0.0,
+        solar_power=1250.0,
+    )
+    totals = compute_totals([dataclasses.replace(snap, report=report)], now=0)
+    assert totals.power == 0.0 and totals.pack_power == 1200.0
+    delivering = compute_totals([_snap("deliver_760", 11.04, 80, online=True)], now=0)
+    assert delivering.pack_power < 0 and delivering.power == -760

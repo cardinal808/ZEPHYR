@@ -31,6 +31,21 @@ def test_sun_goes_to_the_house_first_then_the_battery_then_the_grid() -> None:
     assert s["grid_house"] == s["grid_battery"] == s["battery_house"] == 0
 
 
+def test_the_sun_on_the_sets_own_panels_charges_the_battery_first() -> None:
+    """Issue #781: DC panels on the set charge its packs while the grid feeds the house; the sun did
+    not go to the house."""
+    s = split_quarter(q(solar_kwh=0.02, solar_set_kwh=0.02, house_kwh=0.1, charge_kwh=0.02, import_kwh=0.1))
+    assert s["solar_battery"] == pytest.approx(0.02) and s["solar_house"] == 0
+    assert s["grid_house"] == pytest.approx(0.1) and s["grid_battery"] == 0
+    # The sets' sun beyond what the packs took, and the sun of other panels, go to the house first.
+    s = split_quarter(q(solar_kwh=1.0, solar_set_kwh=0.6, house_kwh=0.5, charge_kwh=0.2, export_kwh=0.3))
+    assert s["solar_battery"] == pytest.approx(0.2) and s["solar_house"] == pytest.approx(0.5)
+    assert s["solar_grid"] == pytest.approx(0.3)
+    # Without the sets' own sun the order is as before.
+    s = split_quarter(q(solar_kwh=0.02, house_kwh=0.1, charge_kwh=0.02, import_kwh=0.1))
+    assert s["solar_house"] == pytest.approx(0.02) and s["grid_battery"] == pytest.approx(0.02)
+
+
 def test_evening_battery_and_grid_share_the_house() -> None:
     s = split_quarter(q(house_kwh=0.4, discharge_kwh=0.3, import_kwh=0.1))
     assert s["battery_house"] == pytest.approx(0.3)

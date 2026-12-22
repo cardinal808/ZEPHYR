@@ -7,7 +7,16 @@ import datetime as dt
 
 import pytest
 
-from zephyr_core.set_meter import ALIGN_HOURS, LIVE_MIN_DAYS, MeterHour, choose_efficiency, meter_window
+from zephyr_core.set_meter import (
+    ALIGN_HOURS,
+    DEFAULT_RTE,
+    LIVE_MIN_DAYS,
+    MeterHour,
+    choose_efficiency,
+    choose_set_efficiency,
+    meter_week,
+    meter_window,
+)
 
 CAPACITY = 8.6
 T0 = dt.datetime(2026, 10, 1, tzinfo=dt.UTC)
@@ -82,3 +91,40 @@ def test_the_start_moves_to_the_soc_of_the_end() -> None:
     assert abs(window["stored_kwh"] or 0.0) < 0.05  # no SoC correction left at the edges
     assert window["meter_in_kwh"] == pytest.approx(11 * 4.0)  # the first night's charging is before the start
     assert ALIGN_HOURS >= 24
+
+
+# OPDRACHT rendement 21-12: the edges on quiet hours, and one rule per set.
+
+
+def _cycle_day(start: dt.datetime, soc0: float = 30.0, eff: float = 0.85, cap: float = CAPACITY) -> list[MeterHour]:
+    """Charge 4 kWh in the night (4 h), deliver 4 × eff in the evening (4 h); the SoC of an hour
+    is its mean, as HA's statistics give it."""
+    hours = []
+    soc = soc0
+    per_charge = 1.0 / cap * 100  # %-points per kWh into the packs (counted at the socket here)
+    for h in range(24):
+        m_in = 1.0 if 1 <= h <= 4 else 0.0
+        m_out = eff if 18 <= h <= 21 else 0.0
+        before = soc
+        soc += (m_in - m_out / eff) * per_charge * eff**0.5 if (m_in or m_out) else 0.0
+        hours.append(MeterHour(start=start + dt.timedelta(hours=h), meter_in=m_in, meter_out=m_out, soc=(before + soc) / 2, set_w=None))
+    return hours
+
+
+def test_an_edge_in_an_hour_of_delivering_does_not_raise_the_efficiency() -> None:
+    """The reported +4 % in an hour: the week ended in an hour of delivering, whose mean SoC is
+    half an hour of delivering too high. Before 17:00 (quiet) and in the 4th hour of delivering
+    (21:00) now give the same; before, 0.841 against 0.862."""
+    days = [h for d in range(8) for h in _cycle_day(T0 + dt.timedelta(days=d))]
+    quiet = meter_week([h for h in days if h.start <= T0 + dt.timedelta(days=7, hours=17)], CAPACITY, _local_day)
+    delivering = meter_week([h for h in days if h.start <= T0 + dt.timedelta(days=7, hours=21)], CAPACITY, _local_day)
+    assert delivering["efficiency_meter"] == pytest.approx(quiet["efficiency_meter"], abs=0.002)
+
+
+def test_a_set_without_a_meter_is_measured_over_its_soc() -> None:
+    window = {"efficiency": 0.83, "efficiency_days": 12, "set_in_kwh": 60.0, "set_stored_kwh": 1.0}
+    assert choose_set_efficiency(window, CAPACITY) == 0.83
+    assert choose_set_efficiency({**window, "efficiency_days": 5}, CAPACITY) is None
+    assert choose_set_efficiency({**window, "set_in_kwh": 9.0}, CAPACITY) is None
+    assert choose_set_efficiency({**window, "set_stored_kwh": 20.0}, CAPACITY) is None
+    assert DEFAULT_RTE == 0.85

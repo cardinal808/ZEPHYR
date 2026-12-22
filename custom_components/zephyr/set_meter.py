@@ -18,6 +18,8 @@ from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, LOGGER
 from .core.set_meter import (
+    DEFAULT_RTE,
+    ETA_MAX,
     HISTORY_DAYS,
     WINDOW_DAYS,
     MeterConfig,
@@ -25,6 +27,7 @@ from .core.set_meter import (
     MismatchWatch,
     Reading,
     choose_efficiency,
+    choose_set_efficiency,
     energy_issue,
     history_result,
     meter_power,
@@ -75,6 +78,8 @@ class SetMeters:
         self.hass = hass
         self.history: dict[str, dict[str, Any]] = {}
         self.window: dict[str, dict[str, Any]] = {}
+        self.windows: dict[str, dict[str, Any]] = {}
+        """Per set its rolling window (meter or own power over the SoC), for the planner."""
         """Per set what its rolling window rests on (meter entities, capacity) and since when: a change
         starts the window again (VOORSTEL-meter-rte-rollend-venster)."""
         self._live_day: Any = None
@@ -142,18 +147,38 @@ class SetMeters:
             return
         self._live_due = False
         self._live_day = today
-        if not any(c.has_energy for c in self.configs.values()):
-            self.live = {}
+        if not self.coordinators:
             return
         end = dt_util.utcnow()
-        since = {key: self._window_since(key, end) for key in self.configs}
+        since = {key: self._window_since(key, end) for key in self.coordinators}
         week = await self.async_week(end - timedelta(days=WINDOW_DAYS), end, since=since)
-        before = {k: self._choice(k)["efficiency"] for k in self.configs}
+        before = self._counted()
+        # Every set's window: the meter's for the sets with one, the set's own power over the SoC
+        # for the others (OPDRACHT rendement: one rule for the planner).
+        self.windows = dict(week["sets"])
         self.live = {k: v for k, v in week["sets"].items() if v.get("meter")}
         # The planner reads this on its next plan; a new window asks for one now, so its battery and
-        # the panel's "uit de meter" line say the same thing.
-        if {k: self._choice(k)["efficiency"] for k in self.configs} != before:
+        # the panel say the same thing.
+        if self._counted() != before:
             self._on_use()
+
+    def _counted(self) -> dict[str, tuple[str, float]]:
+        """Per set what the planner takes now (source, round trip)."""
+        return {k: self._per_set(k)[:2] for k in self.coordinators}
+
+    def _per_set(self, key: str, capacity: float | None = None) -> tuple[str, float, float | None]:
+        """(source, round trip, stand-by W or None) of set ``key`` for the planner: its meter's window
+        when it counts, else its own power over the SoC in the window, else ``DEFAULT_RTE``."""
+        if capacity is None:
+            coordinator = self.coordinators.get(key)
+            capacity = (coordinator.snapshot().capacity_kwh or 0.0) if coordinator is not None else 0.0
+        chosen = self._choice(key, capacity)
+        if chosen["efficiency"] is not None:
+            return "meter", float(chosen["efficiency"]), chosen.get("standby_w")
+        own = choose_set_efficiency(self.windows.get(key) or {}, capacity)
+        if own is not None:
+            return "set", own, None
+        return "default", DEFAULT_RTE, None
 
     def _window_since(self, key: str, now: datetime) -> datetime | None:
         """Since when set ``key``'s window may count: None (all of it) unless its meter or capacity
@@ -239,51 +264,73 @@ class SetMeters:
         return True
 
     def planner_efficiency(
-        self, learned_in: float, learned_out: float, self_use_w: float, reported: tuple[float, float] | None = None
+        self,
+        learned_in: float,
+        learned_out: float,
+        self_use_w: float,
+        reported: tuple[float, float] | None = None,
+        manual: float | None = None,
     ) -> dict[str, Any]:
-        """The efficiency and stand-by the planner uses: the meter's rolling window of the sets where it
-        counts (by capacity), the learned one for the rest. ``source``: ``set`` or ``meter``. ``reported``: the
-        learned in/out before the SOC correction, for the split of the meter's round trip."""
+        """The round trip and stand-by the planner uses, by one rule (OPDRACHT rendement, 21-12):
+        1. ``manual`` (the setting *Rendement heen en terug*), when filled in;
+        2. else per set: its meter's rolling window when it counts, else its own power over the SoC
+           in the window, else ``DEFAULT_RTE`` (the sets' reports per band overestimate it);
+        weighted by capacity and split over charging and delivering like the set's reports
+        (``reported``, within ``SPLIT_RATIO``; else evenly). ``source``: ``manual``, ``meter``,
+        ``set`` or ``default`` (the best of the sets); ``basis``: what it rests on, for the panel."""
         split_in, split_out = reported if reported is not None else (learned_in, learned_out)
         capacities = {k: c.snapshot().capacity_kwh or 0.0 for k, c in self.coordinators.items()}
         total = sum(capacities.values())
-        used: dict[str, dict[str, Any]] = {}
-        sources: set[str] = set()
-        for key, capacity in capacities.items():
-            # VOORSTEL-meter-rte-rollend-venster: the meter's rolling window, with enough days and energy.
-            chosen = self._choice(key, capacity)
-            if chosen["efficiency"] is not None:
-                used[key] = chosen
-                sources.update(chosen["source"].split("+"))
-        if not used or total <= 0:
-            self.last_planner = {"source": "set", "learned_in": round(learned_in, 4), "learned_out": round(learned_out, 4)}
-            return {"eta_in": learned_in, "eta_out": learned_out, "drain_w": self_use_w, "source": "set"}
-        learned = learned_in * learned_out
+        if manual is not None:
+            rte = min(max(float(manual), 0.5), ETA_MAX * ETA_MAX)
+            eta = round(rte**0.5, 4)
+            basis: dict[str, Any] = {"source": "manual", "rte": round(rte, 4)}
+            self.last_planner = {"source": "manual", "rte": round(rte, 4), "eta_in": eta, "eta_out": eta, "basis": basis}
+            return {"eta_in": eta, "eta_out": eta, "drain_w": self_use_w, "source": "manual", "basis": basis}
         weighted = 0.0
         drain = 0.0
         per_set: dict[str, dict[str, Any]] = {}
+        sources: set[str] = set()
+        days: list[int] = []
+        in_kwh = 0.0
+        froms: list[str] = []
+        tos: list[str] = []
         for key, capacity in capacities.items():
-            picked = used.get(key)
-            share = capacity / total
+            share = capacity / total if total > 0 else 1 / max(len(capacities), 1)
+            source, rte, standby = self._per_set(key, capacity)
+            sources.add(source)
+            window = self.windows.get(key) or {}
             coordinator = self.coordinators.get(key)
             label = str(coordinator.number) if coordinator is not None else key
-            per_set[label] = {
-                "source": picked["source"] if picked is not None else "set",
-                "share": round(share, 3),
-                "efficiency": picked["efficiency"] if picked is not None else round(learned, 4),
-                **self._window_span(key),
-            }
-            if picked is None:
-                weighted += learned * share
-                drain += self_use_w * share
-                continue
-            weighted += float(picked["efficiency"]) * share
-            standby = picked.get("standby_w")
+            per_set[label] = {"source": source, "share": round(share, 3), "efficiency": round(rte, 4), **self._window_span(key)}
+            weighted += rte * share
             drain += float(standby) if standby is not None else self_use_w * share
+            if source == "meter":
+                days.append(int(window.get("efficiency_meter_days") or 0))
+                in_kwh += float(window.get("meter_in_kwh") or 0.0)
+            elif source == "set":
+                days.append(int(window.get("efficiency_days") or 0))
+                in_kwh += float(window.get("set_in_kwh") or 0.0)
+            if source != "default" and window.get("from") and window.get("to"):
+                froms.append(str(window["from"]))
+                tos.append(str(window["to"]))
+        if not capacities:
+            weighted = DEFAULT_RTE
+            sources = {"default"}
+        best = next(x for x in ("meter", "set", "default") if x in sources)
         eta_in, eta_out = planner_etas(split_in, split_out, weighted)
+        basis = {
+            "source": best,
+            "rte": round(weighted, 4),
+            "days": max(days) if days else None,
+            "in_kwh": round(in_kwh, 1) if days else None,
+            "window_from": min(froms) if froms else None,
+            "window_to": max(tos) if tos else None,
+            "mixed": len(sources) > 1,
+        }
         # OPDRACHT-planner-rendement-splitsing §3: what the split was made of, for the diagnostics.
         self.last_planner = {
-            "source": "meter",
+            "source": best,
             "learned_in": round(learned_in, 4),
             "learned_out": round(learned_out, 4),
             "reported_in": round(split_in, 4),
@@ -292,9 +339,10 @@ class SetMeters:
             "rte_meter": round(weighted, 4),
             "eta_in": eta_in,
             "eta_out": eta_out,
+            "basis": basis,
             "sets": per_set,
         }
-        return {"eta_in": eta_in, "eta_out": eta_out, "drain_w": round(drain, 1), "source": "meter"}
+        return {"eta_in": eta_in, "eta_out": eta_out, "drain_w": round(drain, 1), "source": best, "basis": basis}
 
     def _choice(self, key: str, capacity: float | None = None) -> dict[str, Any]:
         if capacity is None:
@@ -303,8 +351,9 @@ class SetMeters:
         return choose_efficiency(self.live.get(key) or {}, capacity)
 
     def source_of(self, key: str) -> str:
-        """Where the planner's efficiency for set ``key`` comes from: ``meter`` or ``set``."""
-        return str(self._choice(key)["source"])
+        """Where the planner's efficiency for set ``key`` comes from: ``meter``, ``set`` (its own
+        power over the SoC) or ``default``."""
+        return self._per_set(key)[0]
 
     def basis_of(self, key: str) -> dict[str, Any] | None:
         """For the panel and the diagnostics: what the meter choice used and why (``why.live``:

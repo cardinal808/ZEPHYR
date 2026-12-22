@@ -51,6 +51,8 @@ import {
   flexAt,
   flexBars,
   type FlexBlock,
+  flexBattery,
+  flexVia,
 } from "./plan";
 import { actionFill } from "./theme";
 
@@ -1025,16 +1027,37 @@ export class ZephyrPricesPlan extends LitElement {
     </div>`;
   }
 
+  /** The tooltip line of a reservation in a quarter, with what the battery may do. */
+  private flexTip(b: FlexBlock): string {
+    const note = flexBattery(b);
+    const args = {
+      name: b.name,
+      kw: numberFormat(this.locale, { maximumFractionDigits: 1 }).format(b.kw),
+      via: flexVia(b) ?? "ZEPHYR",
+      w: note
+        ? `${numberFormat(this.locale).format(Math.round(note.w))} W`
+        : "",
+    };
+    if (!note) return this.tr("plan.tip_flex", args);
+    const key =
+      note.key === "waits"
+        ? "plan.tip_flex_hold"
+        : note.key === "limit_per_set"
+          ? "plan.tip_flex_limit_per_set"
+          : "plan.tip_flex_limit";
+    return this.tr(key, args);
+  }
+
   /** "EVCC laadpaal · 23:15–00:00 · 11 kW · 8,3 kWh · ±€ 2,40 · via evcc". */
   flexTitle(b: FlexBlock): string {
-    return this.tr(b.planned_by ? "plan.flex_line_via" : "plan.flex_line", {
+    return this.tr(flexVia(b) ? "plan.flex_line_via" : "plan.flex_line", {
       name: b.name,
       from: clock(b.start, this.locale, this.timeZone),
       to: clock(b.end, this.locale, this.timeZone),
       kw: numberFormat(this.locale, { maximumFractionDigits: 1 }).format(b.kw),
       kwh: kwh(b.kwh, this.locale, 1),
       cost: b.cost != null ? euro(b.cost, this.locale) : "–",
-      via: b.planned_by ?? "",
+      via: flexVia(b) ?? "",
     });
   }
 
@@ -1139,10 +1162,7 @@ export class ZephyrPricesPlan extends LitElement {
       ${q.excluded ? html`<span>${this.tr("plan.tip_airco", { kwh: kwh(q.excluded, this.locale, 2) })}</span>` : nothing}
       ${q.appliances ? html`<span>${this.tr("plan.tip_appliances", { kwh: kwh(q.appliances, this.locale, 2) })}</span>` : nothing}
       ${flexAt(q, this.view?.flex ?? []).map(
-        (b) =>
-          html`<span
-            >${this.tr(b.battery === "free" ? "plan.tip_flex" : "plan.tip_flex_hold", { name: b.name, kw: numberFormat(this.locale, { maximumFractionDigits: 1 }).format(b.kw), via: b.planned_by ?? "ZEPHYR" })}</span
-          >`,
+        (b) => html`<span>${this.flexTip(b)}</span>`,
       )}
       ${
         q.breaker_charge_cap_w != null && !q.past

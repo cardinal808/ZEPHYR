@@ -161,6 +161,9 @@
       "power": {
         "name": "Vermogen accu"
       },
+      "pack_power": {
+        "name": "Accuvermogen (packs)"
+      },
       "charge_power": {
         "name": "Laadvermogen"
       },
@@ -257,6 +260,7 @@
           "plan_charge_wait": "Plan: laadt zo",
           "plan_hold": "Plan: vasthouden",
           "plan_hold_export": "Plan: vasthouden, zon naar het net",
+          "plan_export_solar": "Plan: vasthouden, eigen zon naar het net",
           "plan_buffer_hold": "Plan: houdt de buffer vast",
           "plan_export": "Plan: terugleveren",
           "pulsing_load": "Pulserende belasting: basislast",
@@ -812,7 +816,8 @@
           "house_temperature": "Huis op buitentemperatuur",
           "house_heating_limit_c": "Stookgrens van het huis",
           "house_cooling_limit_c": "Koelgrens van het huis",
-          "ac_pv_outlet": "Proef: AC-zon van een Mix doorlaten"
+          "ac_pv_outlet": "Proef: AC-zon van een Mix doorlaten",
+          "planner_rte": "Rendement heen en terug (%)"
         },
         "data_description": {
           "p1_entity": "Een meter die elke seconde meldt, regelt het nauwkeurigst. Met correcties (EV, airco) kun je de gecorrigeerde sensor van je huidige systeem kiezen.",
@@ -912,7 +917,8 @@
           "house_temperature": "Zonder meter op de warmtepomp: ZEPHYR leert uit het huisverbruik per dag hoeveel meer het per graaddag gebruikt, en corrigeert het plan met de weersverwachting.",
           "house_heating_limit_c": "Onder deze buitentemperatuur stookt het huis (graaddagen).",
           "house_cooling_limit_c": "Boven deze buitentemperatuur koelt het huis.",
-          "ac_pv_outlet": "SolarFlow Mix met een omvormer op de PV-IN AC-poort: nooit stil op 0 W als er zon verwacht wordt (hij laadt dan 150 W, zodat de zon de accu in kan), en bij een volle accu gaat de zon door naar huis en net."
+          "ac_pv_outlet": "SolarFlow Mix met een omvormer op de PV-IN AC-poort: nooit stil op 0 W als er zon verwacht wordt (hij laadt dan 150 W, zodat de zon de accu in kan), en bij een volle accu gaat de zon door naar huis en net.",
+          "planner_rte": "Het rendement heen en terug waarmee de planner rekent als het is ingevuld. Leeg: per set gemeten (meter, anders de set over zijn SOC, anders 85 %)."
         }
       }
     },

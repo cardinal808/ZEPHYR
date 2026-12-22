@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
+import pytest
 from test_forecast_plan import TZ, _horizon, _midnight, _raw
 
 from zephyr_core.forecast_plan import BatteryInput, horizon_markets, make_plan, market_slots
@@ -295,7 +296,8 @@ def test_deliver_block_compares_the_price_where_the_battery_delivers() -> None:
     outcome = _plan(day, small, load=0.6)
     evening = next(b for b in outcome.blocks if b.action is Action.DELIVER and b.why and b.why.get("empty_from") and b.start.hour >= 16)
     assert evening.why is not None
-    assert evening.why["value_later"] > evening.price  # delivered at the peak, the block average is lower
+    # #793: the block's price is where it delivers too (the empty quarters after the peak do not count).
+    assert evening.why["value_later"] == pytest.approx(evening.price, abs=0.005)
     assert evening.why["empty_from"] > evening.start.isoformat()
 
 

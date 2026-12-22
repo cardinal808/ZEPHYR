@@ -196,6 +196,8 @@ describe("plan helpers", () => {
     expect(starts("today")).toEqual(["12:45", "20:45"]);
     expect(starts("tomorrow")).toEqual(["20:45", "02:00", "04:15"]);
     expect(starts("both")).toEqual(["12:45", "20:45", "02:00", "04:15"]);
+    // 72 uur: everything still to come too, not only tomorrow.
+    expect(starts("all")).toEqual(["12:45", "20:45", "02:00", "04:15"]);
     expect(blocksFor(blocks, "tomorrow", now, null, tz)).toEqual([]);
   });
 
@@ -500,5 +502,29 @@ describe("spreadGain", () => {
     };
     expect(spreadGain(sp)).toBeCloseTo(0.119, 3);
     expect(spreadGain({ ...sp, diff: 0.07, pays: false })).toBeLessThan(0);
+  });
+});
+
+import { flexBattery, flexVia } from "../src/plan";
+
+describe("reservation blocks", () => {
+  it("say what the battery may do and who planned them", () => {
+    expect(flexBattery({ battery: "free" })).toBeNull();
+    expect(flexBattery({ battery: "no_charge" })).toEqual({
+      key: "waits",
+      w: 0,
+    });
+    expect(flexBattery({ battery: "hold" })).toEqual({ key: "waits", w: 0 });
+    // A limit is not "the battery does not charge".
+    expect(
+      flexBattery({ battery: "limit", battery_max_charge_w_per_set: 800 }),
+    ).toEqual({ key: "limit_per_set", w: 800 });
+    expect(
+      flexBattery({ battery: "limit", battery_max_charge_w: 1600 }),
+    ).toEqual({ key: "limit", w: 1600 });
+    // A reservation made in ZEPHYR itself has no "via".
+    expect(flexVia({ planned_by: "manual" })).toBeNull();
+    expect(flexVia({ planned_by: "evcc" })).toBe("evcc");
+    expect(flexVia({ planned_by: null })).toBeNull();
   });
 });
