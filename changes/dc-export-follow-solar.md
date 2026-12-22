@@ -1,3 +1,0 @@
-### H0: a set's own DC solar keeps its level when the set holds its panels back
-
-Measured on a Mix Pro (#781): while its packs neither charge nor deliver, a set reports as solar what it delivers, holding its panels back, and its packs only make up the difference some 30 W above that. Delivering "the reported solar × the inverter's efficiency" therefore went down step by step under H0 until it stopped, most of all with little sun. The level now searches 20 W above the reported solar and goes up slowly (held-back panels then give more); when the packs start to help, it goes back to the reported solar at once and waits a minute before searching again.
