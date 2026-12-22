@@ -64,8 +64,6 @@ def mode_options(has_planner: bool) -> list[Mode]:
 ZERO_METER_MODES = (Mode.ZERO_METER, Mode.FORECAST)
 """Modes that follow the P1 meter."""
 PLAN_RESTART_PAUSE = 120.0
-DC_TO_AC: Final = 0.95
-"""#780: AC out per W of a set's own DC solar (its inverter), when the set's efficiency is unknown."""
 RESERVE_NIGHT: Final = (1, 6)
 """Local hours [from, to) the reserve for peaks is refilled from the grid in *Zero on the meter*."""
 RESERVE_HYSTERESIS: Final = 3.0
@@ -2037,16 +2035,16 @@ class ZephyrEngine:
             if r is None:
                 continue
             one = self._dc.setdefault(v.key, DcExport())
-            # AC out of DC solar goes through the inverter: deliver the solar × its efficiency, else
-            # the packs make up the inverter's loss and run down slowly.
-            to_ac = v.eta_deliver if v.eta_deliver is not None and 0.5 < v.eta_deliver <= 1.0 else DC_TO_AC
+            # The solar as reported (no × efficiency: the set holds its panels back to what it
+            # delivers, #781); the level searches above it and backs off when the packs help.
             level = one.step(
                 now,
-                r.solar_power * to_ac,
+                r.solar_power,
                 start_power=float(s.solar_start_power),
                 start_window=s.solar_start_window,
                 stop_delay=s.solar_stop_delay,
                 min_on=s.solar_min_on,
+                from_packs_w=max(r.deliver_power_ac, 0.0),
             )
             level = min(level, int(self._limits(v, False)[1]) // 10 * 10)
             if level > 0:
