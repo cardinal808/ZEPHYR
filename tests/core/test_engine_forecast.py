@@ -357,8 +357,8 @@ def test_h0_delivers_the_sets_own_dc_solar_whatever_the_house_uses() -> None:
     for grid in (600.0, 2500.0, -300.0):
         _, r = _h0(400, _DC_SUN, grid)  # 30 s to start, then up 10 W/s
         assert r is not None and r.reason.code is ReasonCode.PLAN_EXPORT_SOLAR, grid
-        assert r.setpoint == -1420, grid  # 1500 W DC × 0.95 (the inverter): the packs stay level
-        assert "1420 W van hun eigen zon" in r.reason.text("nl")
+        assert r.setpoint == -1520, grid  # searches 20 W above the solar reported (#781)
+        assert "1520 W van hun eigen zon" in r.reason.text("nl")
 
 
 def test_h0_without_dc_solar_or_with_export_blocked_stays_at_zero() -> None:
@@ -377,19 +377,44 @@ def test_h0_starts_on_lasting_solar_and_rises_slowly() -> None:
 
 def test_a_cloud_lowers_the_level_at_once_and_it_comes_back_slowly() -> None:
     e, r = _h0(400, _DC_SUN)
-    assert r is not None and r.setpoint == -1420
+    assert r is not None and r.setpoint == -1520
     cloud = {**_DC_SUN, "solarInputPower": 400, "outputPackPower": 0, "packInputPower": 1100}
     e, r = _h0(10, cloud, start=400, e=e)
-    assert r is not None and r.setpoint == -380  # down at once: the packs do not make up the rest
-    e, r = _h0(60, _DC_SUN, start=410, e=e)
-    assert r is not None and r.setpoint == -380  # the cloud is within the last 2 minutes
-    e, r = _h0(100, _DC_SUN, start=470, e=e)
-    assert r is not None and -1420 < r.setpoint < -380  # going up again, slowly
+    assert r is not None and r.setpoint == -400  # down at once: the packs do not make up the rest
+    # The sun back: the set holds its panels back to what it delivers (400 W reported).
+    back = {**_DC_SUN, "solarInputPower": 400, "outputPackPower": 0}
+    e, r = _h0(50, back, start=410, e=e)
+    assert r is not None and r.setpoint == -400  # no searching for a minute after the packs helped
+    e, r = _h0(20, back, start=470, e=e)
+    assert r is not None and r.setpoint == -420  # searching again: 20 W above what it reports
+
+
+def test_a_set_that_holds_its_panels_back_keeps_its_level() -> None:
+    """#781 (measured on a Mix Pro): while its packs neither charge nor deliver, a set reports as solar
+    what it delivers (the panels held back), and the packs make up only from some 30 W above it. A
+    level of "reported solar × efficiency" then went down step by step until it stopped. It searches
+    above the reported solar now and backs off when the packs help."""
+    e = _engine()
+    true_w = 600
+    setpoint = 0
+    seen: list[int] = []
+    for t in range(0, 900, 2):
+        out = -setpoint
+        reported = true_w if out <= 0 else min(true_w, out)  # held back to what it delivers
+        packs = max(out - true_w, 0)  # the packs make up above the panels' power
+        props = {**_IDLE, "solarInputPower": reported, "packInputPower": packs, "outputPackPower": 0 if out else true_w}
+        e.p1_reported(t, 600.0 + t % 4)
+        r = e.step(t, [_view(**props)], plan_action=Plan.HOLD_EXPORT)
+        setpoint = r.setpoint
+        if t >= 500:
+            seen.append(setpoint)
+    assert seen and min(seen) <= max(seen) < 0  # still delivering at the end
+    assert all(-620 <= s <= -560 for s in seen), (min(seen), max(seen))  # around the panels' 600 W
 
 
 def test_leaving_h0_forgets_the_level() -> None:
     e, r = _h0(400, _DC_SUN)
-    assert r is not None and r.setpoint == -1420
+    assert r is not None and r.setpoint == -1520
     e.p1_reported(400, 600.0)
     e.step(400, [_view(**_DC_SUN)], plan_action=Plan.HOLD)
     e, r = _h0(10, _DC_SUN, start=402, e=e)
