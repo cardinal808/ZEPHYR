@@ -10,7 +10,6 @@ from zephyr_core.set_meter import (
     MismatchWatch,
     Reading,
     energy_issue,
-    history_result,
     meter_power,
     meter_together,
     meter_week,
@@ -44,7 +43,7 @@ def test_settings_round_trip_and_empty_is_no_meter() -> None:
     assert MeterConfig.from_data(cfg.as_data()) == cfg
     assert MeterConfig.from_data({"power_mode": "none"}) is None
     assert MeterConfig.from_data(None) is None
-    assert cfg.diagnostics() == {"power_mode": "signed", "has_energy": True, "has_soc": False}
+    assert cfg.diagnostics() == {"power_mode": "signed", "has_energy": True}
 
 
 def test_the_check_against_the_report() -> None:
@@ -133,28 +132,6 @@ def _cycles(days: int, eff: float, standby_kwh: float = 0.0, with_soc: bool = Tr
                 row = MeterHour(moment, standby_kwh, 0.0, soc, 0.0)
             out.append(row)
     return out
-
-
-def test_history_over_periods_with_the_same_soc() -> None:
-    result = history_result(_cycles(90, 0.84), lambda m: m.strftime("%Y-%m"))
-    assert result["state"] == "done" and result["method"] == "same_soc"
-    assert result["efficiency"] == 0.84 and result["periods"] >= 12
-    assert result["spread"] == [0.84, 0.84]
-    assert [m["month"] for m in result["months"]] == ["2026-09", "2026-10", "2026-11"]
-    assert result["days"] == 90 and (result["from"], result["to"]) == ("2026-09-01", "2026-11-29")
-
-
-def test_history_takes_the_stand_by_apart_for_the_planner() -> None:
-    result = history_result(_cycles(30, 0.84, standby_kwh=0.011), lambda m: m.strftime("%Y-%m"))
-    assert result["standby_w"] == 11
-    assert result["efficiency"] < 0.84 < result["efficiency_ex_standby"] + 0.001
-
-
-def test_history_without_soc_or_too_short() -> None:
-    total = history_result(_cycles(30, 0.84, with_soc=False), lambda m: m.strftime("%Y-%m"))
-    assert total["method"] == "total" and total["efficiency"] == 0.84 and total["spread"] is None
-    assert history_result(_cycles(3, 0.84), lambda m: m.strftime("%Y-%m"))["error"] == "too_short"
-    assert history_result([], lambda m: m)["error"] == "no_statistics"
 
 
 def test_a_round_trip_split_like_the_learned_one() -> None:

@@ -1,9 +1,5 @@
 // Screen "Accu" (one set) / "Sets" (several): sets, batteries in the set, cell balance (SPEC-ui §4.3, UI-4).
-import type {
-  MeterHistory,
-  PlannerEfficiency,
-  SetMeterView,
-} from "./set-meter";
+import type { PlannerEfficiency, SetMeterView } from "./set-meter";
 import { plannerEtaBasis, plannerEtaParts } from "./set-meter";
 import { element } from "./define";
 import "./set-edit";
@@ -129,7 +125,6 @@ export interface SetInfo {
     over_count?: number;
     forgotten?: string | null;
   } | null;
-  meter_history?: MeterHistory | null;
   planner_efficiency?: PlannerEfficiency | null;
   /** OPDRACHT-verdeler-opties §1 / OPDRACHT-soc-grenzen-per-set: own settings (keys only with a backend
    * that knows them). `use` false: ZEPHYR does not drive or count the set. */

@@ -37,7 +37,6 @@ class MeterConfig:
     invert: bool = False
     energy_in_entity: str | None = None
     energy_out_entity: str | None = None
-    soc_entity: str | None = None
 
     @classmethod
     def from_data(cls, data: Mapping[str, Any] | None) -> MeterConfig | None:
@@ -52,7 +51,6 @@ class MeterConfig:
             invert=bool(data.get("invert", False)),
             energy_in_entity=data.get("energy_in_entity") or None,
             energy_out_entity=data.get("energy_out_entity") or None,
-            soc_entity=data.get("soc_entity") or None,
         )
         return cfg if cfg.has_power or cfg.has_energy else None
 
@@ -65,7 +63,6 @@ class MeterConfig:
             "invert": self.invert if self.power_mode == "signed" else False,
             "energy_in_entity": self.energy_in_entity,
             "energy_out_entity": self.energy_out_entity,
-            "soc_entity": self.soc_entity,
         }
 
     @property
@@ -85,7 +82,6 @@ class MeterConfig:
         return {
             "power_mode": self.power_mode if self.has_power else "none",
             "has_energy": self.has_energy,
-            "has_soc": self.soc_entity is not None,
         }
 
 
@@ -375,115 +371,6 @@ def meter_together(sets: list[dict[str, Any]]) -> float | None:
     return round(value, 3) if 0.5 <= value <= 0.98 else None
 
 
-HISTORY_DAYS: Final = 90
-HISTORY_MIN_DAYS: Final = 7
-PERIOD_MIN_H: Final = 24
-"""A period with the same SoC at both ends lasts at least this long (one charge and delivery)."""
-SAME_SOC: Final = 1.0
-"""Percent points: the same SoC."""
-TOTAL_MIN_KWH: Final = 10.0
-"""Without SoC: at least this much in over the whole history for an approximation."""
-STANDBY_MIN_HOURS: Final = 24
-
-
-def _standby(hours: list[MeterHour]) -> float | None:
-    """W the meter counts while the set rests: from the set's own power, else from the hours with a
-    little in and nothing out."""
-    if any(h.set_w is not None for h in hours):
-        rest = [h for h in hours if h.set_w is not None and abs(h.set_w) < STANDBY_SET_W]
-    else:
-        rest = [h for h in hours if (h.meter_out or 0.0) <= 0.0 and 0.0 < (h.meter_in or 0.0) < 0.05]
-    if len(rest) < STANDBY_MIN_HOURS:
-        return None
-    return max(sum((h.meter_in or 0.0) - (h.meter_out or 0.0) for h in rest) / len(rest) * 1000, 0.0)
-
-
-def _periods(hours: list[MeterHour]) -> list[tuple[int, int]]:
-    """Index pairs (start, end) of periods of at least ``PERIOD_MIN_H`` hours with the same SoC at
-    both ends and enough energy through it; greedy from the start, without overlap."""
-    out: list[tuple[int, int]] = []
-    i = 0
-    n = len(hours)
-    while i < n:
-        first = hours[i]
-        if first.soc is None:
-            i += 1
-            continue
-        found = None
-        in_kwh = 0.0
-        for j in range(i + 1, n):
-            in_kwh += hours[j].meter_in or 0.0
-            later = hours[j]
-            if later.soc is None or (later.start - first.start).total_seconds() < PERIOD_MIN_H * 3600:
-                continue
-            if abs(later.soc - first.soc) <= SAME_SOC and in_kwh >= MIN_METER_KWH:
-                found = j
-                break
-        if found is None:
-            i += 1
-            continue
-        out.append((i, found))
-        i = found
-    return out
-
-
-def history_result(hours: list[MeterHour], month_of: Any) -> dict[str, Any]:
-    """OPDRACHT-ac-meter-per-set §B: the efficiency from the meter's history.
-
-    With the SoC: over periods with the same SoC at both ends (``same_soc``), weighted by energy, with
-    the spread of the periods and per month (by a period's end). Without enough of those: the whole
-    history as an approximation (``total``). ``efficiency`` is what it costs at the socket (stand-by
-    included); ``efficiency_ex_standby`` takes the stand-by out, for the planner (it has the stand-by
-    apart, as ``drain_kw``)."""
-    metered = sorted((h for h in hours if h.meter_in is not None and h.meter_out is not None), key=lambda h: h.start)
-    base: dict[str, Any] = {"state": "error", "error": None, "days": None, "efficiency": None, "spread": None, "periods": 0}
-    base |= {"method": None, "standby_w": None, "months": [], "efficiency_ex_standby": None}
-    if not metered:
-        return base | {"error": "no_statistics"}
-    days = (metered[-1].start - metered[0].start).days + 1
-    base["days"] = days
-    base["from"], base["to"] = metered[0].start.date().isoformat(), metered[-1].start.date().isoformat()
-    if days < HISTORY_MIN_DAYS:
-        return base | {"error": "too_short"}
-    standby = _standby(metered)
-    periods = [(a, b) for a, b in _periods(metered) if 0.5 <= _ratio(metered[a + 1 : b + 1]) <= 0.98]
-    if periods:
-        parts = [metered[a + 1 : b + 1] for a, b in periods]
-        method = "same_soc"
-    else:
-        total_in = sum(h.meter_in or 0.0 for h in metered)
-        if total_in < TOTAL_MIN_KWH or not 0.5 <= _ratio(metered) <= 0.98:
-            return base | {"error": "too_short", "standby_w": None if standby is None else round(standby)}
-        parts = [metered]
-        method = "total"
-    in_kwh = sum(h.meter_in or 0.0 for part in parts for h in part)
-    out_kwh = sum(h.meter_out or 0.0 for part in parts for h in part)
-    efficiency = out_kwh / in_kwh
-    ratios = [_ratio(part) for part in parts]
-    months: dict[str, list[float]] = {}
-    for part in parts:
-        box = months.setdefault(month_of(part[-1].start), [0.0, 0.0])
-        box[0] += sum(h.meter_in or 0.0 for h in part)
-        box[1] += sum(h.meter_out or 0.0 for h in part)
-    ex = None
-    if standby is not None:
-        hours_in = sum(len(part) for part in parts)
-        conversion_in = in_kwh - standby / 1000 * hours_in
-        if conversion_in > 0:
-            ex = round(min(out_kwh / conversion_in, 0.98), 3)
-    return base | {
-        "state": "done",
-        "efficiency": round(efficiency, 3),
-        "spread": [round(min(ratios), 3), round(max(ratios), 3)] if method == "same_soc" else None,
-        "periods": len(parts) if method == "same_soc" else 0,
-        "method": method,
-        "standby_w": None if standby is None else round(standby),
-        "months": [{"month": m, "efficiency": round(v[1] / v[0], 3)} for m, v in sorted(months.items()) if v[0] > 0],
-        "efficiency_ex_standby": ex,
-        "in_kwh": round(in_kwh, 3),
-    }
-
-
 LIVE_MIN_KWH: Final = 10.0
 LIVE_MIN_CYCLES: Final = 2.0
 """OPDRACHT-rendement-nieuwe-set §3.1: the live meter efficiency counts from this much energy in
@@ -557,11 +444,6 @@ def choose_set_efficiency(window: Mapping[str, Any], capacity_kwh: float) -> flo
 def _plausible(efficiency: float, in_kwh: float, capacity_kwh: float) -> bool:
     cycles = in_kwh / capacity_kwh if capacity_kwh > 0 else 0.0
     return cycles >= PLAUSIBLE_CYCLES or PLAUSIBLE[0] <= efficiency <= PLAUSIBLE[1]
-
-
-def _ratio(part: list[MeterHour]) -> float:
-    in_kwh = sum(h.meter_in or 0.0 for h in part)
-    return sum(h.meter_out or 0.0 for h in part) / in_kwh if in_kwh > 0 else 0.0
 
 
 SPLIT_RATIO: Final = (0.95, 1.05)

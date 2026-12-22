@@ -10,7 +10,6 @@ export interface SetMeterConfig {
   invert: boolean;
   energy_in_entity: string | null;
   energy_out_entity: string | null;
-  soc_entity: string | null;
 }
 
 export type MeterIssue =
@@ -38,20 +37,6 @@ export interface SetMeterView extends SetMeterConfig {
     energy_in?: MeterEnergyCheck;
     energy_out?: MeterEnergyCheck;
   };
-}
-
-export interface MeterHistory {
-  state: "running" | "done" | "error";
-  error?: "no_statistics" | "too_short" | "no_soc" | null;
-  calculated?: string;
-  days?: number | null;
-  efficiency?: number | null;
-  spread?: [number, number] | null;
-  periods?: number;
-  method?: "same_soc" | "total" | null;
-  standby_w?: number | null;
-  months?: { month: string; efficiency: number }[];
-  in_use?: boolean;
 }
 
 export interface PlannerEfficiency {
@@ -158,7 +143,6 @@ export const NO_METER: SetMeterConfig = {
   invert: false,
   energy_in_entity: null,
   energy_out_entity: null,
-  soc_entity: null,
 };
 
 /** The draft from what is saved (a copy, without ``check``). */
@@ -174,7 +158,6 @@ export function meterDraft(
     invert: !!view.invert,
     energy_in_entity: view.energy_in_entity ?? null,
     energy_out_entity: view.energy_out_entity ?? null,
-    soc_entity: view.soc_entity ?? null,
   };
 }
 
