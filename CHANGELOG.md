@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### 0.8.715 — Next step and Blocks show the price the energy moves at
+A delivering block runs on in the plan after the battery is empty, often into the night and tomorrow's forecast. Its price was the plain mean over all its quarters, so *Next step* said "power then costs €0.27 on average" for a block that delivers at €0.38–0.41, and called it indicative. The price of a charging, delivering or exporting block is now the mean over the quarters where energy moves, weighted by it.
+
+### 0.8.714 — Charging reservations show the battery limit instead of "does not charge"
+A charging reservation with a charge limit for the battery (for example at most 800 W per set) said "the battery does not charge in this block" in *Plan → Schedule* and in the chart, was listed as coming "from outside ZEPHYR" with "via manual", and the reservation card showed ±0 A per set. The plan now carries the limit and the panel shows it ("the battery charges at most 800 W per set"); reservations made in ZEPHYR have no "via", the list is titled *Charging reservations*, and the hint shows the amps of the chosen W per set. A reservation on a charge point also carries the charge point's name again instead of "manual": the names now come from every large consumer, not only the temperature-dependent ones.
+
 ### 0.8.713 — Blocks and Why this plan show the plan in the 72-hour view
 With the 72-hour view chosen, the *Blocks* and *Why this plan* cards were empty: they filtered as if only tomorrow was asked. They now show every block still to come, as in the 48-hour view.
 
