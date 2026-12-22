@@ -686,9 +686,24 @@ def blocks(outcome: PlanOutcome) -> list[Block]:
         else:
             kwh = 0.0
         prices = [r[0].battery_sell if action is Action.EXPORT else r[0].buy for r in part]
-        indicative = any(r[0].indicative for r in part)
+        # The mean over the quarters where energy moves, weighted by it (#793): a delivering stretch
+        # goes on in the plan after the battery is empty, and those quarters (the cheap night,
+        # tomorrow's forecast) are not what the delivered kWh earn.
+        if action is Action.CHARGE:
+            weights = [max(r[3], 0.0) for r in part]
+        elif action in (Action.DELIVER, Action.EXPORT):
+            weights = [max(r[2].delivered, 0.0) for r in part]
+        else:
+            weights = []
+        total = sum(weights)
+        if total > 0:
+            price = sum(p * w for p, w in zip(prices, weights, strict=True)) / total
+            indicative = any(r[0].indicative for r, w in zip(part, weights, strict=True) if w > 0)
+        else:
+            price = sum(prices) / len(prices)
+            indicative = any(r[0].indicative for r in part)
         solar = sum(max(r[2].charged - r[2].grid_charged, 0.0) for r in part)
-        block = Block(action, part[0][0].start, part[-1][0].start + QUARTER, kwh, sum(prices) / len(prices), indicative, solar)
+        block = Block(action, part[0][0].start, part[-1][0].start + QUARTER, kwh, price, indicative, solar)
         if not (action is Action.DELIVER and kwh < MIN_BLOCK_KWH):
             out.append(block)
         i = j

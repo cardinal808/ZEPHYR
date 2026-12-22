@@ -166,7 +166,7 @@ def test_charges_at_night_for_the_evening_with_blocks_figures_and_reason() -> No
     assert any(b.action is Action.DELIVER and b.start <= five < b.end for b in outcome.blocks)
     assert outcome.planned_export_kwh == 0.0
     text = reason(outcome, "nl", TZ)
-    assert text.startswith("Laden uit het net is nu gunstig: €0,17, de accu levert vanaf 11:00 bij gemiddeld €0,35")
+    assert text.startswith("Laden uit het net is nu gunstig: €0,17, de accu levert vanaf 11:00 bij gemiddeld €0,37")
     assert reason(outcome, "en", TZ).startswith("Charging from the grid is cheap now: €0.17")
     timeline = outcome.timeline()
     assert len(timeline) == len(outcome.slots)
@@ -302,6 +302,20 @@ def test_blocks_carry_the_solar_into_the_battery() -> None:
     assert out[1].solar_kwh == pytest.approx(0.2) and out[1].kwh == pytest.approx(0.6)
     assert out[2].solar_kwh == 0.0
     assert out[0].as_dict()["solar_kwh"] == 0.7
+
+
+def test_the_block_price_is_what_the_energy_moves_at() -> None:
+    """#793: a delivering stretch goes on in the plan after the battery is empty (the cheap night,
+    tomorrow's forecast); the block's price is the mean over the quarters it delivers in, by kWh."""
+    from zephyr_core.forecast_plan import blocks
+
+    N = Action.DELIVER
+    outcome = _block_outcome([(N, 0.0, 0.0, 0.6), (N, 0.0, 0.0, 0.6), (N, 0.0, 0.0, 0.0), (N, 0.0, 0.0, 0.0)])
+    for slot, buy, indicative in zip(outcome.slots, (0.38, 0.40, 0.20, 0.15), (False, False, True, True), strict=True):
+        slot.buy, slot.indicative = buy, indicative
+    block = blocks(outcome)[0]
+    assert block.price == pytest.approx(0.39) and block.kwh == pytest.approx(1.2)
+    assert block.indicative is False  # the empty quarters of tomorrow do not make it indicative
 
 
 def test_small_delivery_block_stays_away_with_solar() -> None:
