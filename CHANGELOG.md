@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.716 — Clean-up: the efficiency from the meter's history read once is gone
+Since the planner takes the meter's rolling window (60 days, worked out every night), the older *efficiency from the history* (a background job, its result and *Use in the planner*) was no longer used. Its three websocket commands, its code and the optional SoC sensor of a set's meter (only that job read it) are removed. Saved settings and the window's start stay as they are.
+
 ### 0.8.715 — Next step and Blocks show the price the energy moves at
 A delivering block runs on in the plan after the battery is empty, often into the night and tomorrow's forecast. Its price was the plain mean over all its quarters, so *Next step* said "power then costs €0.27 on average" for a block that delivers at €0.38–0.41, and called it indicative. The price of a charging, delivering or exporting block is now the mean over the quarters where energy moves, weighted by it.
 
