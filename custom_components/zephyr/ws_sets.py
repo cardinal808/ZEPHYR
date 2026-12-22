@@ -549,6 +549,17 @@ async def ws_battery_days(hass: HomeAssistant, connection: ActiveConnection, msg
         result["week"]["efficiency_meter"] = week["together"]
         result["week"]["efficiency_meter_days"] = week["together_days"]
         result["week"]["meter_sets"] = week["meter_sets"]
+        # The sets' own figure together, weighted by what went in, over the sets with enough days
+        # (a set whose power sensor has gaps counts only a few days and is left out): the same
+        # measure as *(set)* per set. ``efficiency`` stays the battery's figure from the cost log.
+        full = [
+            s
+            for s in week["sets"].values()
+            if s.get("efficiency") is not None and (s.get("efficiency_days") or 0) >= SET_DAYS_ENOUGH and (s.get("set_in_kwh") or 0) > 0
+        ]
+        weight = sum(s["set_in_kwh"] for s in full)
+        result["week"]["efficiency_sets"] = round(sum(s["efficiency"] * s["set_in_kwh"] for s in full) / weight, 3) if weight else None
+        result["week"]["efficiency_sets_n"] = len(full)
         if len(week["sets"]) > 1 or week["meter_sets"]:
             result["sets"] = [
                 {
@@ -558,6 +569,7 @@ async def ws_battery_days(hass: HomeAssistant, connection: ActiveConnection, msg
                         "number",
                         "name",
                         "efficiency",
+                        "efficiency_days",
                         "efficiency_meter",
                         "efficiency_meter_days",
                         "standby_w",
@@ -570,6 +582,10 @@ async def ws_battery_days(hass: HomeAssistant, connection: ActiveConnection, msg
                 for s in week["sets"].values()
             ]
     connection.send_result(msg["id"], result)
+
+
+SET_DAYS_ENOUGH = 5
+"""Days of the week a set's own figure needs before it counts (and is shown without a note)."""
 
 
 @websocket_command({vol.Required("type"): "zephyr/elsewhere"})
