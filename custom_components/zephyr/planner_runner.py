@@ -682,9 +682,14 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         """A flexible load's key → the name of the consumer it belongs to (its ``consumer``, or a
         reservation ``reservering_<consumer id>`` made in the panel)."""
         flexible, use = self.runtime.flexible, self.runtime.temperature_use
-        if flexible is None or use is None:
+        if flexible is None:
             return {}
-        names = {c.id: c.name or None for c in use.consumers}
+        # Every large consumer (a charge point is one, but not temperature-dependent), then the
+        # temperature-dependent ones; before, a reservation on a charge point showed "manual".
+        control = getattr(self.runtime, "control", None)
+        names: dict[str, str | None] = {c.id: c.name or None for c in getattr(control, "consumers", None) or []}
+        if use is not None:
+            names.update({c.id: c.name or names.get(c.id) for c in use.consumers})
         out: dict[str, str | None] = {}
         for key, req in flexible.requests.items():
             consumer = req.consumer or (key.removeprefix("reservering_") if key.startswith("reservering_") else None)

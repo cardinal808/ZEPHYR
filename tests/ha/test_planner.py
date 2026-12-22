@@ -1501,6 +1501,20 @@ async def test_fixed_blocks_of_evcc_are_planned_around_and_not_learned_twice(
     assert view["flex"][0]["kwh"] == pytest.approx(11.1) and view["flex"][0]["cost"] > 0
     quarters = {datetime.fromisoformat(q["start"]): q for q in view["quarters"]}
     assert quarters[dt_util.as_utc(start)]["flex"] == [{"key": "ev", "kw": 3.7}]
+    # A reservation made in the panel on a charge point (a large consumer that is not
+    # temperature-dependent) carries the charge point's name, not "manual".
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
+    later = start + timedelta(hours=4)
+    own = [{"start": later.isoformat(), "end": (later + timedelta(hours=1)).isoformat(), "power_w": 3700}]
+    await hass.services.async_call(
+        DOMAIN, "plan_flexible", {"load": "reservering_lp", "fixed_blocks": own, "origin": "manual"}, blocking=True, return_response=True
+    )
+    control = entry.runtime_data.control
+    with patch.object(control, "consumers", [SimpleNamespace(id="charger", name="Laadpaal")]):
+        names = entry.runtime_data.planner._flex_names()
+    assert names.get("reservering_lp") == "Laadpaal"
     # Appliances are placed on a horizon that has the fixed blocks already (they do not move).
     seen = {s.start: s for s in entry.runtime_data.planner._appliance_inputs[0]}
     assert seen[dt_util.as_utc(start)].excluded_kwh >= 0.92
