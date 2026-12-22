@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.713 — Blocks and Why this plan show the plan in the 72-hour view
+With the 72-hour view chosen, the *Blocks* and *Why this plan* cards were empty: they filtered as if only tomorrow was asked. They now show every block still to come, as in the 48-hour view.
+
 ### 0.8.712 — Energy per route: the sun on a set's own panels goes to its battery first
 On *Stroom*, the sun on the sets' own (DC) panels counted as sun to the house while it charged the packs and the grid fed the house. The split now gives that sun to the battery first; the rest of the sun, and the sun of other panels, goes to the house first as before.
 
