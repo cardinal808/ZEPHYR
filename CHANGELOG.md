@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.8.721 — A reservation's cheaper suggestion is one block of the same length
+A charging reservation of one block (for example 00:00–05:45) got as cheaper suggestion "22:45–05:15": the cheapest quarters, with gaps, shown from the first to the last. One block is now compared with the cheapest single block of the same length; blocks with gaps (EVCC's slots) still with the cheapest quarters.
+
 ### 0.8.720 — Battery screen data: the days behind a set's own efficiency, and the sets' figure together
 `zephyr/battery_days` now gives per set `efficiency_days` (the days its own power sensor counted) and for the week `efficiency_sets`: the sets' own figures together, weighted by what went in, over the sets with at least 5 days (`efficiency_sets_n`). A set whose power sensor had gaps no longer shows a figure from a few days as if it were the week; the panel can use these to show the same measure per set and together.
 
