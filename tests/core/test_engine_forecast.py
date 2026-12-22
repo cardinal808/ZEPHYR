@@ -319,3 +319,60 @@ def test_x_stopping_at_the_buffer_says_so_while_the_set_runs_down() -> None:
         r = e.step(t, [at_buffer], plan_action=Plan.EXPORT, hold_buffer=20.0)
         assert r.reason.code is not ReasonCode.IDLE_SMALL, t
     assert r.setpoint == 0 and r.reason.code is ReasonCode.PLAN_BUFFER_HOLD
+
+
+# Issue #780: under H0 a set with solar on its own DC inputs delivers a steady level of it.
+
+_DC_SUN = {**_IDLE, "solarInputPower": 1500, "outputPackPower": 1500}
+
+
+def _h0(seconds: int, props: dict[str, int], grid: float = 600.0, blocked: bool = False, start: int = 0, e: ZephyrEngine | None = None):  # type: ignore[no-untyped-def]
+    e = e or _engine()
+    r = None
+    for t in range(start, start + seconds, 2):
+        e.p1_reported(t, grid + t % 4)
+        r = e.step(t, [_view(**props)], plan_action=Plan.HOLD_EXPORT, export_blocked=blocked)
+    return e, r
+
+
+def test_h0_delivers_the_sets_own_dc_solar_whatever_the_house_uses() -> None:
+    for grid in (600.0, 2500.0, -300.0):
+        _, r = _h0(400, _DC_SUN, grid)  # 30 s to start, then up 10 W/s
+        assert r is not None and r.reason.code is ReasonCode.PLAN_EXPORT_SOLAR, grid
+        assert r.setpoint == -1420, grid  # 1500 W DC × 0.95 (the inverter): the packs stay level
+        assert "1420 W van hun eigen zon" in r.reason.text("nl")
+
+
+def test_h0_without_dc_solar_or_with_export_blocked_stays_at_zero() -> None:
+    _, r = _h0(400, _IDLE)
+    assert r is not None and r.setpoint == 0 and r.reason.code is not ReasonCode.PLAN_EXPORT_SOLAR
+    _, r = _h0(400, _DC_SUN, blocked=True)
+    assert r is not None and r.setpoint == 0 and r.reason.code is not ReasonCode.PLAN_EXPORT_SOLAR
+
+
+def test_h0_starts_on_lasting_solar_and_rises_slowly() -> None:
+    e, r = _h0(20, _DC_SUN)
+    assert r is not None and r.setpoint == 0  # less than the start window: still stored
+    e, r = _h0(30, _DC_SUN, start=20, e=e)
+    assert r is not None and -400 <= r.setpoint < 0  # started, going up 10 W/s
+
+
+def test_a_cloud_lowers_the_level_at_once_and_it_comes_back_slowly() -> None:
+    e, r = _h0(400, _DC_SUN)
+    assert r is not None and r.setpoint == -1420
+    cloud = {**_DC_SUN, "solarInputPower": 400, "outputPackPower": 0, "packInputPower": 1100}
+    e, r = _h0(10, cloud, start=400, e=e)
+    assert r is not None and r.setpoint == -380  # down at once: the packs do not make up the rest
+    e, r = _h0(60, _DC_SUN, start=410, e=e)
+    assert r is not None and r.setpoint == -380  # the cloud is within the last 2 minutes
+    e, r = _h0(100, _DC_SUN, start=470, e=e)
+    assert r is not None and -1420 < r.setpoint < -380  # going up again, slowly
+
+
+def test_leaving_h0_forgets_the_level() -> None:
+    e, r = _h0(400, _DC_SUN)
+    assert r is not None and r.setpoint == -1420
+    e.p1_reported(400, 600.0)
+    e.step(400, [_view(**_DC_SUN)], plan_action=Plan.HOLD)
+    e, r = _h0(10, _DC_SUN, start=402, e=e)
+    assert r is not None and r.setpoint == 0  # starts again with the rules

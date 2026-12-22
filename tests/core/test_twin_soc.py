@@ -263,3 +263,22 @@ def test_the_saving_in_euros_values_the_difference_in_content() -> None:
     assert today["cost_eur_zephyr_corrected"] == pytest.approx(expected, abs=1e-3)
     assert today["cost_eur_zephyr_corrected"] > today["cost_eur_zephyr"]
     assert today["saving_eur"] == pytest.approx(today["cost_eur_measured"] - expected, abs=1e-3)
+
+
+def test_the_twin_counts_the_sets_own_dc_solar() -> None:
+    """Issue #780: the sun on the set's own DC inputs goes into the packs, whatever the AC side
+    does. Standing still the twin fills up; delivering the solar × η_out it stays about level."""
+    real = replace(_real(50.0), solar_power=1000.0)
+    still = TwinSet(Settings(), capacity_kwh=CAP)
+    still.view(real, 0.0)
+    for t in range(60, 3601, 60):
+        still.view(real, float(t))
+    assert still.energy_kwh == pytest.approx(0.5 * CAP + 0.97, abs=0.05)  # 1 kWh of sun, 3 % lost
+    level = TwinSet(Settings(), capacity_kwh=CAP)
+    level.view(real, 0.0)
+    level.adopt(0.0, -950.0)
+    _deliver(level, 0.0, 950)
+    for t in range(60, 3601, 60):
+        level.view(real, float(t))
+    # About level: a little down (its η_out includes the cells), not the 1 kWh it delivered.
+    assert 0.5 * CAP - 0.15 < level.energy_kwh < 0.5 * CAP + 0.02
