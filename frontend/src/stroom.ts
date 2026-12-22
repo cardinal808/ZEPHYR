@@ -294,8 +294,11 @@ export function deviceName(
   return d.name ?? tr(`stroom.kind_${d.kind}`);
 }
 
-/** How many consumers "Verbruikers vandaag" shows before "Toon alle". */
-export const DEVICE_ROWS = 6;
+/** How many consumers "Verbruikers vandaag" shows when the list is folded. */
+export const DEVICE_ROWS = 8;
+
+/** Up to this many consumers the whole list fits: no button. */
+export const DEVICE_ROWS_ALL = 12;
 
 /** Rows of "Verbruikers vandaag": the shown consumers by kWh today (largest first), then the rest of the house. */
 /** A consumer with its own line in the house's list: shown in the picture, and a charge point
@@ -872,8 +875,9 @@ export class ZephyrStroom extends LitElement {
       perMeter(splitOutdoor(v.devices ?? [], tr), tr),
       v.rest_today_kwh ?? null,
     );
-    // Many consumers: the 6 largest and the rest of the house, the others behind a button.
-    const long = all.length > DEVICE_ROWS + 2;
+    // Many consumers (more than 12): the 8 largest and the rest of the house, the others behind a
+    // button. Fewer fit easily, so all of them without a button.
+    const long = all.filter((r) => r.device).length > DEVICE_ROWS_ALL;
     const rows =
       long && !this.allDevices
         ? [

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Any, Final
 
 POWER_MODES: Final = ("none", "signed", "split")
@@ -234,13 +235,59 @@ def round_trip(in_kwh: float, out_kwh: float, soc_first: float | None, soc_last:
     return round(value, 3) if 0.5 <= value <= 0.98 else None
 
 
+QUIET_KWH: Final = 0.05
+"""kWh through the meter in an hour below which the battery stood still: its mean SoC is the SoC
+at the start and at the end of that hour."""
+EDGE_HOURS: Final = 6
+"""How far an edge of a week or window may move to a quiet hour: a few hours, so little of the
+energy through the set is left out (a day's charging and delivering leaves quiet hours between)."""
+
+
+QUIET_W: Final = 50.0
+"""Without a meter: the set's mean power in an hour below which it stood still."""
+
+
+def _measured(h: MeterHour) -> bool:
+    """The hour has a SoC and the energy through the set: from its meter, else its power."""
+    return h.soc is not None and ((h.meter_in is not None and h.meter_out is not None) or h.set_w is not None)
+
+
+def _quiet(h: MeterHour) -> bool:
+    if h.soc is None:
+        return False
+    if h.meter_in is not None and h.meter_out is not None:
+        return h.meter_in + h.meter_out <= QUIET_KWH
+    return h.set_w is not None and abs(h.set_w) <= QUIET_W
+
+
+def quiet_span(hours: list[MeterHour]) -> list[MeterHour]:
+    """The hours from the first quiet hour (within ``EDGE_HOURS`` of the start) to the last one
+    (within ``EDGE_HOURS`` of the end). The SoC of an hour is its mean while the meter counts the
+    whole hour: an edge in an hour of delivering put the SoC half an hour's delivering too high
+    (a week 4 %-points up after one evening hour). An edge without a quiet hour stays."""
+    both = [h for h in hours if _measured(h)]
+    if not both:
+        return hours
+    start, end = both[0].start, both[-1].start
+    edge = timedelta(hours=EDGE_HOURS)
+    head = [h for h in both if _quiet(h) and h.start - start <= edge]
+    tail = [h for h in both if _quiet(h) and end - h.start <= edge]
+    a = head[0].start if head else start
+    b = tail[-1].start if tail else end
+    if b <= a:
+        return hours
+    return [h for h in hours if a <= h.start <= b]
+
+
 def meter_week(hours: list[MeterHour], capacity_kwh: float | None, day_of: Any) -> dict[str, Any]:
     """OPDRACHT-ac-meter-per-set §C for one set: the efficiency from the meter (``efficiency_meter``,
     its ``days``), from the set's own report (``efficiency``) and the stand-by from the meter
     (``standby_w``, the mean of the rest hours). ``day_of`` turns an hour's start into its local day.
-    Also the sums, so the caller can add sets up (*Samen*)."""
-    metered = [h for h in hours if h.meter_in is not None and h.meter_out is not None]
-    socs = [h for h in hours if h.soc is not None]
+    Also the sums, so the caller can add sets up (*Samen*). The meter's edges are quiet hours
+    (:func:`quiet_span`)."""
+    edged = quiet_span(hours)
+    metered = [h for h in edged if h.meter_in is not None and h.meter_out is not None]
+    socs = [h for h in edged if h.soc is not None]
     soc_first = socs[0].soc if socs else None
     soc_last = socs[-1].soc if socs else None
     meter_in = sum(h.meter_in or 0.0 for h in metered)
@@ -253,6 +300,7 @@ def meter_week(hours: list[MeterHour], capacity_kwh: float | None, day_of: Any) 
     # that was off (one set) or gone (0.8.671) covers only the last part (CHECK rendement-set-leeg).
     covered = [h for h in socs if reported and reported[0].start <= h.start <= reported[-1].start]
     eff_set = round_trip(set_in, set_out, covered[0].soc, covered[-1].soc, capacity_kwh) if covered else None
+    set_days = (day_of(covered[-1].start) - day_of(covered[0].start)).days + 1 if covered and eff_set is not None else None
     rest = [h for h in metered if h.set_w is not None and abs(h.set_w) < STANDBY_SET_W]
     standby = None
     if len(rest) >= STANDBY_HOURS:
@@ -270,6 +318,11 @@ def meter_week(hours: list[MeterHour], capacity_kwh: float | None, day_of: Any) 
         "efficiency_meter_days": days,
         "standby_w": standby,
         "efficiency_meter_ex_standby": ex_standby,
+        "efficiency_days": set_days,
+        "set_in_kwh": round(set_in, 3),
+        "set_stored_kwh": None
+        if not covered or not capacity_kwh
+        else round(((covered[-1].soc or 0.0) - (covered[0].soc or 0.0)) / 100 * capacity_kwh, 3),
         "meter_in_kwh": round(meter_in, 3),
         "meter_out_kwh": round(meter_out, 3),
         "stored_kwh": None
@@ -288,17 +341,22 @@ correction at the edges, which matters in the first weeks."""
 
 def meter_window(hours: list[MeterHour], capacity_kwh: float | None, day_of: Any) -> dict[str, Any]:
     """:func:`meter_week` over a rolling window: only the hours between the first and the last hour
-    with both meter and SoC (a meter older than ZEPHYR has energy before the first SoC), the start
+    with a SoC and the energy through the set (a meter older than ZEPHYR has energy before the
+    first SoC; without a meter the set's own power), the end on a quiet hour, the start
     moved within ``ALIGN_HOURS`` to the SoC nearest the end's. Adds ``from`` / ``to`` (local days)."""
-    both = [h for h in hours if h.meter_in is not None and h.meter_out is not None and h.soc is not None]
+    both = [h for h in hours if _measured(h)]
     if not both:
         return {**meter_week([], capacity_kwh, day_of), "from": None, "to": None}
     first, last = both[0], both[-1]
+    quiet_end = [h for h in both if _quiet(h) and last.start - h.start <= timedelta(hours=EDGE_HOURS)]
+    if quiet_end:
+        last = quiet_end[-1]  # the SoC at the end is the mean of a quiet hour
     span_h = (last.start - first.start).total_seconds() / 3600
     end_soc = last.soc or 0.0
     if span_h >= (LIVE_MIN_DAYS * 24 + ALIGN_HOURS):
         near = [h for h in both if (h.start - first.start).total_seconds() <= ALIGN_HOURS * 3600]
-        first = min(near, key=lambda h: (abs((h.soc or 0.0) - end_soc), h.start))
+        quiet = [h for h in near if _quiet(h)] or near
+        first = min(quiet, key=lambda h: (abs((h.soc or 0.0) - end_soc), h.start))
     inside = [h for h in hours if first.start <= h.start <= last.start]
     result = meter_week(inside, capacity_kwh, day_of)
     return {**result, "from": day_of(first.start).isoformat(), "to": day_of(last.start).isoformat()}
@@ -472,6 +530,28 @@ def choose_efficiency(live: dict[str, Any], capacity_kwh: float) -> dict[str, An
         "why": why,
         "live_in_kwh": round(live_in, 2),
     }
+
+
+DEFAULT_RTE: Final = 0.85
+"""The round trip the planner takes for a set without enough measured: the sets' own reports per
+power band overestimate it (93 % reported against 81 % at the socket, 90 % against 83 % over the
+SoC), so a fixed, careful value until the set is measured."""
+
+
+def choose_set_efficiency(window: Mapping[str, Any], capacity_kwh: float) -> float | None:
+    """A set without a meter: its round trip measured from its own power over the SoC in the rolling
+    window, with the same rules as the meter (a week, energy through it, a small SoC change,
+    plausible); None: not enough yet."""
+    eff = window.get("efficiency")
+    set_in = float(window.get("set_in_kwh") or 0.0)
+    stored = abs(float(window.get("set_stored_kwh") or 0.0))
+    if eff is None or (window.get("efficiency_days") or 0) < LIVE_MIN_DAYS:
+        return None
+    if set_in < max(LIVE_MIN_KWH, LIVE_MIN_CYCLES * capacity_kwh) or stored > LIVE_MAX_STORED * set_in:
+        return None
+    if not _plausible(float(eff), set_in, capacity_kwh):
+        return None
+    return float(eff)
 
 
 def _plausible(efficiency: float, in_kwh: float, capacity_kwh: float) -> bool:

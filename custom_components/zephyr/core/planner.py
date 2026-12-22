@@ -151,6 +151,9 @@ class Battery:
     """OPDRACHT-capaciteitstarief §4: the target of quarter peak shaving (Flanders); None: off."""
     peak_eur_per_kw: float = 0.0
     """€ a new monthly peak costs per kW above ``peak_kw`` (capacity tariff incl. VAT / 12)."""
+    peak_reserve_kwh: float = 0.0
+    """The part of ``reserve_kwh`` kept for quarter peaks: also kept when the buffer is released at
+    a high price (the engine holds it; REVIEW-pr-787 §1)."""
 
     def eta_at(self, charging: bool, kwh: float, hours: float) -> float:
         """Efficiency at an AC energy of ``kwh`` in ``hours`` (§6, power bands)."""
@@ -264,7 +267,8 @@ def step(slot: Slot, battery: Battery, energy: float, action: Action, load_margi
         imp += extra
         charged += extra
         grid_charged = extra
-    floor = 0.0 if slot.reserve_free else battery.reserve_kwh
+    # A quarter that releases the buffer releases the buffer only: the reserve for peaks stays.
+    floor = min(battery.peak_reserve_kwh, battery.reserve_kwh) if slot.reserve_free else battery.reserve_kwh
     before = s1
     if action is Action.DELIVER:
         eta_out = battery.eta_at(False, min(need, battery.deliver_kw * slot.hours), slot.hours)

@@ -164,6 +164,31 @@ async def _set_meters(runtime: Any) -> dict[str, Any] | None:
             out[str(s["number"])]["week"] = {
                 k: s[k] for k in ("efficiency", "efficiency_meter", "efficiency_meter_days", "standby_w", "power_sensor", "power_hours")
             }
+    # The planner's rolling window per set (VOORSTEL-meter-rte-rollend-venster): what it counted, so
+    # a difference with the meter's own totals can be traced.
+    fields = (
+        "from",
+        "to",
+        "efficiency_meter",
+        "efficiency_meter_days",
+        "meter_in_kwh",
+        "meter_out_kwh",
+        "stored_kwh",
+        "standby_w",
+        "efficiency",
+        "efficiency_days",
+        "set_in_kwh",
+        "set_stored_kwh",
+    )
+    for key, window in meters.windows.items():
+        coordinator = meters.coordinators.get(key)
+        label = str(coordinator.number) if coordinator is not None else str(key)
+        if label in out:
+            out[label]["window"] = {
+                **{k: window.get(k) for k in fields},
+                "since": (meters.window.get(key) or {}).get("since"),
+                "counted": meters._per_set(key)[:2],
+            }
     out["planner"] = meters.last_planner
     return out
 

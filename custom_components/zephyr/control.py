@@ -284,6 +284,7 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
             writer.on_superseded = partial(self._count_superseded, key)
         self.engine.day_of = lambda _now: dt_util.now().date().isoformat()
         self.engine.wall_of = lambda _now: time.time()
+        self.engine.hour_of = lambda _now: dt_util.now().hour
         self._peak_store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.peak")
         self.peak_month_entity: str | None = None
         self.peak_possible = False
@@ -598,6 +599,19 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
         if value is not None:
             return min(value, usable_kwh), "user"
         return self.peak_reserve_auto(usable_kwh, sets), "auto"
+
+    def _peak_reserve_pct(self) -> float:
+        """The reserve for peaks as %-points of the capacity above each set's minimum, for the engine
+        (normal delivering keeps it, shaving a quarter peak uses it); 0 without peak shaving."""
+        if not self.engine.peak.enabled:
+            return 0.0
+        totals = self.runtime.totals()
+        if not totals.capacity_kwh:
+            return 0.0
+        settings = self.engine.settings
+        usable = self.runtime.usable_kwh(settings.min_soc, settings.max_soc)
+        kwh, _ = self.peak_reserve_kwh(usable, max(totals.sets_online, 1))
+        return round(100 * kwh / totals.capacity_kwh, 1)
 
     @staticmethod
     def peak_reserve_auto(usable_kwh: float, sets: int) -> float:
@@ -1541,6 +1555,7 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
         self.engine.block_rule = self._block_rule()
         self.engine.block_rule_per_set = self._block_rule_per_set()
         self.engine.no_battery_export = self._no_battery_export()
+        self.engine.peak_reserve_pct = self._peak_reserve_pct()
         result = self.engine.step(
             now,
             views,

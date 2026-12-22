@@ -153,6 +153,11 @@ async def test_the_efficiency_from_the_history_is_shown_first_and_used_after_the
         await hass.async_block_till_done()
         # The rolling window from the same hourly statistics (no ``now``: worked out right away).
         await meters._refresh_live()
+        # The diagnostics show what the window counted per set.
+        diag = (await async_get_config_entry_diagnostics(hass, entry))["set_meters"]
+    counted = next(v["window"] for v in diag.values() if isinstance(v, dict) and "window" in v)
+    assert counted["meter_in_kwh"] > 0 and counted["meter_out_kwh"] > 0 and counted["from"] and counted["to"]
+    assert counted["efficiency_meter"] == pytest.approx(0.75, abs=0.01) and counted["counted"][0] == "meter"
     window = meters.live[key]
     # 60 days of hours in UTC: 61 local days.
     assert window["efficiency_meter"] == pytest.approx(0.75, abs=0.01) and window["efficiency_meter_days"] in (60, 61)
@@ -162,12 +167,12 @@ async def test_the_efficiency_from_the_history_is_shown_first_and_used_after_the
     result = (await client.receive_json())["result"]["meter_history"]
     assert result["state"] == "done" and result["efficiency"] == 0.75 and result["in_use"] is False
     usable = meters.planner_efficiency(0.95, 0.9, 10.0)
-    assert usable["source"] == "set"
+    assert usable["source"] == "default"
     # VOORSTEL-meter-rte-rollend-venster: *Gebruiken in de planner* is still kept, but the planner
     # takes the meter's rolling window, not the history read once.
     await client.send_json_auto_id({"type": "zephyr/sets/meter_history/use", "set_id": key, "use": True})
     assert (await client.receive_json())["result"]["meter_history"]["in_use"] is True
-    assert meters.planner_efficiency(0.95, 0.9, 10.0)["source"] == "set"
+    assert meters.planner_efficiency(0.95, 0.9, 10.0)["source"] == "default"
     meters.live[key] = {
         "meter": True,
         "efficiency_meter": 0.74,

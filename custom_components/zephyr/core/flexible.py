@@ -157,6 +157,21 @@ class FlexPlan:
     best: FlexPlan | None = None
     """Z9: what ZEPHYR would choose for the same kWh between ``earliest`` (else now) and the
     deadline, within the grid room (None: no such plan, or nothing left to charge)."""
+    hours: dict[datetime, float] = field(default_factory=dict)
+    """Hours of a quarter the plan covers, where less than a whole quarter (the quarter of now)."""
+
+    def kw_of(self, start: datetime) -> float:
+        """kW in the quarter at ``start``: its kWh over the part of the quarter the plan covers, so a
+        plan made halfway through a quarter keeps the power of that quarter."""
+        hours = self.hours.get(start, HOURS)
+        return self.quarters.get(start, 0.0) / hours if hours > 0 else 0.0
+
+    def put(self, start: datetime, kwh: float, hours: float = HOURS) -> None:
+        self.quarters[start] = kwh
+        if hours < HOURS - 1e-9:
+            self.hours[start] = hours
+        else:
+            self.hours.pop(start, None)
 
     @property
     def saving(self) -> float:
@@ -190,7 +205,7 @@ class FlexPlan:
         """Consecutive quarters at the same power as one block."""
         out: list[dict[str, Any]] = []
         for start in sorted(self.quarters):
-            power = round(self.quarters[start] / HOURS * 1000)
+            power = round(self.kw_of(start) * 1000)
             last = out[-1] if out else None
             if last is not None and last["_end"] == start and last["power_w"] == power:
                 last["_end"] = start + QUARTER
@@ -201,7 +216,7 @@ class FlexPlan:
     def power_at(self, moment: datetime) -> float:
         """Planned W in the quarter of ``moment`` (0 outside the blocks)."""
         start = moment.replace(minute=moment.minute - moment.minute % 15, second=0, microsecond=0)
-        return self.quarters.get(start, 0.0) / HOURS * 1000
+        return self.kw_of(start) * 1000
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -328,7 +343,7 @@ def _running(previous: FlexPlan, quarters: Sequence[_Quarter], now: datetime) ->
     start = here
     while start in previous.quarters and start in by_start:
         q = by_start[start]
-        kw = min(previous.quarters[start] / HOURS, q.kw)
+        kw = min(previous.kw_of(start), q.kw)
         if kw <= 0:
             break
         out[start] = kw * q.hours
@@ -345,7 +360,7 @@ def _place(quarters: Sequence[_Quarter], req: FlexRequest, fixed: Mapping[dateti
     for start, kwh in fixed.items():  # a running run first
         kwh = min(kwh, max(need - plan.kwh, 0.0)) if req.interruptible else kwh
         if kwh > 0:
-            plan.quarters[start] = kwh
+            plan.put(start, kwh, by_start[start].hours)
             plan.cost += by_start[start].cost(kwh)
     if plan.kwh >= need - REACHED_KWH:
         return plan
@@ -381,14 +396,14 @@ def _fill(plan: FlexPlan, run: Sequence[_Quarter], need: float, req: FlexRequest
     full = sum(q.full_kwh for q in run)
     if full <= need:
         for q in run:
-            plan.quarters[q.start] = q.full_kwh
+            plan.put(q.start, q.full_kwh, q.hours)
             plan.cost += q.cost(q.full_kwh)
         return
     scale = need / full
     if all(q.kw * scale * 1000 >= req.min_w for q in run):
         for q in run:
             kwh = q.full_kwh * scale
-            plan.quarters[q.start] = kwh
+            plan.put(q.start, kwh, q.hours)
             plan.cost += q.cost(kwh)
         return
     # Lower power is under the minimum: full power in the cheapest quarters of the run.
@@ -397,7 +412,7 @@ def _fill(plan: FlexPlan, run: Sequence[_Quarter], need: float, req: FlexRequest
         if left <= REACHED_KWH:
             break
         kwh = min(q.full_kwh, max(left, req.min_w / 1000 * q.hours))
-        plan.quarters[q.start] = kwh
+        plan.put(q.start, kwh, q.hours)
         plan.cost += q.cost(kwh)
         left -= kwh
 
@@ -524,9 +539,15 @@ def fixed_energy(req: FlexRequest, start: datetime, end: datetime) -> float:
     return kwh
 
 
-def grid_conflicts(quarters: Mapping[datetime, float], slots: Sequence[HorizonSlot], limits: Sequence[GridLimit]) -> list[dict[str, Any]]:
+def grid_conflicts(
+    quarters: Mapping[datetime, float],
+    slots: Sequence[HorizonSlot],
+    limits: Sequence[GridLimit],
+    hours: Mapping[datetime, float] | None = None,
+) -> list[dict[str, Any]]:
     """Z9: the stretches where a fixed load (kWh per quarter) and the house go over the grid limit
-    (main fuse, maximum import, peak target), with the most W over in each; consecutive quarters as one."""
+    (main fuse, maximum import, peak target), with the most W over in each; consecutive quarters as one.
+    ``hours``: the part of a quarter the load covers, where less than a whole quarter."""
     if not limits:
         return []
     by_start = {s.start: s for s in slots}
@@ -535,7 +556,7 @@ def grid_conflicts(quarters: Mapping[datetime, float], slots: Sequence[HorizonSl
         slot = by_start.get(start)
         if slot is None:
             continue
-        load_kw = quarters[start] / HOURS
+        load_kw = quarters[start] / ((hours or {}).get(start) or HOURS)
         room = room_kw(slot, limits)
         if load_kw - room > 0.05:  # more than 50 W over: no rounding noise
             over.append((start, (load_kw - room) * 1000))
@@ -555,17 +576,20 @@ def place_fixed(slots: Sequence[HorizonSlot], req: FlexRequest, now: datetime, l
     grid room (the other planner decides; IDEE-evcc-plan-in-zephyr Z8). The cost takes the solar
     left over first, like a flexible load."""
     quarters: dict[datetime, float] = {}
+    hours: dict[datetime, float] = {}
     cost = 0.0
     for slot in slots:
         kwh = fixed_energy(req, max(slot.start, now), slot.start + QUARTER)
         if kwh <= 0:
             continue
         quarters[slot.start] = kwh
+        if slot.start < now:
+            hours[slot.start] = (slot.start + QUARTER - now).total_seconds() / 3600
         solar_left = max(0.0, slot.solar_kwh - slot.load_kwh - slot.excluded_kwh)
         own = min(kwh, solar_left)
         cost += own * slot.sell + (kwh - own) * slot.buy
     need = fixed_energy(req, now, req.deadline)
-    conflicts = grid_conflicts(quarters, slots, limits)
+    conflicts = grid_conflicts(quarters, slots, limits, hours)
     return FlexPlan(
         req.load,
         need,
@@ -579,6 +603,7 @@ def place_fixed(slots: Sequence[HorizonSlot], req: FlexRequest, now: datetime, l
         battery_max_charge_w_per_set=req.battery_max_charge_w_per_set,
         solar_kwh=solar_used(quarters, slots),
         best=best_for_fixed(slots, req, now, limits),
+        hours=hours,
     )
 
 
@@ -652,7 +677,7 @@ def fixed_view(plans: Mapping[str, FlexPlan], names: Mapping[str, str | None]) -
                 "battery": plan.battery,
                 "start": starts[0].isoformat(),
                 "end": (starts[-1] + QUARTER).isoformat(),
-                "kw": round(max(plan.quarters.values()) / HOURS, 2),
+                "kw": round(max(plan.kw_of(start) for start in plan.quarters), 2),
                 "kwh": round(plan.kwh, 3),
                 "cost": round(plan.cost, 2),
                 "blocks": plan.blocks(),
@@ -669,7 +694,7 @@ def fixed_per_quarter(plans: Mapping[str, FlexPlan]) -> dict[datetime, list[dict
             continue
         for start, kwh in plan.quarters.items():
             if kwh > 0:
-                out.setdefault(start, []).append({"key": key, "kw": round(kwh / HOURS, 2)})
+                out.setdefault(start, []).append({"key": key, "kw": round(plan.kw_of(start), 2)})
     return out
 
 

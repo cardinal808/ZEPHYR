@@ -32,6 +32,7 @@ import {
   number,
   numberFormat,
   dateFormat,
+  localeFor,
 } from "./format";
 import { language, t, type Lang } from "./i18n";
 import { wsErrorText } from "./ws-error";
@@ -234,7 +235,12 @@ export class ZephyrPanel extends LitElement {
   }
 
   private get locale(): string {
-    return this.hass?.locale?.language ?? this.hass?.language ?? "en";
+    // Dates, times and numbers in ZEPHYR's language (in Dutch 24 hours), also when Home
+    // Assistant's own language is another.
+    return localeFor(
+      this.uiLang,
+      this.hass?.locale?.language ?? this.hass?.language,
+    );
   }
 
   private get timeZone(): string {
@@ -2677,7 +2683,7 @@ export class ZephyrPanel extends LitElement {
       battery !== null && Math.abs(battery) >= 10
         ? ` · ${watts(battery, this.locale).replace(" ", "\u00a0")}`
         : "";
-    // One measurement for all flows; five fixed rows so the card does not jump (0.8.90).
+    // One measurement for all flows; seven fixed rows by source so the card does not jump.
     const rows =
       now.grid_w !== null ? nowRows(nowFlows(now, "computed").paths) : [];
     const note = nowNote(now.reason_code);
@@ -2791,35 +2797,28 @@ export class ZephyrPanel extends LitElement {
     </p>`;
   }
 
-  private renderNowRows(rows: NowRow[]): TemplateResult {
-    const colour: Record<NowRow["key"], string> = {
-      solar_house: "var(--z-solar)",
-      battery_house: "var(--z-deliver)",
-      grid_house: "var(--z-import)",
-      to_battery: "var(--z-charge)",
-      to_grid: "var(--z-export)",
+  private renderNowRows(rows: NowRow[][]): TemplateResult {
+    // The colour of the source, so each group has one colour.
+    const colour: Record<NowSource, string> = {
+      sun: "var(--z-solar)",
+      grid: "var(--z-import)",
+      batt: "var(--z-deliver)",
     };
-    const from = (s: NowSource): string =>
-      s === "sun_grid"
-        ? `${this.tr("house.src_sun")} + ${this.tr("house.src_grid").toLowerCase()}`
-        : s === "sun_batt"
-          ? `${this.tr("house.src_sun")} + ${this.tr("house.src_batt").toLowerCase()}`
-          : this.tr(`house.src_${s}`);
     const row = (r: NowRow) =>
       html`<tr class=${r.w >= NOW_ROW_MIN_W ? "" : "zero"}>
         <th scope="row">
-          <span class="sw" style="background:${colour[r.key]}"></span
-          >${from(r.from)} → ${this.tr(`house.dst_${r.to}`)}
+          <span class="sw" style="background:${colour[r.from]}"></span
+          >${this.tr(`house.src_${r.from}`)} → ${this.tr(`house.dst_${r.to}`)}
         </th>
         <td>${number(r.w, this.locale, 0)} W</td>
       </tr>`;
     return html`<table class="nowrows">
-      <tbody>
-        ${rows.slice(0, 3).map(row)}
-      </tbody>
-      <tbody class="out">
-        ${rows.slice(3).map(row)}
-      </tbody>
+      ${rows.map(
+        (g, i) =>
+          html`<tbody class=${i ? "out" : ""}>
+            ${g.map(row)}
+          </tbody>`,
+      )}
     </table>`;
   }
 
@@ -2880,7 +2879,17 @@ export class ZephyrPanel extends LitElement {
             total: now.sets_total,
           });
     return html`<article class="card">
-      <div class="label">${this.tr("battery.title")}</div>
+      <div class="label battery-label">
+        <span>${this.tr("battery.title")}</span
+        ><span class="bsets"
+          >${this.tr("battery.limits", { min: Math.round(now.min_soc), max: Math.round(now.max_soc) })}${
+            buffer > 0
+              ? ` · ${this.tr("battery.buffer", { value: Math.round(buffer) })}`
+              : ""
+          }
+          · ${sets}</span
+        >
+      </div>
       <div class="big-row">
         <span class="big t-${socBand(soc)}">${percent(soc, this.locale)}</span>
         ${
@@ -2891,20 +2900,6 @@ export class ZephyrPanel extends LitElement {
             : nothing
         }
       </div>
-      ${
-        now.energy_available
-          ? html`<div
-              class="muted small"
-              title=${this.tr("battery.usable_title")}
-            >
-              ${this.tr("battery.usable", {
-                kwh: kwh(now.energy_available.ac_kwh, this.locale),
-                min: Math.round(now.min_soc),
-              })}
-            </div>`
-          : nothing
-      }
-      ${this.renderStoredCost(now)}
       <div
         class="bar"
         role="meter"
@@ -2925,49 +2920,49 @@ export class ZephyrPanel extends LitElement {
         <div class="mark" style="left:${now.min_soc}%"></div>
         <div class="mark" style="left:${now.max_soc}%"></div>
       </div>
-      ${this.renderEta(now)}
-      <div class="foot">
-        <span
-          >${this.tr("battery.limits", { min: Math.round(now.min_soc), max: Math.round(now.max_soc) })}${
-            buffer > 0
-              ? ` · ${this.tr("battery.buffer", { value: Math.round(buffer) })}`
-              : ""
-          }</span
-        >
-        ${this.renderRte()}
-        <span>${sets}</span>
-      </div>
+      <dl class="kv">
+        ${
+          now.energy_available
+            ? html`<dt>${this.tr("battery.usable_k")}</dt>
+                <dd title=${this.tr("battery.usable_title")}>
+                  ${kwh(now.energy_available.ac_kwh, this.locale)}
+                </dd>`
+            : nothing
+        }
+        ${this.renderEta(now)} ${this.renderStoredCost(now)} ${this.renderRte()}
+      </dl>
     </article>`;
   }
 
   /**
-   * Under *Bruikbaar*, in the same style: "Kostprijs inhoud € 1,72 · geladen 19,1 ct/kWh" (cost
-   * log) and, on a line of its own, the estimate "Uit de accu ca. 21,7 ct/kWh".
+   * Two rows in the list under the bar: *Kostprijs inhoud* (cost log) and the estimate
+   * *Uit de accu*.
    */
   private renderStoredCost(now: Now): TemplateResult | typeof nothing {
     const sc = storedCost(now);
     if (!sc) return nothing;
-    return html`<div
-        class="muted small"
-        title=${this.tr("battery.stored_cost_title")}
-      >
-        ${this.tr("battery.stored_cost", {
-          cost: euro(sc.cost, this.locale),
-          avg: number(sc.avg_ct, this.locale, 1),
-        })}${
-          sc.partial_kwh !== null
-            ? ` · ${this.tr("battery.stored_cost_partial", { kwh: kwh(sc.partial_kwh, this.locale) })}`
-            : ""
+    return html`<dt>${this.tr("battery.stored_cost_k")}</dt>
+      <dd
+        title=${
+          this.tr("battery.stored_cost_title") +
+          (sc.partial_kwh !== null
+            ? ` (${this.tr("battery.stored_cost_partial", { kwh: kwh(sc.partial_kwh, this.locale) })})`
+            : "")
         }
-      </div>
+      >
+        ${euro(sc.cost, this.locale)}<span class="muted">
+          ·
+          ${this.tr("battery.stored_cost_avg_v", { ct: number(sc.avg_ct, this.locale, 1) })}</span
+        >
+      </dd>
       ${
         sc.out
-          ? html`<div
-              class="muted small"
-              title=${this.tr("battery.stored_cost_out_title", { rt: Math.round(sc.out.round_trip_pct) })}
-            >
-              ${this.tr("battery.stored_cost_out", { out: number(sc.out.ct, this.locale, 1) })}
-            </div>`
+          ? html`<dt>${this.tr("battery.stored_cost_out_k")}</dt>
+              <dd
+                title=${this.tr("battery.stored_cost_out_title", { rt: Math.round(sc.out.round_trip_pct) })}
+              >
+                ${this.tr("battery.stored_cost_out_v", { out: number(sc.out.ct, this.locale, 1) })}
+              </dd>`
           : nothing
       }`;
   }
@@ -2994,15 +2989,13 @@ export class ZephyrPanel extends LitElement {
       timeZone: this.timeZone,
       ...(eta.minutes >= 12 * 60 ? { weekday: "short" } : {}),
     }).format(at);
-    return html`<p class="eta" title=${this.tr("battery.eta_title")}>
-      <span class="eta-k">${this.tr(`battery.eta_${eta.kind}`)}</span>
-      ${span}<span class="muted">
-        · ${this.tr("battery.eta_at", { time: clockAt })}</span
-      >
-    </p>`;
+    return html`<dt>${this.tr(`battery.eta_${eta.kind}`)}</dt>
+      <dd class="eta" title=${this.tr("battery.eta_title")}>
+        ${span}<span class="muted"> · ${clockAt}</span>
+      </dd>`;
   }
 
-  /** Round-trip efficiency over 7 days, the same figure as on the screen Accu. */
+  /** Round-trip efficiency this week, the same figure as on the screen Accu. */
   private renderRte(): TemplateResult | typeof nothing {
     const week = this.batteryDays?.week;
     if (!week) return nothing;
@@ -3016,21 +3009,27 @@ export class ZephyrPanel extends LitElement {
       meter != null
         ? (week.efficiency_meter_days ?? week.efficiency_days ?? 7)
         : (week.efficiency_days ?? 7);
-    return html`<span
-      class="rte"
-      title=${this.tr(meter != null ? "battery.rte_meter_title" : "battery.rte_title")}
-      >${
-        meter != null
-          ? html`${this.tr("battery.rte_label")}
-              <b>${percent(meter * 100, this.locale)}</b>
-              ${this.tr("battery.rte_meter_rest", { value })}`
-          : this.tr("battery.rte", { value })
-      }
-      <span class="muted"
-        >·
-        ${days === 7 ? this.tr("battery.rte_week") : this.tr("sets.days_n", { n: days })}</span
-      ></span
-    >`;
+    return html`<dt>
+        ${
+          days === 7
+            ? this.tr("battery.rte_week_k")
+            : html`${this.tr("battery.rte_label")}
+              (${this.tr("sets.days_n", { n: days })})`
+        }
+      </dt>
+      <dd
+        class="rte"
+        title=${this.tr(meter != null ? "battery.rte_meter_title" : "battery.rte_title")}
+      >
+        ${
+          meter != null
+            ? html`${percent(meter * 100, this.locale)}
+                <span class="muted"
+                  >· ${this.tr("battery.rte_set_v", { value })}</span
+                >`
+            : value
+        }
+      </dd>`;
   }
 
   private renderNext(now: Now): TemplateResult {
@@ -3854,13 +3853,36 @@ export class ZephyrPanel extends LitElement {
         font-size: 14px;
         color: var(--z-muted);
       }
-      .eta {
-        margin: 10px 0 0;
-        font-size: 14px;
+      .battery-label {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
       }
-      .eta-k {
+      .bsets {
+        font-weight: 400;
+        letter-spacing: 0;
+        text-transform: none;
+      }
+      .kv {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 1px 12px;
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.4;
+        font-variant-numeric: tabular-nums;
+      }
+      .kv dt {
         color: var(--z-muted);
-        margin-right: 4px;
+      }
+      .kv dd {
+        margin: 0;
+        color: var(--z-text);
+        text-align: right;
+      }
+      .kv .muted {
+        font-size: inherit;
+        white-space: nowrap;
       }
       .foot {
         margin-top: auto;
