@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### 0.8.713 — Blocks and Why this plan show the plan in the 72-hour view
+With the 72-hour view chosen, the *Blocks* and *Why this plan* cards were empty: they filtered as if only tomorrow was asked. They now show every block still to come, as in the 48-hour view.
+
+### 0.8.712 — Energy per route: the sun on a set's own panels goes to its battery first
+On *Stroom*, the sun on the sets' own (DC) panels counted as sun to the house while it charged the packs and the grid fed the house. The split now gives that sun to the battery first; the rest of the sun, and the sun of other panels, goes to the house first as before.
+
+### 0.8.711 — Exporting solar: a set with its own solar panels delivers it instead of storing it
+When the plan chooses to export the solar surplus, a set with panels on its own DC inputs (for example the SolarFlow 4000 Mix Pro or 2400 Pro) now delivers a steady part of its solar to the house and the grid; before, it stored all of it and the house even imported at the same time. The level follows the low side of the last two minutes of sun, goes up slowly and down at once, and starts and stops by the rules of charging from solar. Sets without their own panels, and solar on a separate inverter or the Mix's AC port, work as before; with exporting blocked it falls back to the old behaviour. In shadow mode the virtual set counts the set's own solar too.
+
 ### 0.8.710 — Battery power into and out of the packs, for the Energy dashboard's power view
 New sensors *Battery power (packs)*, in total and per set: what goes into the packs (+) or out of them (−), the same as the charged and discharged energy counters. With solar panels on the set's own inputs the sun charges the packs while the set exchanges nothing with the house, so *Battery power* (the set's exchange with the house) stays near 0 W and HA's power view counted that solar as home use. Pick the new sensor for the battery in the Energy dashboard's power view and turn on *invert* there.
 

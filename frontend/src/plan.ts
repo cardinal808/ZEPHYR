@@ -679,7 +679,7 @@ export function upcomingBlocks(
 /**
  * The blocks the cards *Blokken* and *Waarom dit plan* show for the chosen period:
  * today = still to come today (a block over midnight included), tomorrow = every block that touches tomorrow,
- * 48 uur = everything still to come.
+ * 48 uur and 72 uur = everything still to come.
  */
 export function blocksFor(
   blocks: PlanBlock[],
@@ -689,7 +689,7 @@ export function blocksFor(
   timeZone: string,
 ): PlanBlock[] {
   const upcoming = upcomingBlocks(blocks, nowIso);
-  if (period === "both") return upcoming;
+  if (period === "both" || period === "all") return upcoming;
   const wanted = period === "today" ? dayKey(nowIso, timeZone) : tomorrowKey;
   if (!wanted) return [];
   return upcoming.filter((b) => {
