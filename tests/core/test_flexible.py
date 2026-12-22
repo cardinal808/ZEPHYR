@@ -227,6 +227,19 @@ def test_feedback_on_a_fixed_plan_names_a_cheaper_one() -> None:
     assert plan.saving == pytest.approx(0.0) and plan.feedback()["best"] is None
 
 
+def test_a_single_reservation_is_compared_with_a_single_block() -> None:
+    """A reservation of 5.75 h (one block) got "cheaper: 22:45–05:15", 6.5 h with gaps: the cheapest
+    quarters, not a block the charger can do. One block is compared with one block of the same length."""
+    prices = [0.40] * 8 + [0.20, 0.20, 0.35, 0.35, 0.20, 0.20, 0.35, 0.20] + [0.25] * 20 + [0.40] * 12
+    plan = place_all(_slots(prices), [_fixed(12, 35, watts=10600.0)], (), NOW)[1]["ev"]
+    assert plan.best is not None
+    blocks = plan.best.blocks()
+    assert len(blocks) == 1
+    start, end = (datetime.fromisoformat(blocks[0][k]) for k in ("start", "end"))
+    assert end - start == 23 * QUARTER  # 5.75 h, as the reservation
+    assert plan.best.kwh == pytest.approx(plan.kwh)
+
+
 def test_feedback_counts_the_sun_and_hides_a_small_saving() -> None:
     """Z9: the solar left over is counted at the export price; a saving under € 0.10 is not shown."""
     prices = [0.30] * 48

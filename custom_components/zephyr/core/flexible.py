@@ -633,6 +633,9 @@ def best_for_fixed(slots: Sequence[HorizonSlot], req: FlexRequest, now: datetime
         deadline=req.deadline,
         max_w=max(w for _, _, w in ahead),
         earliest=req.earliest,
+        # One block (a reservation, a charger that cannot pause) is compared with one block of the
+        # same length; blocks with gaps (EVCC's slots) with the cheapest quarters.
+        interruptible=len(ahead) > 1,
     )
     plan = place_flexible(slots, alt, limits, now)
     if not plan.reachable:
