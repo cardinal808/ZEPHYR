@@ -102,6 +102,24 @@ def test_export_stops_at_min_soc() -> None:
     assert r.setpoint >= 0
 
 
+def test_x_does_not_sell_what_a_recharge_bought() -> None:
+    """A battery at its minimum recharged to 2 % above it and the plan exported it in 2 minutes,
+    then recharged again: a loop every ~17 minutes with 60+ switches a day. The export waits for the
+    recharge to finish and for a real amount above the minimum."""
+    e = _engine()
+    r = _step(e, 0, Plan.EXPORT, view=_view(electricLevel=9))
+    assert r.reason.code is ReasonCode.RECHARGE_MIN
+    r = _step(e, 10, Plan.EXPORT, view=_view(electricLevel=12))  # no longer empty, still recharging
+    assert r.reason.code is not ReasonCode.PLAN_EXPORT and r.setpoint >= 0
+    r = _step(e, 20, Plan.EXPORT, view=_view(electricLevel=13))  # the recharge is done
+    assert r.reason.code is not ReasonCode.PLAN_EXPORT and r.setpoint >= 0
+    r = _step(e, 30, Plan.EXPORT, view=_view(electricLevel=15))
+    assert r.reason.code is ReasonCode.PLAN_EXPORT
+    # Once exporting, it goes on to the minimum as before.
+    r = _step(e, 40, Plan.EXPORT, view=_view(electricLevel=12))
+    assert r.reason.code is ReasonCode.PLAN_EXPORT
+
+
 def test_plan_is_ignored_in_zero_meter_mode() -> None:
     e = ZephyrEngine(Settings(min_soc=10, max_soc=95), Mode.ZERO_METER)
     r = _step(e, 0, Plan.CHARGE)
