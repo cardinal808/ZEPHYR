@@ -5,7 +5,7 @@ from __future__ import annotations
 from homeassistant.components.select import SelectEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.helpers.restore_state import RestoreEntity
+from homeassistant.helpers.restore_state import ExtraStoredData, RestoredExtraData, RestoreEntity
 
 from . import ZephyrConfigEntry, ZephyrRuntime
 from .core.engine import Mode, mode_options
@@ -25,11 +25,21 @@ class ZephyrModeSelect(ZephyrControlEntity, SelectEntity, RestoreEntity):
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
         last = await self.async_get_last_state()
+        extra = await self.async_get_last_extra_data()
+        since = (extra.as_dict() if extra is not None else {}).get("mode_since")
         if last is not None and last.state in self._attr_options:
             mode = Mode(last.state)
             # A fast mode does not survive a restart: its goal was tied to that moment.
             if mode not in (Mode.FAST_CHARGE, Mode.FAST_DISCHARGE):
-                self._control.async_set_mode(mode)
+                # The moment it was chosen stays (a restart is no new choice); unknown stays unknown.
+                self._control.async_set_mode(mode, since=since if isinstance(since, str) else None)
+                if not isinstance(since, str):
+                    self._control.mode_since = None
+
+    @property
+    def extra_restore_state_data(self) -> ExtraStoredData:
+        """OPDRACHT-modus-sinds-melding-48-uur: when the mode last changed, kept over a restart."""
+        return RestoredExtraData({"mode_since": self._control.mode_since})
 
     @property
     def current_option(self) -> str:

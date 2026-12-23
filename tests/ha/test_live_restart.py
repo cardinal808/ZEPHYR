@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     async_fire_time_changed,
@@ -278,3 +279,38 @@ async def test_live_waiting_for_another_integration_asks_in_a_repair(
     await _run(hass, freezer, 60)
     assert not control.shadow
     assert ir.async_get(hass).async_get_issue(DOMAIN, "live_waits_elsewhere") is None
+
+
+async def test_the_moment_of_the_last_mode_change_is_kept_over_a_restart(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """OPDRACHT-modus-sinds-melding-48-uur: the plan's mode note goes after 48 hours, so ZEPHYR keeps
+    when the mode last changed: a real change sets it, the same mode does not, a restart keeps it."""
+    from custom_components.zephyr.ws_now import now_snapshot
+
+    mode = "select.zephyr_mode"
+    entry = await _install_with_p1(hass, fake_sets)
+    control = entry.runtime_data.control
+    assert control.mode_since is None  # never changed: unknown
+    await hass.services.async_call("select", "select_option", {"entity_id": mode, "option": "standby"}, blocking=True)
+    chosen = control.mode_since
+    assert chosen is not None and datetime.fromisoformat(chosen) == dt_util.utcnow()
+    freezer.tick(timedelta(hours=3))
+    await hass.services.async_call("select", "select_option", {"entity_id": mode, "option": "standby"}, blocking=True)
+    assert control.mode_since == chosen  # the same mode: no new moment
+    assert now_snapshot(hass, entry)["mode_since"] == chosen
+    # Kept over a restart (the select's extra restore data), with the mode.
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+    mock_restore_cache_with_extra_data(hass, [(State(mode, "standby"), {"mode_since": chosen})])
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    control = entry.runtime_data.control
+    assert str(control.engine.mode) == "standby" and control.mode_since == chosen
+    # A restart from before this was kept: the mode comes back, the moment stays unknown.
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+    mock_restore_cache(hass, [State(mode, "standby")])
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert str(entry.runtime_data.control.engine.mode) == "standby" and entry.runtime_data.control.mode_since is None
