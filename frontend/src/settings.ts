@@ -473,7 +473,7 @@ export interface PriceSource {
   readable: boolean;
   /** Only when readable: bare | vat | cents | markup | different | unknown. */
   status?: string;
-  /** Only when not readable: not_supported_yet | supplier_all_in | currency. */
+  /** Only when not readable: not_supported_yet | supplier_all_in | supplier_no_price | currency. */
   reason?: string;
   resolution_minutes?: number | null;
   /** #721: ZEPHYR makes a `vat` or `cents` source bare itself; it can be chosen. */
@@ -2799,9 +2799,11 @@ export class ZephyrSettings extends LitElement {
               </span>
             </button>
             ${
-              c.reason === "supplier_all_in" && open
+              (c.reason === "supplier_all_in" ||
+                c.reason === "supplier_no_price") &&
+              open
                 ? html`<p class="muted small srcwhy">
-                    ${this.tr("settings.errors.supplier_all_in")}
+                    ${this.tr(`settings.errors.${c.reason}`)}
                   </p>`
                 : nothing
             }
