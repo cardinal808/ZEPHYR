@@ -52,6 +52,8 @@
 
 Vereisten: HEMS uit in de Zendure-app; Home Assistant 2026.1 of nieuwer.
 
+**Versies en bèta's:** een release heeft het nummer *jaar.maand.nummer* (`2026.12.1`, `2026.12.2`, …, in een nieuwe maand weer vanaf 1). Nieuwe wijzigingen komen eerst elke nacht uit als **bèta** van de volgende release: `2026.12.2b1`, `2026.12.2b2`, …; een release neemt daarna de geteste bèta's samen, met al hun notities. Wil je de bèta's, open ZEPHYR in HACS → ⋮ → *Opnieuw downloaden* en zet *Bètaversies tonen* aan. Zonder dat krijg je alleen de releases.
+
 Overstappen van de pakketten van Gielz of de Forecasting-fork: [oude entiteiten en hun vervanger](docs/migratie-nl.md).
 
 Gebruik je ook de officiële Zendure-integratie (`zendure_ha`), bijvoorbeeld voor de energie-sensoren? Zet daar *Operation* op **Uit**: dan leest die alleen mee, blijven de sensoren werken en kan ZEPHYR live sturen. Pas dan geen instellingen van de set aan via die integratie; dat schrijft naar de set. Elke andere integratie met dezelfde set blokkeert live.

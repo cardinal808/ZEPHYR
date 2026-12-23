@@ -1,14 +1,18 @@
 name: Promote release
 
-# Beta channel (OPEN 6.5): make a pre-release the stable version. HACS offers it to everyone;
-# the users with beta versions on already had it. Run by hand: Actions → Promote release →
-# version (e.g. 0.8.280, empty = the newest pre-release).
+# Make the newest beta a release (tools/apply_changes.py --promote): 2026.12.2b3 becomes 2026.12.2
+# (or 2027.1.1 in a new month). Run by hand: Actions → Promote release → beta (empty: the newest).
+#
+# The release is the code of that beta: a commit on top of it with the release version and a
+# CHANGELOG heading, merged into main (a merge after the newer pull requests, or a fast-forward).
+# Its notes are all betas since the release before. Only the newest beta can be promoted: an
+# older one would be lower than a beta that users on beta versions already have.
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to make stable (empty: the newest pre-release)"
+        description: "Beta to make a release (e.g. 2026.12.2b3; empty: the newest)"
         required: false
         default: ""
 
@@ -23,24 +27,47 @@ jobs:
   promote:
     runs-on: ubuntu-latest
     steps:
-      - name: Promote
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: The beta
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          VERSION: ${{ inputs.version }}
+          INPUT: ${{ inputs.version }}
         run: |
-          if [ -n "$VERSION" ]; then
-            tag="v${VERSION#v}"
-          else
-            tag=$(gh release list --limit 50 --json tagName,isPrerelease --jq '[.[] | select(.isPrerelease)][0].tagName')
-          fi
-          if [ -z "$tag" ] || [ "$tag" = "null" ]; then
-            echo "No pre-release to promote"
+          newest=$(python3 -c "import json; print(json.load(open('custom_components/zephyr/manifest.json'))['version'])")
+          beta="${INPUT#v}"
+          beta="${beta:-$newest}"
+          if [ "$beta" != "$newest" ]; then
+            echo "::error::$beta is not the newest beta ($newest). Promote $newest, or leave the field empty."
             exit 1
           fi
-          if [ "$(gh release view "$tag" --json isPrerelease --jq .isPrerelease)" != "true" ]; then
-            echo "$tag is already a stable release"
-            exit 0
+          case "$beta" in
+            *b*) ;;
+            *) echo "::error::$beta is already a release."; exit 1 ;;
+          esac
+          if ! git rev-parse "v$beta" >/dev/null 2>&1; then
+            git fetch --tags origin
           fi
-          gh release edit "$tag" --prerelease=false --latest
-          echo "Promoted $tag"
+          echo "BETA=$beta" >> "$GITHUB_ENV"
+      - name: The release commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q -B promote "v$BETA"
+          release=$(python3 tools/apply_changes.py --promote "$BETA" .)
+          git add CHANGELOG.md custom_components/zephyr/manifest.json
+          git commit -m "Release $release"
+          echo "RELEASE=$release" >> "$GITHUB_ENV"
+          echo "SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          python3 tools/release_notes.py CHANGELOG.md "$release" > notes.md
+          git checkout -q main
+          git merge --no-edit promote
+          git push origin HEAD:main
+      - name: The release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$RELEASE" --target "$SHA" --title "$RELEASE" --notes-file notes.md --latest
+          echo "Release $RELEASE (from $BETA)" | tee -a "$GITHUB_STEP_SUMMARY"

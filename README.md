@@ -52,7 +52,7 @@
 
 Requirements: HEMS turned off in the Zendure app; Home Assistant 2026.1 or newer.
 
-**Beta versions:** new versions may first come out as a pre-release. To get them, open ZEPHYR in HACS → ⋮ → *Redownload*, and turn on *Show beta versions*. Without that you get only the versions marked stable.
+**Versions and betas:** a release is numbered *year.month.number* (`2026.12.1`, `2026.12.2`, …, from 1 again in a new month). New changes first come out every night as a **beta** of the next release: `2026.12.2b1`, `2026.12.2b2`, …; a release then takes its tested betas together, with all their notes. To get the betas, open ZEPHYR in HACS → ⋮ → *Redownload* and turn on *Show beta versions*. Without that you get only the releases.
 
 Moving from the Gielz packages or the Forecasting fork: [old entities and what replaces them](docs/migration-en.md).
 
