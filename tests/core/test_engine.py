@@ -840,6 +840,32 @@ def test_a_recharge_is_not_started_again_soon_unless_deep_below() -> None:
     assert seen is not None and seen["recharge_min_starts_24h"] == 3
 
 
+def _soc_setpoint(e: ZephyrEngine, view: SetView, t: float, soc: float, grid: float) -> tuple[ReasonCode, int]:
+    import dataclasses
+
+    e.p1_reported(t, grid)
+    assert view.report is not None
+    r = e.step(t, [dataclasses.replace(view, report=dataclasses.replace(view.report, soc=soc))])
+    return r.reason.code, r.setpoint
+
+
+def test_a_recharge_is_held_for_the_own_use_not_delivered_to_the_house() -> None:
+    """A battery at its minimum recharged to a few % above it at night, and right after the house
+    took that again (*Delivering 230 W*): bought from the grid and used at once, and the next
+    round starts sooner. What a recharge put in stays for the sets' own use at rest until the
+    battery gains energy otherwise (a planned charge, the sun)."""
+    e = ZephyrEngine(Settings(min_soc=10, max_soc=95))
+    view = _at_soc(9)
+    assert _soc_setpoint(e, view, 0, 9.9, 800)[0] is ReasonCode.RECHARGE_MIN
+    code, setpoint = _soc_setpoint(e, view, 600, 13.0, 800)  # the round is done; the house uses 800 W
+    assert code is not ReasonCode.RECHARGE_MIN and setpoint >= 0
+    code, setpoint = _soc_setpoint(e, view, 900, 12.6, 800)
+    assert setpoint >= 0  # still held, slowly used by the sets at rest
+    _soc_setpoint(e, view, 1200, 15.5, 800)  # charged since (plan or sun)
+    code, setpoint = _soc_setpoint(e, view, 1210, 15.5, 800)
+    assert code is ReasonCode.DELIVERING and setpoint < 0  # free again: delivers to the house
+
+
 def test_a_day_at_rest_recharges_only_a_few_times() -> None:
     """§3.6: 2.9 kWh, minimum 10 %, 35 W own use at rest, recharging 300 W, no demand. Before
     (to 1 % above, released at 2 %) ± 90 starts a day; now one per ± 2.5 h at most."""
