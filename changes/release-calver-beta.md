@@ -1,0 +1,2 @@
+### Version numbers by month, with a nightly beta
+From now on a release is numbered *year.month.number* (`2026.12.1`, `2026.12.2`, …, from 1 again in a new month), and only the maintainer makes one. New changes come out every night as one beta of the next release (`2026.12.2b1`, `2026.12.2b2`, …), with all changes of that day; a merge alone no longer makes a version. A release takes its betas together, and its notes list all of them. To get the betas, turn on *Show beta versions* for ZEPHYR in HACS.

@@ -96,7 +96,6 @@ export function versionState(
   return { kind: "version", running: run };
 }
 
-/** Within this many watts of zero the meter counts as "at zero" (grey), as in *Nul op de meter*. */
 /**
  * The blue bar on *Plan* says shadow mode only in Dynamic Forecasting with a price sensor (in
  * another mode it shows the mode, without a price sensor there is no bar).
@@ -106,7 +105,9 @@ export function planShadowBar(now: {
   mode: string;
   price_entity?: boolean;
 }): boolean {
-  return !now.live && now.mode === "dynamic_forecasting" && Boolean(now.price_entity);
+  return (
+    !now.live && now.mode === "dynamic_forecasting" && Boolean(now.price_entity)
+  );
 }
 
 /** The card *Nu* says shadow mode itself when the bar on *Plan* does not. */
@@ -118,6 +119,7 @@ export function nowShadowNote(now: {
   return !now.live && !planShadowBar(now);
 }
 
+/** Within this many watts of zero the meter counts as "at zero" (grey), as in *Nul op de meter*. */
 export const P1_ZERO_W = 50;
 
 /**
