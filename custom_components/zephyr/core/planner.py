@@ -302,6 +302,14 @@ def step(slot: Slot, battery: Battery, energy: float, action: Action, load_margi
     return Step(max(min(s1, battery.capacity_kwh), 0.0), imp, exp, cost, charged, delivered, grid_charged, spill, used, short)
 
 
+def _short_price(slot: Slot, battery: Battery, bottom_price: float) -> float:
+    """What a kWh of the sets' own use costs when it finds the battery at its minimum (IDEE-ondergrens
+    A). The engine then recharges it from the grid around this quarter, with the charging losses;
+    valued at the end price the plan never moved that purchase to a cheaper quarter before (a dear
+    morning instead of the night). Never below ``bottom_price`` (6-12: full or empty alike)."""
+    return max(slot.buy / max(battery.eta_in, 0.5), bottom_price)
+
+
 @dataclass(slots=True)
 class Plan:
     actions: list[Action] = field(default_factory=list)
@@ -460,7 +468,9 @@ def plan(
                 for a in options:
                     r = step(slot, battery, e, a, cfg.load_margin, cfg.curtail)
                     later = later_value(future, t, done, r.energy_after, _group(a))
-                    row.append((a, r.cost + _choice(cfg, r, slot, battery) + r.drain_short * bottom_price + later))
+                    row.append(
+                        (a, r.cost + _choice(cfg, r, slot, battery) + r.drain_short * _short_price(slot, battery, bottom_price) + later)
+                    )
                 after.append(row)
             current[done] = {prev: [min(v + switch(prev, a) for a, v in row) for row in after] for prev in GROUPS}
         tables.append(current)
@@ -476,7 +486,13 @@ def plan(
         for a in options:
             r = step(slot, battery, energy, a, cfg.load_margin, cfg.curtail)
             later = later_value(tables[t + 1], t, done, r.energy_after, _group(a))
-            total = r.cost + _choice(cfg, r, slot, battery) + r.drain_short * bottom_price + switch(prev, a) + later
+            total = (
+                r.cost
+                + _choice(cfg, r, slot, battery)
+                + r.drain_short * _short_price(slot, battery, bottom_price)
+                + switch(prev, a)
+                + later
+            )
             if best is None or total < best[0] - 1e-12:
                 best = (total, a, r)
         assert best is not None
