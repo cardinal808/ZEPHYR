@@ -1,0 +1,23 @@
+name: HACS
+
+# The validation HACS itself runs (hacs/action), needed to be listed as a default repository
+# (https://hacs.xyz/docs/publish/include). It must pass without ignores.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "30 4 * * 1"  # weekly: HACS changes its checks now and then
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hacs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: hacs/action@main
+        with:
+          category: integration
