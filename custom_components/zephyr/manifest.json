@@ -9,6 +9,7 @@
     "recorder",
     "websocket_api"
   ],
+  "categories": ["energy.solar_batteries", "energy.energy_prices"],
   "codeowners": [
     "@cardinal808"
   ],
