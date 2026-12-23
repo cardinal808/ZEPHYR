@@ -56,7 +56,21 @@ async def test_sources_are_found_checked_and_one_is_recommended(
     await _setup(hass, fake_sets, freezer)
     _register(hass, BARE, 1.0)
     _register(hass, WITH_VAT, 1.21)
-    er.async_get(hass).async_get_or_create("sensor", "tibber", "price", suggested_object_id="tibber_price")
+    reg = er.async_get(hass)
+    reg.async_get_or_create("sensor", "tibber", "price", suggested_object_id="tibber_price")
+    hass.states.async_set("sensor.tibber_price", "0.27", {"unit_of_measurement": "EUR/kWh"})
+    # #807: Frank Energie's first sensor is its price resolution (a setting); its electricity price
+    # of now stands for it, not that one or its gas price.
+    for object_id, value, unit in (
+        ("frank_energie_gebruiker_prijs_resolutie", "15", "min"),
+        ("frank_energie_current_gas_price_all_in", "1.31", "€/m³"),
+        ("frank_energie_lowest_electricity_price_today", "0.21", "€/kWh"),
+        ("frank_energie_current_electricity_price_all_in", "0.29", "€/kWh"),
+    ):
+        reg.async_get_or_create("sensor", "frank_energie", object_id, suggested_object_id=object_id)
+        hass.states.async_set(f"sensor.{object_id}", value, {"unit_of_measurement": unit})
+    # A supplier's integration without any price of now: listed with the reason, not selectable.
+    reg.async_get_or_create("sensor", "essent", "status", suggested_object_id="essent_status")
     _reference(aioclient_mock)
     await client.send_json_auto_id({"type": "zephyr/price_sources"})
     msg = await client.receive_json()
@@ -66,6 +80,10 @@ async def test_sources_are_found_checked_and_one_is_recommended(
     assert by_entity[BARE]["status"] == "bare" and by_entity[BARE]["resolution_minutes"] == 15
     assert by_entity[WITH_VAT]["status"] == "vat"
     assert by_entity["sensor.tibber_price"]["reason"] == "supplier_all_in" and not by_entity["sensor.tibber_price"]["readable"]
+    frank = [c for c in found["candidates"] if c.get("integration") == "Frank Energie"]
+    assert [c["entity"] for c in frank] == ["sensor.frank_energie_current_electricity_price_all_in"]
+    assert frank[0]["reason"] == "supplier_all_in" and frank[0]["selectable"] is True
+    assert by_entity["sensor.essent_status"]["reason"] == "supplier_no_price" and not by_entity["sensor.essent_status"].get("selectable")
     assert found["recommended"] == BARE
 
 

@@ -133,6 +133,34 @@ def _energyzero_sensor(registry: er.EntityRegistry, config_entry: str) -> str | 
     return chosen[0] if chosen else None
 
 
+_PRICE_WORDS: Final = ("elec", "stroom", "elektriciteit", "power")
+_NOW_WORDS: Final = ("current", "huidig", "all_in", "allin", "now", "nu")
+_NOT_NOW_WORDS: Final = ("min", "max", "lowest", "highest", "average", "avg", "gemiddeld", "tomorrow", "morgen", "next", "volgend")
+
+
+def _supplier_sensor(hass: HomeAssistant, registry: er.EntityRegistry, platform: str, config_entry: str | None) -> str | None:
+    """The sensor that stands for a supplier's integration in the list: its electricity price of now
+    (a number per kWh, not gas, not a lowest/highest/average). None when it has no such sensor (#807:
+    Frank Energie's first sensor was its price resolution, a setting, not a price)."""
+    found: list[tuple[int, str]] = []
+    for reg in registry.entities.values():
+        if reg.platform != platform or reg.config_entry_id != config_entry or reg.domain != "sensor" or reg.disabled_by is not None:
+            continue
+        state = hass.states.get(reg.entity_id)
+        if state is None or "/kwh" not in str(state.attributes.get("unit_of_measurement") or "").lower():
+            continue
+        try:
+            float(state.state)
+        except (TypeError, ValueError):
+            continue
+        name = reg.entity_id.lower()
+        if "gas" in name:
+            continue
+        score = 2 * any(w in name for w in _PRICE_WORDS) + any(w in name for w in _NOW_WORDS) - 3 * any(w in name for w in _NOT_NOW_WORDS)
+        found.append((-score, reg.entity_id))
+    return min(found)[1] if found else None
+
+
 def _today(slots: list[tuple[datetime, float]]) -> list[tuple[datetime, float]]:
     today = dt_util.now().date()
     return [(start, price) for start, price in slots if dt_util.as_local(start).date() == today]
@@ -201,8 +229,17 @@ async def async_sources(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[s
             key = (platform, reg.config_entry_id)
             if key in listed:
                 continue  # one line per integration
-            listed.add(key)
             supplier = platform in SUPPLIERS
+            if supplier:
+                ours = _supplier_sensor(hass, registry, platform, reg.config_entry_id)
+                if ours is not None and reg.entity_id != ours:
+                    continue  # its electricity price of now stands for it
+                if ours is None:
+                    listed.add(key)
+                    item.update({"integration": SUPPLIERS[platform], "kind": "supplier", "readable": False, "reason": "supplier_no_price"})
+                    candidates.append(item)
+                    continue  # listed, so the user sees why, but not selectable
+            listed.add(key)
             item.update(
                 {
                     "integration": SUPPLIERS.get(platform) or MARKET.get(platform),

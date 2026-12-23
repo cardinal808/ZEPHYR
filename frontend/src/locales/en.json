@@ -659,7 +659,8 @@
       "no_step": "no measurement yet",
       "steps": "a step of {kwh} kWh every {every}",
       "no_prices": "This sensor has no prices for today/tomorrow; the planner cannot plan.",
-      "supplier_all_in": "This is your supplier's all-in price. ZEPHYR needs the bare market price (Nord Pool, ENTSO-E or EnergyZero) and calculates your supplier's price itself. Choose a market source, and your supplier under Tariffs."
+      "supplier_all_in": "This is your supplier's all-in price. ZEPHYR needs the bare market price (Nord Pool, ENTSO-E or EnergyZero) and calculates your supplier's price itself. Choose a market source, and your supplier under Tariffs.",
+      "supplier_no_price": "This supplier's integration has no sensor with the electricity price of now (in €/kWh). Choose a market source (Nord Pool, ENTSO-E or EnergyZero) and your supplier under Tariffs."
     },
     "own": "Own tariffs",
     "options": {
@@ -1237,7 +1238,8 @@
       "entity_domain": "This field expects a {domain} entity",
       "wrong_country": "This supplier is not in the chosen country.",
       "wrong_region": "This grid area is not in the chosen region.",
-      "supplier_all_in": "This is your supplier's all-in price. ZEPHYR needs the bare market price (Nord Pool, ENTSO-E or EnergyZero) and calculates your supplier's price itself. Choose a market source, and your supplier under Tariffs."
+      "supplier_all_in": "This is your supplier's all-in price. ZEPHYR needs the bare market price (Nord Pool, ENTSO-E or EnergyZero) and calculates your supplier's price itself. Choose a market source, and your supplier under Tariffs.",
+      "supplier_no_price": "This supplier's integration has no sensor with the electricity price of now (in €/kWh). Choose a market source (Nord Pool, ENTSO-E or EnergyZero) and your supplier under Tariffs."
     },
     "vac_active": "On vacation",
     "vac_home": "At home",
@@ -1375,6 +1377,7 @@
       "unknown": "cannot be checked yet",
       "not_supported_yet": "not supported yet",
       "supplier_all_in": "supplier price, all-in",
+      "supplier_no_price": "supplier without a price sensor",
       "currency": "not in euro",
       "converts_vat": "ZEPHYR takes the VAT off",
       "converts_cents": "ZEPHYR turns cents into euros"

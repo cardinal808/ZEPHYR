@@ -659,7 +659,8 @@
       "no_step": "nog geen meting",
       "steps": "elke {every} een stap van {kwh} kWh",
       "no_prices": "Deze sensor heeft geen prijzen voor vandaag/morgen; de planner kan niet plannen.",
-      "supplier_all_in": "Dit is de all-in prijs van je leverancier. ZEPHYR heeft de kale marktprijs nodig (Nord Pool, ENTSO-E of EnergyZero) en rekent de prijs van je leverancier zelf uit. Kies een marktbron en bij Tarieven je leverancier."
+      "supplier_all_in": "Dit is de all-in prijs van je leverancier. ZEPHYR heeft de kale marktprijs nodig (Nord Pool, ENTSO-E of EnergyZero) en rekent de prijs van je leverancier zelf uit. Kies een marktbron en bij Tarieven je leverancier.",
+      "supplier_no_price": "Deze integratie van je leverancier heeft geen sensor met de stroomprijs van nu (in €/kWh). Kies een marktbron (Nord Pool, ENTSO-E of EnergyZero) en bij Tarieven je leverancier."
     },
     "own": "Eigen tarieven",
     "options": {
@@ -1237,7 +1238,8 @@
       "entity_domain": "Dit veld verwacht een {domain}-entiteit.",
       "wrong_country": "Deze leverancier hoort niet bij het gekozen land.",
       "wrong_region": "Dit netgebied hoort niet bij het gekozen gewest.",
-      "supplier_all_in": "Dit is de all-in prijs van je leverancier. ZEPHYR heeft de kale marktprijs nodig (Nord Pool, ENTSO-E of EnergyZero) en rekent de prijs van je leverancier zelf uit. Kies een marktbron en bij Tarieven je leverancier."
+      "supplier_all_in": "Dit is de all-in prijs van je leverancier. ZEPHYR heeft de kale marktprijs nodig (Nord Pool, ENTSO-E of EnergyZero) en rekent de prijs van je leverancier zelf uit. Kies een marktbron en bij Tarieven je leverancier.",
+      "supplier_no_price": "Deze integratie van je leverancier heeft geen sensor met de stroomprijs van nu (in €/kWh). Kies een marktbron (Nord Pool, ENTSO-E of EnergyZero) en bij Tarieven je leverancier."
     },
     "vac_active": "Op vakantie",
     "vac_home": "Thuis",
@@ -1375,6 +1377,7 @@
       "unknown": "nog niet te controleren",
       "not_supported_yet": "nog niet ondersteund",
       "supplier_all_in": "prijs van de leverancier, all-in",
+      "supplier_no_price": "leverancier zonder prijssensor",
       "currency": "geen euro",
       "converts_vat": "ZEPHYR haalt de btw eraf",
       "converts_cents": "ZEPHYR rekent centen om"
