@@ -392,6 +392,10 @@ export interface BatteryDaysView {
     efficiency_meter?: number | null;
     efficiency_meter_days?: number | null;
     meter_sets?: number;
+    /** #802: the sets' own figures together, weighted by what went in, over sets with at least
+     * 5 days; null when none counts. */
+    efficiency_sets?: number | null;
+    efficiency_sets_n?: number;
     grid_price: number | null;
   };
   usable_kwh: number | null;
@@ -404,6 +408,8 @@ export interface BatteryDaysSet {
   number: number;
   name: string | null;
   efficiency: number | null;
+  /** #802: days the set's own figure rests on; null without a figure. */
+  efficiency_days?: number | null;
   efficiency_meter: number | null;
   efficiency_meter_days?: number | null;
   standby_w: number | null;
@@ -414,6 +420,31 @@ export interface BatteryDaysSet {
   power_hours?: number;
   /** The set has its own AC meter; stand-by comes from that meter, so without one it stays empty. */
   meter?: boolean;
+}
+
+/** Fewer days than this and the set's own figure is no weekly figure (#802). */
+export const SET_EFF_MIN_DAYS = 5;
+
+/** The set's own figure counts as a weekly figure: enough days, or an older backend without days. */
+export function setEffCounts(s: BatteryDaysSet): boolean {
+  return s.efficiency_days == null || s.efficiency_days >= SET_EFF_MIN_DAYS;
+}
+
+/** OPDRACHT-ui-rendement-per-set-dagen-en-samen: the set part of *Samen*, from the sets' own figures
+ * (``efficiency_sets``) so it measures the same as the rows above; with "n sets" when not all count.
+ * An older backend without that field falls back to the cost log. */
+export function togetherSet(
+  w: BatteryDaysView["week"],
+  sets: number,
+): { key: "eff_set" | "eff_set_n"; set: number | null; n: number } {
+  if (w.efficiency_sets === undefined)
+    return { key: "eff_set", set: w.efficiency, n: sets };
+  const n = w.efficiency_sets_n ?? 0;
+  return {
+    key: n > 0 && n < sets ? "eff_set_n" : "eff_set",
+    set: w.efficiency_sets,
+    n,
+  };
 }
 
 /** OPDRACHT-set1-vermogenssensor-uit §2: why a set shows no *RTE (set)* or stand-by (the text key),
@@ -1567,6 +1598,16 @@ export class ZephyrSets extends LitElement {
     const nameOf = (s: BatteryDaysSet) =>
       s.name || this.tr("sets.set", { n: s.number });
     const w = v.week;
+    const setPart = (s: BatteryDaysSet) =>
+      s.efficiency == null || setEffCounts(s)
+        ? this.tr("sets.eff_set", { set: pct(s.efficiency) })
+        : html`<span
+            class="few"
+            title=${this.tr("sets.eff_set_few_title", { n: s.efficiency_days ?? 0 })}
+            >${this.tr("sets.eff_set_few", { set: pct(s.efficiency), n: s.efficiency_days ?? 0 })}</span
+          >`;
+    const t = togetherSet(w, list.length);
+    const together = this.tr(`sets.${t.key}`, { set: pct(t.set), n: t.n });
     return html`<section
       class="card seteff"
       aria-label=${this.tr("sets.eff_title")}
@@ -1584,12 +1625,11 @@ export class ZephyrSets extends LitElement {
                 ${
                   s.efficiency_meter == null
                     ? html`<span class="muted"
-                        >${this.tr("sets.eff_no_meter", { set: pct(s.efficiency) })}</span
+                        >${this.tr("sets.eff_no_meter_pre")} ·
+                        ${setPart(s)}</span
                       >`
-                    : html`${this.tr("sets.eff_both", {
-                        meter: pct(s.efficiency_meter),
-                        set: pct(s.efficiency),
-                      })}
+                    : html`${this.tr("sets.eff_meter", { meter: pct(s.efficiency_meter) })}
+                      · ${setPart(s)}
                       ${
                         s.standby_w == null
                           ? nothing
@@ -1607,11 +1647,11 @@ export class ZephyrSets extends LitElement {
             ? html`<div class="effrow total">
                 <b>${this.tr("sets.eff_together")}</b>
                 <b
-                  >${this.tr("sets.eff_together_value", {
+                  >${this.tr("sets.eff_together_meter", {
                     meter: pct(w.efficiency_meter),
                     n: w.meter_sets ?? 0,
-                    set: pct(w.efficiency),
-                  })}</b
+                  })}
+                  · ${together}</b
                 >
               </div>`
             : nothing
@@ -1754,12 +1794,7 @@ export class ZephyrSets extends LitElement {
                 this.locale,
               ),
               w.efficiency_meter != null
-                ? this.tr("sets.days_tile_eff_meter", {
-                    set:
-                      w.efficiency === null
-                        ? "–"
-                        : percent(w.efficiency * 100, this.locale),
-                  })
+                ? this.tr("sets.days_tile_eff_meter")
                 : w.efficiency_days && w.efficiency_days < 7
                   ? this.tr("sets.days_n", { n: w.efficiency_days })
                   : null,
@@ -1883,7 +1918,7 @@ export class ZephyrSets extends LitElement {
         )}
       </div>
       <p class="text small">
-        ${this.tr("sets.days_explain", { usable: v.usable_kwh === null ? "–" : k(v.usable_kwh) })}
+        ${this.tr(v.week.efficiency_meter != null ? "sets.days_explain_meter" : "sets.days_explain", { usable: v.usable_kwh === null ? "–" : k(v.usable_kwh) })}
       </p>
     </section>`;
   }
@@ -1958,6 +1993,9 @@ export class ZephyrSets extends LitElement {
       gap: 4px 12px;
       padding: 7px 0;
       border-top: 1px solid var(--divider-color, #2b312e);
+    }
+    .seteff .few {
+      color: var(--z-muted);
     }
     .seteff .effrow.planner {
       border-top-width: 2px;
