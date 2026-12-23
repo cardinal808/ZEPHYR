@@ -114,7 +114,8 @@ The planned appliances set up in ZEPHYR:
   "device_id": "abc123"}]}
 ```
 
-`profile.source`: `learned` (from the plug's runs) or `default` (the standard profile of its kind).
+`profile.source`: `learned` (from the plug's runs), `filled` (kWh and duration filled in, for an
+appliance without a plug) or `default` (the standard profile of its kind).
 
 Each appliance also has (each `null` when ZEPHYR does not know it; fields only added, no new
 feature name — look for them in the answer):
@@ -128,6 +129,24 @@ feature name — look for them in the answer):
 
 For an appliance a large consumer was merged into, the consumer's entities fill what the appliance
 does not have itself.
+
+### `zephyr.add_appliance` (feature `add_appliance`)
+Adds an appliance ZEPHYR plans per run without a power sensor, e.g. a dishwasher behind Home
+Connect that the calling integration starts itself:
+
+```yaml
+action: zephyr.add_appliance
+data: {name: Bosch, kind: dishwasher, run_kwh: 1.0, run_minutes: 150}
+```
+
+- `kind`: `dishwasher`, `washer`, `dryer_heat_pump`, `dryer_condenser` or `other` (default). It gives
+  the shape of a run; `run_kwh` and `run_minutes` (both optional) stretch and scale it.
+- Response: `{"appliance_id": "01J…", "created": true}`. An appliance with that name already in
+  ZEPHYR (with or without a plug) is returned with `created: false` and is not changed: the user's
+  settings stay. The user can change a new one in the panel.
+- The appliance starts with *cheapest* as its time; plan it with `zephyr.plan_appliance`. Without a
+  plug a run counts half on top of the house profile (its use is already in the house's), and it
+  counts as started at its planned start (the `zephyr_appliance_start` event).
 
 ### Event `zephyr_appliance_plan_changed` (feature `appliance_plan`)
 When the chosen start or the cost (to the cent) of a planned run of an appliance changes (new

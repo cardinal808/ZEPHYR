@@ -1459,6 +1459,28 @@
           "description": "The id used with Avoid expensive moments."
         }
       }
+    },
+    "add_appliance": {
+      "name": "Add appliance",
+      "description": "Adds an appliance ZEPHYR plans per run, without a power sensor (for other integrations). An appliance with that name is returned as it is.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Name of the appliance."
+        },
+        "kind": {
+          "name": "Kind",
+          "description": "Its kind; gives the shape of the run."
+        },
+        "run_kwh": {
+          "name": "Energy per run",
+          "description": "kWh of one run (empty: the kind's)."
+        },
+        "run_minutes": {
+          "name": "Duration",
+          "description": "Minutes of one run (empty: the kind's)."
+        }
+      }
     }
   },
   "device": {

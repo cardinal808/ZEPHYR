@@ -30,6 +30,8 @@ from .const import (
     CONF_APPLIANCE_PARTS,
     CONF_APPLIANCE_PLANNABLE,
     CONF_APPLIANCE_POWER,
+    CONF_APPLIANCE_RUN_KWH,
+    CONF_APPLIANCE_RUN_MINUTES,
     CONF_APPLIANCE_SETS_BREAKER,
     CONF_APPLIANCE_TIME,
     CONF_APPLIANCE_TIME_FROM,
@@ -61,6 +63,7 @@ from .core.appliances import (
     default_profile,
     detect_runs,
     due_starts,
+    filled_profile,
     hourly_energy,
     judge_run,
     learned_profile,
@@ -100,6 +103,10 @@ class Appliance:
         self.kind: str = data.get(CONF_APPLIANCE_KIND, OTHER)
         self.power_entity: str | None = data.get(CONF_APPLIANCE_POWER) or None
         self.energy_entity: str | None = data.get(CONF_APPLIANCE_ENERGY) or None
+        kwh, minutes = data.get(CONF_APPLIANCE_RUN_KWH), data.get(CONF_APPLIANCE_RUN_MINUTES)
+        self.run_kwh: float | None = float(kwh) if isinstance(kwh, (int, float)) and kwh > 0 else None
+        self.run_minutes: int | None = int(minutes) if isinstance(minutes, (int, float)) and minutes > 0 else None
+        """IDEE-apparaat-zonder-vermogenssensor: filled in; the planner uses it while nothing is learned."""
         self.sets_breaker: str | tuple[str, ...] | None = normal_breaker(data.get(CONF_APPLIANCE_SETS_BREAKER))
         """Z8d: on the sets' breaker (only with a power sensor): counted off the sets' charging room."""
         self.voltage_entity: str | None = None
@@ -244,11 +251,18 @@ class Appliance:
         self.meter.on_w = self.threshold
 
     def profile(self) -> list[float]:
-        return learned_profile(self.runs[-RUNS_KEPT:]) or default_profile(self.kind)
+        return (
+            learned_profile(self.runs[-RUNS_KEPT:])
+            or filled_profile(self.kind, self.run_kwh, self.run_minutes)
+            or default_profile(self.kind)
+        )
 
     @property
     def profile_source(self) -> str:
-        return "learned" if learned_profile(self.runs[-RUNS_KEPT:]) else "default"
+        """``learned`` (from the plug), ``filled`` (kWh and duration filled in) or ``default`` (the kind's)."""
+        if learned_profile(self.runs[-RUNS_KEPT:]):
+            return "learned"
+        return "filled" if self.run_kwh or self.run_minutes else "default"
 
 
 MAX_WAITING: Final = 5
