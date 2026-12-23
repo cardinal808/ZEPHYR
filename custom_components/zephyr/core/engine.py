@@ -167,6 +167,8 @@ EXPORT_START_ABOVE: Final = RECHARGE_HYSTERESIS + 2.0
 """%-points above its minimum a set needs before the plan may start exporting from it: what a
 recharge bought to protect the minimum is not sold again straight away (a loop of recharge 15 min,
 export 2 min, every quarter of an hour)."""
+RECHARGE_HOLD_S: Final = 86400.0
+"""At most this long (s) a recharge is held for the own use at rest (``SetState.recharge_hold``)."""
 RECHARGE_PAUSE_S: Final = 1800.0
 """After a recharge no new one for this long, unless the SOC is ``RECHARGE_DEEP`` below the minimum."""
 RECHARGE_DEEP: Final = 2.0
@@ -394,6 +396,10 @@ class _SetState:
     """OPDRACHT-schaduw-bijladen-leeg-klapperen: recharging to the minimum, from below the set's own
     minimum until ``RECHARGE_HYSTERESIS`` above it (not decided anew each cycle)."""
     recharge_stopped_at: float | None = None
+    recharge_hold: float | None = None
+    """SOC (%) a recharge below the minimum stopped at: that energy is for the sets' own use at
+    rest until the next gain, not for the house (the set stays *empty* below it + ``EMPTY_RELEASE``)."""
+    recharge_hold_at: float | None = None
     recharge_starts: list[float] = field(default_factory=list)
     """When recharges below the minimum started (24 h, diagnostics)."""
     released: bool = False
@@ -1648,9 +1654,12 @@ class ZephyrEngine:
             state.full = True
         elif r.soc <= ceil - 2:
             state.full = False
+        hold = state.recharge_hold
+        if hold is not None and (r.soc >= hold + EMPTY_RELEASE or r.soc < floor or now - (state.recharge_hold_at or now) > RECHARGE_HOLD_S):
+            hold = state.recharge_hold = None  # gained energy since (plan, solar), a new round, or a day
         if r.soc <= floor + 0.5 or r.soc_limit_discharge_stopped:
             state.empty = True
-        elif r.soc >= floor + EMPTY_RELEASE:
+        elif r.soc >= floor + EMPTY_RELEASE and hold is None:
             state.empty = False
 
     def _blocked(self, now: float, requested: bool) -> bool:
@@ -2003,6 +2012,10 @@ class ZephyrEngine:
             if r.soc >= floor + target:
                 state.recharging = False
                 state.recharge_stopped_at = now
+                # What was bought to protect the minimum is held for the own use at rest until the
+                # next gain: delivered to the house, it is gone in minutes and the next round starts.
+                state.recharge_hold, state.recharge_hold_at = r.soc, now
+                state.empty = True
         elif r.soc < floor:
             deep = r.soc < floor - RECHARGE_DEEP
             paused = state.recharge_stopped_at is not None and now - state.recharge_stopped_at < RECHARGE_PAUSE_S and not deep

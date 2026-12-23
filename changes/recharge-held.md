@@ -1,0 +1,2 @@
+### What a recharge below the minimum put in is held for the sets' own use
+A battery at its minimum recharged a few % at night (*Below the minimum SOC: recharging*), and right after the house took that again (*Delivering 230 W to the house*): bought from the grid, used at once, and the next round came sooner. What a recharge put in now stays for the sets' own use at rest until the battery gains energy otherwise (a planned charge or the sun brings it 2 % above where the recharge stopped), or for at most a day.
