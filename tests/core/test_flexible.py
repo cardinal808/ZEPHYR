@@ -363,6 +363,25 @@ def test_the_plan_says_what_fixed_blocks_changed_and_shows_them() -> None:
     assert fixed_per_quarter(plans)[NOW + 8 * QUARTER] == [{"key": "ev", "kw": 3.7}]
 
 
+def test_a_load_zephyr_places_itself_is_shown_apart_from_the_fixed_blocks() -> None:
+    """OPDRACHT-ui-eigen-geplande-verbruikers: a water heater on kWh per day is placed by ZEPHYR, not
+    by another planner. It is not a fixed block, so it went missing from the view; it now has a list
+    and per-quarter loads of its own, and the fixed blocks stay as they were."""
+    from zephyr_core.flexible import fixed_per_quarter, fixed_view
+
+    prices = [0.30] * 8 + [0.10] * 8 + [0.30] * 32
+    boiler = FlexRequest("boiler", 2.0, NOW + timedelta(hours=12), 2000.0, min_w=2000.0, consumer="boiler")
+    _, plans = place_all(_slots(prices), [_fixed(20, 24), boiler], (), NOW)
+    own = fixed_view(plans, {"boiler": "Boiler"}, fixed=False)
+    assert [(v["key"], v["name"], v["kw"]) for v in own] == [("boiler", "Boiler", 2.0)]
+    assert own[0]["kwh"] == pytest.approx(2.0) and own[0]["start"] >= (NOW + 8 * QUARTER).isoformat()
+    assert own[0]["end"] <= (NOW + 16 * QUARTER).isoformat()
+    assert [v["key"] for v in fixed_view(plans, {})] == ["ev"]
+    per_quarter = fixed_per_quarter(plans, fixed=False)
+    assert sum(len(v) for v in per_quarter.values()) == 4 and all(v == [{"key": "boiler", "kw": 2.0}] for v in per_quarter.values())
+    assert all(item["key"] == "ev" for v in fixed_per_quarter(plans).values() for item in v)
+
+
 def _charger(kwh: float, **kw: object) -> FlexRequest:
     return _req(kwh, hours=8, **{"max_w": 10350.0, "min_w": 4140.0, **kw})
 
