@@ -30,6 +30,9 @@ NEW = {
     "curSelfDischRatePct": 3.5,
     "deepDischCountNbr": 0,
     "soc20PowerFadeRatePct": 0,
+    "soc20RemPowerW": 1459,
+    "soc80RemPowerW": 4019,
+    "batNewField": 1,
 }
 
 
@@ -44,4 +47,6 @@ def test_new_firmware_health_per_pack_and_new_fields() -> None:
     assert first["batRemRtePct"] == 59 and first["batCycleNbr"] == 50 and first["batRemAvlEngkWh"] == 8
     assert "sn" not in first
     assert out["pack_health"][1] == {"pack": 2, "softVersion": 4144}
-    assert out["pack_new_fields"] == ["soc20PowerFadeRatePct"]
+    # The power at 20 % and 80 % charge is health, not an unknown field.
+    assert first["soc20RemPowerW"] == 1459 and first["soc80RemPowerW"] == 4019 and first["soc20PowerFadeRatePct"] == 0
+    assert out["pack_new_fields"] == ["batNewField"]

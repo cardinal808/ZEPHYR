@@ -60,8 +60,13 @@ PACK_HEALTH: Final = (
     "batTempInforDegC",
     "deepDischCountNbr",
     "overChCountNbr",
+    "soc20RemPowerW",
+    "soc80RemPowerW",
+    "soc20PowerFadeRatePct",
 )
-"""Health of a pack as newer firmware reports it (capacity, efficiency, cycles, self-discharge)."""
+"""Health of a pack as newer firmware reports it (capacity, efficiency, cycles, self-discharge, and
+the power the pack can give at 20 % and 80 % charge, to see whether delivery should follow the
+charge level before the control uses it)."""
 
 
 def _pack_health(raw: Mapping[str, Any]) -> dict[str, Any]:
