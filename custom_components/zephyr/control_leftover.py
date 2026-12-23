@@ -85,10 +85,16 @@ class LeftoverMixin(ControlBase):
         return self._previous_mode
 
     @callback
-    def async_set_mode(self, mode: Mode) -> None:
+    def async_set_mode(self, mode: Mode, since: str | None = None) -> None:
+        """A new mode. ``since``: when it was chosen, on a restore (the moment kept over the restart),
+        else now when it differs from the current mode."""
         if mode in (Mode.FAST_CHARGE, Mode.FAST_DISCHARGE) and self.engine.mode not in (Mode.FAST_CHARGE, Mode.FAST_DISCHARGE):
             self._previous_mode = self.engine.mode
         changed = mode is not self.engine.mode
+        if since is not None:
+            self.mode_since = since
+        elif changed:
+            self.mode_since = dt_util.utcnow().isoformat()
         self.engine.set_mode(mode, time.monotonic())
         self._apply_poll_interval()
         if changed and self.runtime.planner is not None:

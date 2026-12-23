@@ -200,6 +200,8 @@ def now_snapshot(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any
         "mode": str(control.engine.mode),
         "modes": [str(m) for m in modes],
         "previous_mode": str(control.previous_mode),
+        # OPDRACHT-modus-sinds-melding-48-uur: when the mode last changed (ISO), None when unknown.
+        "mode_since": control.mode_since,
         "entities": _control_entities(hass, entry),
         "live": not control.shadow,
         "blockers": control.live_blockers(),

@@ -276,6 +276,9 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
         """The log over the last 48 hours, kept over restarts (log_file.py)."""
         self._listeners: list[Callable[[], None]] = []
         self._previous_mode = Mode.ZERO_METER
+        self.mode_since: str | None = None
+        """OPDRACHT-modus-sinds-melding-48-uur: when the mode last changed (ISO, UTC), kept over a
+        restart by the mode select; None when unknown (never changed since this was added)."""
         self.writers = {key: SetWriter(hass, c) for key, c in runtime.coordinators.items()}
         for writer in self.writers.values():
             writer.may_retry = lambda: not self.shadow  # issue #585: a retry only while live
@@ -1579,6 +1582,8 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
             self._ac_pv_tick(now)
         if result.mode_finished:
             LOGGER.debug("Fast mode finished, back to %s", self._previous_mode)
+            if self._previous_mode is not self.engine.mode:
+                self.mode_since = dt_util.utcnow().isoformat()
             self.engine.set_mode(self._previous_mode, now)
         previous = self.result
         self.result = result

@@ -39,6 +39,7 @@ class ControlBase:
     self_use_last: dict[str, Any] | None
     test: dict[str, Any] | None
     _previous_mode: Mode
+    mode_since: str | None
     _test_started: float
     _writes_restored: bool
     wanted_live: bool
