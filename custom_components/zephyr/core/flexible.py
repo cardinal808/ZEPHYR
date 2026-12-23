@@ -663,13 +663,15 @@ def place_all(
     return out, plans
 
 
-def fixed_view(plans: Mapping[str, FlexPlan], names: Mapping[str, str | None]) -> list[dict[str, Any]]:
+def fixed_view(plans: Mapping[str, FlexPlan], names: Mapping[str, str | None], *, fixed: bool = True) -> list[dict[str, Any]]:
     """OPDRACHT-externe-laadblokken-zichtbaar-in-plan §1: every fixed block another planner gave
     (EVCC, ZEPHYR Control, an automation) as the plan counts it, the earliest first. ``name``: the
-    consumer it belongs to, else who planned it, else the load's key (never a consumer's id)."""
+    consumer it belongs to, else who planned it, else the load's key (never a consumer's id).
+    With ``fixed=False``: the loads ZEPHYR placed itself instead (a water heater or heat pump on
+    kWh per day, a request without fixed blocks), the same shape."""
     out: list[dict[str, Any]] = []
     for key, plan in plans.items():
-        if not plan.fixed or not plan.quarters:
+        if plan.fixed != fixed or not any(kwh > 0 for kwh in plan.quarters.values()):
             continue
         starts = sorted(plan.quarters)
         out.append(
@@ -691,11 +693,12 @@ def fixed_view(plans: Mapping[str, FlexPlan], names: Mapping[str, str | None]) -
     return sorted(out, key=lambda item: item["start"])
 
 
-def fixed_per_quarter(plans: Mapping[str, FlexPlan]) -> dict[datetime, list[dict[str, Any]]]:
-    """Per quarter the fixed blocks in it: ``[{key, kw}]`` (§1, for the chart)."""
+def fixed_per_quarter(plans: Mapping[str, FlexPlan], *, fixed: bool = True) -> dict[datetime, list[dict[str, Any]]]:
+    """Per quarter the fixed blocks in it: ``[{key, kw}]`` (§1, for the chart). With
+    ``fixed=False``: the loads ZEPHYR placed itself."""
     out: dict[datetime, list[dict[str, Any]]] = {}
     for key, plan in plans.items():
-        if not plan.fixed:
+        if plan.fixed != fixed:
             continue
         for start, kwh in plan.quarters.items():
             if kwh > 0:

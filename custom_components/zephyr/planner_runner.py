@@ -669,13 +669,20 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         plans = flexible.plans if flexible is not None else {}
         from .core.flexible import fixed_per_quarter, fixed_view
 
-        view["flex"] = fixed_view(plans, self._flex_names())
+        names = self._flex_names()
+        view["flex"] = fixed_view(plans, names)
+        # OPDRACHT-ui-eigen-geplande-verbruikers: what ZEPHYR placed itself (a water heater on kWh
+        # per day), apart from the fixed blocks so the panel can show it in a colour of its own.
+        view["planned_loads"] = fixed_view(plans, names, fixed=False)
         per_quarter = fixed_per_quarter(plans)
-        if per_quarter:
+        own = fixed_per_quarter(plans, fixed=False)
+        if per_quarter or own:
             for item in view["quarters"]:
-                loads = per_quarter.get(datetime.fromisoformat(item["start"]))
-                if loads:
+                start = datetime.fromisoformat(item["start"])
+                if loads := per_quarter.get(start):
                     item["flex"] = loads
+                if loads := own.get(start):
+                    item["planned_loads"] = loads
         return view
 
     def _flex_names(self) -> dict[str, str | None]:

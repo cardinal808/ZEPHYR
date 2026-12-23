@@ -1501,6 +1501,23 @@ async def test_fixed_blocks_of_evcc_are_planned_around_and_not_learned_twice(
     assert view["flex"][0]["kwh"] == pytest.approx(11.1) and view["flex"][0]["cost"] > 0
     quarters = {datetime.fromisoformat(q["start"]): q for q in view["quarters"]}
     assert quarters[dt_util.as_utc(start)]["flex"] == [{"key": "ev", "kw": 3.7}]
+    assert view["planned_loads"] == [] and not any("planned_loads" in q for q in view["quarters"])
+    # OPDRACHT-ui-eigen-geplande-verbruikers: a load ZEPHYR places itself (a water heater on kWh per
+    # day) is listed apart from the fixed blocks, with its quarters.
+    deadline = (start + timedelta(hours=6)).isoformat()
+    await hass.services.async_call(
+        DOMAIN,
+        "plan_flexible",
+        {"load": "boiler", "energy_kwh": 2.0, "deadline": deadline, "max_w": 2000},
+        blocking=True,
+        return_response=True,
+    )
+    view = entry.runtime_data.planner.view()
+    assert [f["key"] for f in view["flex"]] == ["ev"]
+    assert [(f["key"], f["kw"]) for f in view["planned_loads"]] == [("boiler", 2.0)]
+    assert view["planned_loads"][0]["kwh"] == pytest.approx(2.0)
+    assert sum(1 for q in view["quarters"] if q.get("planned_loads") == [{"key": "boiler", "kw": 2.0}]) == 4
+    await hass.services.async_call(DOMAIN, "clear_flexible", {"load": "boiler"}, blocking=True)
     # A reservation made in the panel on a charge point (a large consumer that is not
     # temperature-dependent) carries the charge point's name, not "manual".
     from types import SimpleNamespace
