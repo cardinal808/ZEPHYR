@@ -505,6 +505,31 @@ def test_the_more_efficient_set_first_at_equal_soc() -> None:
     assert dist.active[0] == "a"
 
 
+def test_the_more_efficient_set_first_within_the_swap_margin() -> None:
+    """IDEE-verdeling-over-sets-op-rendement (the small alternative): a mixed installation, e.g. an
+    SF2400 and an SF800. Within 5 points of the best SOC the more efficient set goes first, also when
+    it is a few points lower; from 5 points on the SOC decides again, like the swap does."""
+
+    def first(direction: int, soc_big: float, soc_small: float) -> str:
+        sets = [
+            DistSet("big", 1, soc_big, 8.0, 2400, 2400, 0.0, eta_deliver=0.82, eta_charge=0.82),
+            DistSet("small", 2, soc_small, 1.92, 800, 800, 0.0, eta_deliver=0.88, eta_charge=0.88),
+        ]
+        dist = Distributor()
+        dist.step(0.0, 300 * direction, sets)
+        return dist.active[0]
+
+    assert first(-1, 63.0, 60.0) == "small"  # delivering: 3 points less, but more efficient
+    assert first(-1, 66.0, 60.0) == "big"  # 6 points: the SOC decides
+    assert first(1, 57.0, 60.0) == "small"  # charging: 3 points fuller, but more efficient
+    assert first(1, 54.0, 60.0) == "big"
+    # Without a measured efficiency for every set: the SOC as before.
+    sets = [DistSet("big", 1, 63.0, 8.0, 2400, 2400, 0.0), DistSet("small", 2, 60.0, 1.92, 800, 800, 0.0, eta_deliver=0.88)]
+    dist = Distributor()
+    dist.step(0.0, -300, sets)
+    assert dist.active[0] == "big"
+
+
 def test_a_set_that_does_not_carry_out_its_command_is_left_out() -> None:
     """OPDRACHT-niet-uitgevoerd-commando §1: the integration reports that set a took the command
     but changed nothing, also after it was sent again: like a failed start, b takes over."""

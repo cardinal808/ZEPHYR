@@ -55,6 +55,10 @@ SWAP_SOC: Final = 5.0
 SWAP_KWH: Final = 0.4
 """Default of ``Distributor.swap_kwh``; small sets (1.92 kWh) swapped every ~25 min at 200 W with 5 % alone."""
 EQUAL_SOC: Final = 1.0
+EFFICIENT_SOC: Final = SWAP_SOC
+"""With a measured efficiency for every set: sets this close to the best SOC count as equal, so the
+more efficient one goes first (IDEE-verdeling-over-sets-op-rendement, the small alternative). The
+same as SWAP_SOC: from there on the SOC swap takes over, so the two rules never pull apart."""
 BALANCE_K: Final = 2.0
 MIN_SHARE_W: Final = 100
 PV_FIRST_W: Final = 50.0
@@ -239,6 +243,7 @@ class Distributor:
     def _rank(self, sets: Sequence[DistSet], direction: int) -> list[DistSet]:
         # PU5: only when every set has a measured efficiency; otherwise as before.
         known = all(s.eta(direction) is not None for s in sets)
+        best = min((s.soc if direction > 0 else -s.soc for s in sets), default=0.0)
 
         def key(s: DistSet) -> tuple[float, float, float, float, float, int]:
             pv_first = 0.0 if direction < 0 and s.pv > PV_FIRST_W else 1.0
@@ -246,7 +251,9 @@ class Distributor:
             soc = s.soc if direction > 0 else -s.soc
             eta = s.eta(direction)
             efficient = -round((eta or 0.0) * 100 / EFFICIENT_STEP) if known else 0.0
-            return (pv_first, first, round(soc / EQUAL_SOC), efficient, -s.limit(direction), s.number)
+            # Close to the best SOC (with every efficiency known): the efficiency decides.
+            level = round(best / EQUAL_SOC) if known and soc - best < EFFICIENT_SOC else round(soc / EQUAL_SOC)
+            return (pv_first, first, level, efficient, -s.limit(direction), s.number)
 
         return sorted(sets, key=key)
 
