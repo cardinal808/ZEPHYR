@@ -29,6 +29,8 @@ export interface Quarter {
   empty?: boolean;
   /** 72 hours: a forecast quarter past the plan (no action, not in the plan). */
   forecast_only?: boolean;
+  /** #809: loads ZEPHYR planned itself in this quarter; absent without a plan. */
+  planned_loads?: { key: string; kw: number }[];
 }
 
 export interface PlanBlock {
@@ -117,20 +119,40 @@ export interface FlexBlock {
 
 export interface FlexBar {
   block: FlexBlock;
+  /** Planned by ZEPHYR itself (``planned_loads``), not a fixed block. */
+  own: boolean;
   left: number;
   width: number;
   row: number;
 }
 
 /** Fixed blocks as bars on the time axis, like the appliance runs; overlapping blocks get their own row. */
-export function flexBars(quarters: Quarter[], flex: FlexBlock[]): FlexBar[] {
-  if (!quarters.length || !flex.length) return [];
+export function flexBars(
+  quarters: Quarter[],
+  flex: FlexBlock[],
+  own: FlexBlock[] = [],
+): FlexBar[] {
+  if (!quarters.length || !(flex.length || own.length)) return [];
+  const fixed = laneBars(quarters, flex, false, 0);
+  const rows = fixed.length ? Math.max(...fixed.map((b) => b.row)) + 1 : 0;
+  // Loads ZEPHYR plans itself get rows of their own under the fixed blocks, so their labels do not
+  // run into each other.
+  return [...fixed, ...laneBars(quarters, own, true, rows)];
+}
+
+function laneBars(
+  quarters: Quarter[],
+  loads: FlexBlock[],
+  own: boolean,
+  firstRow: number,
+): FlexBar[] {
+  if (!loads.length) return [];
   const t0 = new Date(quarters[0].start).getTime();
   const n = quarters.length;
   const q = 15 * 60_000;
   const out: FlexBar[] = [];
   const rowsEnd: number[] = [];
-  const parts = flex.flatMap((b) =>
+  const parts = loads.flatMap((b) =>
     (b.blocks?.length ? b.blocks : [b]).map((p) => ({
       b,
       start: p.start,
@@ -148,7 +170,13 @@ export function flexBars(quarters: Quarter[], flex: FlexBlock[]): FlexBar[] {
     let row = rowsEnd.findIndex((end) => end <= from);
     if (row < 0) row = rowsEnd.length;
     rowsEnd[row] = to;
-    out.push({ block: b, left: from, width: to - from, row });
+    out.push({
+      block: b,
+      own,
+      left: from,
+      width: to - from,
+      row: firstRow + row,
+    });
   }
   return out;
 }
@@ -304,6 +332,9 @@ export interface PlanView {
   spread?: { today: DaySpread | null; tomorrow: DaySpread | null };
   /** OPDRACHT-externe-laadblokken: fixed blocks from the flexible load API (EVCC, automations, Control). */
   flex?: FlexBlock[];
+  /** OPDRACHT-ui-eigen-geplande-verbruikers (#809): loads ZEPHYR plans itself (a boiler on kWh per
+   * day), same shape as ``flex``; the earliest first. */
+  planned_loads?: FlexBlock[];
   /** OPDRACHT-horizon-overmorgen §1: the estimated day (its quarters are indicative, not in the totals). */
   estimate_day?: {
     date: string;

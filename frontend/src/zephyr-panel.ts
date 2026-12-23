@@ -970,6 +970,40 @@ export class ZephyrPanel extends LitElement {
     </div>`;
   }
 
+  /** OPDRACHT-ui-eigen-geplande-verbruikers: loads ZEPHYR plans itself, one line each. */
+  private renderOwnList(own: FlexBlock[]): TemplateResult | typeof nothing {
+    if (!own.length) return nothing;
+    const n = (v: number) =>
+      numberFormat(this.locale, { maximumFractionDigits: 1 }).format(v);
+    return html`<div class="flexlist">
+      <b>${this.tr("plan.own_title")}</b>
+      <ul>
+        ${own.map(
+          (b) =>
+            html`<li>
+              <i class="flexdot own" aria-hidden="true"></i>
+              <span
+                >${this.tr(
+                  (b.blocks?.length ?? 0) > 1
+                    ? "plan.own_line_parts"
+                    : "plan.flex_line",
+                  {
+                    name: b.name,
+                    from: clock(b.start, this.locale, this.timeZone),
+                    to: clock(b.end, this.locale, this.timeZone),
+                    kw: n(b.kw),
+                    kwh: kwh(b.kwh, this.locale, 1),
+                    cost: b.cost != null ? euro(b.cost, this.locale) : "–",
+                    n: b.blocks?.length ?? 1,
+                  },
+                )}</span
+              >
+            </li>`,
+        )}
+      </ul>
+    </div>`;
+  }
+
   /** OPDRACHT-externe-laadblokken §6: the battery plan moved or held for a fixed block. */
   private flexWhyLines(notes: WhyNote[]): TemplateResult[] {
     return notes
@@ -1907,13 +1941,14 @@ export class ZephyrPanel extends LitElement {
       plannable(this.appliancesView?.appliances ?? []).length > 0;
     const tiles = planOff("tiles") ? nothing : this.renderReserveTiles();
     const flex = planOff("tiles") ? [] : (this.planView?.flex ?? []);
+    const own = planOff("tiles") ? [] : (this.planView?.planned_loads ?? []);
     const appliances =
-      showParts || tiles !== nothing || flex.length
+      showParts || tiles !== nothing || flex.length || own.length
         ? html`<section class="card appl-card ${stale}">
             <h2>${this.tr("plan.plan_card_title")}</h2>
             <p class="muted appl-sub">${this.tr("plan.plan_card_sub")}</p>
             <div class="appl-row">${showParts ? parts : nothing} ${tiles}</div>
-            ${this.renderFlexList(flex)}
+            ${this.renderFlexList(flex)} ${this.renderOwnList(own)}
           </section>`
         : nothing;
     const duo =
@@ -3155,6 +3190,9 @@ export class ZephyrPanel extends LitElement {
         height: 10px;
         border-radius: 3px;
         background: var(--z-flex);
+      }
+      .flexdot.own {
+        background: var(--z-own);
       }
       .appl-row {
         display: flex;

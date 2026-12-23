@@ -241,7 +241,11 @@
     "tip_flex_hold": "Laadreservering {name}: {kw} kW (via {via}); de accu laadt niet",
     "tip_flex_limit": "Laadreservering {name}: {kw} kW (via {via}); de accu laadt max. {w}",
     "tip_flex_limit_per_set": "Laadreservering {name}: {kw} kW (via {via}); de accu laadt max. {w} per set",
-    "legend_flex": "Laadreservering"
+    "legend_flex": "Laadreservering",
+    "own_title": "Door ZEPHYR gepland",
+    "own_line_parts": "{name} · {from}–{to} in {n} delen · {kw} kW · {kwh} · ± {cost}",
+    "tip_own": "{name}: {kw} kW, door ZEPHYR gepland",
+    "legend_own": "Door ZEPHYR gepland"
   },
   "blocks": {
     "title": "Blokken",
