@@ -241,7 +241,11 @@
     "tip_flex_hold": "Charging reservation {name}: {kw} kW (via {via}); the battery does not charge",
     "tip_flex_limit": "Charging reservation {name}: {kw} kW (via {via}); the battery charges at most {w}",
     "tip_flex_limit_per_set": "Charging reservation {name}: {kw} kW (via {via}); the battery charges at most {w} per set",
-    "legend_flex": "Charging reservation"
+    "legend_flex": "Charging reservation",
+    "own_title": "Planned by ZEPHYR",
+    "own_line_parts": "{name} · {from}–{to} in {n} parts · {kw} kW · {kwh} · ± {cost}",
+    "tip_own": "{name}: {kw} kW, planned by ZEPHYR",
+    "legend_own": "Planned by ZEPHYR"
   },
   "blocks": {
     "title": "Blocks",

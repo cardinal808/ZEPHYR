@@ -1003,7 +1003,11 @@ export class ZephyrPricesPlan extends LitElement {
 
   /** OPDRACHT-externe-laadblokken: fixed blocks (EVCC, automations) as bars in their own colour. */
   private flexLane(quarters: Quarter[]): TemplateResult | typeof nothing {
-    const bars = flexBars(quarters, this.view?.flex ?? []);
+    const bars = flexBars(
+      quarters,
+      this.view?.flex ?? [],
+      this.view?.planned_loads ?? [],
+    );
     if (!bars.length) return nothing;
     const n = quarters.length;
     const rows = Math.max(...bars.map((b) => b.row)) + 1;
@@ -1015,9 +1019,9 @@ export class ZephyrPricesPlan extends LitElement {
       ${bars.map(
         (b) =>
           html`<div
-            class="run flex${b.block.battery !== "free" ? " hold" : ""}"
+            class="run flex${b.own ? " own" : b.block.battery !== "free" ? " hold" : ""}"
             style="left:${((b.left / n) * 100).toFixed(3)}%;width:${((b.width / n) * 100).toFixed(3)}%;top:${b.row * 20}px"
-            title=${this.flexTitle(b.block)}
+            title=${b.own ? this.ownTitle(b.block) : this.flexTitle(b.block)}
           >
             ${b.block.name} ·
             ${numberFormat(this.locale, { maximumFractionDigits: 1 }).format(b.block.kw)}
@@ -1025,6 +1029,14 @@ export class ZephyrPricesPlan extends LitElement {
           </div>`,
       )}
     </div>`;
+  }
+
+  /** OPDRACHT-ui-eigen-geplande-verbruikers: the title of a load ZEPHYR plans itself. */
+  private ownTitle(b: FlexBlock): string {
+    return this.tr("plan.tip_own", {
+      name: b.name,
+      kw: numberFormat(this.locale, { maximumFractionDigits: 1 }).format(b.kw),
+    });
   }
 
   /** The tooltip line of a reservation in a quarter, with what the battery may do. */
@@ -1164,6 +1176,17 @@ export class ZephyrPricesPlan extends LitElement {
       ${flexAt(q, this.view?.flex ?? []).map(
         (b) => html`<span>${this.flexTip(b)}</span>`,
       )}
+      ${(q.planned_loads ?? []).map((p) => {
+        const b = (this.view?.planned_loads ?? []).find((x) => x.key === p.key);
+        return html`<span
+          >${this.tr("plan.tip_own", {
+            name: b?.name ?? p.key,
+            kw: numberFormat(this.locale, { maximumFractionDigits: 1 }).format(
+              p.kw,
+            ),
+          })}</span
+        >`;
+      })}
       ${
         q.breaker_charge_cap_w != null && !q.past
           ? html`<span
@@ -1224,6 +1247,7 @@ export class ZephyrPricesPlan extends LitElement {
       ${negative ? item("var(--z-red, #d64545)", "plan.legend_negative") : nothing}
       ${quarters.some((q) => q.bonus_pct) ? item("var(--z-bonus)", "plan.legend_bonus", "sw thin") : nothing}
       ${(this.view?.flex ?? []).length ? item("var(--z-flex)", "plan.legend_flex") : nothing}
+      ${(this.view?.planned_loads ?? []).length ? item("var(--z-own)", "plan.legend_own") : nothing}
       <span class="li"
         ><span class="line solid"></span
         >${this.tr("plan.legend_soc_past")}</span
@@ -1818,6 +1842,11 @@ export class ZephyrPricesPlan extends LitElement {
       }
       .run.flex.hold {
         border-style: dashed;
+      }
+      /* OPDRACHT-ui-eigen-geplande-verbruikers: planned by ZEPHYR itself, not a fixed block. */
+      .run.flex.own {
+        background: color-mix(in srgb, var(--z-own) 28%, transparent);
+        border-color: color-mix(in srgb, var(--z-own) 70%, transparent);
       }
       /* A short block (45 min in 48 h) keeps its label readable next to the bar. */
       .run.flex {
