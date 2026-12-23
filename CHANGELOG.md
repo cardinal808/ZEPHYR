@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### 2026.12.1b1
+#### Version numbers by month, with a nightly beta
+From now on a release is numbered *year.month.number* (`2026.12.1`, `2026.12.2`, …, from 1 again in a new month), and only the maintainer makes one. New changes come out every night as one beta of the next release (`2026.12.2b1`, `2026.12.2b2`, …), with all changes of that day; a merge alone no longer makes a version. A release takes its betas together, and its notes list all of them. To get the betas, turn on *Show beta versions* for ZEPHYR in HACS.
+
+#### What a recharge below the minimum put in is held for the sets' own use
+A battery at its minimum recharged a few % at night (*Below the minimum SOC: recharging*), and right after the house took that again (*Delivering 230 W to the house*): bought from the grid, used at once, and the next round came sooner. What a recharge put in now stays for the sets' own use at rest until the battery gains energy otherwise (a planned charge or the sun brings it 2 % above where the recharge stopped), or for at most a day.
+
 ### 0.8.721 — A reservation's cheaper suggestion is one block of the same length
 A charging reservation of one block (for example 00:00–05:45) got as cheaper suggestion "22:45–05:15": the cheapest quarters, with gaps, shown from the first to the last. One block is now compared with the cheapest single block of the same length; blocks with gaps (EVCC's slots) still with the cheapest quarters.
 
