@@ -79,7 +79,8 @@ ZEPHYR recognises a set by the `product` field of its local zenSDK report and a 
 | SolarFlow 3000 Mix AC+, 4000 Mix AC+ | **Supported**: in the tables and seen in use in shadow mode (3 kW and 4 kW both ways, 8 kWh built in), not tested live yet |
 | SolarFlow 800, 800 Pro, 4000 AC+, 4000 Mix Pro | In the tables, not tested yet |
 | SolarFlow 800 AC+, 800 Pro 2 | Local API expected, not in the tables yet: reading works, enter the capacity yourself |
-| SolarFlow Hub 1200/2000, Hyper 2000, Ace 1500, AIO 2400, SuperBase | **Not supported** (no local zenSDK API) |
+| Hyper 2000 | **Supported via the [Hyper2000-zenSDK-bridge](https://github.com/twoenter/Hyper2000-zenSDK-bridge)** (community, Node-RED): the bridge makes it report like a SolarFlow 2400 AC. Seen in use, not tested by ZEPHYR itself. Set the set's maximum charge and delivery power yourself; otherwise ZEPHYR uses the 2400 W of a 2400 AC. |
+| SolarFlow Hub 1200/2000, Ace 1500, AIO 2400, SuperBase | **Not supported** (no local zenSDK API) |
 
 | Battery | Status |
 |---|---|
