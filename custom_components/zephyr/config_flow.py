@@ -97,6 +97,7 @@ from .const import (
     CONF_PRICE_FORECAST_VALUE,
     CONF_PRODUCT,
     CONF_SERIAL,
+    CONF_SOLAR_CORRECTION,
     CONF_SOLAR_ENERGY,
     CONF_SOLAR_FORECAST,
     CONF_SOLAR_MIN_ON,
@@ -897,6 +898,7 @@ class ZephyrOptionsFlow(OptionsFlow):
             vol.Optional(
                 CONF_SOLAR_FORECAST, description={"suggested_value": options.get(CONF_SOLAR_FORECAST) or solar_forecast}
             ): selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor")),
+            vol.Required(CONF_SOLAR_CORRECTION, default=bool(options.get(CONF_SOLAR_CORRECTION, False))): bool,
             vol.Optional(
                 CONF_SOLAR_ENERGY,
                 description={"suggested_value": options.get(CONF_SOLAR_ENERGY) or ([solar_energy] if solar_energy else None)},

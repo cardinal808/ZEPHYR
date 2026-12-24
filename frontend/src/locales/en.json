@@ -1222,6 +1222,11 @@
         "label": "Start date",
         "help": "When the battery came into use. Empty: the first day in the cost log.",
         "more": "Fill it in if the battery was in use before ZEPHYR."
+      },
+      "solar_correction": {
+        "label": "Correct the solar forecast",
+        "help": "Plan with ZEPHYR's correction of the forecast, learned from your own production.",
+        "more": "ZEPHYR learns the most your panels ever gave per hour and week (shade, orientation, an inverter that clips) and how far the forecast was off per month and hour, from Home Assistant's statistics and its own record. It cuts and corrects the forecast with that; the weather itself it does not forecast better. Diagnose shows the forecast and the correction side by side, also while this is off."
       }
     },
     "restarting": "ZEPHYR is restarting with the new settings…",
