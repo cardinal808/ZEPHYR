@@ -439,6 +439,8 @@ class PlannedRun:
     """When ZEPHYR said "start now" (B36 automatic start); the start is fixed from then on."""
     setting: str | None = None
     """The appliance's *Wanneer* setting the run was planned with; another one rebuilds it."""
+    judged: tuple[tuple[datetime, float], ...] = ()
+    """The starts the last placement judged, with the run's own cost (€), for the diagnostics."""
 
     @property
     def start(self) -> datetime | None:
@@ -597,6 +599,7 @@ def place_runs(
         cheapest = min(sorted(judged), key=lambda t: judged[t])
         best = _choose(judged, options[0])
         run.best_start = best[1]
+        run.judged = tuple((t, round(judged[t] - before, 4)) for t in sorted(judged))
         run.details = {
             "cost": round(best[0] - before, 4),
             "cost_now": round(first_cost - before, 4),

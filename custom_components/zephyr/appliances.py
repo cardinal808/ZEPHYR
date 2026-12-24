@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import time
+from collections import deque
 from collections.abc import Callable, Collection, Mapping
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, Final
@@ -266,6 +267,8 @@ class Appliance:
 
 
 MAX_WAITING: Final = 5
+PLAN_LOG: Final = 10
+"""Choices kept for the diagnostics (in memory)."""
 """Runs of one appliance that may wait in the plan (``plan_appliance`` allows 5 at once)."""
 
 
@@ -283,6 +286,8 @@ class ApplianceManager:
         self.entry = entry
         self.appliances: dict[str, Appliance] = {s.subentry_id: Appliance(s) for s in appliance_subentries(entry)}
         self.planned: list[PlannedRun] = []
+        self.plan_log: deque[dict[str, Any]] = deque(maxlen=PLAN_LOG)
+        self._logged: dict[int, tuple[Any, ...]] = {}
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}.appliances")
         self._listeners: list[Callable[[], None]] = []
         self._on_change: Callable[[], None] | None = None
@@ -858,8 +863,42 @@ class ApplianceManager:
 
     def published(self) -> None:
         """The planner placed the runs (best starts set): update the entities."""
+        self._log_choices()
         self.full_use(self.planned)
         self._changed(replan=False)
+
+    def _log_choices(self) -> None:
+        """Keep the last ``PLAN_LOG`` choices for the diagnostics: a run placed for the first time or
+        moved to another start, with its window and every start judged with its cost. Without it a
+        choice that was made the evening before could not be explained the next day."""
+        for run in self.planned:
+            if run.best_start is None or not run.judged:
+                continue
+            key = (run.appliance, run.window_start, run.window_end, run.fixed_start, run.best_start)
+            if self._logged.get(id(run)) == key:
+                continue
+            self._logged[id(run)] = key
+            appliance = self.appliances.get(run.appliance)
+            self.plan_log.append(
+                {
+                    "at": dt_util.utcnow().isoformat(timespec="seconds"),
+                    "appliance": appliance.name if appliance is not None else run.appliance,
+                    "window": [run.window_start.isoformat(), run.window_end.isoformat()],
+                    "fixed_start": None if run.fixed_start is None else run.fixed_start.isoformat(),
+                    "parts": list(run.parts),
+                    "after": run.after,
+                    "minutes": run.details.get("minutes"),
+                    "kwh": run.details.get("kwh"),
+                    "choice": run.best_start.isoformat(),
+                    "cost": run.details.get("cost"),
+                    "cost_now": run.details.get("cost_now"),
+                    "cheapest_start": run.details.get("cheapest_start"),
+                    "cheapest_cost": run.details.get("cheapest_cost"),
+                    "judged": [[t.isoformat(), c] for t, c in run.judged],
+                }
+            )
+        live = {id(r) for r in self.planned}
+        self._logged = {k: v for k, v in self._logged.items() if k in live}
 
     def full_use(self, runs: list[PlannedRun]) -> None:
         for run in runs:
@@ -952,6 +991,8 @@ class ApplianceManager:
                 }
                 for p in self.planned
             ],
+            # The last choices, also of runs that are gone (started, done or cancelled).
+            "plan_log": list(self.plan_log),
         }
 
 
