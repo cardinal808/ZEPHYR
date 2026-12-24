@@ -1459,6 +1459,28 @@
           "description": "Het id van Dure momenten vermijden."
         }
       }
+    },
+    "add_appliance": {
+      "name": "Apparaat toevoegen",
+      "description": "Voegt een apparaat toe dat ZEPHYR per programma plant, zonder vermogenssensor (voor andere integraties). Een apparaat met die naam komt terug zoals het is.",
+      "fields": {
+        "name": {
+          "name": "Naam",
+          "description": "Naam van het apparaat."
+        },
+        "kind": {
+          "name": "Soort",
+          "description": "De soort; bepaalt de vorm van het programma."
+        },
+        "run_kwh": {
+          "name": "Energie per programma",
+          "description": "kWh van één programma (leeg: die van de soort)."
+        },
+        "run_minutes": {
+          "name": "Duur",
+          "description": "Minuten van één programma (leeg: die van de soort)."
+        }
+      }
     }
   },
   "device": {

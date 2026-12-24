@@ -166,6 +166,9 @@ def consumers_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, A
                     **a.when(),
                     "after_washer": after if a.after_washer else None,
                     "learned": {"runs": a.counted_runs, "days": 0},
+                    "run_kwh": a.run_kwh,
+                    "run_minutes": a.run_minutes,
+                    "profile": _profile_view(a),
                     "learned_power_w": None,
                     "learned_kwh_day": None,
                     "max_power_w": None,
@@ -332,6 +335,9 @@ CONSUMER_SCHEMA: Final = {
     vol.Optional("time"): vol.Any(None, "", _HHMM),
     vol.Optional("time_from"): vol.Any(None, "", _HHMM),
     vol.Optional("after_washer"): vol.Any(None, str),
+    # IDEE-apparaat-zonder-vermogenssensor: a run's energy and duration (empty: the kind's profile).
+    vol.Optional("run_kwh"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0.01, max=20))),
+    vol.Optional("run_minutes"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=1, max=24 * 60))),
     vol.Optional("power_w"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=20000))),
     vol.Optional("kwh_per_day"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=200))),
     vol.Optional("ready_at"): vol.All([_HHMM], vol.Length(max=2)),
@@ -396,6 +402,12 @@ def _to_airco(item: dict[str, Any], before: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _profile_view(appliance: Any) -> dict[str, Any]:
+    """The run the planner counts with: kWh, minutes, and where it comes from (learned, filled, default)."""
+    profile = appliance.profile()
+    return {"kwh": round(sum(profile) / 60000, 2), "minutes": len(profile), "source": appliance.profile_source}
+
+
 def _appliance_data(item: dict[str, Any], before: dict[str, Any]) -> dict[str, Any]:
     """A consumer from the panel as the data of an appliance subentry (absent: as before)."""
     from .const import (
@@ -407,6 +419,8 @@ def _appliance_data(item: dict[str, Any], before: dict[str, Any]) -> dict[str, A
         CONF_APPLIANCE_PARTS,
         CONF_APPLIANCE_PLANNABLE,
         CONF_APPLIANCE_POWER,
+        CONF_APPLIANCE_RUN_KWH,
+        CONF_APPLIANCE_RUN_MINUTES,
         CONF_APPLIANCE_SETS_BREAKER,
         CONF_APPLIANCE_TIME,
         CONF_APPLIANCE_TIME_FROM,
@@ -462,6 +476,12 @@ def _appliance_data(item: dict[str, Any], before: dict[str, Any]) -> dict[str, A
             data[CONF_APPLIANCE_AFTER_WASH] = item["after_washer"]
         else:
             data.pop(CONF_APPLIANCE_AFTER_WASH, None)
+    for key, conf in (("run_kwh", CONF_APPLIANCE_RUN_KWH), ("run_minutes", CONF_APPLIANCE_RUN_MINUTES)):
+        if key in item:
+            if item[key]:
+                data[conf] = item[key]
+            else:
+                data.pop(conf, None)
     return data
 
 
@@ -570,9 +590,8 @@ def ws_consumers_update(hass: HomeAssistant, connection: ActiveConnection, msg: 
                 **({CONF_APPLIANCE_ENERGY: old["energy_entity"]} if old.get("energy_entity") else {}),
             }
         data = _appliance_data(item, before)
-        if not data.get(CONF_APPLIANCE_POWER) and item["plan_mode"] == "run":
-            connection.send_result(msg["id"], {"ok": False, "errors": {"plan_mode": "needs_meter"}})
-            return
+        # IDEE-apparaat-zonder-vermogenssensor: planned per run without a meter is allowed; the run
+        # then uses the filled-in (or the kind's) profile and counts half on top of the house profile.
         name = str(data.get(CONF_APPLIANCE_NAME) or (sub.title if sub is not None else "")).strip()
         others = [str(s.data.get(CONF_APPLIANCE_NAME) or s.title) for k, s in appliances.items() if k != ident]
         error = name_error(name, others)

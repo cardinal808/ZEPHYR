@@ -319,3 +319,19 @@ def test_the_appliance_starts_are_reused_within_a_quarter() -> None:
     cache.plan(slots, replace(bat, soc=20.0), T0 + timedelta(minutes=7), PlannerSettings(), [again], profiles)
     cache.plan(slots, replace(bat, soc=20.0), T0 + timedelta(minutes=16), PlannerSettings(), [again], profiles)  # a new quarter
     assert cache.misses == 3
+
+
+def test_a_filled_in_run_keeps_the_shape_of_its_kind() -> None:
+    """IDEE-apparaat-zonder-vermogenssensor: kWh and duration filled in stretch and scale the kind's
+    profile; one of them alone keeps the other from the kind; neither: None."""
+    from zephyr_core.appliances import default_profile, filled_profile, profile_kwh
+
+    both = filled_profile("dishwasher", 0.9, 180)
+    assert both is not None and len(both) == 180 and profile_kwh(both) == pytest.approx(0.9)
+    assert both[0] > both[60] and both[150] > both[60]  # heating at the start, drying at the end
+    only_kwh = filled_profile("dishwasher", 1.5, None)
+    assert only_kwh is not None and len(only_kwh) == len(default_profile("dishwasher")) and profile_kwh(only_kwh) == pytest.approx(1.5)
+    only_minutes = filled_profile("washer", None, 60)
+    assert only_minutes is not None and len(only_minutes) == 60
+    assert profile_kwh(only_minutes) == pytest.approx(profile_kwh(default_profile("washer")))
+    assert filled_profile("washer", None, None) is None

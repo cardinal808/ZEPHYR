@@ -89,6 +89,20 @@ def default_profile(kind: str) -> list[float]:
     return _segments((60, 1000.0))
 
 
+def filled_profile(kind: str, kwh: float | None, minutes: int | None) -> list[float] | None:
+    """IDEE-apparaat-zonder-vermogenssensor: the shape of the kind's profile, stretched to ``minutes``
+    and scaled to ``kwh``. None when neither is filled in; one of them alone keeps the other from
+    the kind's profile."""
+    if not kwh and not minutes:
+        return None
+    base = default_profile(kind)
+    length = max(int(minutes or len(base)), 1)
+    shape = [base[min(int(i * len(base) / length), len(base) - 1)] for i in range(length)]
+    target = float(kwh) if kwh else profile_kwh(base)
+    have = profile_kwh(shape)
+    return [w * target / have for w in shape] if have > 0 else shape
+
+
 def profile_kwh(profile: Sequence[float]) -> float:
     return sum(profile) / 60 / 1000
 

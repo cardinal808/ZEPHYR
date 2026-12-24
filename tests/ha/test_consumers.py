@@ -144,9 +144,6 @@ async def test_moving_between_the_stores_and_removing(
     )
     await hass.async_block_till_done()
     names = {c["name"]: c for c in (await _ws(client, type="zephyr/consumers"))["consumers"]}
-    # A large consumer without a meter for its plan: an error, nothing changed.
-    reply = await _ws(client, type="zephyr/consumers/update", consumer={"id": names["Laadpaal"]["id"], "kind": "other", "plan_mode": "run"})
-    assert reply == {"ok": False, "errors": {"plan_mode": "needs_meter"}}
     reply = await _ws(client, type="zephyr/consumers/update", consumer={"id": names["Laadpaal"]["id"], "kind": "ev", "plan_mode": "run"})
     assert reply["errors"] == {"plan_mode": "not_for_kind"}
     await client.send_json_auto_id({"type": "zephyr/consumers/remove", "consumer_id": names["Vaatwasser"]["id"]})
@@ -768,3 +765,62 @@ async def test_not_before_holds_when_the_caller_sends_only_done_before(
     run = next(p for p in entry.runtime_data.appliances.planned if p.appliance == dish["id"])
     assert dt_util.as_local(run.window_start) == tomorrow.replace(hour=8)
     assert run.start is not None and run.start >= run.window_start
+
+
+async def test_an_appliance_without_a_power_sensor_is_planned_per_run(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: Any
+) -> None:
+    """IDEE-apparaat-zonder-vermogenssensor: a dishwasher behind Home Connect, without a plug. It was
+    refused (``needs_meter``); now it is planned per run with the kWh and duration filled in, the
+    run counts half on top of the house profile, and other integrations see it as filled."""
+    client, entry = await _start(hass, fake_sets, freezer, hass_ws_client)
+    reply = await _ws(
+        client,
+        type="zephyr/consumers/update",
+        consumer={"name": "Bosch", "kind": "dishwasher", "plan_mode": "run", "time_mode": "cheapest", "run_kwh": 0.9, "run_minutes": 180},
+    )
+    assert reply["ok"], reply
+    await hass.async_block_till_done()
+    row = {c["name"]: c for c in (await _ws(client, type="zephyr/consumers"))["consumers"]}["Bosch"]
+    assert row["store"] == "appliance" and row["plan_mode"] == "run" and row["entities"]["power"] is None
+    assert row["run_kwh"] == 0.9 and row["run_minutes"] == 180
+    assert row["profile"] == {"kwh": 0.9, "minutes": 180, "source": "filled"}
+    manager = entry.runtime_data.appliances
+    bosch = manager.by_name("Bosch")
+    assert manager.planning_profiles()[bosch.id] == pytest.approx([w * 0.5 for w in bosch.profile()])
+    # Planned like any appliance; other integrations see it without a plug, with the filled profile.
+    response = await hass.services.async_call("zephyr", "plan_appliance", {"appliance": "Bosch"}, blocking=True, return_response=True)
+    assert response is not None and manager.planned and manager.planned[-1].appliance == bosch.id
+    listed = await hass.services.async_call("zephyr", "get_appliances", {}, blocking=True, return_response=True)
+    mine = next(a for a in listed["appliances"] if a["appliance_id"] == bosch.id)  # type: ignore[union-attr]
+    assert mine["plug"] is False and mine["profile"] == {"kwh": 0.9, "minutes": 180, "source": "filled"}
+    # Emptied: the kind's profile again.
+    reply = await _ws(
+        client, type="zephyr/consumers/update", consumer={"id": bosch.id, "kind": "dishwasher", "run_kwh": None, "run_minutes": None}
+    )
+    assert reply["ok"], reply
+    await hass.async_block_till_done()
+    row = {c["name"]: c for c in (await _ws(client, type="zephyr/consumers"))["consumers"]}["Bosch"]
+    assert row["run_kwh"] is None and row["profile"]["source"] == "default" and row["profile"]["minutes"] == 150
+
+
+async def test_another_integration_adds_an_appliance_without_a_meter(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: Any
+) -> None:
+    """``zephyr.add_appliance`` (feature ``add_appliance``): ZEPHYR Control adds the dishwasher it
+    drives; a second call with the same name returns it unchanged."""
+    _client, entry = await _start(hass, fake_sets, freezer, hass_ws_client)
+    data = {"name": "Bosch", "kind": "dishwasher", "run_kwh": 1.1, "run_minutes": 200}
+    first = await hass.services.async_call("zephyr", "add_appliance", data, blocking=True, return_response=True)
+    assert first is not None and first["created"] is True
+    await hass.async_block_till_done()
+    manager = entry.runtime_data.appliances
+    bosch = manager.by_name("Bosch")
+    assert bosch is not None and bosch.id == first["appliance_id"] and bosch.plan_mode == "run" and bosch.power_entity is None
+    assert bosch.profile_source == "filled" and len(bosch.profile()) == 200
+    again = await hass.services.async_call("zephyr", "add_appliance", {**data, "run_kwh": 2.0}, blocking=True, return_response=True)
+    assert again == {"appliance_id": bosch.id, "created": False}
+    assert entry.runtime_data.appliances.by_name("Bosch").run_kwh == 1.1
+    # An existing appliance (with a plug) is returned too, not doubled.
+    same = await hass.services.async_call("zephyr", "add_appliance", {"name": "Vaatwasser"}, blocking=True, return_response=True)
+    assert same is not None and same["created"] is False

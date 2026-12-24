@@ -285,6 +285,7 @@ API_FEATURES = (
     "list_consumers",
     "plan_avoid",
     "appliance_replace",
+    "add_appliance",
 )
 """What this ZEPHYR offers under ``API_VERSION``; new parts of the contract add a feature."""
 
@@ -456,6 +457,64 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         return {"appliances": out}
 
     hass.services.async_register(DOMAIN, "get_appliances", get_appliances, supports_response=SupportsResponse.ONLY)
+
+    async def add_appliance(call: ServiceCall) -> ServiceResponse:
+        """IDEE-apparaat-zonder-vermogenssensor (feature ``add_appliance``): another integration (ZEPHYR
+        Control) makes an appliance ZEPHYR can plan per run, without a meter: the kind's profile, or
+        the run's kWh and duration it gives. An appliance of that name already there is returned as
+        it is (the user's settings stay); the user can change a new one in the panel."""
+        from types import MappingProxyType
+
+        from homeassistant.config_entries import ConfigSubentry
+
+        from .const import (
+            CONF_APPLIANCE_KIND,
+            CONF_APPLIANCE_NAME,
+            CONF_APPLIANCE_PLANNABLE,
+            CONF_APPLIANCE_RUN_KWH,
+            CONF_APPLIANCE_RUN_MINUTES,
+            CONF_APPLIANCE_TIME_MODE,
+            SUBENTRY_APPLIANCE,
+        )
+
+        name = str(call.data["name"]).strip()
+        entries = list(hass.config_entries.async_loaded_entries(DOMAIN))
+        for entry in entries:
+            manager = entry.runtime_data.appliances
+            if manager is not None and (found := manager.by_name(name)) is not None:
+                return {"appliance_id": found.id, "created": False}
+        if not entries or not name:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_appliance", translation_placeholders={"name": name})
+        data: dict[str, Any] = {
+            CONF_APPLIANCE_NAME: name,
+            CONF_APPLIANCE_KIND: call.data["kind"],
+            CONF_APPLIANCE_PLANNABLE: True,
+            CONF_APPLIANCE_TIME_MODE: "cheapest",
+        }
+        if call.data.get("run_kwh"):
+            data[CONF_APPLIANCE_RUN_KWH] = float(call.data["run_kwh"])
+        if call.data.get("run_minutes"):
+            data[CONF_APPLIANCE_RUN_MINUTES] = int(call.data["run_minutes"])
+        subentry = ConfigSubentry(data=MappingProxyType(data), subentry_type=SUBENTRY_APPLIANCE, title=name, unique_id=None)
+        hass.config_entries.async_add_subentry(entries[0], subentry)
+        return {"appliance_id": subentry.subentry_id, "created": True}
+
+    from .core.appliances import KINDS
+
+    hass.services.async_register(
+        DOMAIN,
+        "add_appliance",
+        add_appliance,
+        schema=vol.Schema(
+            {
+                vol.Required("name"): vol.All(str, vol.Length(min=1, max=60)),
+                vol.Optional("kind", default="other"): vol.In(KINDS),
+                vol.Optional("run_kwh"): vol.All(vol.Coerce(float), vol.Range(min=0.01, max=20)),
+                vol.Optional("run_minutes"): vol.All(vol.Coerce(int), vol.Range(min=1, max=24 * 60)),
+            }
+        ),
+        supports_response=SupportsResponse.ONLY,
+    )
 
     async def get_consumers(call: ServiceCall) -> ServiceResponse:
         """OPDRACHT-zephyr-api-consumers-list: the large consumers, so another integration can see
