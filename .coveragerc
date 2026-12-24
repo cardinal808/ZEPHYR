@@ -1,0 +1,10 @@
+# Test coverage, measured on main and every night (.github/workflows/coverage.yaml); no threshold.
+[run]
+source = custom_components/zephyr
+omit =
+    custom_components/zephyr/core/vendor/*
+    custom_components/zephyr/frontend/*
+relative_files = True
+
+[report]
+skip_empty = True
