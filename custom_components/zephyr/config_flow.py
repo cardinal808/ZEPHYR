@@ -121,9 +121,11 @@ from .const import (
     CONF_TARIFF_MARKUP_EXPORT_IN_SALDO,
     CONF_TARIFF_MARKUP_IMPORT,
     CONF_TARIFF_OFFPEAK_FROM,
+    CONF_TARIFF_OFFPEAK_HOLIDAYS,
     CONF_TARIFF_REGION,
     CONF_TARIFF_SOLAR_BONUS,
     CONF_TARIFF_SUPPLIER,
+    CONF_TARIFF_WORKDAY_ENTITY,
     CONF_UI_LANGUAGE,
     CONF_VACATION_AWAY,
     CONF_WORKDAY_ENTITY,
@@ -990,6 +992,12 @@ class ZephyrOptionsFlow(OptionsFlow):
             vol.Required(CONF_TARIFF_OFFPEAK_FROM, default=options.get(CONF_TARIFF_OFFPEAK_FROM, "23")): selector.SelectSelector(
                 selector.SelectSelectorConfig(options=list(OFFPEAK_FROM), translation_key="offpeak_from")
             ),
+            vol.Required(CONF_TARIFF_OFFPEAK_HOLIDAYS, default=options.get(CONF_TARIFF_OFFPEAK_HOLIDAYS, "off")): selector.SelectSelector(
+                selector.SelectSelectorConfig(options=["off", "holidays_nl", "workday"], translation_key="offpeak_holidays")
+            ),
+            vol.Optional(
+                CONF_TARIFF_WORKDAY_ENTITY, description={"suggested_value": options.get(CONF_TARIFF_WORKDAY_ENTITY)}
+            ): selector.EntitySelector(selector.EntitySelectorConfig(domain="binary_sensor")),
             vol.Optional(CONF_TARIFF_FIXED_FEED_IN, description={"suggested_value": options.get(CONF_TARIFF_FIXED_FEED_IN)}): _box(
                 -1, 2, "any", "€/kWh"
             ),

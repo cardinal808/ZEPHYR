@@ -703,7 +703,9 @@
       "epex": "EpexPredictor",
       "ha": "Zoals Home Assistant",
       "nl": "Nederlands",
-      "en": "English"
+      "en": "English",
+      "holidays_nl": "Nederlandse feestdagen",
+      "workday": "Workday-sensor"
     },
     "fields": {
       "min_soc": {
@@ -1069,7 +1071,17 @@
       "tariff_offpeak_from": {
         "label": "Daluren",
         "help": "Wanneer het daltarief geldt op werkdagen; het weekend is altijd dal.",
-        "more": "De meeste netbeheerders: 23:00–07:00. Sommige leveranciers rekenen 21:00–07:00. Feestdagen tellen niet als dal."
+        "more": "De meeste netbeheerders: 23:00–07:00. Sommige leveranciers rekenen 21:00–07:00. Feestdagen stel je hieronder in."
+      },
+      "tariff_offpeak_holidays": {
+        "label": "Feestdagen",
+        "help": "Of het daltarief ook op feestdagen de hele dag geldt.",
+        "more": "Bij de meeste netbeheerders niet. Staat je meter op feestdagen wel op dal, kies dan de Nederlandse feestdagen (Nieuwjaar, Tweede Paasdag, Koningsdag, Hemelvaart, Tweede Pinksterdag, Eerste en Tweede Kerstdag) of je Workday-sensor."
+      },
+      "tariff_workday_entity": {
+        "label": "Workday-sensor",
+        "help": "Alleen bij Feestdagen → Workday-sensor: de sensor van de Workday-integratie. Een dag die geen werkdag is, telt de hele dag als dal.",
+        "more": "ZEPHYR vraagt het elk uur na voor vandaag en de dagen die het plan vooruitkijkt."
       },
       "tariff_fixed_feed_in": {
         "label": "Terugleververgoeding",

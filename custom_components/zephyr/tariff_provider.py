@@ -44,9 +44,11 @@ from .const import (
     CONF_TARIFF_MARKUP_EXPORT_IN_SALDO,
     CONF_TARIFF_MARKUP_IMPORT,
     CONF_TARIFF_OFFPEAK_FROM,
+    CONF_TARIFF_OFFPEAK_HOLIDAYS,
     CONF_TARIFF_OPTIONS,
     CONF_TARIFF_SOLAR_BONUS,
     CONF_TARIFF_SUPPLIER,
+    CONF_TARIFF_WORKDAY_ENTITY,
     DOMAIN,
     LOGGER,
     TARIFF_FIXED,
@@ -63,6 +65,10 @@ TABLE_URL: Final = BASE_URL + "tariffs.json"
 FORMAT: Final = 2
 SHIPPED = Path(__file__).parent / "data" / "tariffs.json"
 CHECK_EVERY = timedelta(days=1)
+WORKDAY_EVERY: Final = timedelta(hours=1)
+WORKDAY_DAYS: Final = 9
+"""Days asked of the Workday sensor: today and the 8 the plan can see."""
+WORKDAY_KEEP_DAYS: Final = 400
 FIRST_FETCH_DELAY = 60.0
 """s after startup before the first check (startup stays fast)."""
 STORAGE_VERSION = 1
@@ -183,6 +189,11 @@ class TariffProvider:
         self.offpeak_from = int(options.get(CONF_TARIFF_OFFPEAK_FROM) or 23)
         self.fixed_month = float(options.get(CONF_TARIFF_FIXED_MONTH) or 0.0)
         self.options: Mapping[str, Any] = dict(options)
+        self.holidays: str = str(options.get(CONF_TARIFF_OFFPEAK_HOLIDAYS) or "off")
+        self.workday_entity: str | None = options.get(CONF_TARIFF_WORKDAY_ENTITY) or None
+        self._days_off: set[date] = set()
+        """Days the Workday sensor called no workday (asked ahead; kept for the costs of past days)."""
+        self.workday_error: str | None = None
         self.grid_area: str | None = options.get(CONF_TARIFF_GRID_AREA) or None
         self.ignored_own: list[str] = []
         self._warned: set[str] = set()
@@ -255,6 +266,12 @@ class TariffProvider:
         self.offpeak_from = int(options.get(CONF_TARIFF_OFFPEAK_FROM) or 23)
         self.fixed_month = float(options.get(CONF_TARIFF_FIXED_MONTH) or 0.0)
         self.options = dict(options)
+        holidays = str(options.get(CONF_TARIFF_OFFPEAK_HOLIDAYS) or "off")
+        workday = options.get(CONF_TARIFF_WORKDAY_ENTITY) or None
+        if (holidays, workday) != (self.holidays, self.workday_entity):
+            self.holidays, self.workday_entity = holidays, workday
+            self._days_off.clear()
+            self.hass.async_create_background_task(self.async_refresh_days_off(), "zephyr: ask the workday sensor")
         self.grid_area = options.get(CONF_TARIFF_GRID_AREA) or None
         self.contract_start = _date(options.get(CONF_TARIFF_CONTRACT_START))
         self._used = None
@@ -294,13 +311,62 @@ class TariffProvider:
         unsubs: list[Callable[[], None]] = [
             async_track_time_interval(self.hass, self._on_day, CHECK_EVERY),
             async_call_later(self.hass, FIRST_FETCH_DELAY, self._on_day),
+            async_track_time_interval(self.hass, self._on_hour, WORKDAY_EVERY),
         ]
+        await self.async_refresh_days_off()
 
         def stop() -> None:
             for unsub in unsubs:
                 unsub()
 
         return stop
+
+    def offpeak_days(self, day: date) -> tuple[str, ...]:
+        """Days (ISO) off-peak all day besides the weekend, around ``day`` (fixed contract)."""
+        if self.holidays == "holidays_nl":
+            from .core.holidays import nl_holidays
+
+            days = nl_holidays(day.year) | nl_holidays(day.year + 1)
+        elif self.holidays == "workday":
+            days = frozenset(self._days_off)
+        else:
+            return ()
+        return tuple(sorted(d.isoformat() for d in days))
+
+    @callback
+    def _on_hour(self, _now: datetime) -> None:
+        self.hass.async_create_background_task(self.async_refresh_days_off(), "zephyr: ask the workday sensor")
+
+    async def async_refresh_days_off(self) -> None:
+        """Ask the Workday sensor (action ``workday.check_date``) about today and the days ahead the
+        plan sees; days it calls no workday count as off-peak all day."""
+        if self.holidays != "workday" or not self.workday_entity or self.supplier != TARIFF_FIXED:
+            return
+        today = dt_util.now().date()
+        found: set[date] = set()
+        try:
+            for ahead in range(WORKDAY_DAYS):
+                day = today + timedelta(days=ahead)
+                response = await self.hass.services.async_call(
+                    "workday",
+                    "check_date",
+                    {"entity_id": self.workday_entity, "check_date": day.isoformat()},
+                    blocking=True,
+                    return_response=True,
+                )
+                answer = (response or {}).get(self.workday_entity) if isinstance(response, Mapping) else None
+                if isinstance(answer, Mapping) and answer.get("workday") is False:
+                    found.add(day)
+        except Exception as err:  # the Workday integration gone or not loaded: keep what was known
+            if self.workday_error != str(err):
+                LOGGER.warning("Workday sensor %s could not be asked: %s", self.workday_entity, err)
+            self.workday_error = str(err)
+            return
+        self.workday_error = None
+        known = {d for d in self._days_off if d < today} | found
+        if known != self._days_off:
+            self._days_off = {d for d in known if d >= today - timedelta(days=WORKDAY_KEEP_DAYS)}
+            self._cache.clear()
 
     @callback
     def _on_day(self, _now: datetime) -> None:
@@ -358,7 +424,7 @@ class TariffProvider:
             # A fixed contract with Belgian rules is not in the core yet: no prices, a note.
             tariffs = Tariffs(fixed_month=self.fixed_month, source="fallback", missing=("country",), country="BE")
         elif self.table is not None and self.supplier == TARIFF_FIXED:
-            tariffs = self.table.fixed_tariffs(day, self.fixed, self.offpeak_from, self.fixed_month)
+            tariffs = self.table.fixed_tariffs(day, self.fixed, self.offpeak_from, self.fixed_month, self.offpeak_days(day))
             if tariffs is None:
                 tariffs = Tariffs(fixed_month=self.fixed_month, source="fallback", missing=("supply",))
         elif self.table is not None:

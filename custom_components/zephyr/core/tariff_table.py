@@ -251,7 +251,12 @@ class TariffTable:
         return None
 
     def fixed_tariffs(
-        self, day: date, amounts_incl_vat: Mapping[str, float | None], offpeak_from: int = 23, fixed_month: float = 0.0
+        self,
+        day: date,
+        amounts_incl_vat: Mapping[str, float | None],
+        offpeak_from: int = 23,
+        fixed_month: float = 0.0,
+        offpeak_days: tuple[str, ...] = (),
     ) -> Tariffs | None:
         """A fixed or variable contract (V18): the user's amounts per kWh as on the tariff sheet,
         **incl. VAT** (supply, off-peak, export costs; converted with the day's VAT) and the feed-in as
@@ -282,6 +287,7 @@ class TariffTable:
             missing=("feed_in",) if feed_in is None else (),
             fixed=amounts,
             offpeak_from=offpeak_from,
+            offpeak_days=offpeak_days,
         )
 
     def field_info(self, supplier: str, day: date) -> dict[str, Any]:

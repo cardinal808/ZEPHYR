@@ -703,7 +703,9 @@
       "epex": "EpexPredictor",
       "ha": "As Home Assistant",
       "nl": "Nederlands",
-      "en": "English"
+      "en": "English",
+      "holidays_nl": "Dutch public holidays",
+      "workday": "Workday sensor"
     },
     "fields": {
       "min_soc": {
@@ -1069,7 +1071,17 @@
       "tariff_offpeak_from": {
         "label": "Off-peak hours",
         "help": "When the off-peak rate applies on weekdays; the weekend is always off-peak.",
-        "more": "Most grid operators: 23:00–07:00. Some suppliers use 21:00–07:00. Public holidays do not count as off-peak."
+        "more": "Most grid operators: 23:00–07:00. Some suppliers use 21:00–07:00. Set public holidays below."
+      },
+      "tariff_offpeak_holidays": {
+        "label": "Public holidays",
+        "help": "Whether the off-peak rate also applies all day on public holidays.",
+        "more": "Not with most grid operators. If your meter is off-peak on holidays, choose the Dutch holidays (New Year, Easter Monday, King's Day, Ascension Day, Whit Monday, Christmas Day and Boxing Day) or your Workday sensor."
+      },
+      "tariff_workday_entity": {
+        "label": "Workday sensor",
+        "help": "Only with Public holidays → Workday sensor: the sensor of the Workday integration. A day that is no workday counts as off-peak all day.",
+        "more": "ZEPHYR asks it every hour for today and the days the plan looks ahead."
       },
       "tariff_fixed_feed_in": {
         "label": "Feed-in compensation",
