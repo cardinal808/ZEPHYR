@@ -269,7 +269,11 @@ def savings_view(entry: ZephyrConfigEntry) -> dict[str, Any]:
     if y_totals is not None:
         y_period = period(summarize(stored, yesterday, yesterday, costs.tariffs.tariffs_for(yesterday)))
         y_period["short"] = y_totals.get("quarters", 0) < 92
+    from .payback_view import payback_view
+
     return {
+        # OPDRACHT-terugverdientijd-accu-experimenteel: null unless switched on with a purchase price.
+        "payback": payback_view(entry),
         # OPDRACHT-teller-dag-corrigeren §3: days whose solar cannot be right (a counter jump).
         "suspect_solar_days": costs.suspect_solar_days(),
         "periods": {

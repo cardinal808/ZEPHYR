@@ -11,7 +11,7 @@ from homeassistant.helpers import selector
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
-from custom_components.zephyr.settings_schema import BY_KEY, FIELDS, GROUPS, apply_changes, is_modified
+from custom_components.zephyr.settings_schema import BY_KEY, FIELDS, GROUPS, HIDDEN_GROUPS, apply_changes, is_modified
 
 from .conftest import FakeSets
 from .test_shadow import P1, _install_with_p1
@@ -20,7 +20,7 @@ from .test_shadow import P1, _install_with_p1
 def test_every_field_has_a_known_group_and_a_sane_range() -> None:
     assert len(BY_KEY) == len(FIELDS)
     for field in FIELDS:
-        assert field.group in GROUPS
+        assert field.group in GROUPS + HIDDEN_GROUPS
         if field.kind == "number":
             assert field.minimum is not None and field.maximum is not None and field.minimum < field.maximum
             if field.default is not None:

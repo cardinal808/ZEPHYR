@@ -114,6 +114,8 @@ class ZephyrRuntime:
     elsewhere: Elsewhere | None = None
     """The same set as a device of another integration (scan #6)."""
     set_meters: Any = None
+    export_history: Any = None
+    """Last year's export per day (``payback_view.ExportHistory``), for the experimental payback time."""
     """OPDRACHT-ac-meter-per-set: an own AC meter per set (``set_meter.SetMeters``)."""
     temperature_use: TemperatureUse | None = None
     """OPDRACHT-verbruikers-temperatuur: consumers whose use follows the outdoor temperature."""

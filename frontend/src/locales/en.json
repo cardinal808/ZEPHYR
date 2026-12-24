@@ -1212,6 +1212,21 @@
         "label": "Round-trip efficiency",
         "help": "Empty: measured by ZEPHYR.",
         "more": "What comes out of a kWh that goes into the battery (charging × delivering). Filled in, the planner always uses it, split evenly over charging and delivering. Empty: per set from the set's meter, else measured at the set itself over its SOC (at least a week), else carefully 85 %. What the sets report per power overestimates the efficiency and does not count."
+      },
+      "exp_payback": {
+        "label": "Show the payback time",
+        "help": "Shows on Savings how long it takes to earn the battery back.",
+        "more": "Experimental: the prognosis rests first on your export of the past year, and after 60 days on the measured savings."
+      },
+      "battery_purchase_eur": {
+        "label": "Battery purchase price",
+        "help": "What the battery cost, including VAT.",
+        "more": "Without a purchase price ZEPHYR shows no payback time."
+      },
+      "battery_start_date": {
+        "label": "Start date",
+        "help": "When the battery came into use. Empty: the first day in the cost log.",
+        "more": "Fill it in if the battery was in use before ZEPHYR."
       }
     },
     "restarting": "ZEPHYR is restarting with the new settings…",

@@ -990,3 +990,49 @@ async def test_use_and_costs_per_consumer(
     assert costs.consumer_costs.view(dt_util.now().date())["periods"]["today"]["rows"][0]["partial"] is True
     diag = await async_get_config_entry_diagnostics(hass, entry)
     assert "Wasmachine" not in str(diag["costs"]["consumer_costs"])
+
+
+async def test_the_payback_time_in_the_savings_view_only_when_switched_on(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: WebSocketGenerator
+) -> None:
+    """OPDRACHT-terugverdientijd-accu-experimenteel: ``payback`` null while the experiment is off or
+    without a purchase price; with both, from last year's export until enough is measured."""
+    from datetime import date, timedelta
+
+    from custom_components.zephyr.payback_view import ExportHistory
+
+    client = await hass_ws_client(hass)
+    entry = await _setup(hass, fake_sets, freezer)
+    await _run(hass, freezer, 10)
+    await _run(hass, freezer, 900)
+
+    async def payback() -> object:
+        await client.send_json_auto_id({"type": "zephyr/savings"})
+        msg = await client.receive_json()
+        assert msg["success"] is True
+        return msg["result"]["payback"]
+
+    assert await payback() is None
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "exp_payback": True})
+    await hass.async_block_till_done()
+    assert await payback() is None  # no purchase price
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "battery_purchase_eur": 1689})
+    await hass.async_block_till_done()
+    # Last year's export, as the statistics would give it (fetched in the background).
+    history = ExportHistory()
+    today = date(2026, 11, 25)
+    history.by_day = {today - timedelta(days=i): 6.0 for i in range(1, 366)}
+    history.fetched_on, history.entities = today, tuple(entry.options.get("cost_export_counters") or ())
+    entry.runtime_data.export_history = history
+    out = await payback()
+    assert isinstance(out, dict)
+    assert out["purchase_eur"] == 1689 and out["basis"] == "export" and out["since"] == "2026-11-25"
+    assert out["forecast"]["export_kwh_year"] == 2190
+    assert [out["months"][0]["month"], out["months"][-1]["month"], len(out["months"])] == ["2026-11", "2027-12", 14]
+    assert out["months"][0]["expected"] is True  # November: the current month is expected
+    # The start date set by hand.
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "battery_start_date": "2026-06-01"})
+    await hass.async_block_till_done()
+    entry.runtime_data.export_history = history
+    out = await payback()
+    assert isinstance(out, dict) and out["since"] == "2026-06-01"
