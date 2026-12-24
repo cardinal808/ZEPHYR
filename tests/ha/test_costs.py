@@ -1027,8 +1027,9 @@ async def test_the_payback_time_in_the_savings_view_only_when_switched_on(
     out = await payback()
     assert isinstance(out, dict)
     assert out["purchase_eur"] == 1689 and out["basis"] == "export" and out["since"] == "2026-11-25"
-    assert out["forecast"]["export_kwh_year"] == 2190 and len(out["months"]) == 12
-    assert out["months"][10]["expected"] is True  # November: the current month is expected
+    assert out["forecast"]["export_kwh_year"] == 2190
+    assert [out["months"][0]["month"], out["months"][-1]["month"], len(out["months"])] == ["2026-11", "2027-12", 14]
+    assert out["months"][0]["expected"] is True  # November: the current month is expected
     # The start date set by hand.
     hass.config_entries.async_update_entry(entry, options={**entry.options, "battery_start_date": "2026-06-01"})
     await hass.async_block_till_done()

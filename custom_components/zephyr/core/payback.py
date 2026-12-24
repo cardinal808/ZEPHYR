@@ -110,18 +110,22 @@ def payback(
         passed = max((today - since).days, 0) / 365.25
         years = round(passed + left_years, 1)
         ready_month = _add_months(date(today.year, today.month, 1), left_years * 12).strftime("%Y-%m")
+    # Per month from the month of ``since`` up to and including December of next year: the past
+    # measured, the current and coming months expected (the same month's expectation every year, so a
+    # whole coming year adds up to ``per_year_eur``). ``eur`` null where there is nothing.
     months: list[dict[str, Any]] = []
-    for m in range(1, 13):
-        start = date(today.year, m, 1)
-        end = date(today.year, m, _days_in(today.year, m))
-        if end < since:
-            months.append({"month": m, "eur": None, "expected": False})
-        elif m < today.month:
+    year, month = since.year, since.month
+    while (year, month) <= (today.year + 1, 12):
+        start = date(year, month, 1)
+        end = date(year, month, _days_in(year, month))
+        key = f"{year:04d}-{month:02d}"
+        if (year, month) < (today.year, today.month):
             eur = sum(v for d, v in measured.items() if start <= d <= end)
-            months.append({"month": m, "eur": round(eur, 2), "expected": False})
+            months.append({"month": key, "eur": round(eur, 2) if any(start <= d <= end for d in measured) else None, "expected": False})
         else:
-            eur_expected = per_month.get(m)
-            months.append({"month": m, "eur": None if eur_expected is None else round(eur_expected, 2), "expected": True})
+            expected = per_month.get(month)
+            months.append({"month": key, "eur": None if expected is None else round(expected, 2), "expected": True})
+        year, month = (year + 1, 1) if month == 12 else (year, month + 1)
     out: dict[str, Any] = {
         "purchase_eur": round(purchase_eur, 2),
         "saved_total_eur": round(saved_total, 2),
