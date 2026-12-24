@@ -509,7 +509,9 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
             return None
         bat = outcome.battery
         after = [st.energy_after for st in outcome.plan.steps]
-        return recharge_hint(moment, [s.start for s in outcome.slots], outcome.energy, after, bat.drain_kw, bat.capacity_kwh)
+        return recharge_hint(
+            moment, [s.start for s in outcome.slots], outcome.energy, after, bat.drain_kw, bat.capacity_kwh, [s.buy for s in outcome.slots]
+        )
 
     def action_at(self, moment: datetime) -> Action | None:
         """The plan's action for ``moment``: N without prices, None without a plan for that quarter."""

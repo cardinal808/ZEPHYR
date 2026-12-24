@@ -173,6 +173,8 @@ RECHARGE_PAUSE_S: Final = 1800.0
 """After a recharge no new one for this long, unless the SOC is ``RECHARGE_DEEP`` below the minimum."""
 RECHARGE_DEEP: Final = 2.0
 RECHARGE_MAX: Final = 10.0
+RECHARGE_LATER_MARGIN: Final = 0.5
+"""%-points above ``RECHARGE_DEEP`` below the minimum that waiting for a cheaper quarter keeps."""
 """%-points above the minimum that a recharge coupled to the plan goes on to at most."""
 
 
@@ -185,6 +187,12 @@ class RechargeHint:
 
     target: float
     wait: bool = False
+    cheaper_in: tuple[float, ...] = ()
+    """Hours from now to the quarters before the next gain that are cheaper than now (IDEE-ondergrens
+    A): below the minimum the recharge waits for the cheapest one it can reach before it is
+    ``RECHARGE_DEEP`` below, instead of buying now (the dear morning)."""
+    drain_pct_h: float = 0.0
+    """The sets' standby use (%-points an hour), to know how long the battery can wait."""
 
 
 DELIBERATE_CHARGE = frozenset({ReasonCode.FAST_CHARGE, ReasonCode.RECHARGE_MIN, ReasonCode.RESERVE_CHARGE, ReasonCode.PLAN_CHARGE})
@@ -1613,6 +1621,7 @@ class ZephyrEngine:
             "recharge_min_starts_24h": sum(1 for t in state.recharge_starts if now - t <= 86400),
             "recharge_target": None if self._recharge_hint is None else round(self._recharge_hint.target, 1),
             "recharge_wait": None if self._recharge_hint is None else self._recharge_hint.wait,
+            "recharge_cheaper_in": None if self._recharge_hint is None else list(self._recharge_hint.cheaper_in[:4]),
         }
 
     def own_limits(self, v: SetView) -> tuple[float, float]:
@@ -2021,6 +2030,10 @@ class ZephyrEngine:
             paused = state.recharge_stopped_at is not None and now - state.recharge_stopped_at < RECHARGE_PAUSE_S and not deep
             # §5.2: the plan gains energy soon (a charge or solar): wait for it, not a separate round.
             waiting = hint is not None and hint.wait and not deep
+            # IDEE-ondergrens A: a cheaper quarter the battery reaches before it is deep below.
+            if hint is not None and not deep and hint.cheaper_in and hint.drain_pct_h > 0:
+                reach = (r.soc - (floor - RECHARGE_DEEP + RECHARGE_LATER_MARGIN)) / hint.drain_pct_h
+                waiting = waiting or any(h <= reach for h in hint.cheaper_in)
             if not paused and not waiting:
                 state.recharging = True
                 state.recharge_starts.append(now)

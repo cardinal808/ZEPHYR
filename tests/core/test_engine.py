@@ -971,6 +971,51 @@ def test_the_recharge_hint_from_the_plan() -> None:
     assert recharge_hint(t0 + timedelta(hours=13), starts, flat[:-1], after, 0.035, 2.9) is None
 
 
+def test_the_recharge_hint_names_the_cheaper_quarters_before_the_gain() -> None:
+    """IDEE-ondergrens A: with prices the hint lists the quarters before the next gain that are at
+    least a cent cheaper than now; with a fixed price none."""
+    from datetime import UTC, datetime, timedelta
+
+    from zephyr_core.recharge_plan import recharge_hint
+
+    t0 = datetime(2026, 12, 17, 0, 0, tzinfo=UTC)
+    starts = [t0 + timedelta(minutes=15 * i) for i in range(16)]
+    flat = [1.0 - 0.01 * i for i in range(17)]
+    buy = [0.35] * 4 + [0.30] * 4 + [0.345] * 8
+    hint = recharge_hint(t0, starts, flat[:-1], flat[1:], 0.029, 2.9, buy)
+    assert hint is not None and hint.cheaper_in == (1.0, 1.25, 1.5, 1.75) and hint.drain_pct_h == pytest.approx(1.0)
+    after = list(flat[1:])
+    after[6] = flat[6] + 1.0  # a gain at 01:30: the cheaper quarters after it do not count
+    hint = recharge_hint(t0, starts, flat[:-1], after, 0.029, 2.9, buy)
+    assert hint is not None and hint.cheaper_in == (1.0, 1.25)
+    hint = recharge_hint(t0, starts, flat[:-1], flat[1:], 0.029, 2.9, [0.30] * 16)
+    assert hint is not None and hint.cheaper_in == ()
+    assert recharge_hint(t0, starts, flat[:-1], flat[1:], 0.029, 2.9).cheaper_in == ()  # type: ignore[union-attr]
+
+
+def test_a_recharge_below_the_minimum_waits_for_a_cheaper_quarter_it_can_reach() -> None:
+    """IDEE-ondergrens A: below the minimum, a quarter 2 h ahead is cheaper. With 0.4 %/h own use
+    the battery reaches it long before it is 2 points below: wait. With 1.5 %/h it would not: now.
+    Deep below, or nothing cheaper: at once, as before."""
+    import dataclasses
+
+    from zephyr_core.engine import Mode, RechargeHint
+
+    def code(soc: float, hint: RechargeHint) -> ReasonCode:
+        e = ZephyrEngine(Settings(min_soc=10, max_soc=95), Mode.FORECAST)
+        view = _at_soc(9)
+        e.p1_reported(0, 300)
+        assert view.report is not None
+        sv = dataclasses.replace(view, report=dataclasses.replace(view.report, soc=soc))
+        return e.step(0, [sv], plan_action=PlanAction.HOLD, recharge_hint=hint).reason.code
+
+    later = RechargeHint(10.0, cheaper_in=(2.0, 2.25), drain_pct_h=0.4)
+    assert code(9.8, later) is not ReasonCode.RECHARGE_MIN
+    assert code(9.8, dataclasses.replace(later, drain_pct_h=1.5)) is ReasonCode.RECHARGE_MIN
+    assert code(7.9, later) is ReasonCode.RECHARGE_MIN
+    assert code(9.8, RechargeHint(10.0, drain_pct_h=0.4)) is ReasonCode.RECHARGE_MIN
+
+
 def test_the_shadow_twin_is_empty_at_the_sets_own_minimum() -> None:
     """REVIEW-audit-consistentie A5: in shadow mode a set with its own, higher minimum is empty at
     that minimum, the same as live (not only at the general one)."""

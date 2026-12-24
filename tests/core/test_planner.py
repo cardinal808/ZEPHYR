@@ -411,6 +411,22 @@ def test_the_sets_own_use_does_not_push_the_buffer_refill_to_the_end() -> None:
     assert end == pytest.approx(0.0, abs=0.05)  # no refill at the end
 
 
+def test_the_own_use_at_the_minimum_is_bought_in_the_cheap_night() -> None:
+    """IDEE-ondergrens A: the battery is at its minimum at 22:00, its own use (35 W) goes on. The own
+    use at the bottom was valued at the end price (the cheapest in the horizon, × efficiency), so the
+    plan saw no reason to charge: the engine recharged in the dear morning (€ 0.35), and with own use
+    even the evening arbitrage disappeared. Valued at the quarter's price with the charging losses,
+    the plan charges in the cheap night (€ 0.30) and covers the morning."""
+    prices = [0.33] * 12 + [0.30] * 20 + [0.35] * 24 + [0.32] * 20 + [0.40] * 20
+    slots = [Slot(0.25, p, 0.0, 0.1, 0.0) for p in prices]
+    cfg = PlannerSettings(grid_charge_cost=0.01, charge_start_cost=0.02, wear_cost=0.01, load_margin=0.05)
+    steps = plan(slots, Battery(8.0, 2.4, 2.4, 0.93, 0.93, drain_kw=0.035), 0.0, cfg, previous=Action.HOLD).steps
+    charged = [i for i, s in enumerate(steps) if s.grid_charged > 0]
+    assert charged and all(12 <= i < 32 for i in charged)  # in the night at € 0.30
+    assert sum(s.drain_short for s in steps[32:56]) == pytest.approx(0.0, abs=1e-6)  # nothing short in the morning
+    assert sum(s.grid_charged for s in steps) >= 2.4  # the evening arbitrage is back (as without own use)
+
+
 def test_no_x_where_the_solar_bonus_forbids_battery_export() -> None:
     """OPDRACHT-zonnebonus-geen-accu-export-in-tijdvak: a dear evening in the bonus window: N to the
     house, no X; the same evening outside the window: X when it pays."""
