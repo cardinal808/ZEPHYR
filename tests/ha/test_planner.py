@@ -784,7 +784,7 @@ async def test_price_forecast_indicative(hass: HomeAssistant, fake_sets: FakeSet
     assert all(slot["buy_low"] <= slot["buy"] <= slot["buy_high"] for slot in tail)
     assert planner.outcome.slots[-1].start < known_end  # still not in the plan
     panel = planner.forecast_panel()
-    assert set(panel["sources"]) == {"jeroen", "dyntarnl", "epex"} and panel["sources"]["jeroen"]["runs"] == 1
+    assert set(panel["sources"]) == {"jeroen", "dyntarnl", "epex", "blend"} and panel["sources"]["jeroen"]["runs"] == 1
     assert panel["sources"]["epex"]["on"] is True and panel["sources"]["epex"]["runs"] == 0  # measured always; no answer here
     assert panel["anchor_on"] is False and "slots" not in panel["sources"]["jeroen"]
 
@@ -2021,3 +2021,38 @@ async def test_a_forecast_sensor_not_chosen_is_measured_too(
     assert candidate["runs"] == 1
     await _tick(hass, freezer, 900)
     assert len(source.runs) == 1  # one run a day
+
+
+async def test_the_blend_of_the_forecasts_is_measured_next_to_them(hass: HomeAssistant) -> None:
+    """A combination of the forecasts: each morning a blend of the day's runs, with offsets and
+    weights from the earlier days only. It is measured in the comparison like a source, but it is
+    not a choice (yet)."""
+    from custom_components.zephyr.price_forecast_source import BLEND, PriceForecastSource
+
+    source = PriceForecastSource(hass, "test", {})
+    source._loaded = True
+    today = dt_util.now().date()
+    now = dt_util.now()
+    source.actual = lambda moment: 0.20 if moment < now else None
+    for back in range(8, -1, -1):
+        day = today - timedelta(days=back)
+        first = dt_util.start_of_local_day(day + timedelta(days=1)).astimezone(dt_util.UTC)
+        starts = [(first + timedelta(minutes=15 * i)).isoformat() for i in range(96)]
+        source.runs.append({"day": day.isoformat(), "slots": [[s, 0.30, 0.25, 0.35] for s in starts]})
+        source.epex_runs.append(
+            {"day": day.isoformat(), "slots": [[s, 0.20 + (0.03 if i % 2 else -0.03), 0.17, 0.23] for i, s in enumerate(starts)]}
+        )
+        source._update_blend(dt_util.start_of_local_day(day) + timedelta(hours=7))
+    assert len(source.blend_runs) == 9 and source.blend_runs[-1]["day"] == today.isoformat()
+    assert source.blend_runs[-1]["sources"] == ["epex", "jeroen"]
+    out = source.compare_all(lambda moment: 0.20 if moment < now else None)
+    assert out is not None and out["sources"] == [BLEND, "epex", "jeroen"]
+    errors = out["mean_error"]
+    assert errors[BLEND] < errors["epex"] < errors["jeroen"]  # the blend wins on these runs
+    assert out["choice"]["better"] != BLEND  # measured, not a choice
+    view = source.panel(lambda moment: 0.20 if moment < now else None)["sources"][BLEND]
+    assert view["name"] == "ZEPHYR-mix" and view["runs"] == 9 and view["last_sources"] == ["epex", "jeroen"]
+    # A source's run of today coming in later makes today's blend again.
+    source.dyntarnl_runs.append({"day": today.isoformat(), "slots": source.epex_runs[-1]["slots"]})
+    source._update_blend(dt_util.start_of_local_day(today) + timedelta(hours=8))
+    assert source.blend_runs[-1]["sources"] == ["dyntarnl", "epex", "jeroen"] and len(source.blend_runs) == 9

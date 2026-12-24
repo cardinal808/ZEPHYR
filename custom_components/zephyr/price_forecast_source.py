@@ -48,6 +48,7 @@ from .const import (
     FORECAST_SOURCES,
     LOGGER,
 )
+from .core.forecast_blend import MIN_SOURCES, blend_run, source_skill
 from .core.forecast_quality import (
     BAND_MIN_DAYS,
     OFFSET_RUNS,
@@ -103,6 +104,9 @@ DYNTARNL_EVERY: Final = timedelta(hours=1)
 """DynTarNL fetches its forecasts every 6 h by default; asking every hour is cheap (its own cache)."""
 COMPARE_DAYS: Final = 30
 EPEX: Final = "epex"
+BLEND: Final = "blend"
+BLEND_SOURCE: Final = {"name": "ZEPHYR-mix"}
+"""The combination of the other forecasts (``core.forecast_blend``): measured only for now."""
 EPEX_SOURCE: Final = {"name": "EpexPredictor", "url": "https://github.com/b3nn0/EpexPredictor"}
 EPEX_URL: Final = "https://epexpredictor.batzill.com/prices"
 """Its free public API (no guarantees, fair use): asked only with the option on, every 6 h."""
@@ -217,6 +221,8 @@ class PriceForecastSource:
         self.epex: Forecast | None = None
         """The last EpexPredictor forecast (None: off or not asked yet)."""
         self.epex_runs: list[dict[str, Any]] = []
+        self.blend_runs: list[dict[str, Any]] = []
+        """The daily blend of the sources' runs of that day (measured like a source, not chosen)."""
         self.epex_error: str | None = None
         self.epex_kind: str = "market"
         self.epex_kind_how: dict[str, Any] = {"how": "documented"}
@@ -281,6 +287,8 @@ class PriceForecastSource:
         return (entry is not None and entry.platform == DYNTARNL) or entity_id.startswith("sensor.dyntarnl")
 
     def _runs_of(self, name: str | None) -> list[dict[str, Any]]:
+        if name == BLEND:
+            return self.blend_runs
         return self.dyntarnl_runs if name == DYNTARNL else self.epex_runs if name == EPEX else self.runs
 
     async def async_load(self) -> None:
@@ -288,6 +296,7 @@ class PriceForecastSource:
         self.runs = [_repair_run(r) for r in data.get("runs", []) if isinstance(r, dict)]
         self.dyntarnl_runs = [r for r in data.get("dyntarnl_runs", []) if isinstance(r, dict)]
         self.epex_runs = [r for r in data.get("epex_runs", []) if isinstance(r, dict)]
+        self.blend_runs = [r for r in data.get("blend_runs", []) if isinstance(r, dict)]
         epex_kind = data.get("epex_kind")
         if isinstance(epex_kind, dict) and epex_kind.get("kind"):
             self.epex_kind = str(epex_kind["kind"])
@@ -517,8 +526,28 @@ class PriceForecastSource:
         )
         oldest = (dt_util.as_local(now).date() - KEEP_RUNS).isoformat()
         runs[:] = [r for r in runs if r.get("day", "") >= oldest]
+        self._update_blend(now)
         self._store.async_delay_save(self._data, 10)
         LOGGER.debug("Price forecast: run of %s kept (%d quarters)", made, len(forecast.slots))
+
+    def _update_blend(self, now: datetime) -> None:
+        """The blend of today's runs (``core.forecast_blend``), made again when a source's run of
+        today comes in; weights and offsets only from earlier days."""
+        day = dt_util.as_local(now).date().isoformat()
+        today = {name: run for name, runs in self._source_runs().items() for run in runs if run.get("day") == day}
+        if len(today) < MIN_SOURCES:
+            return
+        old = next((r for r in self.blend_runs if r.get("day") == day), None)
+        if old is not None and old.get("sources") == sorted(today):
+            return
+        local_day = lambda moment: dt_util.as_local(moment).date()  # noqa: E731
+        skills = {name: source_skill(runs, self.actual, local_day, day) for name, runs in self._source_runs().items()}
+        blended = blend_run(day, now.isoformat(), today, skills, local_day, RUN_VERSION)
+        if blended is None:
+            return
+        oldest = (dt_util.as_local(now).date() - KEEP_RUNS).isoformat()
+        self.blend_runs[:] = [r for r in self.blend_runs if r.get("day") != day and r.get("day", "") >= oldest] + [blended]
+        LOGGER.debug("Price forecast: blend of %s (%d quarters)", ", ".join(blended["sources"]), len(blended["slots"]))
 
     def _data(self) -> dict[str, Any]:
         return {
@@ -526,6 +555,7 @@ class PriceForecastSource:
             "dyntarnl_runs": self.dyntarnl_runs,
             "dyntarnl_kind": {"kind": self.dyntarnl_kind, "how": self.dyntarnl_kind_how},
             "epex_runs": self.epex_runs,
+            "blend_runs": self.blend_runs,
             "epex_kind": {"kind": self.epex_kind, "how": self.epex_kind_how},
         }
 
@@ -774,15 +804,20 @@ class PriceForecastSource:
             out["choice"] = choice
         return out
 
-    def _all_runs(self) -> dict[str, list[dict[str, Any]]]:
+    def _source_runs(self) -> dict[str, list[dict[str, Any]]]:
+        """The sources' own runs (the blend left out)."""
         return {name: runs for name, runs in (("jeroen", self.runs), (DYNTARNL, self.dyntarnl_runs), (EPEX, self.epex_runs)) if runs}
+
+    def _all_runs(self) -> dict[str, list[dict[str, Any]]]:
+        """The sources and the blend, for the comparison."""
+        return {**self._source_runs(), **({BLEND: self.blend_runs} if self.blend_runs else {})}
 
     def compare_all(self, actual: Callable[[datetime], float | None], days: int = COMPARE_DAYS) -> dict[str, Any] | None:
         """All sources with runs side by side, on the quarters they all forecast (same run day and
         quarter), per day ahead: mean error, bias, order and level per source, and the §2.4 choice.
         Error figures only. None with fewer than two sources."""
         sources = self._all_runs()
-        if len(sources) < 2:
+        if len(self._source_runs()) < 2:
             return None
         names = sorted(sources)
         since = (dt_util.now().date() - timedelta(days=days)).isoformat()
@@ -839,6 +874,7 @@ class PriceForecastSource:
                         "mean_error": out["mean_error"][name],
                     }
                     for name in names
+                    if name != BLEND  # measured, not (yet) a choice
                 },
                 len(days_seen),
             )
@@ -966,6 +1002,7 @@ class PriceForecastSource:
                     "quality": self.quality(actual, runs=self.epex_runs),
                     "suspect_offset": self.offsets.get(EPEX),
                 },
+                BLEND: self._blend_view(actual),
             },
             "compare": self.compare_sources(actual),
             # All sources with runs, on the quarters they all forecast (EpexPredictor included).
@@ -1033,7 +1070,21 @@ class PriceForecastSource:
                 "suspect_offset": self.offsets.get(EPEX),
                 "offset_runs": self.offset_runs.get(EPEX, []),
             },
+            "blend": self._blend_view(actual),
             "compare_all": self.compare_all(actual),
+        }
+
+    def _blend_view(self, actual: Callable[[datetime], float | None]) -> dict[str, Any]:
+        """The blend's runs, quality and its last weights per day ahead (no prices)."""
+        last = self.blend_runs[-1] if self.blend_runs else None
+        return {
+            "name": BLEND_SOURCE["name"],
+            "measured_only": True,
+            "runs": len(self.blend_runs),
+            "quality": self.quality(actual, runs=self.blend_runs) if self.blend_runs else {},
+            "last_day": None if last is None else last.get("day"),
+            "last_sources": None if last is None else last.get("sources"),
+            "last_weights": None if last is None else last.get("weights"),
         }
 
     def margins(self, actual: Callable[[datetime], float | None]) -> dict[str, float]:
