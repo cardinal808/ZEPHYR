@@ -67,8 +67,20 @@ async def test_plan_a_wash_with_the_button(hass: HomeAssistant, fake_sets: FakeS
     search = diag["planner"]["appliance_search"]
     assert search["misses"] >= 1 and search["last"]["plans"] > 0 and search["last"]["seconds"] >= 0
 
+    # The choices with their window and every start judged, so a choice can be explained later.
+    log = diag["appliances"]["plan_log"]
+    assert {e["appliance"] for e in log} == {"Wasmachine", "Droger"} and len(log) == 3
+    wash = next(e for e in log if e["appliance"] == "Wasmachine")
+    assert len(wash["judged"]) > 1 and wash["choice"] in {t for t, _ in wash["judged"]}
+    assert min(c for _, c in wash["judged"]) == wash["cheapest_cost"] and wash["window"][0] < wash["window"][1]
+    await _tick(hass, freezer, 20)  # a replan that keeps the choices adds nothing
+    assert len(entry.runtime_data.appliances.plan_log) == 3
+
     await hass.services.async_call("button", "press", {"entity_id": "button.zephyr_wasmachine_clear"}, blocking=True)
     assert hass.states.get("sensor.zephyr_wasmachine_planned").state == "0"
+    # Kept after the runs are gone (the diagnose of the next morning).
+    diag = await async_get_config_entry_diagnostics(hass, entry)
+    assert len(diag["appliances"]["plan_log"]) == 3
 
 
 async def test_a_run_on_the_plug_is_learned_and_fulfils_the_plan(
