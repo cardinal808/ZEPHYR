@@ -104,7 +104,49 @@ export interface BackfillResult {
   capped_by_soc?: boolean;
 }
 
+/** The years in the payback months (``YYYY-MM``), oldest first. */
+export function paybackYears(months: { month: number | string }[]): number[] {
+  return [
+    ...new Set(
+      months
+        .filter((x) => typeof x.month === "string")
+        .map((x) => Number(String(x.month).slice(0, 4))),
+    ),
+  ].sort((a, b) => a - b);
+}
+
+/** The year shown first: this year, or next year from November on (this year is nearly over). */
+export function paybackDefaultYear(
+  years: number[],
+  thisYear: number,
+  thisMonth: number,
+): number {
+  const want = thisMonth >= 11 ? thisYear + 1 : thisYear;
+  if (years.includes(want)) return want;
+  if (years.includes(thisYear)) return thisYear;
+  return years[years.length - 1] ?? thisYear;
+}
+
+/** OPDRACHT-terugverdientijd-accu-experimenteel (#827): the payback time of the battery; only
+ * with the experimental switch on and a purchase price. */
+export interface Payback {
+  purchase_eur: number;
+  saved_total_eur: number;
+  since: string;
+  /** null at the very first view, before the export statistics are fetched. */
+  per_year_eur: number | null;
+  years: number | null;
+  ready_month: string | null;
+  days_measured?: number;
+  basis: "measured" | "export";
+  /** basis export: battery not counted long enough, forecast from earlier export. */
+  forecast?: { kwh: number; efficiency: number; export_kwh_year: number };
+  /** A month number 1–12 (the calendar year), or ``YYYY-MM`` for the coming 12 months. */
+  months: { month: number | string; eur: number | null; expected: boolean }[];
+}
+
 export interface SavingsView {
+  payback?: Payback | null;
   /** ``yesterday`` is null before the first full day (OPDRACHT-besparing-gisteren). */
   periods: Record<Exclude<SavingsPeriod, "yesterday">, SavingsSummary> & {
     yesterday?: (SavingsSummary & { short?: boolean }) | null;
@@ -269,6 +311,8 @@ export class ZephyrSavings extends LitElement {
   ) => Promise<RepairResult>;
 
   @state() private period: SavingsPeriod = "today";
+  /** The year the payback months show; null = the default year (paybackDefaultYear). */
+  @state() private pbYear: number | null = null;
   @state() private usePeriod: SavingsPeriod = "today";
   @state() private repairForm: RepairRequest = {
     date: "",
@@ -310,6 +354,7 @@ export class ZephyrSavings extends LitElement {
     return html`<div class="layout">
       ${suspect ? this.renderRepair(view) : nothing}
       ${view.bill ? this.renderBill(view.bill) : nothing}
+      ${view.payback ? this.renderPayback(view.payback) : nothing}
       <section class="card hero" aria-labelledby="sv-title">
         <div class="head">
           <h2 id="sv-title">
@@ -386,6 +431,219 @@ export class ZephyrSavings extends LitElement {
         }
       </div>
     </div>`;
+  }
+
+  /** The payback time: measured, or forecast from earlier export while measured < 60 days. */
+  private renderPayback(p: Payback): TemplateResult {
+    const share = Math.min(1, p.saved_total_eur / p.purchase_eur);
+    const years = p.years;
+    let y = years == null ? 0 : Math.floor(years);
+    let m = years == null ? 0 : Math.round((years - y) * 12);
+    if (m === 12) {
+      y += 1;
+      m = 0;
+    }
+    const ready = p.ready_month
+      ? dateFormat(this.locale, {
+          month: "long",
+          year: "numeric",
+          timeZone: "UTC",
+        }).format(new Date(`${p.ready_month}-15T00:00:00Z`))
+      : "";
+    const max = Math.max(...p.months.map((x) => x.eur ?? 0), 0.01);
+    const short = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+    const now = new Date().getMonth() + 1;
+    const ahead = p.months.some((x) => typeof x.month === "string");
+    return html`<section class="card payback" aria-labelledby="sv-pb">
+      <div class="head">
+        <h2 id="sv-pb">${this.tr("savings.pb_title")}</h2>
+        <span class="muted"
+          >${this.tr(p.basis === "export" ? "savings.pb_basis_export" : "savings.pb_basis_measured")}</span
+        >
+      </div>
+      <div class="pbgrid">
+        <div class="pbleft">
+          <div class="big win">
+            <span class="amount"
+              >${
+                years == null
+                  ? "–"
+                  : html`${numberFormat(this.locale, { maximumFractionDigits: 1 }).format(years)}
+                    ${this.tr("savings.pb_years")}`
+              }</span
+            >
+          </div>
+          <span class="muted"
+            >${years == null ? this.tr("savings.pb_pending") : this.tr(ready ? "savings.pb_sub" : "savings.pb_sub_nodate", { y, m, ready })}</span
+          >
+          <div class="pbprog">
+            <span class="name">${this.tr("savings.pb_done")}</span>
+            <span class="pbbar"><i style="width:${share * 100}%"></i></span>
+            <span class="val"
+              >${this.tr("savings.pb_of", { done: this.eur0(p.saved_total_eur), total: this.eur0(p.purchase_eur) })}</span
+            >
+          </div>
+          <div class="pbstats">
+            <div>
+              <span class="slabel">${this.tr("savings.pb_per_year")}</span
+              ><b class="win"
+                >${p.per_year_eur == null ? "–" : this.eur0(p.per_year_eur)}</b
+              >
+            </div>
+            <div>
+              <span class="slabel">${this.tr("savings.pb_purchase")}</span
+              ><b>${this.eur0(p.purchase_eur)}</b>
+            </div>
+            <div>
+              <span class="slabel">${this.tr("savings.pb_left")}</span
+              ><b
+                >${this.eur0(Math.max(0, p.purchase_eur - p.saved_total_eur))}</b
+              >
+            </div>
+          </div>
+        </div>
+        ${ahead ? this.renderPaybackAhead(p) : this.renderPaybackYear(p, max, short, now)}
+      </div>
+      <p class="muted">
+        ${
+          p.basis === "export" && p.forecast
+            ? this.tr("savings.pb_note_export", {
+                kwh: numberFormat(this.locale, {
+                  maximumFractionDigits: 1,
+                }).format(p.forecast.kwh),
+                eff: Math.round(p.forecast.efficiency * 100),
+                export: numberFormat(this.locale, {
+                  maximumFractionDigits: 0,
+                }).format(p.forecast.export_kwh_year),
+              })
+            : this.tr("savings.pb_note_measured", { since: this.date(p.since) })
+        }
+      </p>
+    </section>`;
+  }
+
+  /** The calendar year, measured and expected (#827). */
+  private renderPaybackYear(
+    p: Payback,
+    max: number,
+    short: string[],
+    now: number,
+  ): TemplateResult {
+    return html`<div class="pbright">
+      <span class="muted">${this.tr("savings.pb_months")}</span>
+      <div class="pbcols">
+        ${p.months.map(
+          (x) =>
+            html`<i
+              class=${x.expected ? "exp" : x.month === now ? "now" : ""}
+              style="height:${((x.eur ?? 0) / max) * 100}%"
+              title=${x.eur == null ? "–" : euro(x.eur, this.locale)}
+            ></i>`,
+        )}
+      </div>
+      <div class="pbaxis">
+        ${short.map((l, i) => html`<span class=${i + 1 === now ? "now" : ""}>${l}</span>`)}
+      </div>
+      <span class="legend"
+        ><i class="sw"></i>${this.tr("savings.pb_measured")}
+        <i class="sw exp"></i>${this.tr("savings.pb_expected")}</span
+      >
+    </div>`;
+  }
+
+  /** Months per calendar year, measured and expected, with arrows to earlier and later years.
+   * ``months`` runs from the first month with data to December of next year, as ``YYYY-MM``. */
+  private renderPaybackAhead(p: Payback): TemplateResult {
+    const byMonth = new Map(p.months.map((x) => [String(x.month), x]));
+    const years = [
+      ...new Set(p.months.map((x) => Number(String(x.month).slice(0, 4)))),
+    ].sort();
+    const thisYear = new Date().getFullYear();
+    const thisMonth = new Date().getMonth() + 1;
+    // Default: this year, or next year from November on (this year is nearly over).
+    const fallback =
+      thisMonth >= 11 && years.includes(thisYear + 1) ? thisYear + 1 : thisYear;
+    const year =
+      this.pbYear ??
+      (years.includes(fallback) ? fallback : years[years.length - 1]);
+    const i = years.indexOf(year);
+    const months = Array.from({ length: 12 }, (_, m) => {
+      const key = `${year}-${String(m + 1).padStart(2, "0")}`;
+      return { key, x: byMonth.get(key) };
+    });
+    const max = Math.max(...p.months.map((x) => x.eur ?? 0), 0.01);
+    const measured = months.reduce(
+      (t, m) => t + (m.x && !m.x.expected ? (m.x.eur ?? 0) : 0),
+      0,
+    );
+    const expected = months.reduce(
+      (t, m) => t + (m.x?.expected ? (m.x.eur ?? 0) : 0),
+      0,
+    );
+    const label = (ym: string) =>
+      dateFormat(this.locale, { month: "narrow", timeZone: "UTC" }).format(
+        new Date(`${ym}-15T00:00:00Z`),
+      );
+    const nowKey = `${thisYear}-${String(thisMonth).padStart(2, "0")}`;
+    return html`<div class="pbright">
+      <div class="pbnav">
+        <span class="muted">${this.tr("savings.pb_months")}</span>
+        <span class="pbyear">
+          <button
+            type="button"
+            ?disabled=${i <= 0}
+            aria-label=${this.tr("savings.pb_prev")}
+            @click=${() => (this.pbYear = years[i - 1])}
+          >
+            ‹
+          </button>
+          <b>${year}</b>
+          <button
+            type="button"
+            ?disabled=${i >= years.length - 1}
+            aria-label=${this.tr("savings.pb_next")}
+            @click=${() => (this.pbYear = years[i + 1])}
+          >
+            ›
+          </button>
+        </span>
+      </div>
+      <div class="pbcols ahead">
+        ${months.map(
+          ({ key, x }) =>
+            html`<span
+              class="pbcol"
+              title=${x?.eur == null ? "–" : euro(x.eur, this.locale)}
+              ><small>${x?.eur == null ? "" : this.eur0(x.eur)}</small
+              ><i
+                class="${x?.expected ? "exp" : "meas"}${key === nowKey ? " now" : ""}"
+                style="height:${((x?.eur ?? 0) / max) * 85}%"
+              ></i
+            ></span>`,
+        )}
+      </div>
+      <div class="pbaxis">
+        ${months.map(({ key }) => html`<span class=${key === nowKey ? "now" : ""}>${label(key)}</span>`)}
+      </div>
+      <span class="legend"
+        >${
+          measured > 0
+            ? html`<i class="sw"></i
+                >${this.tr("savings.pb_measured_sum", { eur: this.eur0(measured) })}`
+            : nothing
+        }
+        ${
+          expected > 0
+            ? html`<i class="sw exp"></i
+                >${this.tr("savings.pb_expected_sum", { eur: this.eur0(expected) })}`
+            : nothing
+        }</span
+      >
+    </div>`;
+  }
+
+  private eur0(v: number): string {
+    return euro(Math.round(v), this.locale).replace(/[,.]00(?=\D*$)/, "");
   }
 
   /** Use and cost per consumer, with its own period tabs. */
@@ -1743,6 +2001,190 @@ export class ZephyrSavings extends LitElement {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       gap: 16px;
+    }
+    .payback {
+      grid-column: 1 / -1;
+    }
+    .slabel {
+      color: var(--z-muted);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .pbgrid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 24px;
+    }
+    .pbleft,
+    .pbright {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+    .pbprog {
+      display: grid;
+      grid-template-columns: auto minmax(80px, 1fr) auto;
+      align-items: center;
+      gap: 12px;
+    }
+    .pbbar {
+      display: block;
+      min-width: 80px;
+      height: 10px;
+      border-radius: 6px;
+      background: var(--z-track);
+      overflow: hidden;
+    }
+    .pbbar i {
+      display: block;
+      height: 100%;
+      border-radius: 6px;
+      background: var(--z-export);
+    }
+    .pbstats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      border-top: 1px solid var(--z-border);
+      padding-top: 10px;
+    }
+    .pbstats div {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .pbstats b {
+      font-family: var(--z-font-head);
+      font-size: 20px;
+      font-variant-numeric: tabular-nums;
+    }
+    .pbstats b.win {
+      color: var(--z-export);
+    }
+    .pbcols {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      height: 120px;
+    }
+    .pbcols i {
+      flex: 1;
+      border-radius: 4px 4px 0 0;
+      background: var(--z-export);
+    }
+    .pbcols i.exp {
+      background: color-mix(in srgb, var(--z-export) 35%, transparent);
+    }
+    .pbcols i.now {
+      outline: 2px solid var(--z-text);
+      outline-offset: -2px;
+    }
+    .pbaxis {
+      display: flex;
+      gap: 6px;
+      color: var(--z-muted);
+      font-size: 11px;
+    }
+    .pbaxis span {
+      flex: 1;
+      text-align: center;
+    }
+    .pbcols.ahead {
+      height: 140px;
+    }
+    .pbcol {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 3px;
+      min-width: 0;
+    }
+    .pbcol small {
+      font-size: 11px;
+      color: var(--z-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .pbcol i {
+      flex: none;
+      width: 100%;
+      border-radius: 4px 4px 0 0;
+    }
+    .pbcol i.meas {
+      background: var(--z-export);
+    }
+    .pbcol i.exp {
+      background: color-mix(in srgb, var(--z-export) 35%, transparent);
+    }
+    .pbcol i.now {
+      outline: 2px solid var(--z-text);
+      outline-offset: -2px;
+    }
+    .pbnav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .pbyear {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--z-track);
+      border-radius: 999px;
+      padding: 2px;
+    }
+    .pbyear b {
+      font-variant-numeric: tabular-nums;
+      min-width: 44px;
+      text-align: center;
+    }
+    .pbyear button {
+      border: 0;
+      background: transparent;
+      color: var(--z-text);
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .pbyear button:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+    .pbaxis span.now {
+      color: var(--z-text);
+      font-weight: 700;
+    }
+    .payback .legend {
+      color: var(--z-muted);
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .payback .sw {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: var(--z-export);
+      display: inline-block;
+    }
+    .payback .sw.exp {
+      margin-left: 10px;
+      background: color-mix(in srgb, var(--z-export) 35%, transparent);
+    }
+    @media (max-width: 760px) {
+      .pbgrid {
+        grid-template-columns: 1fr;
+      }
     }
     .card {
       background: var(--z-card);
