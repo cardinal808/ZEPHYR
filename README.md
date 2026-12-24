@@ -58,6 +58,14 @@ Moving from the Gielz packages or the Forecasting fork: [old entities and what r
 
 Also using the official Zendure integration (`zendure_ha`), for example for its energy sensors? Set its *Operation* to **Off**: it then only reads, its sensors keep working and ZEPHYR can control live. Do not change set settings through that integration then; that writes to the set. Any other integration with the same set blocks live.
 
+## Removing ZEPHYR
+1. Turn off *Live control* in the panel and check that the sets go to 0 W.
+2. *Settings → Devices & services → ZEPHYR* → ⋮ → *Delete*. If ZEPHYR was still live, it sends 0 W to the sets once; a set that cannot be reached does not get it, so step 1 stays the safe way.
+3. Remove ZEPHYR in HACS and restart Home Assistant.
+4. Want the Zendure app to control the set again? Turn HEMS back on there (the installation asked to turn it off).
+
+ZEPHYR's stored data (cost history, learned use, plan) stays in `.storage/zephyr.<entry id>.*`. A new installation does not use it, since the name holds the id of the old one; delete those files yourself if you want nothing left. Appliances that other integrations added with `zephyr.add_appliance` go with the installation.
+
 ## Supported sets and batteries
 ZEPHYR recognises a set by the `product` field of its local zenSDK report and a battery by the start of its serial number.
 
