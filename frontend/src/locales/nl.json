@@ -2746,7 +2746,16 @@
     "not_before_on": "vroegste start",
     "chip_run_window": "Per beurt · {from}–{time}",
     "gone": "{what} niet gevonden in Home Assistant: kies een andere sensor, of verwijder de verbruiker.",
-    "gone_one": "Deze sensor bestaat niet (meer) in Home Assistant."
+    "gone_one": "Deze sensor bestaat niet (meer) in Home Assistant.",
+    "run_kwh": "kWh per programma",
+    "run_minutes": "Duur",
+    "minutes": "min",
+    "run_default": "{v} (standaard)",
+    "run_profile_hint": "Zonder meter plant ZEPHYR met deze waarden. Leeg = de standaard van de soort. Het programma start op de geplande tijd: zet een uitgestelde start in de app van het apparaat, of laat ZEPHYR Control hem starten.",
+    "run_profile_hint_learn": "ZEPHYR leert het programma van de meter. Tot die tijd plant hij met deze waarden; leeg = de standaard van de soort.",
+    "chip_profile_learned": "Programma geleerd",
+    "chip_profile_filled": "Programma ingevuld",
+    "chip_profile_default": "Programma standaard"
   },
   "elsewhere": {
     "title": "Ook in andere integraties",

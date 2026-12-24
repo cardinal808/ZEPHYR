@@ -80,6 +80,16 @@ export interface Consumer {
   interruptible?: boolean;
   switch_by_zephyr?: boolean;
   learned?: { runs: number; days: number };
+  /** #817, per programme without a power sensor: kWh and minutes of one programme; null = the
+   * kind's default. */
+  run_kwh?: number | null;
+  run_minutes?: number | null;
+  /** #817: what the planner counts with per programme, and where it comes from. */
+  profile?: {
+    kwh: number;
+    minutes: number;
+    source: "learned" | "filled" | "default";
+  } | null;
   learned_power_w?: number | null;
   learned_kwh_day?: number | null;
   /** `zephyr_control`: owned by ZEPHYR Control, read only. */
@@ -169,10 +179,14 @@ const SEND: (keyof Consumer)[] = [
   "ready_at",
   "interruptible",
   "switch_by_zephyr",
+  "run_kwh",
+  "run_minutes",
 ];
 
 /** Fields a user can clear (*Niet vóór* off, no dryer link, no place): sent as null. */
 const CLEARABLE: (keyof Consumer)[] = [
+  "run_kwh",
+  "run_minutes",
   "sets_breaker",
   "floor",
   "time_from",
@@ -190,7 +204,14 @@ export function payload(c: Consumer): Record<string, unknown> {
   for (const key of CLEARABLE) if (c[key] === null) out[key] = null;
   if (!c.id) delete out.id;
   if (c.plan_mode !== "run")
-    for (const k of ["time_mode", "time", "time_from", "after_washer"])
+    for (const k of [
+      "time_mode",
+      "time",
+      "time_from",
+      "after_washer",
+      "run_kwh",
+      "run_minutes",
+    ])
       delete out[k];
   if (c.plan_mode === "run" && c.time_mode !== "ready") delete out.time_from;
   if (c.plan_mode !== "energy")
@@ -244,6 +265,15 @@ export function goneMeters(c: Pick<Consumer, "missing_entities">): string[] {
     k.startsWith("extra_energy.") ? "energy" : k,
   );
   return [...new Set(kinds)];
+}
+
+/** #817: the fields kWh and duration per programme show without a power sensor, or while ZEPHYR
+ * has learned nothing yet. */
+export function showsRunProfile(c: Consumer): boolean {
+  return (
+    c.plan_mode === "run" &&
+    (!c.entities.power || (c.profile != null && c.profile.source !== "learned"))
+  );
 }
 
 /** Whether a choice is possible: `needs` names what is missing for it. */
@@ -457,6 +487,8 @@ export function chips(c: Consumer): Chip[] {
             params: { time: c.time, from: c.time_from ?? "" },
           },
     );
+  if (c.plan_mode === "run" && c.profile)
+    out.push({ key: `consumers.chip_profile_${c.profile.source}`, tone: "b" });
   if (c.plan_mode === "energy")
     out.push(
       c.ready_at?.length
@@ -1283,7 +1315,47 @@ export class ZephyrConsumers extends LitElement {
                 ${washers.map((w) => html`<option value=${w.id} ?selected=${w.id === d.after_washer}>${w.name}</option>`)}
               </select>`
           : nothing
-      }`;
+      }
+      ${showsRunProfile(d) ? this.runProfileFields(d, ro) : nothing}`;
+  }
+
+  /** #817: kWh and duration of one programme, the kind's default as placeholder; empty = default. */
+  private runProfileFields(d: Consumer, ro: boolean): TemplateResult {
+    const p = d.profile;
+    const field = (
+      key: "run_kwh" | "run_minutes",
+      unit: string,
+      fallback: number | undefined,
+      step: string,
+    ) =>
+      html`<span class="line"
+        ><input
+          class="in num"
+          type="number"
+          min=${key === "run_kwh" ? "0.01" : "1"}
+          max=${key === "run_kwh" ? "20" : "1440"}
+          step=${step}
+          ?disabled=${ro}
+          .value=${d[key] != null ? String(d[key]) : ""}
+          placeholder=${fallback != null ? this.tr("consumers.run_default", { v: String(fallback) }) : ""}
+          @change=${(e: Event) => {
+            const raw = (e.target as HTMLInputElement).value;
+            this.set({
+              [key]: raw === "" ? null : Number(raw),
+            } as Partial<Consumer>);
+          }}
+        />
+        ${unit}</span
+      >`;
+    const def = p?.source === "default" || p == null;
+    return html`<label>${this.tr("consumers.run_kwh")}</label>
+      ${field("run_kwh", "kWh", def ? p?.kwh : undefined, "0.01")}
+      <label>${this.tr("consumers.run_minutes")}</label>
+      ${field("run_minutes", this.tr("consumers.minutes"), def ? p?.minutes : undefined, "1")}
+      <span></span>
+      <span class="hint"
+        >${this.tr(d.entities.power ? "consumers.run_profile_hint_learn" : "consumers.run_profile_hint")}</span
+      >`;
   }
 
   private energyFields(d: Consumer, ro: boolean): TemplateResult {
