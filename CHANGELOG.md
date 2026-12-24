@@ -2,6 +2,46 @@
 
 ## Unreleased
 
+### 2026.12.2b1
+#### Diagnostics: the power of a pack at 20 % and 80 % charge
+Newer Mix firmware reports per pack the power it can give at 20 % and 80 % charge (`soc20RemPowerW`, `soc80RemPowerW`, `soc20PowerFadeRatePct`). The pack health in the diagnostics now lists them with the other health fields, instead of only naming them as new fields.
+
+#### A supplier integration is listed by its electricity price, not its first sensor
+Settings > Sources > Prices listed each supplier integration (Frank Energie, Tibber, ...) by the first sensor it registered. For Frank Energie that was the price resolution, a setting without prices. ZEPHYR now picks the integration's sensor with the electricity price of now (a number per kWh, not gas, not a lowest/highest/average). An integration without such a sensor is still listed, with the reason, but cannot be chosen.
+
+#### The plan view lists the loads ZEPHYR plans itself
+A water heater planned as kWh per day (and any request without fixed blocks) was placed in the plan but did not reach the panel: the list under Plan and the bars under the chart only show fixed blocks. The plan view now sends these loads as `planned_loads`, as a list and per quarter, apart from the fixed blocks, so the panel can show them in a colour of their own.
+
+#### Plan: loads that ZEPHYR plans itself are visible
+- A load that ZEPHYR plans itself, such as a boiler on kWh per day, now shows as bars in its own colour under the plan chart, on a row below the reservations from other planners, with its name and kW; a plan in parts shows every part.
+- The legend and the tooltip per quarter name it as planned by ZEPHYR.
+- The planning card lists these loads under their own heading with from–to, kW, kWh and the expected cost, and also appears when there are only such loads.
+
+#### Battery tab: efficiency per set counts days, together matches the sets
+- A set whose own figure rests on fewer than 5 days of this week shows it in grey with the number of days; it does not count in the total.
+- The total row takes the set figure from the sets themselves, with the number of sets when not all count, or a dash when none does.
+- With meters, the weekly efficiency tile shows only the meter figure, and the explanation below it says so.
+
+#### ZEPHYR keeps when the mode last changed
+The now view has `mode_since`: when the mode last changed (from the mode select, the panel, a service or a fast mode that ends). Choosing the same mode again does not change it, and it is kept over a restart. Unknown (never changed since this update) is `null`. The panel can use it to hide the plan's mode note after 48 hours.
+
+#### Mixed sets: the more efficient set first within 5 points
+With a measured efficiency for every set, the distributor counted two sets as equal only within 1 % SOC; only then did the more efficient one go first. Now sets within 5 points of the best SOC count as equal, the same margin as the SOC swap. In a mixed installation (for example an SF2400 and an SF800) the more efficient set runs at low power more often, and from 5 points on the SOC decides again, as before.
+
+#### Own use at the minimum is bought at a cheap moment
+The planner valued the sets' own use at the minimum at the cheapest price of the horizon, so it never planned a charge for it: the engine recharged below the minimum when it happened, often in the dear morning, and with own use even the evening arbitrage could disappear. The planner now values it at the quarter's price with the charging losses, so it charges in a cheap quarter before. Below the minimum the engine also waits for a cheaper quarter before the next gain when the battery reaches it before it is 2 points below; deep below, or with a fixed price, it recharges at once as before.
+
+#### Appliances without a power sensor can be planned per run
+A dishwasher or washing machine without a smart plug (for example behind Home Connect) could not be planned per run: ZEPHYR asked for a power sensor. Now it can, with the kWh and duration of a run filled in (or the standard of its kind); the run counts half on top of the house profile and starts at its planned time. Other integrations can add such an appliance with the new action `zephyr.add_appliance` (feature `add_appliance`), and `get_appliances` shows the profile as `filled`.
+
+#### Consumers: plan per programme without a power sensor
+- An appliance can plan per programme without a power sensor; the form then asks for kWh and duration of one programme, with the default of the kind as placeholder. Empty means the default.
+- With a power sensor the fields only show until ZEPHYR has learned the programme.
+- The list labels each appliance that plans per programme with where its programme comes from: learned, filled in or default.
+
+#### ZEPHYR-mix: a combination of the price forecasts, measured next to them
+Each morning ZEPHYR blends the day's runs of jeroen.nl, DynTarNL and EpexPredictor: per source and day ahead its fixed offset from earlier days is taken off, and the sources are weighted by their past errors (near equal while there is little history). The blend is measured in the comparison like a source and shows as *ZEPHYR-mix* in Diagnose → price forecast. The planner does not use it yet; after about two weeks the figures show whether it is better.
+
 ### 2026.12.1
 Release of 2026.12.1b1.
 

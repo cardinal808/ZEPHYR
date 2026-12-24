@@ -1,3 +1,0 @@
-### Own use at the minimum is bought at a cheap moment
-
-The planner valued the sets' own use at the minimum at the cheapest price of the horizon, so it never planned a charge for it: the engine recharged below the minimum when it happened, often in the dear morning, and with own use even the evening arbitrage could disappear. The planner now values it at the quarter's price with the charging losses, so it charges in a cheap quarter before. Below the minimum the engine also waits for a cheaper quarter before the next gain when the battery reaches it before it is 2 points below; deep below, or with a fixed price, it recharges at once as before.
