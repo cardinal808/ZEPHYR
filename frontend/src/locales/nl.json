@@ -1222,6 +1222,11 @@
         "label": "Startdatum",
         "help": "Wanneer de accu in gebruik kwam. Leeg: de eerste dag in het kostenlogboek.",
         "more": "Vul hem in als de accu al voor ZEPHYR in gebruik was."
+      },
+      "solar_correction": {
+        "label": "Zonneverwachting corrigeren",
+        "help": "Plan met ZEPHYR's correctie van de verwachting, geleerd uit je eigen opwek.",
+        "more": "ZEPHYR leert het meeste dat je panelen ooit per uur en week gaven (schaduw, oriëntatie, een omvormer die aftopt) en hoeveel de verwachting per maand en uur afweek, uit de statistiek van Home Assistant en zijn eigen gegevens. Daarmee kapt en corrigeert hij de verwachting; het weer zelf voorspelt hij niet beter. Diagnose toont de verwachting en de correctie naast elkaar, ook als dit uit staat."
       }
     },
     "restarting": "ZEPHYR start opnieuw met de nieuwe instellingen…",

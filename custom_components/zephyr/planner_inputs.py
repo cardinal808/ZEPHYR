@@ -122,7 +122,8 @@ class InputsMixin(PlanRunnerBase):
 
     def _solar(self) -> tuple[Callable[[datetime], float], str]:
         solar = self.runtime.solar
-        forecast = solar_per_quarter(solar.forecast_periods() if solar is not None else [])
+        # With *Correct the solar forecast* on: ZEPHYR's correction of it (``core.solar_correction``).
+        forecast = solar_per_quarter(solar.planner_periods() if solar is not None else [])
         if forecast:
             return lambda t: forecast.get(t, 0.0), "forecast"
         if solar is not None and solar.energy_entities:
