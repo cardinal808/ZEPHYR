@@ -36,6 +36,12 @@ from .entity import ZephyrControlEntity, ZephyrSetEntity, ZephyrVacationEntity
 from .registry_compat import device_by_identifier, device_subentries, move_device_to_subentry
 from .vacation import VacationManager
 
+# Quality scale ``parallel-updates``: no limit (0), as Home Assistant already chose for entities
+# without a sync update. HA's limit also queues service calls (turn_off, set_value, press) per
+# platform: with 1, turning off live control would wait for another switch, like the off-grid
+# socket with its check after 15 s. The writer itself already sends commands to a set one by one.
+PARALLEL_UPDATES = 0
+
 RESUME_EVERY = timedelta(seconds=5)
 RESUME_FOR = timedelta(minutes=10)
 """After a restart live control comes back as soon as it can: every 5 s for this long, then

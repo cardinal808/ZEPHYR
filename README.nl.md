@@ -58,6 +58,14 @@ Overstappen van de pakketten van Gielz of de Forecasting-fork: [oude entiteiten 
 
 Gebruik je ook de officiële Zendure-integratie (`zendure_ha`), bijvoorbeeld voor de energie-sensoren? Zet daar *Operation* op **Uit**: dan leest die alleen mee, blijven de sensoren werken en kan ZEPHYR live sturen. Pas dan geen instellingen van de set aan via die integratie; dat schrijft naar de set. Elke andere integratie met dezelfde set blokkeert live.
 
+## Verwijderen
+1. Zet *Live sturen* uit in het paneel en controleer dat de sets naar 0 W gaan.
+2. *Instellingen → Apparaten en diensten → ZEPHYR* → ⋮ → *Verwijderen*. Stuurde ZEPHYR nog live, dan stuurt hij de sets één keer naar 0 W; een set die niet bereikbaar is krijgt dat niet, dus stap 1 blijft de veilige weg.
+3. Verwijder ZEPHYR daarna in HACS en herstart Home Assistant.
+4. Wil je de set weer door de Zendure-app laten sturen? Zet HEMS daar dan weer aan (de installatie vroeg om het uit te zetten).
+
+De opgeslagen gegevens van ZEPHYR (kostenhistorie, geleerd verbruik, plan) blijven staan in `.storage/zephyr.<entry-id>.*`. Een nieuwe installatie gebruikt ze niet, want de naam bevat het id van de oude; verwijder die bestanden zelf als je wilt dat er niets achterblijft. Apparaten die andere integraties met `zephyr.add_appliance` toevoegden, gaan mee met de installatie.
+
 ## Ondersteunde sets en accu's
 ZEPHYR herkent een set aan het veld `product` in de lokale zenSDK-melding en een accu aan het begin van het serienummer.
 

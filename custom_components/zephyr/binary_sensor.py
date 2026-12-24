@@ -15,6 +15,9 @@ from .const import DOMAIN
 from .coordinator import SetCoordinator
 from .entity import ZephyrApplianceEntity, ZephyrControlEntity, ZephyrFlexibleEntity, ZephyrSetEntity
 
+# Quality scale ``parallel-updates``: no limit. The entities only read from the coordinators.
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(hass: HomeAssistant, entry: ZephyrConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback) -> None:
     appliances = entry.runtime_data.appliances

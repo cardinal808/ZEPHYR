@@ -23,6 +23,12 @@ from .const import (
 )
 from .entity import ZephyrControlEntity
 
+# Quality scale ``parallel-updates``: no limit (0), as Home Assistant already chose for entities
+# without a sync update. HA's limit also queues service calls (turn_off, set_value, press) per
+# platform: with 1, turning off live control would wait for another switch, like the off-grid
+# socket with its check after 15 s. The writer itself already sends commands to a set one by one.
+PARALLEL_UPDATES = 0
+
 TARGETS: dict[str, tuple[float, float]] = {
     CONF_TARGET_GRID_DELIVER: (-200.0, 200.0),
     CONF_TARGET_GRID_CHARGE: (-500.0, 100.0),

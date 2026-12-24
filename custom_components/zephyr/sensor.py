@@ -56,6 +56,10 @@ from .planner_runner import PlanRunner
 StateValue = float | int | str | None
 
 
+# Quality scale ``parallel-updates``: no limit. The entities only read from the coordinators.
+PARALLEL_UPDATES = 0
+
+
 @dataclass(frozen=True, kw_only=True)
 class ZephyrSetSensorDescription(SensorEntityDescription):
     value_fn: Callable[[SetData], StateValue]

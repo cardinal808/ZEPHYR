@@ -37,7 +37,7 @@ from .const import (
 from .core.client import ZendureClient, ZendureError
 from .core.device_table import CapacityResult, model_info, set_capacity
 from .core.field_watch import FieldWatch
-from .core.health import SetHealth
+from .core.health import OFFLINE_AFTER_FAILURES, SetHealth
 from .core.models import AcMode, SetReport, SetStatus
 from .core.totals import SetSnapshot
 from .core.zensdk import ZenSdkError, derive_status, parse_report
@@ -182,6 +182,9 @@ class SetCoordinator(DataUpdateCoordinator[SetData]):
         self.name_own: str | None = subentry.data.get(CONF_SET_NAME) or None
         self.phase: str | None = subentry.data.get(CONF_SET_PHASE) or None
         self.own: SetOwn = SetOwn.from_data(subentry.data)
+        self._logged_online: bool | None = None
+        """What the log last said about reachability (None: nothing yet since the start)."""
+        self._offline_logged_at: float | None = None
         """Per set: *Set gebruiken*, own maximum and own minimum SOC (OPDRACHT-verdeler-opties §1)."""
         self.events: deque[list[Any]] = deque(maxlen=EVENTS_KEPT)
         """Per set, as it happens: [monotonic time, kind, details]. Kinds: ``limit`` (inputLimit,
@@ -362,6 +365,32 @@ class SetCoordinator(DataUpdateCoordinator[SetData]):
         )
         self._unknown_issue_shown = True
 
+    def _log_reachability(self, now: float) -> None:
+        """Once in the normal log when the set becomes unreachable and once when it is back
+        (quality scale ``log-when-unavailable``), on the change of ``health.online``, which already
+        waits for three failed reads or a stale report. The first time online after the start says
+        nothing; unreachable from the start says so once. A set not in use: nothing."""
+        online = self.health.online
+        before = self._logged_online
+        if not self.own.use:
+            self._logged_online = online
+            return
+        if before is None:
+            if online:
+                self._logged_online = True
+            elif self.health.consecutive_failures >= OFFLINE_AFTER_FAILURES:
+                LOGGER.info("Set %s is not reachable since the start: %s", self.number, self.health.last_error)
+                self._logged_online, self._offline_logged_at = False, now
+            return
+        if before and not online:
+            LOGGER.info("Set %s is not reachable: %s", self.number, self.health.last_error or "no fresh report")
+            self._logged_online, self._offline_logged_at = False, now
+        elif not before and online:
+            since = self._offline_logged_at
+            gone = "" if since is None else f" after {round((now - since) / 60, 1)} min"
+            LOGGER.info("Set %s is reachable again%s", self.number, gone)
+            self._logged_online, self._offline_logged_at = True, None
+
     async def _async_update_data(self) -> SetData:
         now = time.monotonic()
         mismatch = False
@@ -438,6 +467,7 @@ class SetCoordinator(DataUpdateCoordinator[SetData]):
                     if control is not None:
                         control.refresh_min_power()
         self.health.check_stale(now)
+        self._log_reachability(now)
         data = self._build(mismatch)
         self._watch_standby(now, data.status)
         return data
