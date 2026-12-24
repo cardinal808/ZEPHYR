@@ -48,3 +48,8 @@ async def test_the_planner_gets_the_correction_only_when_switched_on(hass: HomeA
     assert max(p.estimate for p in raw_on.forecast_periods()) == 2.0  # the history keeps the raw forecast
     diag = raw_off.diagnostics()["correction"]
     assert diag["on"] is False and diag["model"]["recent_level"] is not None and diag["quality"]["raw"]["days"] == 20
+    view = raw_on.correction_view()
+    assert view["on"] is True and len(view["days"]) >= 20
+    last = view["days"][-2]
+    assert last["forecast_kwh"] == pytest.approx(4.0) and last["actual_kwh"] == pytest.approx(3.0)
+    assert last["corrected_kwh"] == pytest.approx(4.0 * raw_on.model.recent_level, abs=0.01)

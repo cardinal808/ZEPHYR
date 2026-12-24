@@ -340,6 +340,17 @@ def _capacity(entry: ZephyrConfigEntry, today: Any) -> dict[str, Any] | None:
     return capacity_costs(view, control.peak_tariff()["eur_per_kw_month"], today.year)
 
 
+@websocket_command({vol.Required("type"): "zephyr/solar_forecast"})
+@callback
+def ws_solar_forecast(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """Diagnose → solar forecast: the forecast against ZEPHYR's correction and the production."""
+    entry = _entry(hass)
+    if entry is None or entry.runtime_data.solar is None:
+        connection.send_error(msg["id"], "not_loaded", "ZEPHYR is not loaded")
+        return
+    connection.send_result(msg["id"], entry.runtime_data.solar.correction_view())
+
+
 @websocket_command({vol.Required("type"): "zephyr/savings"})
 @callback
 def ws_savings(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:

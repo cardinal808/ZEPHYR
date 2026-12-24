@@ -484,6 +484,28 @@ class SolarRecorder:
         self.history.set_repair(day, hours)
         self._store.async_delay_save(self.history.as_dict, 10)
 
+    def correction_view(self, last: int = 30) -> dict[str, Any]:
+        """``zephyr/solar_forecast``: per day the forecast, ZEPHYR's correction of it (with the model
+        as it is now) and the real production, plus the option, the model and the quality."""
+        corrected: dict[str, float] = {}
+        if self.model is not None and self.model.ready:
+            for pair in self.day_pairs(last):
+                total = 0.0
+                for hour, kwh in pair.forecast.items():
+                    local = datetime(pair.day.year, pair.day.month, pair.day.day, hour)
+                    v = max(kwh, 0.0) * self.model.factor(local)
+                    cap = self.model.cap_kw(local)
+                    total += min(v, cap) if cap is not None else v
+                corrected[pair.day.isoformat()] = round(total, 3)
+        days = [row | {"corrected_kwh": corrected.get(row["day"])} for row in self.history.summary(last)]
+        return {
+            "on": self.correct_on,
+            "source": self.source,
+            "model": None if self.model is None else self.model.summary(),
+            "quality": self.model_quality,
+            "days": days,
+        }
+
     def diagnostics(self) -> dict[str, Any]:
         recent = sorted(self.history.days)[-3:]
         return {
