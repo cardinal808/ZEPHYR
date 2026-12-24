@@ -282,6 +282,56 @@ async def test_fixed_contract(hass: HomeAssistant, fake_sets: FakeSets, freezer:
     assert issue is not None and issue.translation_placeholders["fields"] == "feed-in rate"
 
 
+async def test_public_holidays_off_peak_with_a_fixed_contract(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """A fixed contract with an off-peak rate: Christmas Day 2026 (a Friday) off-peak all day when
+    the user counts holidays, from the Dutch list or from a Workday sensor (``workday.check_date``)."""
+    from zoneinfo import ZoneInfo
+
+    from homeassistant.core import ServiceCall, SupportsResponse
+
+    entry = await _setup(hass, fake_sets, freezer)
+    provider = entry.runtime_data.tariffs
+    options = {
+        "tariff_supplier": "fixed",
+        "tariff_fixed_supply": 0.121,
+        "tariff_fixed_supply_offpeak": 0.0968,
+        "tariff_fixed_feed_in": 0.05,
+    }
+    tz = ZoneInfo("Europe/Amsterdam")
+    christmas = datetime(2026, 12, 25, 12, 0, tzinfo=tz)
+    normal, offpeak = (0.10 + 0.09161) * 1.21, (0.08 + 0.09161) * 1.21
+    provider.apply_options(options)
+    assert provider.tariffs_for(christmas.date()).buy(0.0, christmas) == pytest.approx(normal)  # as before
+    provider.apply_options({**options, "tariff_offpeak_holidays": "holidays_nl"})
+    assert provider.tariffs_for(christmas.date()).buy(0.0, christmas) == pytest.approx(offpeak)
+    assert provider.tariffs_for(date(2026, 12, 24)).buy(0.0, datetime(2026, 12, 24, 12, 0, tzinfo=tz)) == pytest.approx(normal)
+
+    # A Workday sensor: ZEPHYR asks it about today and the days ahead.
+    asked: list[str] = []
+
+    async def check_date(call: ServiceCall) -> dict:
+        asked.append(call.data["check_date"])
+        return {"binary_sensor.workday_sensor": {"workday": call.data["check_date"] not in ("2026-12-25", "2026-12-26")}}
+
+    hass.services.async_register("workday", "check_date", check_date, supports_response=SupportsResponse.ONLY)
+    freezer.move_to("2026-12-24T09:00:00+00:00")
+    provider.apply_options({**options, "tariff_offpeak_holidays": "workday", "tariff_workday_entity": "binary_sensor.workday_sensor"})
+    await hass.async_block_till_done()
+    assert asked[0] == "2026-12-24" and len(asked) == 9
+    assert provider.tariffs_for(christmas.date()).buy(0.0, christmas) == pytest.approx(offpeak)
+    assert provider.tariffs_for(date(2026, 12, 28)).buy(0.0, datetime(2026, 12, 28, 12, 0, tzinfo=tz)) == pytest.approx(normal)
+    # With a dynamic contract the sensor is not asked (the off-peak rate is a fixed contract's).
+    asked.clear()
+    provider.apply_options({"tariff_supplier": "tibber", "tariff_offpeak_holidays": "off"})
+    provider.apply_options(
+        {"tariff_supplier": "tibber", "tariff_offpeak_holidays": "workday", "tariff_workday_entity": "binary_sensor.workday_sensor"}
+    )
+    await hass.async_block_till_done()
+    assert asked == []
+
+
 async def test_supplier_from_the_table_ignores_own_amounts_it_knows(
     hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
 ) -> None:

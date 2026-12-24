@@ -107,6 +107,9 @@ class Tariffs:
     """A fixed or variable contract (V18): the user's own amounts instead of the market; None = dynamic."""
     offpeak_from: int = 23
     """Off-peak on weekdays from this hour until 07:00 (and the whole weekend), local time."""
+    offpeak_days: tuple[str, ...] = ()
+    """Days (ISO) off-peak all day besides the weekend (public holidays, when the user counts them);
+    strings, so the tariffs stay JSON-safe."""
     country: str = "NL"
     """BE (core 0.12, P5b): Belgian rules, no net metering; the fields below apply."""
     factor: float = 1.0
@@ -250,9 +253,10 @@ class Tariffs:
         return point, rates
 
     def offpeak(self, start: datetime) -> bool:
-        """Off-peak rate (dal): weekdays ``offpeak_from``–07:00 and the whole weekend, local time."""
+        """Off-peak rate (dal): weekdays ``offpeak_from``–07:00, the whole weekend and the days in
+        ``offpeak_days`` (holidays, when chosen), local time."""
         local = start.astimezone(_NL)
-        return local.weekday() >= 5 or local.hour >= self.offpeak_from or local.hour < 7
+        return local.weekday() >= 5 or local.hour >= self.offpeak_from or local.hour < 7 or local.date().isoformat() in self.offpeak_days
 
     def buy(self, market: float, start: datetime | None = None) -> float:
         """All-in import price; ``start`` decides the off-peak rate of a fixed contract."""

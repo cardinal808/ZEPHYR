@@ -817,7 +817,9 @@
           "house_heating_limit_c": "Stookgrens van het huis",
           "house_cooling_limit_c": "Koelgrens van het huis",
           "ac_pv_outlet": "Proef: AC-zon van een Mix doorlaten",
-          "planner_rte": "Rendement heen en terug (%)"
+          "planner_rte": "Rendement heen en terug (%)",
+          "tariff_offpeak_holidays": "Feestdagen als dal",
+          "tariff_workday_entity": "Workday-sensor"
         },
         "data_description": {
           "p1_entity": "Een meter die elke seconde meldt, regelt het nauwkeurigst. Met correcties (EV, airco) kun je de gecorrigeerde sensor van je huidige systeem kiezen.",
@@ -918,7 +920,9 @@
           "house_heating_limit_c": "Onder deze buitentemperatuur stookt het huis (graaddagen).",
           "house_cooling_limit_c": "Boven deze buitentemperatuur koelt het huis.",
           "ac_pv_outlet": "SolarFlow Mix met een omvormer op de PV-IN AC-poort: nooit stil op 0 W als er zon verwacht wordt (hij laadt dan 150 W, zodat de zon de accu in kan), en bij een volle accu gaat de zon door naar huis en net.",
-          "planner_rte": "Het rendement heen en terug waarmee de planner rekent als het is ingevuld. Leeg: per set gemeten (meter, anders de set over zijn SOC, anders 85 %)."
+          "planner_rte": "Het rendement heen en terug waarmee de planner rekent als het is ingevuld. Leeg: per set gemeten (meter, anders de set over zijn SOC, anders 85 %).",
+          "tariff_offpeak_holidays": "Vast contract: of het daltarief ook op feestdagen de hele dag geldt (de Nederlandse lijst of een Workday-sensor).",
+          "tariff_workday_entity": "Alleen bij een Workday-sensor: een dag die geen werkdag is, telt de hele dag als dal."
         }
       }
     },
@@ -1028,6 +1032,13 @@
         "heat": "Verwarmen",
         "cool": "Koelen",
         "heat_cool": "Verwarmen en koelen"
+      }
+    },
+    "offpeak_holidays": {
+      "options": {
+        "off": "Uit",
+        "holidays_nl": "Nederlandse feestdagen",
+        "workday": "Workday-sensor"
       }
     }
   },
