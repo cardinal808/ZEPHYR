@@ -784,7 +784,7 @@ async def test_price_forecast_indicative(hass: HomeAssistant, fake_sets: FakeSet
     assert all(slot["buy_low"] <= slot["buy"] <= slot["buy_high"] for slot in tail)
     assert planner.outcome.slots[-1].start < known_end  # still not in the plan
     panel = planner.forecast_panel()
-    assert set(panel["sources"]) == {"jeroen", "dyntarnl", "epex", "blend"} and panel["sources"]["jeroen"]["runs"] == 1
+    assert set(panel["sources"]) == {"jeroen", "dyntarnl", "epex", "blend", "blend_jd"} and panel["sources"]["jeroen"]["runs"] == 1
     assert panel["sources"]["epex"]["on"] is True and panel["sources"]["epex"]["runs"] == 0  # measured always; no answer here
     assert panel["anchor_on"] is False and "slots" not in panel["sources"]["jeroen"]
 
@@ -2052,7 +2052,12 @@ async def test_the_blend_of_the_forecasts_is_measured_next_to_them(hass: HomeAss
     assert out["choice"]["better"] != BLEND  # measured, not a choice
     view = source.panel(lambda moment: 0.20 if moment < now else None)["sources"][BLEND]
     assert view["name"] == "ZEPHYR-mix" and view["runs"] == 9 and view["last_sources"] == ["epex", "jeroen"]
-    # A source's run of today coming in later makes today's blend again.
+    assert source.blend_jd_runs == []  # jeroen.nl + DynTarNL: no DynTarNL yet
+    # A source's run of today coming in later makes today's blend again, and the second blend
+    # (jeroen.nl + DynTarNL, EpexPredictor left out) now has both.
     source.dyntarnl_runs.append({"day": today.isoformat(), "slots": source.epex_runs[-1]["slots"]})
     source._update_blend(dt_util.start_of_local_day(today) + timedelta(hours=8))
     assert source.blend_runs[-1]["sources"] == ["dyntarnl", "epex", "jeroen"] and len(source.blend_runs) == 9
+    assert [r["sources"] for r in source.blend_jd_runs] == [["dyntarnl", "jeroen"]]
+    panel = source.panel(lambda moment: 0.20 if moment < now else None)["sources"]
+    assert panel["blend_jd"]["name"] == "ZEPHYR-mix (jeroen.nl + DynTarNL)" and panel["blend_jd"]["runs"] == 1

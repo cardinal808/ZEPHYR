@@ -60,3 +60,37 @@ def test_only_earlier_days_count() -> None:
     runs = [_run(day, [0.50] * 4)]
     assert source_skill(runs, lambda m: 0.20, _day, day.isoformat()) == {}
     assert source_skill(runs, lambda m: 0.20, _day, "2026-12-11")[1][2] == 4
+
+
+def test_a_source_that_repeats_another_does_not_count_twice() -> None:
+    """gratiz: DynTarNL already uses EpexPredictor. Here c makes exactly b's errors, a its own of the
+    same size. Weighted per source, b's view gets 2/3; from the covariance a and b's view get
+    half each, and a quarter where only a and c forecast still gets a fair blend."""
+    from zephyr_core.forecast_blend import covariance_weights, source_errors
+
+    real = 0.20
+    noise_a = [0.03 if (i * 7) % 3 else -0.03 for i in range(96)]
+    noise_b = [0.03 if i % 2 else -0.03 for i in range(96)]
+    history: dict[str, list[dict]] = {"a": [], "b": [], "c": []}
+    for back in range(10, 0, -1):
+        day = date(2026, 12, 20) - timedelta(days=back)
+        history["a"].append(_run(day, [real + n for n in noise_a]))
+        history["b"].append(_run(day, [real + n for n in noise_b]))
+        history["c"].append(_run(day, [real + n for n in noise_b]))
+    errors = source_errors(history, lambda m: real, _day, "2026-12-20")
+    assert len(errors[1]) == 960 and set(next(iter(errors[1].values()))) == {"a", "b", "c"}
+    cov = covariance_weights(["a", "b", "c"], errors[1], {})
+    assert cov is not None and cov["a"] == pytest.approx(0.5, abs=0.05)
+    assert cov["b"] + cov["c"] == pytest.approx(0.5, abs=0.05)
+    skills = {n: source_skill(r, lambda m: real, _day, "2026-12-20") for n, r in history.items()}
+    assert weights_for(skills, 1)["a"][0] == pytest.approx(1 / 3, abs=0.01)  # per source: counted twice
+    assert weights_for(skills, 1, errors)["a"][0] == pytest.approx(0.5, abs=0.05)
+
+
+def test_the_covariance_drops_a_source_that_only_adds_noise() -> None:
+    """A source whose errors are b's, only larger, adds nothing: (almost) no weight, never negative."""
+    from zephyr_core.forecast_blend import covariance_weights
+
+    errors = {f"q{i}": {"b": e, "c": e * 1.5} for i, e in enumerate([0.03, -0.03, 0.02, -0.01] * 1000)}
+    cov = covariance_weights(["b", "c"], errors, {})
+    assert cov is not None and cov["c"] < 0.05 and cov["b"] > 0.95 and min(cov.values()) >= 0
