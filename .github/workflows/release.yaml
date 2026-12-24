@@ -4,7 +4,7 @@ name: Release (nightly beta)
 # - a release is <year>.<month>.<n> (2026.12.1), made only by promote.yaml;
 # - a beta is the next release with b<n> (2026.12.2b1, b2, …), made here.
 #
-# Every night at 03:00 (Dutch time), and by hand (Actions → Release (nightly beta) → Run workflow,
+# Every night around 03:00 (Dutch time), and by hand (Actions → Release (nightly beta) → Run workflow,
 # for a fix that cannot wait): the change notes in changes/ of that day become one beta
 # (tools/apply_changes.py): one CHANGELOG section, the version in manifest.json, one commit on
 # main, and a pre-release v<beta> with that section as notes. HACS shows a pre-release only to
@@ -12,8 +12,11 @@ name: Release (nightly beta)
 # version any more.
 
 on:
+  # GitHub delays or drops scheduled runs at the top of the hour when it is busy (24-12: none ran).
+  # So off the hour, and a second time later as a catch-up: a run without new notes does nothing.
   schedule:
-    - cron: "0 2 * * *"  # 02:00 UTC = 03:00 in winter, 04:00 in summer
+    - cron: "17 2 * * *"  # 02:17 UTC = 03:17 in winter, 04:17 in summer
+    - cron: "43 5 * * *"  # catch-up, 06:43 in winter
   workflow_dispatch:
 
 permissions:
