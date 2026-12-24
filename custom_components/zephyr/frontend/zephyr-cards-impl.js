@@ -1953,7 +1953,16 @@ var Ye = {
 		not_before_on: "earliest start",
 		chip_run_window: "Per run · {from}–{time}",
 		gone: "{what} not found in Home Assistant: choose another sensor, or remove the consumer.",
-		gone_one: "This sensor is not (or no longer) in Home Assistant."
+		gone_one: "This sensor is not (or no longer) in Home Assistant.",
+		run_kwh: "kWh per programme",
+		run_minutes: "Duration",
+		minutes: "min",
+		run_default: "{v} (default)",
+		run_profile_hint: "Without a meter ZEPHYR plans with these values. Empty = the kind's default. The programme starts at the planned time: set a delayed start in the appliance's app, or let ZEPHYR Control start it.",
+		run_profile_hint_learn: "ZEPHYR learns the programme from the meter. Until then it plans with these values; empty = the kind's default.",
+		chip_profile_learned: "Programme learned",
+		chip_profile_filled: "Programme filled in",
+		chip_profile_default: "Programme default"
 	},
 	elsewhere: {
 		title: "Also in other integrations",
@@ -3320,7 +3329,16 @@ var Ye = {
 			not_before_on: "vroegste start",
 			chip_run_window: "Per beurt · {from}–{time}",
 			gone: "{what} niet gevonden in Home Assistant: kies een andere sensor, of verwijder de verbruiker.",
-			gone_one: "Deze sensor bestaat niet (meer) in Home Assistant."
+			gone_one: "Deze sensor bestaat niet (meer) in Home Assistant.",
+			run_kwh: "kWh per programma",
+			run_minutes: "Duur",
+			minutes: "min",
+			run_default: "{v} (standaard)",
+			run_profile_hint: "Zonder meter plant ZEPHYR met deze waarden. Leeg = de standaard van de soort. Het programma start op de geplande tijd: zet een uitgestelde start in de app van het apparaat, of laat ZEPHYR Control hem starten.",
+			run_profile_hint_learn: "ZEPHYR leert het programma van de meter. Tot die tijd plant hij met deze waarden; leeg = de standaard van de soort.",
+			chip_profile_learned: "Programma geleerd",
+			chip_profile_filled: "Programma ingevuld",
+			chip_profile_default: "Programma standaard"
 		},
 		elsewhere: {
 			title: "Ook in andere integraties",
