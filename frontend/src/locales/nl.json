@@ -1212,6 +1212,21 @@
         "label": "Rendement heen en terug",
         "help": "Leeg: gemeten door ZEPHYR.",
         "more": "Wat van een kWh die de accu in gaat er weer uit komt (laden × leveren). Ingevuld rekent de planner altijd hiermee, gelijk verdeeld over laden en leveren. Leeg: per set uit de meter van de set, anders gemeten aan de set zelf over zijn SOC (minstens een week), anders voorzichtig 85 %. Wat de sets zelf per vermogen melden, overschat het rendement en telt niet."
+      },
+      "exp_payback": {
+        "label": "Terugverdientijd tonen",
+        "help": "Toont op Besparing hoe lang het duurt voor de accu terugverdiend is.",
+        "more": "Experimenteel: de prognose rust eerst op je teruglevering van het afgelopen jaar en na 60 dagen op de gemeten besparing."
+      },
+      "battery_purchase_eur": {
+        "label": "Aanschafprijs accu",
+        "help": "Wat de accu kostte, inclusief btw.",
+        "more": "Zonder aanschafprijs toont ZEPHYR geen terugverdientijd."
+      },
+      "battery_start_date": {
+        "label": "Startdatum",
+        "help": "Wanneer de accu in gebruik kwam. Leeg: de eerste dag in het kostenlogboek.",
+        "more": "Vul hem in als de accu al voor ZEPHYR in gebruik was."
       }
     },
     "restarting": "ZEPHYR start opnieuw met de nieuwe instellingen…",

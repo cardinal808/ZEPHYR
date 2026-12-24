@@ -35,6 +35,8 @@ from .const import (
     CONF_APPLIANCE_PARTS,
     CONF_APPLIANCE_POWER,
     CONF_APPLIANCE_UNTIL,
+    CONF_BATTERY_PURCHASE,
+    CONF_BATTERY_START,
     CONF_CALIBRATION_DAYS,
     CONF_CAPACITY_OVERRIDE,
     CONF_COST_EXPORT_COUNTERS,
@@ -43,6 +45,7 @@ from .const import (
     CONF_CURTAIL_MODE,
     CONF_CURTAIL_SWITCH_OFF,
     CONF_EQUAL_POWER,
+    CONF_EXP_PAYBACK,
     CONF_FUSE_MARGIN,
     CONF_GRID_PHASES,
     CONF_GROUP_CURRENT,
@@ -980,6 +983,12 @@ class ZephyrOptionsFlow(OptionsFlow):
             vol.Optional(
                 CONF_TARIFF_CONTRACT_START, description={"suggested_value": options.get(CONF_TARIFF_CONTRACT_START)}
             ): selector.DateSelector(),
+            # Experimental: the payback time of the battery.
+            vol.Required(CONF_EXP_PAYBACK, default=bool(options.get(CONF_EXP_PAYBACK, False))): bool,
+            vol.Optional(CONF_BATTERY_PURCHASE, description={"suggested_value": options.get(CONF_BATTERY_PURCHASE)}): _box(
+                0, 100000, 1, "€"
+            ),
+            vol.Optional(CONF_BATTERY_START, description={"suggested_value": options.get(CONF_BATTERY_START)}): selector.DateSelector(),
             vol.Optional(CONF_TARIFF_CERTIFICATES, description={"suggested_value": options.get(CONF_TARIFF_CERTIFICATES)}): _box(
                 0, 0.2, "any", "€/kWh"
             ),

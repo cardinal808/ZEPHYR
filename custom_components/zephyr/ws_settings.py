@@ -275,8 +275,15 @@ def settings_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, An
                 item["status"] = _source_status(hass, entry, field.key, value)
             fields.append(item)
         groups.append({"key": group, "fields": fields, "modified": sum(1 for f in fields if f["modified"])})
+    # Settings → Experimental: not a group of its own (the panel shows it only once unlocked).
+    experimental = [
+        field.as_dict() | {"value": options.get(field.key, field.default), "modified": is_modified(field, options)}
+        for field in FIELDS
+        if field.group == "experimental"
+    ]
     return {
         "groups": groups,
+        "experimental": experimental,
         "supplier": supplier,
         # OPDRACHT-prijsbron-all-in-dubbel §4: no supplier (or own tariffs) with a supplier's price
         # sensor: the tariffs of that supplier count (Tibber → ``tibber``).

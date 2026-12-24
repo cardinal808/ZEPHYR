@@ -21,6 +21,8 @@ from typing import Any, Final
 from .const import (
     CONF_AC_PV_OUTLET,
     CONF_ALL_SETS_ACTIVE,
+    CONF_BATTERY_PURCHASE,
+    CONF_BATTERY_START,
     CONF_CALIBRATION_DAYS,
     CONF_COST_EXPORT_COUNTERS,
     CONF_COST_IMPORT_COUNTERS,
@@ -28,6 +30,7 @@ from .const import (
     CONF_CURTAIL_MODE,
     CONF_CURTAIL_SWITCH_OFF,
     CONF_EQUAL_POWER,
+    CONF_EXP_PAYBACK,
     CONF_FUSE_MARGIN,
     CONF_GRID_PHASES,
     CONF_GROUP_CURRENT,
@@ -133,6 +136,8 @@ from .const import (
 from .core.settings import Settings
 
 GROUPS: Final = ("general", "battery", "sources", "tariffs", "planner", "corrections", "vacation", "house", "testing")
+HIDDEN_GROUPS: Final = ("experimental",)
+"""Groups the panel shows only once unlocked (Settings → Experimental); not in the settings view's ``groups``."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -378,6 +383,10 @@ FIELDS: Final[tuple[Field, ...]] = (
     # OPDRACHT-taal-instelling: one language for the whole ZEPHYR (texts it makes itself, the panel). Live.
     Field(CONF_UI_LANGUAGE, "general", "select", UI_LANGUAGE_HA, options=UI_LANGUAGES),
     Field(CONF_LIVE_OFF_AFTER_RESTART, "testing", "bool", False),
+    # Experimental (Settings → Experimental, hidden in the panel until unlocked): the payback time.
+    Field(CONF_EXP_PAYBACK, "experimental", "bool", False),
+    Field(CONF_BATTERY_PURCHASE, "experimental", "number", None, "€", 0, 100000, 1, optional=True),
+    Field(CONF_BATTERY_START, "experimental", "date", None, optional=True),
 )
 
 BY_KEY: Final = {f.key: f for f in FIELDS}
