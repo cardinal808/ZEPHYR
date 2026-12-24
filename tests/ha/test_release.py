@@ -74,7 +74,7 @@ async def test_upgrade_from_an_old_version_keeps_the_data(
     costs = entry.runtime_data.costs
     after = costs.current
     assert costs.fill_version == FILL_VERSION and entry.minor_version >= 2
-    assert entry.options["live_off_after_restart"] is False
+    assert "live_off_after_restart" not in entry.options
     assert [r["start"] for r in after] == [r["start"] for r in before]
     assert all(r.get("status") in ("measured", "estimated") for r in after)
     assert sum(r["import_kwh"] for r in after) == pytest.approx(sum(r["import_kwh"] for r in before), abs=1e-6)

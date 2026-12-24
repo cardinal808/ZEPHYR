@@ -838,11 +838,6 @@
         "help": "Hours: when the battery can be refilled cheaply within this time, the plan may use the buffer. 0 = never.",
         "more": "Default 8 hours. On an expensive evening the battery then also delivers from the buffer, when it can be refilled within this time cheaply enough to pay off (after efficiency, wear and a € 0.05 margin). The plan refills the buffer afterwards. 0 = the buffer always stays."
       },
-      "live_off_after_restart": {
-        "label": "Live control off after a restart (test phase)",
-        "help": "Off (default): after a restart live control comes back on its own as soon as the grid meter reports and the sets are online (if it was on). On: it stays off and you switch it on yourself.",
-        "more": "Default off: after a restart live control comes back by itself. On only while testing, if you want to check after every restart before ZEPHYR controls the battery again."
-      },
       "vacation_when_away": {
         "label": "Vacation when nobody is home",
         "help": "On by itself after 24 hours with nobody home.",

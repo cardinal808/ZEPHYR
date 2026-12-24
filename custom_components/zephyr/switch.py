@@ -112,6 +112,8 @@ class ZephyrControlSwitch(ZephyrControlEntity, SwitchEntity, RestoreEntity):
         if not self._control.shadow:
             return  # live already: the control was handed over at a reload (handover.py)
         self._control.wanted_live = True
+        # ``live_off_after_restart`` is no setting any more (migration 1.10); it stays readable for
+        # development, where a test keeps live control off after a restart on purpose.
         issue_id = "live_off_after_restart"
         self._control.watch_leftover(issue_id if self._entry.options.get(CONF_LIVE_OFF_AFTER_RESTART, False) else "waiting_to_resume")
         if self._entry.options.get(CONF_LIVE_OFF_AFTER_RESTART, False):
