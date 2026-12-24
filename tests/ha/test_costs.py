@@ -1030,6 +1030,12 @@ async def test_the_payback_time_in_the_savings_view_only_when_switched_on(
     assert out["forecast"]["export_kwh_year"] == 2190
     assert [out["months"][0]["month"], out["months"][-1]["month"], len(out["months"])] == ["2026-11", "2027-12", 14]
     assert out["months"][0]["expected"] is True  # November: the current month is expected
+    # No set reachable for a while: the last known battery keeps the prognosis.
+    assert out["per_year_eur"] is not None and history.battery is not None
+    planner = entry.runtime_data.planner
+    with patch.object(type(planner), "_battery", return_value=None):
+        again = await payback()
+    assert isinstance(again, dict) and again["per_year_eur"] == out["per_year_eur"]
     # The start date set by hand.
     hass.config_entries.async_update_entry(entry, options={**entry.options, "battery_start_date": "2026-06-01"})
     await hass.async_block_till_done()
