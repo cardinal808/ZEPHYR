@@ -32,6 +32,8 @@ class ExportHistory:
         self.fetched_on: date | None = None
         self.entities: tuple[str, ...] = ()
         self._busy = False
+        self.battery: tuple[float, float] | None = None
+        """The last known usable capacity (kWh) and round trip, for while no set is reachable."""
 
     def wants_refresh(self, entities: tuple[str, ...], today: date) -> bool:
         return not self._busy and (self.fetched_on != today or self.entities != entities)
@@ -105,9 +107,12 @@ def payback_view(entry: ZephyrConfigEntry) -> dict[str, Any] | None:
     usable, efficiency = 0.0, DEFAULT_EFFICIENCY
     planner = runtime.planner
     battery = planner._battery() if planner is not None else None
-    if battery is not None:
+    if battery is not None and battery.battery().capacity_kwh > 0:
         usable = battery.battery().capacity_kwh
         efficiency = max(min(battery.eta_in * battery.eta_out, 1.0), 0.5)
+        history.battery = (usable, efficiency)
+    elif history.battery is not None:
+        usable, efficiency = history.battery  # no set reachable now: the last known battery
     market = _mean_market(entry)
     tariffs = costs.tariffs
 
