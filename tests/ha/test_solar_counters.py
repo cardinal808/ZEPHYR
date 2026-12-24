@@ -23,7 +23,7 @@ async def test_migration_makes_the_solar_counter_a_list(hass: HomeAssistant) -> 
     entry = MockConfigEntry(domain=DOMAIN, version=1, minor_version=5, options={"solar_energy_entity": A, "p1_entity": "sensor.p1"})
     entry.add_to_hass(hass)
     assert await async_migrate_entry(hass, entry)
-    assert entry.minor_version == 9
+    assert entry.minor_version == 10
     assert dict(entry.options) == {"solar_energy_entities": [A], "p1_entity": "sensor.p1", "price_forecast_source": "off"}
     empty = MockConfigEntry(domain=DOMAIN, version=1, minor_version=5, options={"solar_energy_entity": None})
     empty.add_to_hass(hass)
@@ -114,7 +114,7 @@ async def test_migration_drops_the_old_default_cost_per_charge_start(hass: HomeA
     old = MockConfigEntry(domain=DOMAIN, version=1, minor_version=8, options={"plan_charge_start_cost": 0.02})
     old.add_to_hass(hass)
     assert await async_migrate_entry(hass, old)
-    assert old.minor_version == 9 and "plan_charge_start_cost" not in old.options
+    assert old.minor_version == 10 and "plan_charge_start_cost" not in old.options
     own = MockConfigEntry(domain=DOMAIN, version=1, minor_version=8, options={"plan_charge_start_cost": 0.005})
     own.add_to_hass(hass)
     assert await async_migrate_entry(hass, own)

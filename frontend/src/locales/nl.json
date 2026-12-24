@@ -838,11 +838,6 @@
         "help": "Uren: valt er binnen deze tijd goedkoop bij te laden, dan mag het plan de buffer gebruiken. 0 = nooit.",
         "more": "Standaard 8 uur. Op een dure avond levert de accu dan ook uit de buffer, als er binnen deze tijd zo goedkoop bijgeladen kan worden dat het loont (ook na rendement, slijtage en € 0,05 marge). Het plan laadt de buffer daarna weer bij. 0 = de buffer blijft altijd staan."
       },
-      "live_off_after_restart": {
-        "label": "Live sturen uit na een herstart (testfase)",
-        "help": "Uit (standaard): na een herstart komt live sturen vanzelf terug zodra de netmeter meldt en de sets online zijn (als het aan stond). Aan: het blijft uit en je zet het zelf weer aan.",
-        "more": "Standaard uit: na een herstart komt live sturen vanzelf terug. Aan alleen tijdens het testen, als je na elke herstart eerst wilt kijken voordat ZEPHYR de accu weer stuurt."
-      },
       "vacation_when_away": {
         "label": "Vakantie als niemand thuis is",
         "help": "Vanzelf aan na 24 uur zonder iemand thuis.",

@@ -39,7 +39,6 @@ from .const import (
     CONF_HOUSE_COOLING_LIMIT,
     CONF_HOUSE_HEATING_LIMIT,
     CONF_HOUSE_TEMPERATURE,
-    CONF_LIVE_OFF_AFTER_RESTART,
     CONF_MAIN_FUSE,
     CONF_MAX_CHARGE_POWER,
     CONF_MAX_DELIVER_POWER,
@@ -382,7 +381,6 @@ FIELDS: Final[tuple[Field, ...]] = (
     Field(CONF_HA_NOTIFICATIONS, "general", "bool", True),
     # OPDRACHT-taal-instelling: one language for the whole ZEPHYR (texts it makes itself, the panel). Live.
     Field(CONF_UI_LANGUAGE, "general", "select", UI_LANGUAGE_HA, options=UI_LANGUAGES),
-    Field(CONF_LIVE_OFF_AFTER_RESTART, "testing", "bool", False),
     # Experimental (Settings → Experimental, hidden in the panel until unlocked): the payback time.
     Field(CONF_EXP_PAYBACK, "experimental", "bool", False),
     Field(CONF_BATTERY_PURCHASE, "experimental", "number", None, "€", 0, 100000, 1, optional=True),

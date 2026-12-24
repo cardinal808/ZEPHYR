@@ -793,6 +793,12 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry[Any]) -> b
         if options.get(CONF_PLAN_CHARGE_START_COST) == OLD_DEFAULT_PLAN_CHARGE_START_COST:
             options.pop(CONF_PLAN_CHARGE_START_COST)
         hass.config_entries.async_update_entry(entry, options=options, minor_version=9)
+    if entry.minor_version < 10:
+        # 1.10: *live control off after a restart* had no place in the panel any more since the Testing
+        # group went (8-12); whoever had it on was stuck in shadow mode after every restart. Dropped.
+        options = dict(entry.options)
+        options.pop(CONF_LIVE_OFF_AFTER_RESTART, None)
+        hass.config_entries.async_update_entry(entry, options=options, minor_version=10)
     return True
 
 
