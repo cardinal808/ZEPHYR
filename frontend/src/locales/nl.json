@@ -2002,7 +2002,11 @@
     "pb_note_measured": "Gemeten sinds {since}; de maanden zonder meting zijn geschat met het seizoen. De terugverdientijd telt vanaf de start.",
     "pb_note_export": "De accu telt nog niet lang genoeg mee: prognose met {kwh} kWh, {eff} % rendement en {export} kWh teruglevering per jaar uit je meter.",
     "pb_pending": "ZEPHYR haalt je teruglevering van het afgelopen jaar op; de prognose volgt zo.",
-    "pb_sub_nodate": "≈ {y} jaar en {m} maanden"
+    "pb_sub_nodate": "≈ {y} jaar en {m} maanden",
+    "pb_prev": "Vorig jaar",
+    "pb_next": "Volgend jaar",
+    "pb_measured_sum": "gemeten {eur}",
+    "pb_expected_sum": "verwacht {eur}"
   },
   "flow": {
     "title": "Nu",

@@ -1182,7 +1182,11 @@ var Ye = {
 		pb_note_measured: "Measured since {since}; months without data are estimated from the season. The payback time counts from the start.",
 		pb_note_export: "The battery has not counted long enough: forecast with {kwh} kWh, {eff} % efficiency and {export} kWh export per year from your meter.",
 		pb_pending: "ZEPHYR is fetching your export of the past year; the forecast follows shortly.",
-		pb_sub_nodate: "≈ {y} years and {m} months"
+		pb_sub_nodate: "≈ {y} years and {m} months",
+		pb_prev: "Previous year",
+		pb_next: "Next year",
+		pb_measured_sum: "measured {eur}",
+		pb_expected_sum: "expected {eur}"
 	},
 	flow: {
 		title: "Now",
@@ -2575,7 +2579,11 @@ var Ye = {
 			pb_note_measured: "Gemeten sinds {since}; de maanden zonder meting zijn geschat met het seizoen. De terugverdientijd telt vanaf de start.",
 			pb_note_export: "De accu telt nog niet lang genoeg mee: prognose met {kwh} kWh, {eff} % rendement en {export} kWh teruglevering per jaar uit je meter.",
 			pb_pending: "ZEPHYR haalt je teruglevering van het afgelopen jaar op; de prognose volgt zo.",
-			pb_sub_nodate: "≈ {y} jaar en {m} maanden"
+			pb_sub_nodate: "≈ {y} jaar en {m} maanden",
+			pb_prev: "Vorig jaar",
+			pb_next: "Volgend jaar",
+			pb_measured_sum: "gemeten {eur}",
+			pb_expected_sum: "verwacht {eur}"
 		},
 		flow: {
 			title: "Nu",

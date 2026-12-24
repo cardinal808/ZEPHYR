@@ -1257,7 +1257,11 @@ var st = {
 		pb_note_measured: "Measured since {since}; months without data are estimated from the season. The payback time counts from the start.",
 		pb_note_export: "The battery has not counted long enough: forecast with {kwh} kWh, {eff} % efficiency and {export} kWh export per year from your meter.",
 		pb_pending: "ZEPHYR is fetching your export of the past year; the forecast follows shortly.",
-		pb_sub_nodate: "≈ {y} years and {m} months"
+		pb_sub_nodate: "≈ {y} years and {m} months",
+		pb_prev: "Previous year",
+		pb_next: "Next year",
+		pb_measured_sum: "measured {eur}",
+		pb_expected_sum: "expected {eur}"
 	},
 	flow: {
 		title: "Now",
@@ -2650,7 +2654,11 @@ var st = {
 			pb_note_measured: "Gemeten sinds {since}; de maanden zonder meting zijn geschat met het seizoen. De terugverdientijd telt vanaf de start.",
 			pb_note_export: "De accu telt nog niet lang genoeg mee: prognose met {kwh} kWh, {eff} % rendement en {export} kWh teruglevering per jaar uit je meter.",
 			pb_pending: "ZEPHYR haalt je teruglevering van het afgelopen jaar op; de prognose volgt zo.",
-			pb_sub_nodate: "≈ {y} jaar en {m} maanden"
+			pb_sub_nodate: "≈ {y} jaar en {m} maanden",
+			pb_prev: "Vorig jaar",
+			pb_next: "Volgend jaar",
+			pb_measured_sum: "gemeten {eur}",
+			pb_expected_sum: "verwacht {eur}"
 		},
 		flow: {
 			title: "Nu",
@@ -3515,7 +3523,7 @@ function pt(e, t) {
 	return r && ft.has(r) ? F(t, `ws_errors.${r}`, n.translation_placeholders ?? {}) : n.message ?? String(e);
 }
 // src/build.ts
-var mt = "zephyr-build:52250d81c68e", ht = mt.slice(13);
+var mt = "zephyr-build:faf80dbf5dc2", ht = mt.slice(13);
 function gt(e) {
 	return !!e && ht !== "dev" && e !== ht;
 }
@@ -21291,7 +21299,7 @@ var Q = class extends C {
 		wc = this;
 	}
 	constructor(...e) {
-		super(...e), this.solarFromSets = !1, this.uiLang = "en", this.locale = "en", this.timeZone = "UTC", this.admin = !1, this.period = "today", this.usePeriod = "today", this.repairForm = {
+		super(...e), this.solarFromSets = !1, this.uiLang = "en", this.locale = "en", this.timeZone = "UTC", this.admin = !1, this.period = "today", this.pbYear = null, this.usePeriod = "today", this.repairForm = {
 			date: "",
 			counters: "solar",
 			mode: "statistics"
@@ -21400,7 +21408,7 @@ var Q = class extends C {
 			"O",
 			"N",
 			"D"
-		], c = (/* @__PURE__ */ new Date()).getMonth() + 1;
+		], c = (/* @__PURE__ */ new Date()).getMonth() + 1, l = e.months.some((e) => typeof e.month == "string");
 		return b`<section class="card payback" aria-labelledby="sv-pb">
       <div class="head">
         <h2 id="sv-pb">${this.tr("savings.pb_title")}</h2>
@@ -21452,23 +21460,7 @@ var Q = class extends C {
             </div>
           </div>
         </div>
-        <div class="pbright">
-          <span class="muted">${this.tr("savings.pb_months")}</span>
-          <div class="pbcols">
-            ${e.months.map((e) => b`<i
-                  class=${e.expected ? "exp" : e.month === c ? "now" : ""}
-                  style="height:${(e.eur ?? 0) / o * 100}%"
-                  title=${e.eur == null ? "–" : k(e.eur, this.locale)}
-                ></i>`)}
-          </div>
-          <div class="pbaxis">
-            ${s.map((e, t) => b`<span class=${t + 1 === c ? "now" : ""}>${e}</span>`)}
-          </div>
-          <span class="legend"
-            ><i class="sw"></i>${this.tr("savings.pb_measured")}
-            <i class="sw exp"></i>${this.tr("savings.pb_expected")}</span
-          >
-        </div>
+        ${l ? this.renderPaybackAhead(e) : this.renderPaybackYear(e, o, s, c)}
       </div>
       <p class="muted">
         ${e.basis === "export" && e.forecast ? this.tr("savings.pb_note_export", {
@@ -21478,6 +21470,81 @@ var Q = class extends C {
 		}) : this.tr("savings.pb_note_measured", { since: this.date(e.since) })}
       </p>
     </section>`;
+	}
+	renderPaybackYear(e, t, n, r) {
+		return b`<div class="pbright">
+      <span class="muted">${this.tr("savings.pb_months")}</span>
+      <div class="pbcols">
+        ${e.months.map((e) => b`<i
+              class=${e.expected ? "exp" : e.month === r ? "now" : ""}
+              style="height:${(e.eur ?? 0) / t * 100}%"
+              title=${e.eur == null ? "–" : k(e.eur, this.locale)}
+            ></i>`)}
+      </div>
+      <div class="pbaxis">
+        ${n.map((e, t) => b`<span class=${t + 1 === r ? "now" : ""}>${e}</span>`)}
+      </div>
+      <span class="legend"
+        ><i class="sw"></i>${this.tr("savings.pb_measured")}
+        <i class="sw exp"></i>${this.tr("savings.pb_expected")}</span
+      >
+    </div>`;
+	}
+	renderPaybackAhead(e) {
+		let t = new Map(e.months.map((e) => [String(e.month), e])), n = [...new Set(e.months.map((e) => Number(String(e.month).slice(0, 4))))].sort(), r = (/* @__PURE__ */ new Date()).getFullYear(), i = (/* @__PURE__ */ new Date()).getMonth() + 1, a = i >= 11 && n.includes(r + 1) ? r + 1 : r, o = this.pbYear ?? (n.includes(a) ? a : n[n.length - 1]), s = n.indexOf(o), c = Array.from({ length: 12 }, (e, n) => {
+			let r = `${o}-${String(n + 1).padStart(2, "0")}`;
+			return {
+				key: r,
+				x: t.get(r)
+			};
+		}), l = Math.max(...e.months.map((e) => e.eur ?? 0), .01), u = c.reduce((e, t) => e + (t.x && !t.x.expected ? t.x.eur ?? 0 : 0), 0), d = c.reduce((e, t) => e + (t.x?.expected ? t.x.eur ?? 0 : 0), 0), f = (e) => E(this.locale, {
+			month: "narrow",
+			timeZone: "UTC"
+		}).format(/* @__PURE__ */ new Date(`${e}-15T00:00:00Z`)), p = `${r}-${String(i).padStart(2, "0")}`;
+		return b`<div class="pbright">
+      <div class="pbnav">
+        <span class="muted">${this.tr("savings.pb_months")}</span>
+        <span class="pbyear">
+          <button
+            type="button"
+            ?disabled=${s <= 0}
+            aria-label=${this.tr("savings.pb_prev")}
+            @click=${() => this.pbYear = n[s - 1]}
+          >
+            ‹
+          </button>
+          <b>${o}</b>
+          <button
+            type="button"
+            ?disabled=${s >= n.length - 1}
+            aria-label=${this.tr("savings.pb_next")}
+            @click=${() => this.pbYear = n[s + 1]}
+          >
+            ›
+          </button>
+        </span>
+      </div>
+      <div class="pbcols ahead">
+        ${c.map(({ key: e, x: t }) => b`<span
+              class="pbcol"
+              title=${t?.eur == null ? "–" : k(t.eur, this.locale)}
+              ><small>${t?.eur == null ? "" : this.eur0(t.eur)}</small
+              ><i
+                class="${t?.expected ? "exp" : "meas"}${e === p ? " now" : ""}"
+                style="height:${(t?.eur ?? 0) / l * 85}%"
+              ></i
+            ></span>`)}
+      </div>
+      <div class="pbaxis">
+        ${c.map(({ key: e }) => b`<span class=${e === p ? "now" : ""}>${f(e)}</span>`)}
+      </div>
+      <span class="legend"
+        >${u > 0 ? b`<i class="sw"></i
+                >${this.tr("savings.pb_measured_sum", { eur: this.eur0(u) })}` : S}
+        ${d > 0 ? b`<i class="sw exp"></i
+                >${this.tr("savings.pb_expected_sum", { eur: this.eur0(d) })}` : S}</span
+      >
+    </div>`;
 	}
 	eur0(e) {
 		return k(Math.round(e), this.locale).replace(/[,.]00(?=\D*$)/, "");
@@ -22572,6 +22639,73 @@ var Q = class extends C {
       flex: 1;
       text-align: center;
     }
+    .pbcols.ahead {
+      height: 140px;
+    }
+    .pbcol {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 3px;
+      min-width: 0;
+    }
+    .pbcol small {
+      font-size: 11px;
+      color: var(--z-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .pbcol i {
+      flex: none;
+      width: 100%;
+      border-radius: 4px 4px 0 0;
+    }
+    .pbcol i.meas {
+      background: var(--z-export);
+    }
+    .pbcol i.exp {
+      background: color-mix(in srgb, var(--z-export) 35%, transparent);
+    }
+    .pbcol i.now {
+      outline: 2px solid var(--z-text);
+      outline-offset: -2px;
+    }
+    .pbnav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .pbyear {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--z-track);
+      border-radius: 999px;
+      padding: 2px;
+    }
+    .pbyear b {
+      font-variant-numeric: tabular-nums;
+      min-width: 44px;
+      text-align: center;
+    }
+    .pbyear button {
+      border: 0;
+      background: transparent;
+      color: var(--z-text);
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .pbyear button:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
     .pbaxis span.now {
       color: var(--z-text);
       font-weight: 700;
@@ -23291,7 +23425,7 @@ var Q = class extends C {
   `;
 	}
 };
-R([w({ attribute: !1 })], Q.prototype, "view", void 0), R([w({ attribute: !1 })], Q.prototype, "solarFromSets", void 0), R([w({ attribute: !1 })], Q.prototype, "uiLang", void 0), R([w()], Q.prototype, "locale", void 0), R([w()], Q.prototype, "timeZone", void 0), R([w({ type: Boolean })], Q.prototype, "admin", void 0), R([w({ attribute: !1 })], Q.prototype, "states", void 0), R([w({ attribute: !1 })], Q.prototype, "backfill", void 0), R([w({ attribute: !1 })], Q.prototype, "confirmDay", void 0), R([w({ attribute: !1 })], Q.prototype, "repair", void 0), R([T()], Q.prototype, "period", void 0), R([T()], Q.prototype, "usePeriod", void 0), R([T()], Q.prototype, "repairForm", void 0), R([T()], Q.prototype, "repairOther", void 0), R([T()], Q.prototype, "repairAsk", void 0), R([T()], Q.prototype, "repairBusy", void 0), R([T()], Q.prototype, "repairResult", void 0), R([T()], Q.prototype, "form", void 0), R([T()], Q.prototype, "busy", void 0), R([T()], Q.prototype, "result", void 0), R([T()], Q.prototype, "batteryOnly", void 0), R([T()], Q.prototype, "dayPick", void 0), R([T()], Q.prototype, "billYear", void 0), Q = wc = R([o("zephyr-savings")], Q);
+R([w({ attribute: !1 })], Q.prototype, "view", void 0), R([w({ attribute: !1 })], Q.prototype, "solarFromSets", void 0), R([w({ attribute: !1 })], Q.prototype, "uiLang", void 0), R([w()], Q.prototype, "locale", void 0), R([w()], Q.prototype, "timeZone", void 0), R([w({ type: Boolean })], Q.prototype, "admin", void 0), R([w({ attribute: !1 })], Q.prototype, "states", void 0), R([w({ attribute: !1 })], Q.prototype, "backfill", void 0), R([w({ attribute: !1 })], Q.prototype, "confirmDay", void 0), R([w({ attribute: !1 })], Q.prototype, "repair", void 0), R([T()], Q.prototype, "period", void 0), R([T()], Q.prototype, "pbYear", void 0), R([T()], Q.prototype, "usePeriod", void 0), R([T()], Q.prototype, "repairForm", void 0), R([T()], Q.prototype, "repairOther", void 0), R([T()], Q.prototype, "repairAsk", void 0), R([T()], Q.prototype, "repairBusy", void 0), R([T()], Q.prototype, "repairResult", void 0), R([T()], Q.prototype, "form", void 0), R([T()], Q.prototype, "busy", void 0), R([T()], Q.prototype, "result", void 0), R([T()], Q.prototype, "batteryOnly", void 0), R([T()], Q.prototype, "dayPick", void 0), R([T()], Q.prototype, "billYear", void 0), Q = wc = R([o("zephyr-savings")], Q);
 // src/zephyr-panel.ts
 var Ac = [], jc = "/zephyr_static", Mc = [
 	[

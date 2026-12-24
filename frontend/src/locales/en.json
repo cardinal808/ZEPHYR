@@ -2002,7 +2002,11 @@
     "pb_note_measured": "Measured since {since}; months without data are estimated from the season. The payback time counts from the start.",
     "pb_note_export": "The battery has not counted long enough: forecast with {kwh} kWh, {eff} % efficiency and {export} kWh export per year from your meter.",
     "pb_pending": "ZEPHYR is fetching your export of the past year; the forecast follows shortly.",
-    "pb_sub_nodate": "≈ {y} years and {m} months"
+    "pb_sub_nodate": "≈ {y} years and {m} months",
+    "pb_prev": "Previous year",
+    "pb_next": "Next year",
+    "pb_measured_sum": "measured {eur}",
+    "pb_expected_sum": "expected {eur}"
   },
   "flow": {
     "title": "Now",
