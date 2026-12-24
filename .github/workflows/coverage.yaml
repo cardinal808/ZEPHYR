@@ -1,0 +1,86 @@
+name: Test coverage
+
+# How much of the code the tests run (OPDRACHT-kwaliteitsschaal-kleine-punten §4). Only measured:
+# no threshold, nothing turns red for a low figure. On main and every night, not on pull requests,
+# so the pull request checks stay as fast as they are (coverage slows the simulator down a lot).
+# The result per module, lowest first, is in the summary of the run (Actions → Test coverage).
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "29 3 * * *"  # 04:29 in winter, after the nightly beta
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coverage
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: Core and simulator
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: pip install -r requirements_test.txt pytest-cov
+      - name: Pytest with coverage
+        # The core is loaded as zephyr_core straight from custom_components/zephyr/core: coverage
+        # counts by file path, so it is the same files as in the Home Assistant job.
+        run: COVERAGE_FILE=.coverage.core pytest tests/core tests/scenarios -p no:homeassistant -q --cov --cov-config=.coveragerc --cov-report=
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-core
+          path: .coverage.core
+          include-hidden-files: true
+
+  homeassistant:
+    name: Integration (Home Assistant)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: pip install -r requirements_test_ha.txt pytest-cov
+      - name: Pytest with coverage
+        run: COVERAGE_FILE=.coverage.ha pytest tests/ha -n auto -q --cov --cov-config=.coveragerc --cov-report=
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-ha
+          path: .coverage.ha
+          include-hidden-files: true
+
+  report:
+    name: Report
+    needs: [core, homeassistant]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: pip install coverage
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: coverage-*
+          merge-multiple: true
+      - name: Combine and report
+        run: |
+          coverage combine --rcfile=.coveragerc .coverage.core .coverage.ha
+          {
+            echo "## Test coverage (no threshold)"
+            echo
+            echo "Per module, lowest first; \`core/vendor\` and the built panel left out."
+            echo
+            coverage report --rcfile=.coveragerc --format=markdown --sort=cover
+          } >> "$GITHUB_STEP_SUMMARY"
+          coverage report --rcfile=.coveragerc --sort=cover | tail -1
