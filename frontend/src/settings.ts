@@ -603,7 +603,18 @@ export interface TariffOption {
   checked?: string | null;
 }
 
+/** OPDRACHT-terugverdientijd (#827): the fields of the hidden group *Experimental*. */
+export const PAYBACK_SWITCH = "exp_payback";
+export const PAYBACK_FIELDS = ["battery_purchase_eur", "battery_start_date"];
+
+/** The purchase price and start date only show with the payback switch on. */
+export function paybackFieldShown(key: string, switchOn: unknown): boolean {
+  return !PAYBACK_FIELDS.includes(key) || switchOn === true;
+}
+
 export interface SettingsView {
+  /** #827: fields of the hidden group *Experimental*, in the same shape as a group's. */
+  experimental?: SettingField[];
   /** Core 0.16: what the saved supplier offers and which options are on. */
   tariff_options?: { available: TariffOption[]; on: string[] };
   /** OPDRACHT-zon-van-sets: no solar counter chosen and the sets report solar: they count it. */
@@ -1008,7 +1019,9 @@ export class ZephyrSettings extends LitElement {
     const groups = [
       ...view.groups.filter((g) => !(this.consumers && g.key === "house")),
       ABOUT_GROUP,
-      ...(this.experimental ? [EXPERIMENTAL_GROUP] : []),
+      ...(this.experimental
+        ? [{ ...EXPERIMENTAL_GROUP, fields: view.experimental ?? [] }]
+        : []),
     ];
     const index = Math.min(this.group, groups.length - 1);
     const current = groups[index];
@@ -1037,8 +1050,8 @@ export class ZephyrSettings extends LitElement {
           </h2>
         </div>
         ${current === ABOUT_GROUP ? this.renderAbout() : nothing}
-        ${current === EXPERIMENTAL_GROUP ? this.renderExperimental() : nothing}
-        ${view.can_edit || current === ABOUT_GROUP || current === EXPERIMENTAL_GROUP ? nothing : html`<p class="note">${this.tr("settings.readonly")}</p>`}
+        ${current.key === "experimental" ? this.renderExperimental(current) : nothing}
+        ${view.can_edit || current === ABOUT_GROUP || (current.key === "experimental" && !current.fields.length) ? nothing : html`<p class="note">${this.tr("settings.readonly")}</p>`}
         ${this.restarting || this.reloading ? html`<p class="note" role="status">${this.tr("settings.restarting")}</p>` : nothing}
         ${current.fields.some((f) => f.reload) ? html`<p class="muted">${this.tr("settings.reload_note")}</p>` : nothing}
         ${
@@ -1259,10 +1272,10 @@ export class ZephyrSettings extends LitElement {
   }
 
   /** *Experimental*: functions to try before they are finished. */
-  private renderExperimental(): TemplateResult {
+  private renderExperimental(g: SettingsGroup): TemplateResult {
     return html`<div class="about">
       <p>${this.tr("settings.experimental.intro")}</p>
-      <p class="muted">${this.tr("settings.experimental.none")}</p>
+      ${g.fields.length ? nothing : html`<p class="muted">${this.tr("settings.experimental.none")}</p>`}
       <button
         type="button"
         class="linkish"
@@ -1911,9 +1924,10 @@ export class ZephyrSettings extends LitElement {
   }
 
   private fieldByKey(key: string): SettingField | undefined {
-    return this.view?.groups
-      .flatMap((g) => g.fields)
-      .find((x) => x.key === key);
+    return [
+      ...(this.view?.groups.flatMap((g) => g.fields) ?? []),
+      ...(this.view?.experimental ?? []),
+    ].find((x) => x.key === key);
   }
 
   /** A change in the draft that is saved: a visible field, or one chosen in a list instead of its
@@ -1944,6 +1958,10 @@ export class ZephyrSettings extends LitElement {
   }
 
   private visible(f: SettingField): boolean {
+    if (PAYBACK_FIELDS.includes(f.key)) {
+      const sw = this.fieldByKey(PAYBACK_SWITCH);
+      if (!paybackFieldShown(f.key, sw ? this.shown(sw) : false)) return false;
+    }
     // Chosen in the list of forecast sources (OPDRACHT-ui-prijsverwachting-bronkeuze).
     if (f.key === "price_forecast_entity" && this.loadForecastSources)
       return false;
