@@ -3,8 +3,10 @@
 Two ways to know what the battery saves in a year:
 
 * **measured** (from ``MEASURED_DAYS`` days of the cost log on): the battery's savings per day as on
-  *Besparing*. With a full year measured, the last 365 days; before that, the days measured spread
-  over the year with a seasonal shape (``season_weights``).
+  *Besparing*; when net metering ends within the coming year, those days priced without it
+  (``rate_by_day``), since the battery saves more once export no longer nets against import.
+  With a full year measured, the last 365 days; before that, the days measured spread over the
+  year with a seasonal shape (``season_weights``).
 * **export** (before that): what the battery could have stored of last year's export, a day at a
   time (at most its usable capacity a day), times its efficiency and what a stored kWh is worth
   (import price minus what exporting it pays).
@@ -64,11 +66,15 @@ def payback(
     usable_kwh: float,
     efficiency: float,
     value_per_kwh: Callable[[int], float],
+    rate_by_day: Mapping[date, float] | None = None,
 ) -> dict[str, Any]:
     """The payback figures (the ``payback`` of ``zephyr/savings``). ``value_per_kwh(month)``: € per
-    kWh taken from the battery instead of the grid, for that month of the coming year."""
+    kWh taken from the battery instead of the grid, for that month of the coming year.
+    ``rate_by_day``: the same days' savings as the coming year will price them (without net
+    metering); the prognosis rests on these, what is saved so far stays ``saved_by_day``."""
     measured = {d: v for d, v in saved_by_day.items() if since <= d <= today}
     saved_total = sum(measured.values())
+    rate = measured if rate_by_day is None else {d: rate_by_day.get(d, v) for d, v in measured.items()}
     weights = season_weights(export_by_day, usable_kwh)
     per_year: float | None = None
     per_month: dict[int, float] = {}
@@ -76,12 +82,12 @@ def payback(
     if len(measured) >= MEASURED_DAYS:
         basis = "measured"
         if len(measured) >= 365:
-            last = {d: v for d, v in measured.items() if d > today - timedelta(days=365)}
+            last = {d: v for d, v in rate.items() if d > today - timedelta(days=365)}
             per_year = sum(last.values())
             for d, v in last.items():
                 per_month[d.month] = per_month.get(d.month, 0.0) + v
         else:
-            base = saved_total / sum(weights[d.month] for d in measured) if measured else 0.0
+            base = sum(rate.values()) / sum(weights[d.month] for d in measured) if measured else 0.0
             per_month = {m: base * weights[m] * _days_in(today.year, m) for m in range(1, 13)}
             per_year = sum(per_month.values())
     else:
@@ -134,6 +140,8 @@ def payback(
         "years": years,
         "ready_month": ready_month,
         "basis": basis,
+        # The prognosis without net metering: the measured days priced as the coming year will be.
+        "no_net_metering": rate_by_day is not None and basis == "measured",
         "days_measured": len(measured),
         "months": months,
     }

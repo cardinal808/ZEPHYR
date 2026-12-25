@@ -1042,3 +1042,11 @@ async def test_the_payback_time_in_the_savings_view_only_when_switched_on(
     entry.runtime_data.export_history = history
     out = await payback()
     assert isinstance(out, dict) and out["since"] == "2026-06-01"
+    # Measured long enough: the prognosis prices the days without net metering (it ends 1-1-2027).
+    costs = entry.runtime_data.costs
+    day = {"quarters": 96, "priced": 96, "cost": 1.0, "cost_no_battery": 1.5, "saldering": 0.1, "saldering_no_battery": 0.4}
+    costs.days = {(today - timedelta(days=i)).isoformat(): dict(day) for i in range(70)}
+    out = await payback()
+    assert isinstance(out, dict) and out["basis"] == "measured" and out["no_net_metering"] is True
+    assert out["saved_total_eur"] == pytest.approx(0.5 * 70, abs=0.5)
+    assert out["per_year_eur"] == pytest.approx(0.8 * 365, rel=0.05)
