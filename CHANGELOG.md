@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### 2026.12.2b3
+#### Together and the planner keep to each set's own maximum
+The planner's total charge and deliver power now keeps to each set's own maximum and counts a set with *Use set* off as 0 W, as the controller already did. The *Together* line on the batteries page shows that same total (own maxima, the general maximum and the circuits) instead of the sum of what the sets report.
+
+#### Payback prognosis without net metering
+When net metering ends within the coming year, the payback prognosis prices the measured days without it: the battery's saving per day plus the netting it took off the export. What is saved so far and the past months stay as measured. `payback.no_net_metering` says so.
+
+#### Payback card: says when the forecast is without net metering
+- When the payback forecast from the savings so far is computed without net metering, the card says so, so it is clear why the expected months are higher than the measured ones. Only where net metering ends; in Belgium the line stays as it was.
+
+#### Price source list: no gas sensor, one line per Nord Pool area
+The price source list could show EnergyZero's gas price as the recommended electricity source when its (translated) name sorted first; gas sensors are now never picked. The core Nord Pool integration's other sensors (such as *last updated*) are no longer listed as "not supported yet"; its price of now stands for the area.
+
+#### A water heater's day no longer splits the night at midnight
+A water heater planned as kWh per day had the calendar day, so the cheap night was split at midnight into two runs, and one that may not be interrupted was switched on twice a night. Its day now ends at its last *Hot at* time; without one, a heater that may not be interrupted has its day from 07:00 to 07:00. One that may be interrupted keeps the calendar day.
+
 ### 2026.12.2b2
 #### Diagnostics: the last appliance choices with every start judged
 The diagnostics keep the last ten choices of planned appliance runs: when, the window, the chosen start, the cheapest start, and every start that was judged with its cost. They stay after the run has started or was cancelled, so a choice from the evening before can still be explained the next day.
