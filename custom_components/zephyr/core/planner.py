@@ -11,10 +11,12 @@ Actions (§1):
 * ``H`` hold: the battery does not deliver, the house takes from the grid
   (solar surplus still goes in);
 * ``N`` deliver what the house needs (zero on the meter);
-* ``X`` deliver at full power, the rest to the grid (only when allowed).
+* ``X`` deliver at full power, the rest to the grid (only when allowed);
+* ``H0`` hold, the solar surplus to the grid instead of into the battery: solar as a choice (PU1).
 
-Not yet in this version: calibration penalty (§3.5), PU1, PU2, PU4–PU6 (§12). PU3 (wear
-cost per kWh) is a setting, off by default until the backtest justifies a value.
+The calibration penalty (§3.5) is in. A careful solar forecast (PU6) is applied to the solar
+input before the planner (``core.solar_history.careful``). Not in this version: PU2 and PU4
+(§12). PU3 (wear cost per kWh) is a setting.
 """
 
 from __future__ import annotations
