@@ -227,3 +227,39 @@ async def test_energyzero_is_read_through_its_action(
     assert len(ours) == 1 and ours[0]["entity"] == "sensor.energyzero_current_market_price"
     assert ours[0]["readable"] is True and ours[0]["status"] == "bare" and ours[0]["resolution_minutes"] == 15
     assert found["recommended"] == "sensor.energyzero_current_market_price"
+
+
+async def test_energyzero_never_stands_for_gas_and_nord_pools_other_sensors_stay_out(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """25-12: with Dutch entity names the gas price came first and was recommended; HA's Nord Pool
+    *last updated* was listed as "not supported yet"."""
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.zephyr.price_sources import async_sources
+
+    entry = await _setup(hass, fake_sets, freezer)
+    registry = er.async_get(hass)
+    ez = MockConfigEntry(domain="energyzero", data={})
+    ez.add_to_hass(hass)
+    for uid, name in (
+        (f"{ez.entry_id}_today_gas_current_hour_price", "meterkast_gas_market_price_marktprijs_huidig_uur"),
+        (f"{ez.entry_id}_today_energy_current_hour_price", "meterkast_stroomprijs_huidig_uur"),
+    ):
+        registry.async_get_or_create("sensor", "energyzero", uid, config_entry=ez, suggested_object_id=name)
+    gas_only = MockConfigEntry(domain="energyzero", data={})
+    gas_only.add_to_hass(hass)
+    registry.async_get_or_create(
+        "sensor", "energyzero", f"{gas_only.entry_id}_today_gas_current_hour_price", config_entry=gas_only, suggested_object_id="gas_prijs"
+    )
+    np = MockConfigEntry(domain="nordpool", data={})
+    np.add_to_hass(hass)
+    registry.async_get_or_create(
+        "sensor", "nordpool", "NL-last_updated", config_entry=np, suggested_object_id="nord_pool_laatst_bijgewerkt"
+    )
+    _reference(aioclient_mock)
+    found = await async_sources(hass, entry)
+    entities = [c["entity"] for c in found["candidates"]]
+    assert "sensor.meterkast_stroomprijs_huidig_uur" in entities
+    assert not any("gas" in e for e in entities)
+    assert "sensor.nord_pool_laatst_bijgewerkt" not in entities

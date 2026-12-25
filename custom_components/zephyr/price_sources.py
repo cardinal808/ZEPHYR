@@ -126,11 +126,19 @@ async def _core_today(hass: HomeAssistant, config_entry: str, area: str) -> list
 
 
 def _energyzero_sensor(registry: er.EntityRegistry, config_entry: str) -> str | None:
-    """The sensor that stands for EnergyZero in the list: its current market price, else the first."""
-    sensors = sorted(e.entity_id for e in registry.entities.values() if e.config_entry_id == config_entry and e.domain == "sensor")
-    market = [s for s in sensors if "market" in s and "current" in s] or [s for s in sensors if "market" in s]
-    chosen = market or sensors
-    return chosen[0] if chosen else None
+    """The sensor that stands for EnergyZero in the list: its electricity price of the current hour
+    (``…_today_energy_current_hour_price``), else a current market price, else the first. Never a gas
+    sensor: with a translated entity name ``…_gas_market_price_…`` could come first (25-12). None
+    when the integration has only gas sensors."""
+    entries = sorted(
+        (e for e in registry.entities.values() if e.config_entry_id == config_entry and e.domain == "sensor"),
+        key=lambda e: e.entity_id,
+    )
+    sensors = [e for e in entries if "gas" not in (e.unique_id or "").lower() and "gas" not in e.entity_id.lower()]
+    energy = [e for e in sensors if (e.unique_id or "").endswith("today_energy_current_hour_price")]
+    market = [e for e in sensors if "market" in e.entity_id and "current" in e.entity_id] or [e for e in sensors if "market" in e.entity_id]
+    chosen = energy or market or sensors
+    return chosen[0].entity_id if chosen else None
 
 
 _PRICE_WORDS: Final = ("elec", "stroom", "elektriciteit", "power")
@@ -225,6 +233,8 @@ async def async_sources(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[s
             slots = [(s.start, s.price) for s in market_slots({**state.attributes, **entsoe})]
         elif platform == ENTSOE:
             continue  # its other sensors (lowest, highest, now): one line for the integration
+        elif platform == NORDPOOL:
+            continue  # HA's Nord Pool: its price of now stands for the area; not *last updated* and the like
         elif platform in MARKET or platform in SUPPLIERS:
             key = (platform, reg.config_entry_id)
             if key in listed:
