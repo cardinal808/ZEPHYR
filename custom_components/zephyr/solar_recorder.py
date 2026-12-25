@@ -11,16 +11,17 @@ Kept in ZEPHYR's own storage (400 days) and shown in the diagnostics.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from itertools import pairwise
 from typing import Any, cast
 
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.event import async_track_time_change, async_track_time_interval
+from homeassistant.helpers.event import async_call_later, async_track_time_change, async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_SOLAR_FORECAST, DOMAIN, LOGGER
+from .const import CONF_SOLAR_CORRECTION, CONF_SOLAR_FORECAST, DOMAIN, LOGGER
+from .core.solar_correction import DayPairs, SolarModel, build_model, hour_shape, quality
 from .core.solar_history import (
     ForecastPeriod,
     SolarHistory,
@@ -28,6 +29,7 @@ from .core.solar_history import (
     forecast_lengths,
     parse_detailed_forecast,
     parse_power_forecast,
+    period_lengths,
     periods_from_wh_hours,
 )
 from .solar_counters import counters_view, solar_counter_entities, solar_counter_total
@@ -38,6 +40,15 @@ FORECAST_AT = (23, 0, 30)
 
 
 ENERGY_REFRESH = timedelta(minutes=30)
+MODEL_AT = (4, 17, 0)
+"""Local time the correction of the solar forecast is learned again (once a day)."""
+MODEL_FIRST = timedelta(minutes=2)
+PAIR_DAYS = 30
+"""Recent days of ZEPHYR's own day-ahead record for the shape per hour."""
+STAT_DAYS = 730
+"""Days of Home Assistant's statistics read for the ceiling and the level per month."""
+FORECAST_HOUR = 6
+"""Local hour whose value of the forecast sensor counts as that day's forecast (in the statistics)."""
 """How often the forecast of the Energy dashboard is read again (the sources update hourly or less)."""
 PERIOD_END_DOMAINS = frozenset({"forecast_solar"})
 """Energy-dashboard forecasts whose times are the end of each period (issue #394, notes.md)."""
@@ -118,6 +129,11 @@ class SolarRecorder:
         self.energy_sources: list[str] = []
         """Integrations whose forecast is used from the Energy dashboard (domains)."""
         self._integration_periods: list[ForecastPeriod] = []
+        self.correct_on: bool = bool(options.get(CONF_SOLAR_CORRECTION, False))
+        self.model: SolarModel | None = None
+        """ZEPHYR's correction of the forecast, learned once a day (also while off: for the diagnostics)."""
+        self.model_quality: dict[str, Any] | None = None
+        self.model_error: str | None = None
         self.integration_source: str | None = None
         """OPDRACHT-mix3000-nacht-zon §6.1: the domain of the chosen sensor's integration, when it gives
         Home Assistant a solar forecast (read when the sensor itself cannot be read)."""
@@ -204,6 +220,109 @@ class SolarRecorder:
             if self._integration_periods:
                 return list(self._integration_periods)
         return list(self._energy_periods)
+
+    def planner_periods(self) -> list[ForecastPeriod]:
+        """What the planner plans with: the forecast, corrected when the option is on and learned."""
+        periods = self.forecast_periods()
+        if self.correct_on and self.model is not None and self.model.ready:
+            return self.model.correct(periods, dt_util.as_local)
+        return periods
+
+    def day_pairs(self, last: int = PAIR_DAYS) -> list[DayPairs]:
+        """ZEPHYR's stored day-ahead forecast next to the production, per local hour, recent days."""
+        today = dt_util.now().date().isoformat()
+        out: list[DayPairs] = []
+        for day in [d for d in sorted(self.history.days) if d < today][-last:]:
+            forecast = self.history.days[day].get("forecast") or {}
+            periods = forecast.get("periods") or []
+            real = self.history.production_per_hour(day)
+            if not periods or not real:
+                continue
+            starts = [datetime.fromisoformat(p[0]) for p in periods]
+            lengths = period_lengths(starts)
+            per_hour: dict[int, float] = {}
+            for p, start, hours in zip(periods, starts, lengths, strict=True):
+                hour = dt_util.as_local(start).hour
+                per_hour[hour] = per_hour.get(hour, 0.0) + max(float(p[1]), 0.0) * hours
+            out.append(DayPairs(date.fromisoformat(day), per_hour, real))
+        return out
+
+    async def async_refresh_model(self, _now: datetime | None = None) -> None:
+        """Learn the correction again from Home Assistant's statistics and ZEPHYR's own record."""
+        try:
+            hourly = await self._production_hourly()
+            forecast_days = await self._forecast_daily()
+        except Exception as err:  # the statistics are a nice-to-have
+            LOGGER.debug("Solar correction: statistics not read", exc_info=True)
+            self.model_error = str(err)
+            hourly, forecast_days = {}, {}
+        pairs = self.day_pairs()
+        model = build_model(hourly, forecast_days, pairs, dt_util.now().isoformat(timespec="seconds"))
+        self.model = model
+
+        def without(pair: DayPairs) -> SolarModel:
+            shape, recent = hour_shape([p for p in pairs if p.day != pair.day])
+            return SolarModel(model.ceiling, model.months, shape, recent)
+
+        self.model_quality = quality(
+            pairs,
+            without,
+            lambda day, hour: dt_util.as_local(datetime(day.year, day.month, day.day, hour, tzinfo=dt_util.get_default_time_zone())),
+        )
+
+    async def _statistics(self, entities: set[str], days: int, types: set[str]) -> dict[str, list[dict[str, Any]]]:
+        from homeassistant.components.recorder.statistics import statistics_during_period
+        from homeassistant.helpers.recorder import get_instance
+
+        end = dt_util.now()
+        start = end - timedelta(days=days)
+        rows = await get_instance(self.hass).async_add_executor_job(
+            statistics_during_period, self.hass, start, end, entities, "hour", None, types
+        )
+        return {k: [dict(r) for r in v] for k, v in rows.items()}
+
+    @staticmethod
+    def _moment(value: Any) -> datetime:
+        return value if isinstance(value, datetime) else datetime.fromtimestamp(float(value), dt_util.UTC)
+
+    async def _production_hourly(self) -> dict[datetime, float]:
+        """kWh per local hour start from the statistics of the solar counters (sum over them)."""
+        if not self.energy_entities:
+            return {}
+        rows = await self._statistics(set(self.energy_entities), STAT_DAYS, {"change"})
+        out: dict[datetime, float] = {}
+        for entity in self.energy_entities:
+            for row in rows.get(entity, []):
+                value = row.get("change")
+                if value is None or row.get("start") is None or not 0 <= float(value) <= 30:
+                    continue
+                local = dt_util.as_local(self._moment(row["start"])).replace(minute=0, second=0, microsecond=0, tzinfo=None)
+                out[local] = out.get(local, 0.0) + float(value)
+        return out
+
+    async def _forecast_daily(self) -> dict[date, float]:
+        """The day's forecast (kWh) from the statistics of the forecast sensor, when Home Assistant
+        keeps it: its value in the ``FORECAST_HOUR`` hour; a Solcast sensor for tomorrow counts for
+        the next day."""
+        entity = self.forecast_entity
+        if not entity:
+            return {}
+        rows = (await self._statistics({entity}, STAT_DAYS, {"mean", "state"})).get(entity, [])
+        shift = 0
+        from homeassistant.helpers import entity_registry as er
+
+        entry = er.async_get(self.hass).async_get(entity)
+        if entry is not None and entry.platform == SOLCAST_PLATFORM:
+            shift = solcast_day(entry) or 0
+        out: dict[date, float] = {}
+        for row in rows:
+            value = row.get("mean", row.get("state"))
+            if value is None or row.get("start") is None:
+                continue
+            local = dt_util.as_local(self._moment(row["start"]))
+            if local.hour == FORECAST_HOUR:
+                out[local.date() + timedelta(days=shift)] = float(value)
+        return out
 
     async def async_refresh_energy(self, _now: datetime | None = None) -> None:
         """Read the solar forecast of the Energy dashboard (sum over its forecast integrations)."""
@@ -304,6 +423,9 @@ class SolarRecorder:
         except Exception:  # the forecast is a nice-to-have at start
             LOGGER.exception("Solar forecast from the Energy dashboard failed")
         unsubs.append(async_track_time_interval(self.hass, self._on_refresh, ENERGY_REFRESH))
+        hour, minute, second = MODEL_AT
+        unsubs.append(async_track_time_change(self.hass, self._on_model, hour=hour, minute=minute, second=second))
+        unsubs.append(async_call_later(self.hass, MODEL_FIRST, self._on_model))
 
         def stop() -> None:
             for unsub in unsubs:
@@ -318,6 +440,10 @@ class SolarRecorder:
     @callback
     def _on_refresh(self, now: datetime) -> None:
         self.hass.async_create_task(self.async_refresh_energy(now), "zephyr: solar forecast from the Energy dashboard")
+
+    @callback
+    def _on_model(self, now: datetime) -> None:
+        self.hass.async_create_background_task(self.async_refresh_model(now), "zephyr: solar forecast correction")
 
     @callback
     def _on_evening(self, now: datetime) -> None:
@@ -358,6 +484,28 @@ class SolarRecorder:
         self.history.set_repair(day, hours)
         self._store.async_delay_save(self.history.as_dict, 10)
 
+    def correction_view(self, last: int = 30) -> dict[str, Any]:
+        """``zephyr/solar_forecast``: per day the forecast, ZEPHYR's correction of it (with the model
+        as it is now) and the real production, plus the option, the model and the quality."""
+        corrected: dict[str, float] = {}
+        if self.model is not None and self.model.ready:
+            for pair in self.day_pairs(last):
+                total = 0.0
+                for hour, kwh in pair.forecast.items():
+                    local = datetime(pair.day.year, pair.day.month, pair.day.day, hour)
+                    v = max(kwh, 0.0) * self.model.factor(local)
+                    cap = self.model.cap_kw(local)
+                    total += min(v, cap) if cap is not None else v
+                corrected[pair.day.isoformat()] = round(total, 3)
+        days = [row | {"corrected_kwh": corrected.get(row["day"])} for row in self.history.summary(last)]
+        return {
+            "on": self.correct_on,
+            "source": self.source,
+            "model": None if self.model is None else self.model.summary(),
+            "quality": self.model_quality,
+            "days": days,
+        }
+
     def diagnostics(self) -> dict[str, Any]:
         recent = sorted(self.history.days)[-3:]
         return {
@@ -371,6 +519,13 @@ class SolarRecorder:
             "basis": "counter" if self.energy_entities else ("sets" if self.sets_total() is not None else None),
             "energy_tomorrow": self._energy_tomorrow(),
             "days_stored": len(self.history.days),
+            # ZEPHYR's correction of the forecast: on or off, what it learned, raw against corrected.
+            "correction": {
+                "on": self.correct_on,
+                "model": None if self.model is None else self.model.summary(),
+                "quality": self.model_quality,
+                "error": self.model_error,
+            },
             "summary": self.history.summary(60),
             "recent": {day: self.history.days[day] for day in recent},
         }

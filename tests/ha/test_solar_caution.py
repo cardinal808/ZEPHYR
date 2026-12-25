@@ -15,7 +15,7 @@ from custom_components.zephyr.planner_inputs import InputsMixin
 def _solar_at(option: str | None) -> float:
     start = dt_util.start_of_local_day() + timedelta(days=1, hours=12)
     periods = [ForecastPeriod((start + timedelta(minutes=30 * i)).isoformat(), 2.0, 1.0, 3.0) for i in range(2)]
-    solar = SimpleNamespace(forecast_periods=lambda: periods, energy_entities=[])
+    solar = SimpleNamespace(forecast_periods=lambda: periods, planner_periods=lambda: periods, energy_entities=[])
     inputs = object.__new__(InputsMixin)
     inputs.runtime = SimpleNamespace(solar=solar, options={} if option is None else {"solar_caution": option})  # type: ignore[attr-defined]
     at, source = inputs._solar()

@@ -1225,10 +1225,15 @@
         "help": "When the battery came into use. Empty: the first day in the cost log.",
         "more": "Fill it in if the battery was in use before ZEPHYR."
       },
+      "solar_correction": {
+        "label": "Correct the solar forecast",
+        "help": "Plan with ZEPHYR's correction of the forecast, learned from your own production.",
+        "more": "ZEPHYR learns the most your panels ever gave per hour and week (shade, orientation, an inverter that clips) and how far the forecast was off per month and hour, from Home Assistant's statistics and its own record. It cuts and corrects the forecast with that; the weather itself it does not forecast better. Diagnose shows the forecast and the correction side by side, also while this is off."
+      },
       "solar_caution": {
         "label": "Careful solar forecast",
         "help": "Plan with less solar than forecast, so the battery is not left too empty at night.",
-        "more": "ZEPHYR plans with solar part of the way from the forecast down to its lower bound (10 %): light 30 %, careful 60 %. When the sun disappoints, enough was charged at night; when it does better, the extra goes into the battery or to the grid. Only with a source that gives a lower bound, such as Solcast; without one nothing changes."
+        "more": "ZEPHYR plans with solar part of the way from the forecast down to its lower bound (10 %): light 30 %, careful 60 %. When the sun disappoints, enough was charged at night; when it does better, the extra goes into the battery or to the grid. Only with a source that gives a lower bound, such as Solcast; without one nothing changes. With the correction of the solar forecast on, the careful step comes after it."
       }
     },
     "restarting": "ZEPHYR is restarting with the new settings…",
@@ -1843,7 +1848,30 @@
     "ht_x_cool": "cooling degree days",
     "ht_point": "{date}: {x} degree days, {kwh} kWh",
     "ht_removed": "left out",
-    "ht_n": "{n} days"
+    "ht_n": "{n} days",
+    "sf_title": "Solar forecast",
+    "sf_on_pill": "correction on",
+    "sf_off_pill": "correction off",
+    "sf_learning": "ZEPHYR is still learning. After a night this shows how well the forecast fits.",
+    "sf_err_raw": "Mean error per day, forecast",
+    "sf_err_corr": "With ZEPHYR's correction",
+    "sf_bias_high": "on average {kwh} too high",
+    "sf_bias_low": "on average {kwh} too low",
+    "sf_days": "Over {n} days. The correction for each day is computed without that day.",
+    "sf_chart": "Solar forecast and real yield per day",
+    "sf_actual": "real yield",
+    "sf_forecast": "forecast",
+    "sf_corrected": "corrected",
+    "sf_band": "10–90 %",
+    "sf_on": "The correction is on: the planner uses the corrected forecast.",
+    "sf_off": "The correction is off: it is shown here for comparison only.",
+    "sf_setting": "To the setting",
+    "sf_learned": "What ZEPHYR learned",
+    "sf_per_month": "Per month",
+    "sf_per_hour": "Per hour",
+    "sf_n_days": "{n} days",
+    "sf_shade": "shade?",
+    "sf_ceiling": "{n} hours have a ceiling: the most the panels ever delivered in that hour."
   },
   "savings": {
     "title": "Savings from the battery",

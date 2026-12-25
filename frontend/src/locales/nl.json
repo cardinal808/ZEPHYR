@@ -1225,10 +1225,15 @@
         "help": "Wanneer de accu in gebruik kwam. Leeg: de eerste dag in het kostenlogboek.",
         "more": "Vul hem in als de accu al voor ZEPHYR in gebruik was."
       },
+      "solar_correction": {
+        "label": "Zonneverwachting corrigeren",
+        "help": "Plan met ZEPHYR's correctie van de verwachting, geleerd uit je eigen opwek.",
+        "more": "ZEPHYR leert het meeste dat je panelen ooit per uur en week gaven (schaduw, oriëntatie, een omvormer die aftopt) en hoeveel de verwachting per maand en uur afweek, uit de statistiek van Home Assistant en zijn eigen gegevens. Daarmee kapt en corrigeert hij de verwachting; het weer zelf voorspelt hij niet beter. Diagnose toont de verwachting en de correctie naast elkaar, ook als dit uit staat."
+      },
       "solar_caution": {
         "label": "Voorzichtige zonneverwachting",
         "help": "Plan met minder zon dan verwacht, zodat de accu 's nachts niet te leeg blijft.",
-        "more": "ZEPHYR plant met zon een deel van de weg van de verwachting naar de ondergrens (10 %): licht 30 %, voorzichtig 60 %. Valt de zon tegen, dan is er 's nachts genoeg geladen; valt hij mee, dan gaat het extra in de accu of naar het net. Alleen met een bron die een ondergrens geeft, zoals Solcast; zonder verandert er niets."
+        "more": "ZEPHYR plant met zon een deel van de weg van de verwachting naar de ondergrens (10 %): licht 30 %, voorzichtig 60 %. Valt de zon tegen, dan is er 's nachts genoeg geladen; valt hij mee, dan gaat het extra in de accu of naar het net. Alleen met een bron die een ondergrens geeft, zoals Solcast; zonder verandert er niets. Staat de correctie van de zonneverwachting aan, dan komt de voorzichtige stap daarna."
       }
     },
     "restarting": "ZEPHYR start opnieuw met de nieuwe instellingen…",
@@ -1843,7 +1848,30 @@
     "ht_x_cool": "koelgraaddagen",
     "ht_point": "{date}: {x} graaddagen, {kwh} kWh",
     "ht_removed": "weggelaten",
-    "ht_n": "{n} dagen"
+    "ht_n": "{n} dagen",
+    "sf_title": "Zonneverwachting",
+    "sf_on_pill": "correctie aan",
+    "sf_off_pill": "correctie uit",
+    "sf_learning": "ZEPHYR leert nog. Na een nacht staat hier hoe goed de verwachting klopt.",
+    "sf_err_raw": "Gemiddelde fout per dag, verwachting",
+    "sf_err_corr": "Met correctie van ZEPHYR",
+    "sf_bias_high": "gemiddeld {kwh} te hoog",
+    "sf_bias_low": "gemiddeld {kwh} te laag",
+    "sf_days": "Over {n} dagen. De correctie is per dag berekend zonder die dag zelf.",
+    "sf_chart": "Zonneverwachting en echte opwek per dag",
+    "sf_actual": "echte opwek",
+    "sf_forecast": "verwachting",
+    "sf_corrected": "gecorrigeerd",
+    "sf_band": "10–90 %",
+    "sf_on": "De correctie staat aan: de planner rekent met de gecorrigeerde verwachting.",
+    "sf_off": "De correctie staat uit: hij staat hier alleen ter vergelijking.",
+    "sf_setting": "Naar de instelling",
+    "sf_learned": "Wat ZEPHYR leerde",
+    "sf_per_month": "Per maand",
+    "sf_per_hour": "Per uur",
+    "sf_n_days": "{n} dagen",
+    "sf_shade": "schaduw?",
+    "sf_ceiling": "{n} uren hebben een plafond: het meeste dat de panelen op dat uur ooit leverden."
   },
   "savings": {
     "title": "Besparing door de accu",

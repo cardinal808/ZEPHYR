@@ -123,9 +123,10 @@ class InputsMixin(PlanRunnerBase):
 
     def _solar(self) -> tuple[Callable[[datetime], float], str]:
         solar = self.runtime.solar
-        # PU6: a careful forecast, part of the way down to the lower bound, when chosen.
+        # With *Correct the solar forecast* on: ZEPHYR's correction of it (``core.solar_correction``);
+        # then PU6: a careful forecast, part of the way down to the lower bound, when chosen.
         alpha = SOLAR_CAUTION.get(str(self.runtime.options.get(CONF_SOLAR_CAUTION) or "off"), 0.0)
-        forecast = solar_per_quarter(careful(solar.forecast_periods(), alpha) if solar is not None else [])
+        forecast = solar_per_quarter(careful(solar.planner_periods(), alpha) if solar is not None else [])
         if forecast:
             return lambda t: forecast.get(t, 0.0), "forecast"
         if solar is not None and solar.energy_entities:
