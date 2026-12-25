@@ -12,6 +12,7 @@ Pure Python: the Home Assistant side passes states in and stores the dict.
 
 from __future__ import annotations
 
+import dataclasses
 import datetime as dt
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
@@ -276,3 +277,16 @@ class SolarHistory:
     def from_dict(cls, data: Mapping[str, Any] | None) -> SolarHistory:
         days = (data or {}).get("days")
         return cls(days=dict(days) if isinstance(days, Mapping) else {})
+
+
+def careful(periods: list[ForecastPeriod], alpha: float) -> list[ForecastPeriod]:
+    """PU6 (SPEC-planner §12.4): each period's estimate moved ``alpha`` of the way down to its lower
+    bound (10 %). A period without a lower bound stays as it is: no guess at the spread."""
+    if alpha <= 0:
+        return periods
+    return [
+        p
+        if p.estimate10 is None or p.estimate10 >= p.estimate
+        else dataclasses.replace(p, estimate=p.estimate - alpha * (p.estimate - p.estimate10))
+        for p in periods
+    ]

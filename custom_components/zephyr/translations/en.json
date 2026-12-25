@@ -821,7 +821,8 @@
           "tariff_workday_entity": "Workday sensor",
           "exp_payback": "Experimental: show the payback time",
           "battery_purchase_eur": "Battery purchase price",
-          "battery_start_date": "Battery in use since"
+          "battery_start_date": "Battery in use since",
+          "solar_caution": "Careful solar forecast"
         },
         "data_description": {
           "p1_entity": "A meter that reports every second controls best. With corrections (EV, air conditioning) you can choose the corrected sensor of your current setup.",
@@ -926,7 +927,8 @@
           "tariff_workday_entity": "Only with a Workday sensor: a day that is no workday counts as off-peak all day.",
           "exp_payback": "Shows on Savings how long it takes to earn the battery back (experimental).",
           "battery_purchase_eur": "Including VAT.",
-          "battery_start_date": "Empty: the first day in the cost log."
+          "battery_start_date": "Empty: the first day in the cost log.",
+          "solar_caution": "Plan with less solar than forecast, part of the way down to the forecast's lower bound (10 %), so the battery is not left too empty at night for solar that does not come. Light 30 %, careful 60 %. Only with a source that gives a lower bound (Solcast); without one nothing changes."
         }
       }
     },
@@ -1043,6 +1045,13 @@
         "off": "Off",
         "holidays_nl": "Dutch public holidays",
         "workday": "Workday sensor"
+      }
+    },
+    "solar_caution": {
+      "options": {
+        "off": "Off",
+        "caution_light": "Light (30 %)",
+        "caution_careful": "Careful (60 %)"
       }
     }
   },

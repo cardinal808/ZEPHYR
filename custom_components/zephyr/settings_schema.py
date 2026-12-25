@@ -78,6 +78,7 @@ from .const import (
     CONF_PRICE_FORECAST_MODE,
     CONF_PRICE_FORECAST_SOURCE,
     CONF_PRICE_FORECAST_VALUE,
+    CONF_SOLAR_CAUTION,
     CONF_SOLAR_ENERGY,
     CONF_SOLAR_FORECAST,
     CONF_SOLAR_MIN_ON,
@@ -282,6 +283,9 @@ FIELDS: Final[tuple[Field, ...]] = (
     # OPDRACHT-prijsbron-all-in-dubbel: a Nord Pool/ENTSO-E sensor with VAT or a margin in it.
     Field(CONF_PRICE_ALL_IN, "sources", "bool", False, reload=True, section="prices"),
     Field(CONF_SOLAR_FORECAST, "sources", "entity", optional=True, reload=True, section="solar"),
+    Field(
+        CONF_SOLAR_CAUTION, "sources", "select", "off", options=("off", "caution_light", "caution_careful"), reload=True, section="solar"
+    ),
     # OPDRACHT-prijsverwachting-bronkeuze: where the forecast comes from; the panel lists what it found.
     Field(CONF_PRICE_FORECAST_SOURCE, "sources", "select", "off", options=FORECAST_SOURCES, reload=True, section="prices"),
     Field(

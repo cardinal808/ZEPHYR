@@ -821,7 +821,8 @@
           "tariff_workday_entity": "Workday-sensor",
           "exp_payback": "Experimenteel: terugverdientijd tonen",
           "battery_purchase_eur": "Aanschafprijs accu",
-          "battery_start_date": "Accu in gebruik sinds"
+          "battery_start_date": "Accu in gebruik sinds",
+          "solar_caution": "Voorzichtige zonneverwachting"
         },
         "data_description": {
           "p1_entity": "Een meter die elke seconde meldt, regelt het nauwkeurigst. Met correcties (EV, airco) kun je de gecorrigeerde sensor van je huidige systeem kiezen.",
@@ -926,7 +927,8 @@
           "tariff_workday_entity": "Alleen bij een Workday-sensor: een dag die geen werkdag is, telt de hele dag als dal.",
           "exp_payback": "Toont op Besparing hoe lang het duurt voor de accu terugverdiend is (experimenteel).",
           "battery_purchase_eur": "Inclusief btw.",
-          "battery_start_date": "Leeg: de eerste dag in het kostenlogboek."
+          "battery_start_date": "Leeg: de eerste dag in het kostenlogboek.",
+          "solar_caution": "Plan met minder zon dan verwacht, een deel van de weg naar de ondergrens van de verwachting (10 %), zodat de accu 's nachts niet te leeg blijft voor zon die niet komt. Licht 30 %, voorzichtig 60 %. Alleen met een bron die een ondergrens geeft (Solcast); zonder verandert er niets."
         }
       }
     },
@@ -1043,6 +1045,13 @@
         "off": "Uit",
         "holidays_nl": "Nederlandse feestdagen",
         "workday": "Workday-sensor"
+      }
+    },
+    "solar_caution": {
+      "options": {
+        "off": "Uit",
+        "caution_light": "Licht (30 %)",
+        "caution_careful": "Voorzichtig (60 %)"
       }
     }
   },
