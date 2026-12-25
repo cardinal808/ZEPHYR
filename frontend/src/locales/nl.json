@@ -1568,7 +1568,14 @@
     "plan72": {
       "label": "72 uur in Prijzen en plan",
       "help": "Een knop 72 uur met vandaag, morgen en overmorgen. Overmorgen is een verwachting (gestreept). Geldt voor deze browser en meteen, zonder opslaan."
-    }
+    },
+    "sf_prev_title": "Wat de correctie verandert",
+    "sf_prev_learning": "ZEPHYR leert nog; na een nacht staat hier wat de correctie zou veranderen.",
+    "sf_prev_today": "Vandaag: verwachting → gecorrigeerd",
+    "sf_prev_error": "Gemiddelde fout per dag, laatste {n} dagen",
+    "sf_prev_on": "Staat aan: de planner rekent met het gecorrigeerde getal.",
+    "sf_prev_off": "Staat uit: de planner rekent met de verwachting zelf; dit is ter vergelijking.",
+    "sf_prev_more": "Per dag in Diagnose"
   },
   "airco": {
     "blocked": "{name} {kw} · niet uit de accu",

@@ -1,6 +1,7 @@
 // Screen "Instellingen" (SPEC-ui §4.4; UI-6 reading, UI-7 changing).
 // Live fields save at once; sources and corrections are collected and saved together, because ZEPHYR restarts for them.
-import { numberFormat, dateFormat } from "./format";
+import { correctionHelps, type SolarForecastView } from "./solar-forecast";
+import { numberFormat, dateFormat, kwh } from "./format";
 import "./consumers";
 import type { ConsumersView } from "./consumers";
 import type { HouseTemperature } from "./house-temp";
@@ -727,6 +728,8 @@ export function wattWarning(
 
 @element("zephyr-settings")
 export class ZephyrSettings extends LitElement {
+  /** #831: the solar forecast and the correction, for the preview under the setting. */
+  @property({ attribute: false }) solarForecast?: SolarForecastView;
   @property({ attribute: false }) view?: SettingsView;
   /** The running version, for Settings → About. */
   @property() version = "";
@@ -2677,7 +2680,77 @@ export class ZephyrSettings extends LitElement {
         </div>
       </li>
       ${f.key === "price_entity" ? this.renderSources(f) : nothing}
-      ${f.key === "price_forecast_source" ? this.renderForecastSources(f) : nothing}`;
+      ${f.key === "price_forecast_source" ? this.renderForecastSources(f) : nothing}
+      ${f.key === "solar_correction" ? this.renderSolarPreview(f) : nothing}`;
+  }
+
+  /** Under *Zonneverwachting corrigeren*: what the correction changes, from ``zephyr/solar_forecast``. */
+  private renderSolarPreview(f: SettingField): TemplateResult | typeof nothing {
+    const v = this.solarForecast;
+    if (!v) return nothing;
+    const k = (x: number) => kwh(x, this.locale, 1);
+    const on = this.shown(f) === true;
+    const today = [...v.days].reverse().find((d) => d.forecast_kwh != null);
+    const q = v.quality;
+    const helps = correctionHelps(q);
+    return html`<li class="sfprev">
+      <b>${this.tr("settings.sf_prev_title")}</b>
+      ${
+        !v.model
+          ? html`<span class="muted"
+              >${this.tr("settings.sf_prev_learning")}</span
+            >`
+          : html`
+              ${
+                today &&
+                today.corrected_kwh != null &&
+                today.forecast_kwh != null
+                  ? html`<div class="sfrow">
+                      <span>${this.tr("settings.sf_prev_today")}</span>
+                      <span class="num"
+                        >${k(today.forecast_kwh)} →
+                        <b class=${on ? "useit" : ""}
+                          >${k(today.corrected_kwh)}</b
+                        ></span
+                      >
+                    </div>`
+                  : nothing
+              }
+              ${
+                q
+                  ? html`<div class="sfrow">
+                      <span
+                        >${this.tr("settings.sf_prev_error", { n: q.raw.days })}</span
+                      >
+                      <span class="num"
+                        >${k(q.raw.mean_error_kwh)} →
+                        <b
+                          class=${helps ? "good" : helps === false ? "bad" : ""}
+                          >${k(q.corrected.mean_error_kwh)}</b
+                        ></span
+                      >
+                    </div>`
+                  : nothing
+              }
+              <span class="muted small"
+                >${this.tr(on ? "settings.sf_prev_on" : "settings.sf_prev_off")}
+                <a
+                  href="#"
+                  @click=${(e: Event) => {
+                    e.preventDefault();
+                    this.dispatchEvent(
+                      new CustomEvent("zephyr-open-diagnostics", {
+                        bubbles: true,
+                        composed: true,
+                      }),
+                    );
+                  }}
+                  >${this.tr("settings.sf_prev_more")}</a
+                ></span
+              >
+            `
+      }
+    </li>`;
   }
 
   private sourceList(): PriceSourcesView | null {
@@ -5647,6 +5720,38 @@ export class ZephyrSettings extends LitElement {
         width: 100%;
         max-width: none;
       }
+    }
+
+    .sfprev {
+      grid-column: 1 / -1;
+      width: 100%;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 10px 14px;
+      margin: -4px 0 8px;
+      border-radius: 10px;
+      background: var(--z-track);
+      list-style: none;
+    }
+    .sfprev .sfrow {
+      display: flex;
+      width: 100%;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 14px;
+    }
+    .sfprev .num {
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .sfprev b.good,
+    .sfprev b.useit {
+      color: var(--z-export);
+    }
+    .sfprev b.bad {
+      color: var(--z-deliver);
     }
   `;
 }
