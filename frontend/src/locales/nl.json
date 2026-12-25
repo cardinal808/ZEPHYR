@@ -705,7 +705,9 @@
       "nl": "Nederlands",
       "en": "English",
       "holidays_nl": "Nederlandse feestdagen",
-      "workday": "Workday-sensor"
+      "workday": "Workday-sensor",
+      "caution_light": "Licht (30 %)",
+      "caution_careful": "Voorzichtig (60 %)"
     },
     "fields": {
       "min_soc": {
@@ -1227,6 +1229,11 @@
         "label": "Zonneverwachting corrigeren",
         "help": "Plan met ZEPHYR's correctie van de verwachting, geleerd uit je eigen opwek.",
         "more": "ZEPHYR leert het meeste dat je panelen ooit per uur en week gaven (schaduw, oriëntatie, een omvormer die aftopt) en hoeveel de verwachting per maand en uur afweek, uit de statistiek van Home Assistant en zijn eigen gegevens. Daarmee kapt en corrigeert hij de verwachting; het weer zelf voorspelt hij niet beter. Diagnose toont de verwachting en de correctie naast elkaar, ook als dit uit staat."
+      },
+      "solar_caution": {
+        "label": "Voorzichtige zonneverwachting",
+        "help": "Plan met minder zon dan verwacht, zodat de accu 's nachts niet te leeg blijft.",
+        "more": "ZEPHYR plant met zon een deel van de weg van de verwachting naar de ondergrens (10 %): licht 30 %, voorzichtig 60 %. Valt de zon tegen, dan is er 's nachts genoeg geladen; valt hij mee, dan gaat het extra in de accu of naar het net. Alleen met een bron die een ondergrens geeft, zoals Solcast; zonder verandert er niets. Staat de correctie van de zonneverwachting aan, dan komt de voorzichtige stap daarna."
       }
     },
     "restarting": "ZEPHYR start opnieuw met de nieuwe instellingen…",

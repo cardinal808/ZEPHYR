@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.helpers.sun import is_up
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_PLANNER_RTE
+from .const import CONF_PLANNER_RTE, CONF_SOLAR_CAUTION, SOLAR_CAUTION
 from .core.energy_counters import LEARN_CYCLES, band_etas, effective_eta
 from .core.forecast_plan import (
     DEFAULT_LOAD_KWH_PER_HOUR,
@@ -26,6 +26,7 @@ from .core.forecast_plan import (
 from .core.load_profile import WEEKEND, WORKDAY
 from .core.price_window import PriceSlot
 from .core.set_meter import ETA_MAX
+from .core.solar_history import careful
 from .core.tariff_table import billed_market
 from .core.totals import planner_limits
 from .core.vacation import base_load
@@ -122,8 +123,10 @@ class InputsMixin(PlanRunnerBase):
 
     def _solar(self) -> tuple[Callable[[datetime], float], str]:
         solar = self.runtime.solar
-        # With *Correct the solar forecast* on: ZEPHYR's correction of it (``core.solar_correction``).
-        forecast = solar_per_quarter(solar.planner_periods() if solar is not None else [])
+        # With *Correct the solar forecast* on: ZEPHYR's correction of it (``core.solar_correction``);
+        # then PU6: a careful forecast, part of the way down to the lower bound, when chosen.
+        alpha = SOLAR_CAUTION.get(str(self.runtime.options.get(CONF_SOLAR_CAUTION) or "off"), 0.0)
+        forecast = solar_per_quarter(careful(solar.planner_periods(), alpha) if solar is not None else [])
         if forecast:
             return lambda t: forecast.get(t, 0.0), "forecast"
         if solar is not None and solar.energy_entities:

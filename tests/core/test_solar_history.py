@@ -190,3 +190,19 @@ def test_a_counter_of_today_is_a_reset_and_a_one_off_0_a_glitch() -> None:
         g.record_counter("2026-12-07", hour, value)
     glitch = g.production_per_hour("2026-12-07")
     assert glitch[10] == 0.0 and glitch[11] == pytest.approx(0.7) and sum(glitch.values()) == pytest.approx(1.5)
+
+
+def test_careful_moves_part_of_the_way_to_the_lower_bound() -> None:
+    """PU6: α of the way down to the 10 % bound; without a bound, or α 0, unchanged."""
+    from zephyr_core.solar_history import ForecastPeriod, careful
+
+    periods = [
+        ForecastPeriod("2027-06-01T12:00:00+02:00", 2.0, 1.0, 3.0),
+        ForecastPeriod("2027-06-01T12:30:00+02:00", 2.0, None, None),
+        ForecastPeriod("2027-06-01T13:00:00+02:00", 0.5, 0.6, 0.7),
+    ]
+    out = careful(periods, 0.3)
+    assert out[0].estimate == pytest.approx(1.7)
+    assert out[1].estimate == 2.0
+    assert out[2].estimate == 0.5  # a bound above the estimate: no move up
+    assert careful(periods, 0.0) is periods

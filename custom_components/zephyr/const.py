@@ -95,6 +95,11 @@ CONF_P1_PHASE_EXPORT: Final = ("p1_l1_export_entity", "p1_l2_export_entity", "p1
 P1_SOURCE_SINGLE: Final = "single"
 P1_SOURCE_PAIR: Final = "import_export"
 CONF_SOLAR_FORECAST: Final = "solar_forecast_entity"
+CONF_SOLAR_CAUTION: Final = "solar_caution"
+"""PU6 (SPEC-planner §12.4): plan with a careful solar forecast between the forecast and its lower
+bound (10 %): ``off`` (default), ``caution_light`` or ``caution_careful``."""
+SOLAR_CAUTION: Final = {"off": 0.0, "caution_light": 0.3, "caution_careful": 0.6}
+"""α per choice: the planned solar is forecast − α × (forecast − lower bound)."""
 CONF_SOLAR_CORRECTION: Final = "solar_correction"
 """Plan with ZEPHYR's correction of the solar forecast (``core.solar_correction``); off by default."""
 CONF_SOLAR_ENERGY: Final = "solar_energy_entities"

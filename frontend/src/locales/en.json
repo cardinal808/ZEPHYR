@@ -705,7 +705,9 @@
       "nl": "Nederlands",
       "en": "English",
       "holidays_nl": "Dutch public holidays",
-      "workday": "Workday sensor"
+      "workday": "Workday sensor",
+      "caution_light": "Light (30 %)",
+      "caution_careful": "Careful (60 %)"
     },
     "fields": {
       "min_soc": {
@@ -1227,6 +1229,11 @@
         "label": "Correct the solar forecast",
         "help": "Plan with ZEPHYR's correction of the forecast, learned from your own production.",
         "more": "ZEPHYR learns the most your panels ever gave per hour and week (shade, orientation, an inverter that clips) and how far the forecast was off per month and hour, from Home Assistant's statistics and its own record. It cuts and corrects the forecast with that; the weather itself it does not forecast better. Diagnose shows the forecast and the correction side by side, also while this is off."
+      },
+      "solar_caution": {
+        "label": "Careful solar forecast",
+        "help": "Plan with less solar than forecast, so the battery is not left too empty at night.",
+        "more": "ZEPHYR plans with solar part of the way from the forecast down to its lower bound (10 %): light 30 %, careful 60 %. When the sun disappoints, enough was charged at night; when it does better, the extra goes into the battery or to the grid. Only with a source that gives a lower bound, such as Solcast; without one nothing changes. With the correction of the solar forecast on, the careful step comes after it."
       }
     },
     "restarting": "ZEPHYR is restarting with the new settings…",
