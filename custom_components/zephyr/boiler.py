@@ -2,9 +2,16 @@
 
 A large consumer with ``plan_mode`` ``energy`` gets a flexible request of its own
 (``zephyr.plan_flexible`` under the hood, ``load`` = its id): what is left of its energy for
-the day, before midnight (the cheapest hours of the day) or before the next ``ready_at``. The
+its day, before the next ``ready_at`` or the end of its day. The
 planner places it with the batteries; the entities ``run_now`` and ``target_power`` of the load
 say when, and with *ZEPHYR switches the plug* the switch follows them.
+
+Its day (25-12): a water heater's day does not have to be the calendar day. The cheap night
+hours lie around midnight, so a day ending at midnight split the night into two runs (one each
+side), and a heater that may not be interrupted was switched on twice a night. So its day ends
+at its last *Hot at* time (07:00 and 18:00: from 18:00 to 18:00, half due by 07:00); without one,
+a heater that may not be interrupted has a day from 07:00 to 07:00, and only one that may be
+interrupted keeps the calendar day.
 
 What it needs per day and its power when on are learned from its meters: the counter's use per
 day (last 14 days) and the power readings while it heats.
@@ -15,7 +22,7 @@ from __future__ import annotations
 import contextlib
 import statistics
 from collections.abc import Callable
-from datetime import date, datetime, time, timedelta
+from datetime import datetime, time, timedelta
 from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.core import HomeAssistant, callback
@@ -43,6 +50,8 @@ MIN_KWH: Final = 0.05
 DEFAULT_KWH_DAY: Final = 3.0
 """Before anything is learned (an electric water heater of 80 l: about 3 kWh a day)."""
 DEFAULT_POWER_W: Final = 2000.0
+NIGHT_END: Final = time(7, 0)
+"""The end of the day of a water heater that may not be interrupted and has no *Hot at* time."""
 
 
 def counter_kwh(state: Any) -> float | None:
@@ -55,6 +64,37 @@ def counter_kwh(state: Any) -> float | None:
         return None
     unit = state.attributes.get("unit_of_measurement")
     return value / 1000 if unit == "Wh" else value * 1000 if unit == "MWh" else value
+
+
+def _times(ready_at: tuple[str, ...]) -> list[time]:
+    out = []
+    for text in ready_at:
+        with contextlib.suppress(ValueError):
+            hour, minute = (int(x) for x in text.split(":")[:2])
+            out.append(time(hour, minute))
+    return sorted(out)
+
+
+def day_end(consumer: AircoConfig) -> time:
+    """When the water heater's day ends (and the next begins): its last *Hot at* time; without one
+    07:00 when it may not be interrupted, else midnight."""
+    times = _times(consumer.ready_at)
+    if times:
+        return times[-1]
+    return NIGHT_END if not consumer.interruptible else time(0, 0)
+
+
+def day_start(consumer: AircoConfig, now: datetime) -> datetime:
+    """The start of the water heater's day that ``now`` is in (local)."""
+    local = dt_util.as_local(now)
+    end = day_end(consumer)
+    start = datetime.combine(local.date(), end, local.tzinfo)
+    return start if start <= local else datetime.combine(local.date() - timedelta(days=1), end, local.tzinfo)
+
+
+def day_key(consumer: AircoConfig, now: datetime) -> str:
+    """The day the water heater's day began on (ISO): the key of its use per day."""
+    return day_start(consumer, now).date().isoformat()
 
 
 def ready_moments(ready_at: tuple[str, ...], now: datetime) -> list[datetime]:
@@ -72,17 +112,25 @@ def ready_moments(ready_at: tuple[str, ...], now: datetime) -> list[datetime]:
 def due_left(consumer: AircoConfig, kwh_day: float, used_today: float, now: datetime) -> tuple[float, datetime]:
     """(kWh still due, deadline), not yet capped by what fits.
 
-    Without ``ready_at``: the rest of the day's energy before midnight. With one or two moments:
-    the day's energy split over them; before the next moment what is due by then, after the last
-    one the rest before midnight."""
+    ``used_today``: used since the start of its day (``day_start``). Without ``ready_at``: the rest of
+    the day's energy before its day ends. With one or two moments: the day's energy split over
+    them, in the order they come in its day; before the next moment what is due by then (the last
+    moment is the end of its day)."""
     local = dt_util.as_local(now)
-    midnight = (local + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
-    moments = ready_moments(consumer.ready_at, now)
-    due, deadline = kwh_day, midnight
-    for index, moment in enumerate(moments):
-        if moment > local:
-            due, deadline = kwh_day * (index + 1) / len(moments), moment
-            break
+    start = day_start(consumer, now)
+    end = datetime.combine(start.date() + timedelta(days=1), day_end(consumer), local.tzinfo)
+    due, deadline = kwh_day, end
+    times = _times(consumer.ready_at)
+    if times:
+        moments = []
+        for at in times:
+            moment = datetime.combine(start.date(), at, local.tzinfo)
+            moments.append(moment if moment > start else datetime.combine(start.date() + timedelta(days=1), at, local.tzinfo))
+        moments.sort()
+        for index, moment in enumerate(moments):
+            if moment > local:
+                due, deadline = kwh_day * (index + 1) / len(moments), moment
+                break
     return due - used_today, dt_util.as_utc(deadline)
 
 
@@ -155,9 +203,16 @@ class BoilerPlanner:
 
     # --- learned ---------------------------------------------------------------------------
 
+    def _consumer(self, consumer_id: str) -> AircoConfig | None:
+        return next((c for c in self.consumers() if c.id == consumer_id), None)
+
+    def _key(self, consumer_id: str) -> str:
+        consumer = self._consumer(consumer_id)
+        return day_key(consumer, dt_util.utcnow()) if consumer is not None else dt_util.now().date().isoformat()
+
     def learned_kwh_day(self, consumer_id: str) -> float | None:
-        """Mean kWh per whole day of the last 14 (not today); None before one whole day."""
-        today = dt_util.now().date().isoformat()
+        """Mean kWh per whole day of the last 14 (not the one going on); None before one whole day."""
+        today = self._key(consumer_id)
         days = [v for d, v in sorted(self.days.get(consumer_id, {}).items()) if d != today][-DAYS_KEPT:]
         return round(statistics.fmean(days), 2) if days else None
 
@@ -173,13 +228,12 @@ class BoilerPlanner:
         return consumer.power_w or self.learned_power_w(consumer.id) or DEFAULT_POWER_W
 
     def used_today(self, consumer_id: str) -> float:
-        today = dt_util.now().date().isoformat()
-        return self.days.get(consumer_id, {}).get(today, 0.0)
+        """Used since the start of its day (``day_start``)."""
+        return self.days.get(consumer_id, {}).get(self._key(consumer_id), 0.0)
 
-    def _read(self, consumer: AircoConfig, today: date) -> None:
-        """Counter and power: the use of today, and a power sample while it heats."""
+    def _read(self, consumer: AircoConfig, key: str) -> None:
+        """Counter and power: the use of its day (``key``), and a power sample while it heats."""
         kwh = counter_kwh(self.hass.states.get(consumer.energy_entity))
-        key = today.isoformat()
         if kwh is not None:
             day, start = self.day_start.get(consumer.id, ("", kwh))
             if day != key or kwh < start:  # a new day (the day before keeps its last value), or a reset counter
@@ -230,10 +284,9 @@ class BoilerPlanner:
         if flexible is None:
             return
         now = dt_util.utcnow()
-        today = dt_util.now().date()
         planned = {c.id: c for c in self.consumers()}
         for consumer in planned.values():
-            self._read(consumer, today)
+            self._read(consumer, day_key(consumer, now))
             power = self.power_w(consumer)
             wanted = next_request(consumer, self.kwh_day(consumer), self.used_today(consumer.id), power, now)
             if wanted is None:
