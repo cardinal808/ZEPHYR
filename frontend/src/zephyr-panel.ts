@@ -719,6 +719,14 @@ export class ZephyrPanel extends LitElement {
     } catch {
       // Not loaded: the banner says so.
     }
+    if (this.view === "settings")
+      try {
+        this.solarForecast = await this.hass.callWS<SolarForecastView>({
+          type: "zephyr/solar_forecast",
+        });
+      } catch {
+        // An older backend: no preview under the setting.
+      }
   }
 
   private async loadEvents(): Promise<void> {
@@ -1749,6 +1757,8 @@ export class ZephyrPanel extends LitElement {
     }
     if (this.view === "settings") {
       return html`<zephyr-settings
+        .solarForecast=${this.solarForecast}
+        @zephyr-open-diagnostics=${() => this.show("diagnostics")}
         @zephyr-reserve=${(e: CustomEvent<string>) => {
           this.reserveFor = e.detail;
           this.show("plan");

@@ -1568,7 +1568,14 @@
     "plan72": {
       "label": "72 hours in Prices and plan",
       "help": "A 72 hours button with today, tomorrow and the day after. The day after is a forecast (striped). Applies to this browser and at once, without saving."
-    }
+    },
+    "sf_prev_title": "What the correction changes",
+    "sf_prev_learning": "ZEPHYR is still learning; after a night this shows what the correction would change.",
+    "sf_prev_today": "Today: forecast → corrected",
+    "sf_prev_error": "Mean error per day, last {n} days",
+    "sf_prev_on": "On: the planner uses the corrected figure.",
+    "sf_prev_off": "Off: the planner uses the forecast itself; this is for comparison.",
+    "sf_prev_more": "Per day in Diagnostics"
   },
   "airco": {
     "blocked": "{name} {kw} · not from the battery",
