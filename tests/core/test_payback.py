@@ -77,3 +77,18 @@ def test_the_season_follows_the_export_half_way() -> None:
 def test_without_any_figure_there_is_no_payback_time() -> None:
     out = payback(1000.0, TODAY, TODAY, {}, None, 0.0, 0.8, lambda m: 0.2)
     assert out["per_year_eur"] is None and out["years"] is None and out["ready_month"] is None
+
+
+def test_the_prognosis_rests_on_the_days_priced_without_net_metering() -> None:
+    """Net metering ends: the measured days priced without it give the prognosis; what is saved
+    so far, and the past months, stay as measured."""
+    since = TODAY - timedelta(days=MEASURED_DAYS - 1)
+    saved = {since + timedelta(days=i): 0.50 for i in range(MEASURED_DAYS)}
+    without = dict.fromkeys(saved, 0.90)
+    out = payback(500.0, since, TODAY, saved, None, 5.0, 0.8, lambda m: 0.2, without)
+    assert out["no_net_metering"] is True
+    assert out["per_year_eur"] == pytest.approx(0.90 * 365, rel=0.01)
+    assert out["saved_total_eur"] == pytest.approx(30.0)
+    by = {m["month"]: m for m in out["months"]}
+    assert by["2026-11"]["eur"] == pytest.approx(0.50 * 30)
+    assert payback(500.0, since, TODAY, saved, None, 5.0, 0.8, lambda m: 0.2)["no_net_metering"] is False
