@@ -1,4 +1,4 @@
-"""The payback time of the battery for ``zephyr/savings`` (experimental).
+"""The payback time of the battery for ``zephyr/savings``.
 
 The figures come from ``core.payback``. Last year's export (for the prognosis before enough is
 measured) comes from Home Assistant's statistics of the export counters, fetched once a day in the

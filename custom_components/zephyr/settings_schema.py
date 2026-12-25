@@ -387,10 +387,11 @@ FIELDS: Final[tuple[Field, ...]] = (
     Field(CONF_HA_NOTIFICATIONS, "general", "bool", True),
     # OPDRACHT-taal-instelling: one language for the whole ZEPHYR (texts it makes itself, the panel). Live.
     Field(CONF_UI_LANGUAGE, "general", "select", UI_LANGUAGE_HA, options=UI_LANGUAGES),
-    # Experimental (Settings → Experimental, hidden in the panel until unlocked): the payback time.
-    Field(CONF_EXP_PAYBACK, "experimental", "bool", False),
-    Field(CONF_BATTERY_PURCHASE, "experimental", "number", None, "€", 0, 100000, 1, optional=True),
-    Field(CONF_BATTERY_START, "experimental", "date", None, optional=True),
+    # The payback time (out of *Experimental* 25-12): under Battery. The panel hides the price and the
+    # start date while the switch is off (``show_if`` knows only strings).
+    Field(CONF_EXP_PAYBACK, "battery", "bool", False),
+    Field(CONF_BATTERY_PURCHASE, "battery", "number", None, "€", 0, 100000, 1, optional=True),
+    Field(CONF_BATTERY_START, "battery", "date", None, optional=True),
 )
 
 BY_KEY: Final = {f.key: f for f in FIELDS}
