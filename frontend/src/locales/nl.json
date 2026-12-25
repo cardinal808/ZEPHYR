@@ -2036,7 +2036,8 @@
     "pb_prev": "Vorig jaar",
     "pb_next": "Volgend jaar",
     "pb_measured_sum": "gemeten {eur}",
-    "pb_expected_sum": "verwacht {eur}"
+    "pb_expected_sum": "verwacht {eur}",
+    "pb_basis_measured_nnm": "prognose, uit de besparing tot nu, zonder saldering"
   },
   "flow": {
     "title": "Nu",

@@ -1186,7 +1186,8 @@ var Ye = {
 		pb_prev: "Previous year",
 		pb_next: "Next year",
 		pb_measured_sum: "measured {eur}",
-		pb_expected_sum: "expected {eur}"
+		pb_expected_sum: "expected {eur}",
+		pb_basis_measured_nnm: "forecast, from the savings so far, without net metering"
 	},
 	flow: {
 		title: "Now",
@@ -2583,7 +2584,8 @@ var Ye = {
 			pb_prev: "Vorig jaar",
 			pb_next: "Volgend jaar",
 			pb_measured_sum: "gemeten {eur}",
-			pb_expected_sum: "verwacht {eur}"
+			pb_expected_sum: "verwacht {eur}",
+			pb_basis_measured_nnm: "prognose, uit de besparing tot nu, zonder saldering"
 		},
 		flow: {
 			title: "Nu",

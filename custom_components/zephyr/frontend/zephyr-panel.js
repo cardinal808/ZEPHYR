@@ -1261,7 +1261,8 @@ var st = {
 		pb_prev: "Previous year",
 		pb_next: "Next year",
 		pb_measured_sum: "measured {eur}",
-		pb_expected_sum: "expected {eur}"
+		pb_expected_sum: "expected {eur}",
+		pb_basis_measured_nnm: "forecast, from the savings so far, without net metering"
 	},
 	flow: {
 		title: "Now",
@@ -2658,7 +2659,8 @@ var st = {
 			pb_prev: "Vorig jaar",
 			pb_next: "Volgend jaar",
 			pb_measured_sum: "gemeten {eur}",
-			pb_expected_sum: "verwacht {eur}"
+			pb_expected_sum: "verwacht {eur}",
+			pb_basis_measured_nnm: "prognose, uit de besparing tot nu, zonder saldering"
 		},
 		flow: {
 			title: "Nu",
@@ -3523,7 +3525,7 @@ function pt(e, t) {
 	return r && ft.has(r) ? F(t, `ws_errors.${r}`, n.translation_placeholders ?? {}) : n.message ?? String(e);
 }
 // src/build.ts
-var mt = "zephyr-build:33e6ed05784c", ht = mt.slice(13);
+var mt = "zephyr-build:694ff9b81236", ht = mt.slice(13);
 function gt(e) {
 	return !!e && ht !== "dev" && e !== ht;
 }
@@ -21531,7 +21533,10 @@ function Ec(e) {
 }
 // src/savings.ts
 var Dc;
-function Oc(e) {
+function Oc(e, t) {
+	return e.basis === "export" ? "savings.pb_basis_export" : e.no_net_metering && t ? "savings.pb_basis_measured_nnm" : "savings.pb_basis_measured";
+}
+function kc(e) {
 	let t = e.rows.reduce((e, t) => e + t.kwh, 0) + (e.rest?.kwh ?? 0), n = e.rows.reduce((e, t) => e + t.cost, 0) + (e.rest?.cost ?? 0), r = Math.max(1e-4, ...e.rows.map((e) => e.cost));
 	return {
 		rows: [...e.rows].sort((e, t) => t.cost - e.cost || t.kwh - e.kwh).map((e) => ({
@@ -21544,23 +21549,23 @@ function Oc(e) {
 		}
 	};
 }
-var kc = (e) => e <= 0 ? 0 : Math.ceil(e * 2) / 2;
-function Ac(e) {
+var Ac = (e) => e <= 0 ? 0 : Math.ceil(e * 2) / 2;
+function jc(e) {
 	return e.estimated_quarters == null && e.missing_quarters == null ? null : {
 		est: e.estimated_quarters ?? 0,
 		miss: e.missing_quarters ?? 0
 	};
 }
-function jc(e) {
+function Mc(e) {
 	if (e.savings_battery === null) return !1;
-	let t = Ac(e);
+	let t = jc(e);
 	return t ? t.est + t.miss >= 4 : e.incomplete;
 }
-function Mc(e, t = !1) {
+function Nc(e, t = !1) {
 	let n = e.map((e) => t ? Math.max(e.savings_solar ?? 0, 0) + Math.max(e.savings_battery ?? 0, 0) : e.savings_battery ?? 0), r = e.map((e) => t ? Math.min(e.savings_battery ?? 0, 0) : e.savings_battery ?? 0), i = [...n, ...r], a = i.map(Math.abs).filter((e) => e > 0).sort((e, t) => e - t), o = a.length ? a[Math.floor(a.length * .75)] : .5, s = Math.max(.5, o * 2), c = Math.min(s, Math.max(0, ...i)), l = Math.max(-s, Math.min(0, ...i));
 	return {
-		top: Math.max(.5, kc(c)),
-		bottom: -kc(-l)
+		top: Math.max(.5, Ac(c)),
+		bottom: -Ac(-l)
 	};
 }
 var Q = class extends C {
@@ -21682,7 +21687,7 @@ var Q = class extends C {
       <div class="head">
         <h2 id="sv-pb">${this.tr("savings.pb_title")}</h2>
         <span class="muted"
-          >${this.tr(e.basis === "export" ? "savings.pb_basis_export" : "savings.pb_basis_measured")}</span
+          >${this.tr(Oc(e, this.view?.saldering_until ?? null))}</span
         >
       </div>
       <div class="pbgrid">
@@ -21827,7 +21832,7 @@ var Q = class extends C {
 			"year"
 		].filter((t) => e.periods[t]), n = e.periods[this.usePeriod] ?? e.periods.today;
 		if (!n) return b``;
-		let r = Oc(n), i = (e) => j(e, this.locale);
+		let r = kc(n), i = (e) => j(e, this.locale);
 		return b`<section class="card use" aria-labelledby="sv-use">
       <div class="head">
         <h2 id="sv-use">${this.tr("savings.use_title")}</h2>
@@ -22531,7 +22536,7 @@ var Q = class extends C {
 	}
 	renderDays(e) {
 		if (!e.length) return b`<p class="muted">${this.tr("savings.no_data")}</p>`;
-		let t = !this.batteryOnly && e.some((e) => e.savings_solar != null), { top: n, bottom: r } = Mc(e, t), i = n - r, a = n / i * 100, o = (e) => E(this.locale, {
+		let t = !this.batteryOnly && e.some((e) => e.savings_solar != null), { top: n, bottom: r } = Nc(e, t), i = n - r, a = n / i * 100, o = (e) => E(this.locale, {
 			weekday: "short",
 			day: "numeric",
 			month: "short",
@@ -22543,10 +22548,10 @@ var Q = class extends C {
             @change=${(e) => this.batteryOnly = e.target.checked}
           />
           ${this.tr("savings.battery_only")}
-        </label>` : S, l = this.dayPick == null ? void 0 : e[this.dayPick], u = jc, d = e.flatMap((e, t) => e.hourly ? [t] : []), f = (t) => t / e.length * 100;
+        </label>` : S, l = this.dayPick == null ? void 0 : e[this.dayPick], u = Mc, d = e.flatMap((e, t) => e.hourly ? [t] : []), f = (t) => t / e.length * 100;
 		return b`<div class="dhead">
         <p class="readout" aria-live="polite">${l ? (() => {
-			let e = l.savings_battery, n = t ? l.savings_solar ?? 0 : 0, r = Ac(l), i = [
+			let e = l.savings_battery, n = t ? l.savings_solar ?? 0 : 0, r = jc(l), i = [
 				r ? r.est ? this.tr("savings.day_est_q", { t: this.quarterTime(r.est) }) : "" : l.estimated ? this.tr("savings.day_estimated") : "",
 				r ? r.miss ? this.tr("savings.day_miss_q", { t: this.quarterTime(r.miss) }) : "" : l.incomplete ? this.tr("savings.day_incomplete") : "",
 				l.hourly ? this.tr("savings.day_hourly") : ""
@@ -23696,7 +23701,7 @@ var Q = class extends C {
 };
 R([w({ attribute: !1 })], Q.prototype, "view", void 0), R([w({ attribute: !1 })], Q.prototype, "solarFromSets", void 0), R([w({ attribute: !1 })], Q.prototype, "uiLang", void 0), R([w()], Q.prototype, "locale", void 0), R([w()], Q.prototype, "timeZone", void 0), R([w({ type: Boolean })], Q.prototype, "admin", void 0), R([w({ attribute: !1 })], Q.prototype, "states", void 0), R([w({ attribute: !1 })], Q.prototype, "backfill", void 0), R([w({ attribute: !1 })], Q.prototype, "confirmDay", void 0), R([w({ attribute: !1 })], Q.prototype, "repair", void 0), R([T()], Q.prototype, "period", void 0), R([T()], Q.prototype, "pbYear", void 0), R([T()], Q.prototype, "usePeriod", void 0), R([T()], Q.prototype, "repairForm", void 0), R([T()], Q.prototype, "repairOther", void 0), R([T()], Q.prototype, "repairAsk", void 0), R([T()], Q.prototype, "repairBusy", void 0), R([T()], Q.prototype, "repairResult", void 0), R([T()], Q.prototype, "form", void 0), R([T()], Q.prototype, "busy", void 0), R([T()], Q.prototype, "result", void 0), R([T()], Q.prototype, "batteryOnly", void 0), R([T()], Q.prototype, "dayPick", void 0), R([T()], Q.prototype, "billYear", void 0), Q = Dc = R([o("zephyr-savings")], Q);
 // src/zephyr-panel.ts
-var Nc = [], Pc = "/zephyr_static", Fc = [
+var Pc = [], Fc = "/zephyr_static", Ic = [
 	[
 		"Inter",
 		400,
@@ -23718,14 +23723,14 @@ var Nc = [], Pc = "/zephyr_static", Fc = [
 		"space-grotesk-latin-700-normal.woff2"
 	]
 ];
-function Ic(e) {
+function Lc(e) {
 	let t = "zephyr-fonts";
 	if (document.getElementById(t)) return;
 	let n = document.createElement("style");
-	n.id = t, n.textContent = Fc.map(([t, n, r]) => `@font-face{font-family:"${t}";font-style:normal;font-weight:${n};font-display:swap;src:url("${e}/fonts/${r}") format("woff2");}`).join("\n"), document.head.appendChild(n);
+	n.id = t, n.textContent = Ic.map(([t, n, r]) => `@font-face{font-family:"${t}";font-style:normal;font-weight:${n};font-display:swap;src:url("${e}/fonts/${r}") format("woff2");}`).join("\n"), document.head.appendChild(n);
 }
-var Lc = ["testing"];
-function Rc(e) {
+var Rc = ["testing"];
+function zc(e) {
 	return e?.groups.flatMap((e) => e.fields).find((e) => e.key === "min_power_deliver")?.auto_source === "model";
 }
 var $ = class extends C {
@@ -23954,7 +23959,7 @@ var $ = class extends C {
 		};
 	}
 	get base() {
-		return this.panel?.config?.static ?? Pc;
+		return this.panel?.config?.static ?? Fc;
 	}
 	get uiLang() {
 		let e = this.now?.ui_language;
@@ -23970,7 +23975,7 @@ var $ = class extends C {
 		return F(this.uiLang, e, t);
 	}
 	connectedCallback() {
-		super.connectedCallback(), window.addEventListener(vn, this.applyTheme), Ic(this.base), this.clockTimer = window.setInterval(() => this.clockMs = Date.now(), 3e4), this.planTimer = window.setInterval(() => void this.loadPlan(!0), 3e5), this.hass && this.subscribe();
+		super.connectedCallback(), window.addEventListener(vn, this.applyTheme), Lc(this.base), this.clockTimer = window.setInterval(() => this.clockMs = Date.now(), 3e4), this.planTimer = window.setInterval(() => void this.loadPlan(!0), 3e5), this.hass && this.subscribe();
 	}
 	disconnectedCallback() {
 		super.disconnectedCallback(), window.removeEventListener(vn, this.applyTheme), window.clearInterval(this.clockTimer), window.clearInterval(this.planTimer), window.clearInterval(this.setsTimer), window.clearTimeout(this.retryTimer), this.watch(void 0), this.stop();
@@ -24058,12 +24063,12 @@ var $ = class extends C {
 		return this.clockMs - this.clockMs % 6e4;
 	}
 	runInputs() {
-		if (n("runs")) return Nc;
+		if (n("runs")) return Pc;
 		let e = this.appliancesView;
 		return e === this.runsFor || (this.runsFor = e, this.runsCache = this.buildRunInputs(e)), this.runsCache;
 	}
 	buildRunInputs(e) {
-		if (!e) return Nc;
+		if (!e) return Pc;
 		let t = new Map(e.appliances.map((e) => [e.id, e]));
 		return e.planned.flatMap((e) => {
 			let n = e.fixed_start ?? e.best_start, r = t.get(e.appliance);
@@ -24127,7 +24132,7 @@ var $ = class extends C {
 			let e = await this.hass.callWS({ type: "zephyr/settings/get" });
 			this.settingsView = {
 				...e,
-				groups: e.groups.filter((e) => !Lc.includes(e.key))
+				groups: e.groups.filter((e) => !Rc.includes(e.key))
 			};
 		} catch {}
 	}
@@ -24361,7 +24366,7 @@ var $ = class extends C {
     `;
 	}
 	renderMenuButton() {
-		let e = zc(this.narrow, !!customElements.get("ha-menu-button"));
+		let e = Bc(this.narrow, !!customElements.get("ha-menu-button"));
 		return e ? e === "ha" ? b`<ha-menu-button
         .hass=${this.hass}
         .narrow=${this.narrow}
@@ -24709,7 +24714,7 @@ var $ = class extends C {
         .readOnlySets=${(this.setsView?.sets ?? []).filter((e) => e.read_only_elsewhere).map((e) => Xn(e, this.uiLang))}
         .selfUseAct=${this.selfUseAct}
         .smallPower=${this.smallPower}
-        .smallPowerMeasured=${Rc(this.settingsView)}
+        .smallPowerMeasured=${zc(this.settingsView)}
         .houseTemp=${this.settingsView?.house_temperature ?? null}
         .forecast=${this.forecastQuality}
         .solarForecast=${this.solarForecast}
@@ -26297,7 +26302,7 @@ var $ = class extends C {
 	}
 };
 R([w({ attribute: !1 })], $.prototype, "hass", void 0), R([w({ type: Boolean })], $.prototype, "narrow", void 0), R([w({ attribute: !1 })], $.prototype, "panel", void 0), R([T()], $.prototype, "now", void 0), R([T()], $.prototype, "status", void 0), R([T()], $.prototype, "view", void 0), R([T()], $.prototype, "clockMs", void 0), R([T()], $.prototype, "planView", void 0), R([T()], $.prototype, "setsView", void 0), R([T()], $.prototype, "selfUse", void 0), R([T()], $.prototype, "smallPower", void 0), R([T()], $.prototype, "solarForecast", void 0), R([T()], $.prototype, "forecastQuality", void 0), R([T()], $.prototype, "batteryDays", void 0), R([T()], $.prototype, "settingsView", void 0), R([T()], $.prototype, "period", void 0), R([T()], $.prototype, "eventsView", void 0), R([T()], $.prototype, "savingsView", void 0), R([T()], $.prototype, "stroomView", void 0), R([T()], $.prototype, "appliancesView", void 0), R([T()], $.prototype, "consumersView", void 0), R([T()], $.prototype, "consumersReloading", void 0), R([T()], $.prototype, "openGroup", void 0), R([T()], $.prototype, "planCheck", void 0), R([T()], $.prototype, "confirmLive", void 0), R([T()], $.prototype, "elsewhereView", void 0), R([T()], $.prototype, "elsewhereAsk", void 0), R([T()], $.prototype, "confirmUpdate", void 0), R([T()], $.prototype, "controlBusy", void 0), R([T()], $.prototype, "controlError", void 0), R([T()], $.prototype, "pendingMode", void 0), R([T()], $.prototype, "flexLoads", void 0), R([T()], $.prototype, "reserveFor", void 0), $ = R([o("zephyr-panel")], $);
-function zc(e, t) {
+function Bc(e, t) {
 	return e ? t ? "ha" : "own" : null;
 }
-export { $ as ZephyrPanel, zc as menuButton, Rc as smallPowerMeasured };
+export { $ as ZephyrPanel, Bc as menuButton, zc as smallPowerMeasured };

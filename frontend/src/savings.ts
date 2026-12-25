@@ -104,6 +104,18 @@ export interface BackfillResult {
   capped_by_soc?: boolean;
 }
 
+/** The basis line of the payback card: with "without net metering" only when the forecast is
+ * computed so and net metering exists here (NL, ``saldering_until`` known). */
+export function paybackBasisKey(
+  p: { basis: "measured" | "export"; no_net_metering?: boolean },
+  salderingUntil: string | null,
+): string {
+  if (p.basis === "export") return "savings.pb_basis_export";
+  return p.no_net_metering && salderingUntil
+    ? "savings.pb_basis_measured_nnm"
+    : "savings.pb_basis_measured";
+}
+
 /** The years in the payback months (``YYYY-MM``), oldest first. */
 export function paybackYears(months: { month: number | string }[]): number[] {
   return [
@@ -138,6 +150,8 @@ export interface Payback {
   years: number | null;
   ready_month: string | null;
   days_measured?: number;
+  /** #837: the forecast is computed without net metering (basis ``measured`` only). */
+  no_net_metering?: boolean;
   basis: "measured" | "export";
   /** basis export: battery not counted long enough, forecast from earlier export. */
   forecast?: { kwh: number; efficiency: number; export_kwh_year: number };
@@ -458,7 +472,7 @@ export class ZephyrSavings extends LitElement {
       <div class="head">
         <h2 id="sv-pb">${this.tr("savings.pb_title")}</h2>
         <span class="muted"
-          >${this.tr(p.basis === "export" ? "savings.pb_basis_export" : "savings.pb_basis_measured")}</span
+          >${this.tr(paybackBasisKey(p, this.view?.saldering_until ?? null))}</span
         >
       </div>
       <div class="pbgrid">

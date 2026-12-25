@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { paybackFieldShown, PAYBACK_FIELDS } from "../src/settings";
-import { paybackDefaultYear, paybackYears } from "../src/savings";
+import {
+  paybackBasisKey,
+  paybackDefaultYear,
+  paybackYears,
+} from "../src/savings";
 import nl from "../src/locales/nl.json";
 import en from "../src/locales/en.json";
 
@@ -49,5 +53,22 @@ describe("payback months per year", () => {
     expect(paybackDefaultYear(years, 2026, 12)).toBe(2027);
     expect(paybackDefaultYear(years, 2026, 6)).toBe(2026);
     expect(paybackDefaultYear([2026], 2026, 12)).toBe(2026);
+  });
+});
+
+describe("payback basis line (#837)", () => {
+  it("says without net metering only when computed so and net metering exists", () => {
+    const m = { basis: "measured" as const, no_net_metering: true };
+    expect(paybackBasisKey(m, "2027-01-01")).toBe(
+      "savings.pb_basis_measured_nnm",
+    );
+    // Belgium: no net metering date, so the plain line.
+    expect(paybackBasisKey(m, null)).toBe("savings.pb_basis_measured");
+    expect(paybackBasisKey({ basis: "measured" }, "2027-01-01")).toBe(
+      "savings.pb_basis_measured",
+    );
+    expect(
+      paybackBasisKey({ basis: "export", no_net_metering: true }, "2027-01-01"),
+    ).toBe("savings.pb_basis_export");
   });
 });
