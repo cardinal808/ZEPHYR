@@ -259,12 +259,41 @@ async def test_a_water_heater_learns_its_day_and_power(hass: HomeAssistant) -> N
     heater = AircoConfig(id="b", name="Boiler", energy_entity="sensor.b", kind="boiler_heatpump", plan_mode="energy", ready_at=("07:00",))
     night = datetime(2026, 12, 12, 23, 0, tzinfo=tz)
     assert next_request(heater, 3.0, 0.0, 2000, night) == (
-        2.0,
-        dt_util.as_utc(datetime(2026, 12, 13, 0, 0, tzinfo=tz)),
-    )  # after 07:00: before midnight, as fits
+        3.0,
+        dt_util.as_utc(datetime(2026, 12, 13, 7, 0, tzinfo=tz)),
+    )  # its day runs 07:00 to 07:00: no run of its own before midnight
     early = datetime(2026, 12, 13, 1, 0, tzinfo=tz)
     assert next_request(heater, 3.0, 0.0, 2000, early) == (3.0, dt_util.as_utc(datetime(2026, 12, 13, 7, 0, tzinfo=tz)))
     assert next_request(heater, 3.0, 2.99, 2000, early) is None  # done for today
+
+
+async def test_a_water_heater_that_may_not_be_interrupted_keeps_its_night_in_one_day(hass: HomeAssistant) -> None:
+    """25-12: with the calendar day the cheap night was split at midnight into two runs. Without a
+    *Hot at* time a heater that may not be interrupted has its day from 07:00 to 07:00; one that
+    may be interrupted keeps midnight; with *Hot at* times the last one ends its day."""
+    from custom_components.zephyr.boiler import day_key, next_request
+    from custom_components.zephyr.core.aircos import AircoConfig
+
+    await hass.config.async_set_time_zone("Europe/Amsterdam")
+    tz = dt_util.get_default_time_zone()
+    whole = AircoConfig(id="b", name="Boiler", energy_entity="sensor.b", kind="boiler_electric", plan_mode="energy", interruptible=False)
+    evening, night = datetime(2026, 12, 25, 22, 0, tzinfo=tz), datetime(2026, 12, 26, 1, 0, tzinfo=tz)
+    next_seven = dt_util.as_utc(datetime(2026, 12, 26, 7, 0, tzinfo=tz))
+    assert day_key(whole, evening) == day_key(whole, night) == "2026-12-25"
+    assert next_request(whole, 3.7, 0.0, 1140, evening) == (3.7, next_seven)
+    assert next_request(whole, 3.7, 2.1, 1140, night) == (1.6, next_seven)  # the same day: one run around midnight
+    assert day_key(whole, datetime(2026, 12, 26, 7, 30, tzinfo=tz)) == "2026-12-26"
+    parts = AircoConfig(id="c", name="Boiler", energy_entity="sensor.c", kind="boiler_electric", plan_mode="energy")
+    assert day_key(parts, night) == "2026-12-26"
+    assert next_request(parts, 3.7, 0.0, 1140, evening)[1] == dt_util.as_utc(datetime(2026, 12, 26, 0, 0, tzinfo=tz))  # type: ignore[index]
+    twice = AircoConfig(
+        id="d", name="Boiler", energy_entity="sensor.d", kind="boiler_electric", plan_mode="energy", ready_at=("07:00", "18:00")
+    )
+    assert next_request(twice, 4.0, 0.0, 2000, evening) == (2.0, next_seven)  # its day from 18:00: half by 07:00
+    assert next_request(twice, 4.0, 2.0, 2000, datetime(2026, 12, 26, 9, 0, tzinfo=tz)) == (
+        2.0,
+        dt_util.as_utc(datetime(2026, 12, 26, 18, 0, tzinfo=tz)),
+    )
 
 
 async def test_the_large_consumers_move_into_the_list_with_their_ids(
