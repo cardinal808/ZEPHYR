@@ -12,11 +12,13 @@ name: Release (nightly beta)
 # version any more.
 
 on:
-  # GitHub delays or drops scheduled runs at the top of the hour when it is busy (24-12: none ran).
-  # So off the hour, and a second time later as a catch-up: a run without new notes does nothing.
+  # GitHub delays or drops scheduled runs when it is busy (24-12: none ran; 25-12: one, at 10:09).
+  # Each scheduled time is a separate chance, so: off the hour, and then every hour until 10:47
+  # as a catch-up. A scheduled run does nothing once a beta was made that day (UTC), so a merge in
+  # the morning waits for the next night; by hand (workflow_dispatch) always runs.
   schedule:
     - cron: "17 2 * * *"  # 02:17 UTC = 03:17 in winter, 04:17 in summer
-    - cron: "43 5 * * *"  # catch-up, 06:43 in winter
+    - cron: "47 3-9 * * *"  # catch-ups 04:47 … 10:47 in winter
   workflow_dispatch:
 
 permissions:
@@ -35,7 +37,13 @@ jobs:
           ref: main
           fetch-depth: 0
       - name: Change notes to a beta
+        env:
+          EVENT: ${{ github.event_name }}
         run: |
+          if [ "$EVENT" = schedule ] && [ -n "$(git log -1 --since="$(date -u +%Y-%m-%dT00:00:00Z)" --grep='^Version ' --format=%H)" ]; then
+            echo "A beta was already made today: this catch-up does nothing." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           version=$(python3 tools/apply_changes.py .)
           echo "VERSION=$version" >> "$GITHUB_ENV"
           if [ -z "$version" ]; then

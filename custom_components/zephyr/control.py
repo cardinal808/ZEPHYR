@@ -1700,13 +1700,20 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
     @staticmethod
     def _reported(views: list[SetView], kind: str) -> list[int]:
         """What each online set can do at most (W): its report and its model; 2400 without either. A set
-        that reports 0 counts as 0 (blocked by someone else), not as the default."""
+        that reports 0 counts as 0 (blocked by someone else), not as the default. Within the set's own
+        maximum (B24), and 0 for a set that is not used (*Set gebruiken* off), as the engine does."""
         out = []
         for v in views:
             if v.report is None or not v.online:
                 continue
+            if not v.enabled:
+                out.append(0)
+                continue
             value = v.report.charge_max_limit if kind == "charge" else v.report.inverse_max_power
             limit = round(set_max_power(v.report.product, value, kind))
+            own = v.own_max_charge if kind == "charge" else v.own_max_deliver
+            if own is not None:
+                limit = min(limit, round(own))
             if kind == "charge" and v.charge_ceiling is not None:
                 limit = min(limit, round(v.charge_ceiling))  # OPDRACHT-laadmaximum-per-set-leren
             if kind == "deliver" and v.deliver_ceiling is not None:

@@ -3525,7 +3525,7 @@ function pt(e, t) {
 	return r && ft.has(r) ? F(t, `ws_errors.${r}`, n.translation_placeholders ?? {}) : n.message ?? String(e);
 }
 // src/build.ts
-var mt = "zephyr-build:694ff9b81236", ht = mt.slice(13);
+var mt = "zephyr-build:dbd087ce8757", ht = mt.slice(13);
 function gt(e) {
 	return !!e && ht !== "dev" && e !== ht;
 }
@@ -6607,7 +6607,8 @@ var V = class extends C {
 		let t = fr(e.sets), n = e.sets.length > 1, r = n ? e.sets.find((e) => e.id === this.openSet) : void 0, i = e.sets.find((e) => e.id === this.editing);
 		return b`
       ${this.renderSummary(t)} ${this.renderBreaker()}
-      ${n ? b`${this.renderPhases(e.sets)} ${this.renderTotal(e.sets)}
+      ${n ? b`${this.renderPhases(e.sets)}
+              ${this.renderTotal(e.sets, e.together)}
               <div class="grid">
                 ${e.sets.map((e) => this.renderCompact(e))}
               </div>
@@ -6764,18 +6765,18 @@ var V = class extends C {
           >`)}
     </section>`;
 	}
-	renderTotal(e) {
-		let t = qn(e, "charge"), n = qn(e, "deliver");
-		if (t === null && n === null) return S;
-		let r = this.fuseGroups ?? [];
+	renderTotal(e, t) {
+		let n = t ? t.charge_w : qn(e, "charge"), r = t ? t.deliver_w : qn(e, "deliver");
+		if (n === null && r === null) return S;
+		let i = this.fuseGroups ?? [];
 		return b`<section class="card phases total">
       <b>${this.tr("sets.together")}</b>
       <span
-        >${this.tr("sets.max_charge", { w: t === null ? "–" : A(t, this.locale) })}
+        >${this.tr("sets.max_charge", { w: n === null ? "–" : A(n, this.locale) })}
         ·
-        ${this.tr("sets.max_deliver", { w: n === null ? "–" : A(n, this.locale) })}</span
+        ${this.tr("sets.max_deliver", { w: r === null ? "–" : A(r, this.locale) })}</span
       >
-      ${r.map((e) => b`<span class="fuse">${this.fuseText(e)}</span>`)}
+      ${i.map((e) => b`<span class="fuse">${this.fuseText(e)}</span>`)}
     </section>`;
 	}
 	fuseText(e) {

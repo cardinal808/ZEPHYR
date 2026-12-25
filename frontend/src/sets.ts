@@ -275,6 +275,8 @@ export interface SetsView {
   activity_24h: Activity[];
   /** The distributor's current order per direction, set numbers (OPDRACHT-verdeler-voorkeursset). */
   distributor_rank?: { deliver: number[]; charge: number[] } | null;
+  /** What the sets can do together as the planner uses it: own maxima, the general maximum, circuits. */
+  together?: { charge_w: number; deliver_w: number } | null;
 }
 
 /** The status key of a set: *Off* when the user switched it off (`use` false), before offline. */
@@ -709,7 +711,8 @@ export class ZephyrSets extends LitElement {
       ${this.renderSummary(sum)} ${this.renderBreaker()}
       ${
         many
-          ? html`${this.renderPhases(view.sets)} ${this.renderTotal(view.sets)}
+          ? html`${this.renderPhases(view.sets)}
+              ${this.renderTotal(view.sets, view.together)}
               <div class="grid">
                 ${view.sets.map((s) => this.renderCompact(s))}
               </div>
@@ -1005,9 +1008,13 @@ export class ZephyrSets extends LitElement {
   }
 
   /** With 2 or more sets: what they can together (as the planner uses it). */
-  private renderTotal(sets: SetInfo[]): TemplateResult | typeof nothing {
-    const c = limitTotal(sets, "charge");
-    const d = limitTotal(sets, "deliver");
+  private renderTotal(
+    sets: SetInfo[],
+    together?: SetsView["together"],
+  ): TemplateResult | typeof nothing {
+    // The backend's total (own maximum per set, general maximum, circuits); before that the reports.
+    const c = together ? together.charge_w : limitTotal(sets, "charge");
+    const d = together ? together.deliver_w : limitTotal(sets, "deliver");
     if (c === null && d === null) return nothing;
     const groups = this.fuseGroups ?? [];
     return html`<section class="card phases total">

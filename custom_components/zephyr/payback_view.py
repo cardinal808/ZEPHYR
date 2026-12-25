@@ -85,10 +85,15 @@ def payback_view(entry: ZephyrConfigEntry) -> dict[str, Any] | None:
 
     today = dt_util.now().date()
     saved: dict[date, float] = {}
+    without_nm: dict[date, float] = {}
     for key, totals in costs.days.items():
         value = Summary(days=1, totals=dict(totals)).savings_battery
         if value is not None:
-            saved[date.fromisoformat(key)] = value
+            day = date.fromisoformat(key)
+            saved[day] = value
+            # Without net metering the netting part of the export goes: the battery's saving grows
+            # by what it took off the export's netting (``saldering`` is € of netting in the cost).
+            without_nm[day] = value + float(totals.get("saldering_no_battery") or 0.0) - float(totals.get("saldering") or 0.0)
     start = options.get(CONF_BATTERY_START)
     try:
         since = date.fromisoformat(str(start)) if start else min(saved, default=today)
@@ -124,7 +129,11 @@ def payback_view(entry: ZephyrConfigEntry) -> dict[str, Any] | None:
         t = tariffs.tariffs_for(moment.date())
         return max(t.buy(market, moment) - t.sell_battery(market, moment, daylight=True), 0.0)
 
-    return payback(float(purchase), since, today, saved, history.by_day, usable, efficiency, value_per_kwh)
+    # Net metering ends within the coming year (NL, 1-1-2027): the prognosis prices the measured
+    # days without it. Without net metering (BE) both are the same.
+    ends = tariffs.tariffs_for(today).saldering_until
+    rate = without_nm if ends <= today + timedelta(days=365) else None
+    return payback(float(purchase), since, today, saved, history.by_day, usable, efficiency, value_per_kwh, rate)
 
 
 def _mean_market(entry: ZephyrConfigEntry) -> float:

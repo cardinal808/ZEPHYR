@@ -6398,7 +6398,8 @@ var X = class extends F {
 		let t = On(e.sets), n = e.sets.length > 1, r = n ? e.sets.find((e) => e.id === this.openSet) : void 0, i = e.sets.find((e) => e.id === this.editing);
 		return k`
       ${this.renderSummary(t)} ${this.renderBreaker()}
-      ${n ? k`${this.renderPhases(e.sets)} ${this.renderTotal(e.sets)}
+      ${n ? k`${this.renderPhases(e.sets)}
+              ${this.renderTotal(e.sets, e.together)}
               <div class="grid">
                 ${e.sets.map((e) => this.renderCompact(e))}
               </div>
@@ -6555,18 +6556,18 @@ var X = class extends F {
           >`)}
     </section>`;
 	}
-	renderTotal(e) {
-		let t = un(e, "charge"), n = un(e, "deliver");
-		if (t === null && n === null) return j;
-		let r = this.fuseGroups ?? [];
+	renderTotal(e, t) {
+		let n = t ? t.charge_w : un(e, "charge"), r = t ? t.deliver_w : un(e, "deliver");
+		if (n === null && r === null) return j;
+		let i = this.fuseGroups ?? [];
 		return k`<section class="card phases total">
       <b>${this.tr("sets.together")}</b>
       <span
-        >${this.tr("sets.max_charge", { w: t === null ? "–" : s(t, this.locale) })}
+        >${this.tr("sets.max_charge", { w: n === null ? "–" : s(n, this.locale) })}
         ·
-        ${this.tr("sets.max_deliver", { w: n === null ? "–" : s(n, this.locale) })}</span
+        ${this.tr("sets.max_deliver", { w: r === null ? "–" : s(r, this.locale) })}</span
       >
-      ${r.map((e) => k`<span class="fuse">${this.fuseText(e)}</span>`)}
+      ${i.map((e) => k`<span class="fuse">${this.fuseText(e)}</span>`)}
     </section>`;
 	}
 	fuseText(e) {

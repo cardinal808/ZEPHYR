@@ -48,3 +48,22 @@ async def test_a_learned_maximum_lowers_the_planners_charge_power(
     control._writes_restored = True
     await control._save_writes()
     assert saved[CEILING_KEY][key]["hits"][0] == ["2026-12-06", 540.0]
+
+
+async def test_the_planners_total_keeps_to_the_sets_own_maximum(
+    hass: HomeAssistant, fake_sets: FakeSets, hass_ws_client: WebSocketGenerator
+) -> None:
+    """The planner's total and *Together* in the panel: within each set's own maximum, 0 for a set not used."""
+    from dataclasses import replace
+
+    client = await hass_ws_client(hass)
+    entry = await _install_with_p1(hass, fake_sets)
+    control = entry.runtime_data.control
+    coordinator = next(iter(entry.runtime_data.coordinators.values()))
+    before = control.power_limits_kw()
+    coordinator.own = replace(coordinator.own, max_charge=600, max_deliver=500)
+    assert control.power_limits_kw() == pytest.approx((min(before[0], 0.6), min(before[1], 0.5)))
+    await client.send_json_auto_id({"type": "zephyr/sets"})
+    assert (await client.receive_json())["result"]["together"] == {"charge_w": 600, "deliver_w": 500}
+    coordinator.own = replace(coordinator.own, use=False)
+    assert control.power_limits_kw() == (0.0, 0.0)

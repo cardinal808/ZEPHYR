@@ -238,7 +238,17 @@ def sets_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any]:
         "activity_24h": _activity(entry),
         # OPDRACHT-verdeler-voorkeursset: the order per direction (set numbers), with more than one set.
         "distributor_rank": rank if rank and (rank["deliver"] or rank["charge"]) else None,
+        # What the sets can do together, as the planner uses it: each set within its own maximum,
+        # the general maximum and the circuits (W).
+        "together": _together(control),
     }
+
+
+def _together(control: Any) -> dict[str, int] | None:
+    if control is None:
+        return None
+    charge, deliver = control.power_limits_kw()
+    return {"charge_w": round(charge * 1000), "deliver_w": round(deliver * 1000)}
 
 
 def _planner_efficiency(runtime: Any, key: str) -> dict[str, Any] | None:
