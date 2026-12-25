@@ -2,6 +2,51 @@
 
 ## Unreleased
 
+### 2026.12.2b2
+#### Diagnostics: the last appliance choices with every start judged
+The diagnostics keep the last ten choices of planned appliance runs: when, the window, the chosen start, the cheapest start, and every start that was judged with its cost. They stay after the run has started or was cancelled, so a choice from the evening before can still be explained the next day.
+
+#### ZEPHYR-mix: no double counting of overlapping forecasts, and a jeroen.nl + DynTarNL variant
+DynTarNL already uses EpexPredictor, so their errors partly overlap and EpexPredictor counted twice in the mix. The mix now weights the sources by how their past errors move together: a source that only repeats another gets (almost) no weight. Next to it ZEPHYR measures a second mix of jeroen.nl and DynTarNL only, shown as its own column in Diagnose → price forecast, to see which is better.
+
+#### Fixed contract: public holidays off-peak, from the Dutch list or a Workday sensor
+With a fixed or variable contract with an off-peak rate, ZEPHYR counted public holidays as workdays. A new setting under Tariffs, *Public holidays*, makes them off-peak all day: the Dutch list (New Year, Easter Monday, King's Day, Ascension Day, Whit Monday, Christmas Day and Boxing Day) or a Workday sensor, which ZEPHYR asks every hour for today and the days the plan looks ahead. Off by default, as before; dynamic contracts are not affected.
+
+#### The log says when a set is unreachable and when it is back; how to remove ZEPHYR
+The Home Assistant log now says once when a set becomes unreachable and once when it is back. The README explains how to remove ZEPHYR.
+
+#### README: the Hyper 2000 via a community bridge
+The table of supported sets now lists the Hyper 2000 as supported via the community Hyper2000-zenSDK-bridge, which makes it report like a SolarFlow 2400 AC: seen in use, not tested by ZEPHYR itself, and with the advice to set the set's maximum charge and delivery power.
+
+#### Experimental: the payback time of the battery
+Behind a switch under Settings → Experimental (off by default), with the battery's purchase price and an optional start date: ZEPHYR works out how long it takes to earn the battery back. Before 60 days are measured the prognosis rests on what the battery could have stored of last year's export; after that on the measured savings, spread over the year by season. The panel card follows later.
+
+#### Panel: payback time of the battery (experimental)
+- The hidden settings group for experimental functions shows its fields; the payback switch is there, and the purchase price and start date appear once it is on.
+- With the switch on and a purchase price, the savings screen shows a payback card: the payback time with the expected month, how much is paid back, savings per year, purchase price and what is still to go, and the savings per month (measured and expected).
+- The card says whether the forecast rests on the savings so far or on the export of the past year.
+- The months show one calendar year at a time with arrows to earlier and later years, from the first month with data to next year; from November the next year shows first.
+
+#### Payback time: a prognosis also while no set is reachable
+The experimental payback time uses the battery's usable capacity and efficiency for its first prognosis. While no set was reachable, that capacity was 0 and the prognosis went empty; it now keeps the last known battery.
+
+#### Live control comes back after a restart for everyone
+The test-phase setting *Live control off after a restart* had no place in the panel any more, but where it was on, ZEPHYR stayed in shadow mode after every restart without a way to change it. The setting is dropped: live control comes back after a restart as soon as the grid meter reports and the sets are online, if it was on before.
+
+#### Option: correct the solar forecast from your own production
+A new setting under Sources → Solar, *Correct the solar forecast* (off by default). ZEPHYR learns once a day, from Home Assistant's statistics and its own record, the most your panels ever gave per hour and week of the year (shade, orientation, an inverter that clips) and how far the forecast was off per month and per hour. With the option on, the planner plans with the forecast cut and corrected by that. The diagnostics show the forecast and the correction side by side, also while the option is off.
+
+#### Diagnostics: the solar forecast next to the real yield and the correction
+- A new card compares the solar forecast with the real yield per day over the last 30 days, with the forecast corrected by ZEPHYR as a second line and the 10–90 % band.
+- It shows the mean error per day with and without the correction and how much the forecast is too high or too low, and whether the correction is used by the planner, with a link to the setting.
+- A fold-out lists what ZEPHYR learned per month and per hour, and how many hours have a ceiling.
+
+#### Careful solar forecast (PU6)
+New option `solar_caution` (off / light / careful): the planner plans with solar part of the way from the forecast down to its lower bound (10 %), 30 % or 60 %. Only periods with a lower bound (Solcast) change. Default off.
+
+#### Test of the turn of the year to 2027
+An end-to-end test runs ZEPHYR from 31-12-2026 23:30 past midnight: on 31-12 the plan already prices 1-1 without net metering, the cost log switches at local midnight, and the plan made after midnight has no net metering left. The planner docstring now names H0 as PU1.
+
 ### 2026.12.2b1
 #### Diagnostics: the power of a pack at 20 % and 80 % charge
 Newer Mix firmware reports per pack the power it can give at 20 % and 80 % charge (`soc20RemPowerW`, `soc80RemPowerW`, `soc20PowerFadeRatePct`). The pack health in the diagnostics now lists them with the other health fields, instead of only naming them as new fields.
