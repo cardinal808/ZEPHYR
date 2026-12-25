@@ -705,7 +705,9 @@
       "nl": "Nederlands",
       "en": "English",
       "holidays_nl": "Nederlandse feestdagen",
-      "workday": "Workday-sensor"
+      "workday": "Workday-sensor",
+      "caution_light": "Licht (30 %)",
+      "caution_careful": "Voorzichtig (60 %)"
     },
     "fields": {
       "min_soc": {
@@ -1222,6 +1224,11 @@
         "label": "Startdatum",
         "help": "Wanneer de accu in gebruik kwam. Leeg: de eerste dag in het kostenlogboek.",
         "more": "Vul hem in als de accu al voor ZEPHYR in gebruik was."
+      },
+      "solar_caution": {
+        "label": "Voorzichtige zonneverwachting",
+        "help": "Plan met minder zon dan verwacht, zodat de accu 's nachts niet te leeg blijft.",
+        "more": "ZEPHYR plant met zon een deel van de weg van de verwachting naar de ondergrens (10 %): licht 30 %, voorzichtig 60 %. Valt de zon tegen, dan is er 's nachts genoeg geladen; valt hij mee, dan gaat het extra in de accu of naar het net. Alleen met een bron die een ondergrens geeft, zoals Solcast; zonder verandert er niets."
       }
     },
     "restarting": "ZEPHYR start opnieuw met de nieuwe instellingen…",
