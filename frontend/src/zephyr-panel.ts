@@ -1,4 +1,5 @@
 // ZEPHYR panel (M6, SPEC-ui). UI-1: header, menu and the three cards of *Now* on the Plan screen.
+import type { SolarForecastView } from "./solar-forecast";
 import { planOff } from "./plan-off";
 import type { RunInput } from "./plan";
 import type { ForecastPanelView } from "./forecast-quality";
@@ -187,6 +188,7 @@ export class ZephyrPanel extends LitElement {
   @state() private selfUse?: SelfUseView;
   @state() private smallPower?: SmallPowerView;
   /** OPDRACHT-prijsverwachting §2.6: the forecast quality per source (Diagnose). */
+  @state() private solarForecast?: SolarForecastView;
   @state() private forecastQuality?: ForecastPanelView;
   @state() private batteryDays?: BatteryDaysView;
   private batteryDaysAt = 0;
@@ -741,6 +743,13 @@ export class ZephyrPanel extends LitElement {
       });
     } catch {
       this.forecastQuality = undefined; // an older backend or no planner: no card
+    }
+    try {
+      this.solarForecast = await this.hass.callWS<SolarForecastView>({
+        type: "zephyr/solar_forecast",
+      });
+    } catch {
+      this.solarForecast = undefined; // an older backend (#831): no card
     }
   }
 
@@ -1857,7 +1866,12 @@ export class ZephyrPanel extends LitElement {
         .smallPowerMeasured=${smallPowerMeasured(this.settingsView)}
         .houseTemp=${this.settingsView?.house_temperature ?? null}
         .forecast=${this.forecastQuality}
+        .solarForecast=${this.solarForecast}
         .smallPowerAct=${this.smallPowerAct}
+        @zephyr-open-settings=${(e: CustomEvent<string>) => {
+          this.openGroup = e.detail;
+          this.show("settings");
+        }}
       ></zephyr-diagnostics>`;
     }
     return this.renderComing();

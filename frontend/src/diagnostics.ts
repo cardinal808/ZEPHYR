@@ -1,4 +1,11 @@
 // Screen "Diagnose" (SPEC-ui §4.5, UI-8): download, cost export, counters, recent events.
+import {
+  correctionHelps,
+  factorPct,
+  notableFactor,
+  type SolarForecastDay,
+  type SolarForecastView,
+} from "./solar-forecast";
 import { kindText, largeLabel, type ExcludedItem } from "./airco";
 import "./elsewhere";
 import type { ElsewhereView } from "./elsewhere";
@@ -121,6 +128,8 @@ export class ZephyrDiagnostics extends LitElement {
   @property({ attribute: false }) largeItems?: ExcludedItem[];
   /** OPDRACHT-prijsverwachting §2.6: the quality of the price forecast per source. */
   @property({ attribute: false }) forecast?: ForecastPanelView;
+  /** #831: the solar forecast and ZEPHYR's correction; no card with an older backend. */
+  @property({ attribute: false }) solarForecast?: SolarForecastView;
   /** The forecast the plan uses now: when it was made and the alignment (moved here from the plan). */
   @property({ attribute: false }) planForecast?: PlanView["price_forecast"];
   @state() private fqDay = "1";
@@ -276,6 +285,7 @@ export class ZephyrDiagnostics extends LitElement {
           ${this.selfUse?.shadow || this.selfUse?.source ? this.safe(() => this.renderSelfUse(this.selfUse!)) : nothing}
           ${this.smallPower && (!this.smallPowerMeasured || this.smallPower.running) ? this.safe(() => this.renderSmallPower(this.smallPower!)) : nothing}
           ${this.forecast && shownSources(this.forecast).length ? this.safe(() => this.renderForecast(this.forecast!)) : nothing}
+          ${this.solarForecast ? this.safe(() => this.renderSolarForecast(this.solarForecast!)) : nothing}
         </div>
       </div>
       <h2 class="sec">${this.tr("diag.sec_log")}</h2>
@@ -330,6 +340,207 @@ export class ZephyrDiagnostics extends LitElement {
           : nothing
       }
     </p>`;
+  }
+
+  /** OPDRACHT-ui-zonneverwachting-correctie: forecast, real yield and ZEPHYR's correction. */
+  private renderSolarForecast(v: SolarForecastView): TemplateResult {
+    const k = (x: number) => kwh(x, this.locale, 1);
+    const q = v.quality;
+    const helps = correctionHelps(q);
+    return html`<section class="card solarfc" aria-labelledby="sf-title">
+      <div class="head">
+        <h2 id="sf-title">${this.tr("diag.sf_title")}</h2>
+        <span class="pill ${v.on ? "on" : ""}"
+          >${this.tr(v.on ? "diag.sf_on_pill" : "diag.sf_off_pill")}</span
+        >
+      </div>
+      ${
+        !v.model
+          ? html`<p class="muted">${this.tr("diag.sf_learning")}</p>`
+          : q
+            ? html`<div class="sfq">
+                  <div>
+                    <span class="muted small"
+                      >${this.tr("diag.sf_err_raw")}</span
+                    >
+                    <b>${k(q.raw.mean_error_kwh)}</b>
+                    <span class="muted small"
+                      >${this.tr(q.raw.bias_kwh >= 0 ? "diag.sf_bias_high" : "diag.sf_bias_low", { kwh: k(Math.abs(q.raw.bias_kwh)) })}</span
+                    >
+                  </div>
+                  <div>
+                    <span class="muted small"
+                      >${this.tr("diag.sf_err_corr")}</span
+                    >
+                    <b class=${helps ? "good" : helps === false ? "bad" : ""}
+                      >${k(q.corrected.mean_error_kwh)}</b
+                    >
+                    <span class="muted small"
+                      >${this.tr(q.corrected.bias_kwh >= 0 ? "diag.sf_bias_high" : "diag.sf_bias_low", { kwh: k(Math.abs(q.corrected.bias_kwh)) })}</span
+                    >
+                  </div>
+                </div>
+                <p class="muted small">
+                  ${this.tr("diag.sf_days", { n: q.raw.days })}
+                </p>`
+            : nothing
+      }
+      ${v.days.length ? this.renderSolarDays(v.days) : nothing}
+      <p class="muted small">
+        ${this.tr(v.on ? "diag.sf_on" : "diag.sf_off")}
+        <a
+          href="#"
+          @click=${(e: Event) => {
+            e.preventDefault();
+            this.dispatchEvent(
+              new CustomEvent("zephyr-open-settings", {
+                detail: "sources",
+                bubbles: true,
+                composed: true,
+              }),
+            );
+          }}
+          >${this.tr("diag.sf_setting")}</a
+        >
+      </p>
+      ${v.model ? this.renderSolarModel(v.model) : nothing}
+    </section>`;
+  }
+
+  /** Bars for the real yield, lines for the forecast and the corrected forecast, the 10–90 band. */
+  private renderSolarDays(days: SolarForecastDay[]): TemplateResult {
+    const W = 600;
+    const H = 150;
+    const n = days.length;
+    const max = Math.max(
+      ...days.flatMap((d) => [
+        d.actual_kwh ?? 0,
+        d.forecast_kwh ?? 0,
+        d.forecast90_kwh ?? 0,
+        d.corrected_kwh ?? 0,
+      ]),
+      0.1,
+    );
+    const x = (i: number) => ((i + 0.5) / n) * W;
+    const y = (v: number) => H - (v / max) * (H - 8);
+    const bw = Math.max(2, (W / n) * 0.62);
+    const line = (get: (d: SolarForecastDay) => number | null | undefined) => {
+      let dpath = "";
+      let pen = false;
+      days.forEach((d, i) => {
+        const v = get(d);
+        if (v == null) {
+          pen = false;
+          return;
+        }
+        dpath += `${pen ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`;
+        pen = true;
+      });
+      return dpath;
+    };
+    const band = (() => {
+      const pts = days
+        .map((d, i) =>
+          d.forecast10_kwh != null && d.forecast90_kwh != null
+            ? { i, lo: d.forecast10_kwh, hi: d.forecast90_kwh }
+            : null,
+        )
+        .filter((p): p is { i: number; lo: number; hi: number } => p !== null);
+      if (pts.length < 2) return "";
+      return `M${pts.map((p) => `${x(p.i).toFixed(1)},${y(p.hi).toFixed(1)}`).join("L")}L${pts
+        .reverse()
+        .map((p) => `${x(p.i).toFixed(1)},${y(p.lo).toFixed(1)}`)
+        .join("L")}Z`;
+    })();
+    const first = days[0]?.day;
+    const last = days[n - 1]?.day;
+    return html`<svg
+        class="sfchart"
+        viewBox="0 0 ${W} ${H}"
+        preserveAspectRatio="none"
+        role="img"
+        aria-label=${this.tr("diag.sf_chart")}
+      >
+        ${band ? svg`<path class="band" d=${band}></path>` : nothing}
+        ${days.map((d, i) =>
+          d.actual_kwh == null
+            ? nothing
+            : svg`<rect class="act" x=${x(i) - bw / 2} y=${y(d.actual_kwh)} width=${bw} height=${H - y(d.actual_kwh)} rx="2"><title>${d.day}: ${kwh(d.actual_kwh, this.locale, 1)}</title></rect>`,
+        )}
+        <path class="fc" d=${line((d) => d.forecast_kwh)}></path>
+        <path class="corr" d=${line((d) => d.corrected_kwh)}></path>
+      </svg>
+      <div class="sfaxis muted small">
+        <span
+          >${first ? day(`${first}T12:00:00`, this.locale, this.timeZone) : ""}</span
+        ><span
+          >${last ? day(`${last}T12:00:00`, this.locale, this.timeZone) : ""}</span
+        >
+      </div>
+      <div class="sflegend small">
+        <span><i class="sw act"></i>${this.tr("diag.sf_actual")}</span>
+        <span><i class="sw fc"></i>${this.tr("diag.sf_forecast")}</span>
+        <span><i class="sw corr"></i>${this.tr("diag.sf_corrected")}</span>
+        ${days.some((d) => d.forecast90_kwh != null) ? html`<span><i class="sw band"></i>${this.tr("diag.sf_band")}</span>` : nothing}
+      </div>`;
+  }
+
+  /** What ZEPHYR learned: the factor per month and per hour, and the hours with a ceiling. */
+  private renderSolarModel(
+    m: NonNullable<SolarForecastView["model"]>,
+  ): TemplateResult {
+    const pct = (f: number) => {
+      const v = factorPct(f);
+      return `${v > 0 ? "+" : v < 0 ? "−" : "±"}${Math.abs(v)} %`;
+    };
+    const monthName = (mo: number) =>
+      dateFormat(this.locale, { month: "long", timeZone: "UTC" }).format(
+        new Date(Date.UTC(2026, mo - 1, 15)),
+      );
+    const months = Object.entries(m.months)
+      .map(([mo, f]) => ({ mo: Number(mo), f }))
+      .sort((a, b) => a.mo - b.mo);
+    const hours = Object.entries(m.hours)
+      .map(([h, f]) => ({ h: Number(h), f }))
+      .sort((a, b) => a.h - b.h);
+    return html`<details class="suparts">
+      <summary>${this.tr("diag.sf_learned")}</summary>
+      <div class="sfmodel">
+        <div>
+          <b class="small">${this.tr("diag.sf_per_month")}</b>
+          <ul class="sflist">
+            ${months.map(
+              ({ mo, f }) =>
+                html`<li class=${notableFactor(f) ? "" : "muted"}>
+                  <span>${monthName(mo)}</span
+                  ><span class="num">${pct(f.factor)}</span
+                  ><span class="muted small"
+                    >${this.tr("diag.sf_n_days", { n: f.days })}</span
+                  >
+                </li>`,
+            )}
+          </ul>
+        </div>
+        <div>
+          <b class="small">${this.tr("diag.sf_per_hour")}</b>
+          <ul class="sflist">
+            ${hours.map(
+              ({ h, f }) =>
+                html`<li class=${notableFactor(f) ? "" : "muted"}>
+                  <span>${String(h).padStart(2, "0")}:00</span
+                  ><span class="num">${pct(f.factor)}</span
+                  ><span class="muted small"
+                    >${factorPct(f.factor) <= -25 ? this.tr("diag.sf_shade") : this.tr("diag.sf_n_days", { n: f.days })}</span
+                  >
+                </li>`,
+            )}
+          </ul>
+        </div>
+      </div>
+      <p class="muted small">
+        ${this.tr("diag.sf_ceiling", { n: m.ceiling_hours })}
+      </p>
+    </details>`;
   }
 
   private renderForecast(v: ForecastPanelView): TemplateResult {
@@ -2899,6 +3110,119 @@ export class ZephyrDiagnostics extends LitElement {
       li .text {
         grid-column: 1 / -1;
       }
+    }
+
+    .solarfc .pill {
+      font-size: 12px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: var(--z-track);
+      color: var(--z-muted);
+    }
+    .solarfc .pill.on {
+      background: color-mix(in srgb, var(--z-export) 25%, transparent);
+      color: var(--z-text);
+    }
+    .sfq {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .sfq div {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .sfq b {
+      font-size: 22px;
+      font-variant-numeric: tabular-nums;
+    }
+    .sfq b.good {
+      color: var(--z-export);
+    }
+    .sfq b.bad {
+      color: var(--z-deliver);
+    }
+    .sfchart {
+      width: 100%;
+      height: 150px;
+      display: block;
+    }
+    .sfchart .act {
+      fill: color-mix(in srgb, var(--z-solar) 55%, transparent);
+    }
+    .sfchart .band {
+      fill: color-mix(in srgb, var(--z-muted) 7%, transparent);
+    }
+    .sfchart .fc,
+    .sfchart .corr {
+      fill: none;
+      stroke-width: 2;
+      vector-effect: non-scaling-stroke;
+    }
+    .sfchart .fc {
+      stroke: var(--z-muted);
+      stroke-dasharray: 4 3;
+    }
+    .sfchart .corr {
+      stroke: var(--z-charge);
+    }
+    .sfaxis {
+      display: flex;
+      justify-content: space-between;
+    }
+    .sflegend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 14px;
+      color: var(--z-muted);
+    }
+    .sflegend .sw {
+      display: inline-block;
+      width: 12px;
+      height: 10px;
+      border-radius: 2px;
+      margin-right: 5px;
+      vertical-align: -1px;
+    }
+    .sflegend .sw.act {
+      background: color-mix(in srgb, var(--z-solar) 55%, transparent);
+    }
+    .sflegend .sw.fc {
+      height: 0;
+      border-top: 2px dashed var(--z-muted);
+    }
+    .sflegend .sw.corr {
+      height: 2px;
+      background: var(--z-charge);
+    }
+    .sflegend .sw.band {
+      background: color-mix(in srgb, var(--z-muted) 10%, transparent);
+    }
+    .sfmodel {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 8px;
+    }
+    .sflist {
+      list-style: none;
+      margin: 4px 0 0;
+      padding: 0;
+      display: grid;
+      gap: 2px;
+    }
+    .sflist li {
+      padding: 1px 0;
+      border: 0;
+      display: grid;
+      grid-template-columns: 1fr 52px 1fr;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .sflist .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
     }
   `;
 }
