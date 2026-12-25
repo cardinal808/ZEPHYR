@@ -194,7 +194,7 @@ def test_a_counter_of_today_is_a_reset_and_a_one_off_0_a_glitch() -> None:
 
 def test_careful_moves_part_of_the_way_to_the_lower_bound() -> None:
     """PU6: α of the way down to the 10 % bound; without a bound, or α 0, unchanged."""
-    from custom_components.zephyr.core.solar_history import ForecastPeriod, careful
+    from zephyr_core.solar_history import ForecastPeriod, careful
 
     periods = [
         ForecastPeriod("2027-06-01T12:00:00+02:00", 2.0, 1.0, 3.0),
