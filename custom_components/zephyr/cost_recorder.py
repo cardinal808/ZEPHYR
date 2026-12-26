@@ -252,6 +252,8 @@ class CostRecorder(FillMixin, PricesMixin, CorrectionsMixin, ReportsMixin, CostR
             async_track_time_change(self.hass, self._on_boundary, minute=[0, 15, 30, 45], second=0),
             # Once a day: interpolated prices of any age and the last day against EnergyZero.
             async_track_time_change(self.hass, self._daily_price_check, hour=PRICE_CHECK_HOUR, minute=20, second=0),
+            # VOORSTEL-plan-tegen-werkelijkheid-planner C: yesterday planned again in hindsight, at night.
+            async_track_time_change(self.hass, self._on_hindsight, hour=4, minute=7, second=0),
         ]
         if self.price_entity and self.price_check.get("version") != PRICE_CHECK_VERSION:
             # Once after the update: the whole log (OPDRACHT-voorlopige-prijzen).
