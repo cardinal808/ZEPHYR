@@ -1018,6 +1018,32 @@ def test_a_recharge_below_the_minimum_waits_for_a_cheaper_quarter_it_can_reach()
     assert code(7.9, dataclasses.replace(later, drain_pct_h=0.0)) is ReasonCode.RECHARGE_MIN
 
 
+def test_each_recharge_below_the_minimum_is_logged_with_why() -> None:
+    """26-12: the diagnostics show each recharge below the minimum: a wait once (why), the start
+    (why it did not wait) and the stop, with the SOC."""
+    import dataclasses
+
+    from zephyr_core.engine import Mode, RechargeHint
+
+    e = ZephyrEngine(Settings(min_soc=10, max_soc=95), Mode.FORECAST)
+    view = _at_soc(9)
+    e.p1_reported(0, 300)
+    assert view.report is not None
+    later = RechargeHint(3.0, cheaper_in=(2.0,), drain_pct_h=0.4)
+
+    def at(t: float, soc: float, hint: RechargeHint) -> None:
+        sv = dataclasses.replace(view, report=dataclasses.replace(view.report, soc=soc))  # type: ignore[arg-type]
+        e.step(t, [sv], plan_action=PlanAction.HOLD, recharge_hint=hint)
+
+    at(0, 9.8, later)
+    at(10, 9.7, later)  # still waiting: logged once
+    at(20, 7.9, later)  # deep below: starts
+    at(30, 13.5, later)  # target reached: stops
+    log = [(x["event"], x["why"], x["soc"]) for x in e.recharge_log]
+    assert log == [("wait", "cheaper_later", 9.8), ("start", "deep", 7.9), ("stop", None, 13.5)]
+    assert e.recharge_log[0]["cheaper_in_h"] == [2.0] and e.recharge_log[0]["drain_pct_h"] == 0.4
+
+
 def test_without_a_gain_the_recharge_goes_to_the_cheapest_quarter_not_the_most() -> None:
     """26-12: no gain in the plan (solar exported, no charge before the end) and a dear quarter now:
     recharge only what the standby use takes until the cheapest quarter ahead, not 10 points at
