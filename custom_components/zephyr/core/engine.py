@@ -2031,9 +2031,13 @@ class ZephyrEngine:
             # §5.2: the plan gains energy soon (a charge or solar): wait for it, not a separate round.
             waiting = hint is not None and hint.wait and not deep
             # IDEE-ondergrens A: a cheaper quarter the battery reaches before it is deep below.
-            if hint is not None and not deep and hint.cheaper_in and hint.drain_pct_h > 0:
-                reach = (r.soc - (floor - RECHARGE_DEEP + RECHARGE_LATER_MARGIN)) / hint.drain_pct_h
-                waiting = waiting or any(h <= reach for h in hint.cheaper_in)
+            # Without a known standby use (0) it waits as well: ``deep`` still ends the wait (26-12).
+            if hint is not None and not deep and hint.cheaper_in:
+                if hint.drain_pct_h > 0:
+                    reach = (r.soc - (floor - RECHARGE_DEEP + RECHARGE_LATER_MARGIN)) / hint.drain_pct_h
+                    waiting = waiting or any(h <= reach for h in hint.cheaper_in)
+                else:
+                    waiting = True
             if not paused and not waiting:
                 state.recharging = True
                 state.recharge_starts.append(now)

@@ -1014,6 +1014,27 @@ def test_a_recharge_below_the_minimum_waits_for_a_cheaper_quarter_it_can_reach()
     assert code(9.8, dataclasses.replace(later, drain_pct_h=1.5)) is ReasonCode.RECHARGE_MIN
     assert code(7.9, later) is ReasonCode.RECHARGE_MIN
     assert code(9.8, RechargeHint(10.0, drain_pct_h=0.4)) is ReasonCode.RECHARGE_MIN
+    assert code(9.8, dataclasses.replace(later, drain_pct_h=0.0)) is not ReasonCode.RECHARGE_MIN  # standby use unknown: wait
+    assert code(7.9, dataclasses.replace(later, drain_pct_h=0.0)) is ReasonCode.RECHARGE_MIN
+
+
+def test_without_a_gain_the_recharge_goes_to_the_cheapest_quarter_not_the_most() -> None:
+    """26-12: no gain in the plan (solar exported, no charge before the end) and a dear quarter now:
+    recharge only what the standby use takes until the cheapest quarter ahead, not 10 points at
+    once. Now the cheapest, or no prices: the most in one round."""
+    from datetime import UTC, datetime, timedelta
+
+    from zephyr_core.recharge_plan import recharge_hint
+
+    t0 = datetime(2026, 12, 26, 9, 0, tzinfo=UTC)
+    starts = [t0 + timedelta(minutes=15 * i) for i in range(60)]
+    flat = [0.3 - 0.001 * i for i in range(61)]
+    buy = [0.28] * 4 + [0.25] * 40 + [0.15] * 4 + [0.20] * 12  # cheapest at 20:00 (11 h ahead)
+    hint = recharge_hint(t0, starts, flat[:-1], flat[1:], 0.01, 2.9, buy)
+    assert hint is not None and hint.target == pytest.approx(0.01 * 11 / 2.9 * 100 + 1.0, abs=0.1)
+    assert hint.target < 10.0
+    assert recharge_hint(t0, starts, flat[:-1], flat[1:], 0.029, 2.9, [0.10] + [0.25] * 59).target == 10.0  # type: ignore[union-attr]
+    assert recharge_hint(t0, starts, flat[:-1], flat[1:], 0.029, 2.9).target == 10.0  # type: ignore[union-attr]
 
 
 def test_the_shadow_twin_is_empty_at_the_sets_own_minimum() -> None:
