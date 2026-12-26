@@ -72,7 +72,16 @@ def recharge_hint(
         if now_price is not None and price <= now_price - CHEAPER_EUR
     )
     if gain is None:
-        return RechargeHint(RECHARGE_MAX, cheaper_in=cheaper, drain_pct_h=drain_pct_h)  # no gain in the plan: the most in one round
+        # No gain in the plan (26-12: solar exported, no charge before the end of the horizon). With
+        # prices: only what the standby use takes until the cheapest quarter ahead, where a further
+        # round costs least; before, it bought ``RECHARGE_MAX`` at once, at a dear moment too. Now
+        # the cheapest, or without prices: the most in one round.
+        if now_price is None or not ahead or min(price for _, price in ahead) >= now_price:
+            return RechargeHint(RECHARGE_MAX, cheaper_in=cheaper, drain_pct_h=drain_pct_h)
+        cheapest = min(ahead, key=lambda item: (item[1], item[0]))[0]
+        hours = (cheapest - moment).total_seconds() / 3600
+        use = max(drain_kw, 0.0) * hours / capacity_kwh * 100
+        return RechargeHint(round(min(max(use + 1.0, RECHARGE_HYSTERESIS), RECHARGE_MAX), 1), cheaper_in=cheaper, drain_pct_h=drain_pct_h)
     hours = (gain - moment).total_seconds() / 3600
     use = max(drain_kw, 0.0) * hours / capacity_kwh * 100
     target = min(max(use + 1.0, RECHARGE_HYSTERESIS), RECHARGE_MAX)
