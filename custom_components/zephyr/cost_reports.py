@@ -312,7 +312,7 @@ class ReportsMixin(CostRecorderBase):
     async def async_estimate_self_use(self) -> None:
         """§3.4: the own use between anchors (full or empty), else over days; once a day."""
         from .core.cost_checks import energy_balance
-        from .core.self_use_estimate import anchor_periods, estimate
+        from .core.self_use_estimate import IDLE_DAYS, anchor_periods, estimate, idle_periods
 
         today = dt_util.now().date()
         self._self_use_day = today
@@ -323,6 +323,7 @@ class ReportsMixin(CostRecorderBase):
             eta_in, eta_out = self._etas()
             min_soc, max_soc = self._soc_bounds()
             periods = anchor_periods(records, capacity, eta_in, eta_out, min_soc, max_soc)
+            idle = idle_periods([r for r in records if r["start"] >= (today - timedelta(days=IDLE_DAYS)).isoformat()], capacity, min_soc)
             recent = [r for r in records if r["start"] >= (today - timedelta(days=14)).isoformat()]
             balance = energy_balance(recent, capacity, eta_in, eta_out, dt_util.get_default_time_zone(), 0.0, min_soc, max_soc)
             window_start = (today - timedelta(days=28)).isoformat()
@@ -337,6 +338,7 @@ class ReportsMixin(CostRecorderBase):
                 first_day=first_day,
                 previous_day=previous.get("day"),
                 today=today.isoformat(),
+                idle=idle,
             )
             if self.self_use.get("estimated_w") is not None and previous.get("day") != today.isoformat():
                 self._self_use_previous = {"w": self.self_use["estimated_w"], "day": today.isoformat()}
