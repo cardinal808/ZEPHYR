@@ -13,6 +13,10 @@ at its last *Hot at* time (07:00 and 18:00: from 18:00 to 18:00, half due by 07:
 a heater that may not be interrupted has a day from 07:00 to 07:00, and only one that may be
 interrupted keeps the calendar day.
 
+Full (26-12): a heater whose thermostat cuts out takes less than its kWh per day. Then the rest
+was planned again later on its day, for energy the tank would not take. So when ZEPHYR has its
+switch on as planned and it takes nothing for ``FULL_AFTER``, it is full: done for its day.
+
 What it needs per day and its power when on are learned from its meters: the counter's use per
 day (last 14 days) and the power readings while it heats.
 """
@@ -50,6 +54,8 @@ MIN_KWH: Final = 0.05
 DEFAULT_KWH_DAY: Final = 3.0
 """Before anything is learned (an electric water heater of 80 l: about 3 kWh a day)."""
 DEFAULT_POWER_W: Final = 2000.0
+FULL_AFTER: Final = timedelta(minutes=15)
+"""Switched on as planned and taking nothing (below ``ON_W``) this long: the tank is full."""
 NIGHT_END: Final = time(7, 0)
 """The end of the day of a water heater that may not be interrupted and has no *Hot at* time."""
 
@@ -167,6 +173,9 @@ class BoilerPlanner:
         self._sent: dict[str, tuple[float, str]] = {}
         self._switched: dict[str, bool] = {}
         self._taken: dict[str, float] = {}
+        self.full: dict[str, str] = {}
+        """Per consumer id: the day (``day_key``) on which its tank was found full: done that day."""
+        self._idle_since: dict[str, tuple[datetime, str]] = {}
 
     def consumers(self) -> list[AircoConfig]:
         control = self.runtime.control
@@ -180,6 +189,7 @@ class BoilerPlanner:
                 self.day_start[str(key)] = (str(raw[0]), float(raw[1]))
         self.power = {str(k): [float(v) for v in values][-POWER_SAMPLES:] for k, values in (stored.get("power") or {}).items()}
         self.loads = {str(x) for x in stored.get("loads") or []}
+        self.full = {str(k): str(v) for k, v in (stored.get("full") or {}).items()}
         unsubs = [async_track_time_interval(self.hass, self._check, CHECK_EVERY)]
         flexible = self.runtime.flexible
         if flexible is not None:
@@ -198,6 +208,7 @@ class BoilerPlanner:
             "day_start": {k: list(v) for k, v in self.day_start.items()},
             "power": self.power,
             "loads": sorted(self.loads),
+            "full": self.full,
         }
         self._store.async_delay_save(lambda: data, 30)
 
@@ -226,6 +237,38 @@ class BoilerPlanner:
 
     def power_w(self, consumer: AircoConfig) -> float:
         return consumer.power_w or self.learned_power_w(consumer.id) or DEFAULT_POWER_W
+
+    def full_today(self, consumer_id: str) -> bool:
+        """Its tank was found full on its day going on: nothing more to plan until its next day."""
+        return self.full.get(consumer_id) == self._key(consumer_id)
+
+    def _watch_full(self, consumer: AircoConfig, key: str, now: datetime) -> None:
+        """Switched on by ZEPHYR as planned and taking nothing for ``FULL_AFTER``: full for its day."""
+        flexible = self.runtime.flexible
+        switched_on = (
+            consumer.switch_by_zephyr
+            and consumer.switch_entity
+            and flexible is not None
+            and flexible.power_now(consumer.id) > 0
+            and (state := self.hass.states.get(consumer.switch_entity)) is not None
+            and state.state == "on"
+        )
+        power = self.hass.states.get(consumer.power_entity or "")
+        watts = meter_value(power.state, power.attributes.get("unit_of_measurement")) if power is not None else None
+        if not switched_on or watts is None or watts > ON_W:
+            self._idle_since.pop(consumer.id, None)
+            return
+        since, day = self._idle_since.get(consumer.id, (now, key))
+        if day != key:  # idle since its day before: count again from the start of this one
+            since = now
+        self._idle_since[consumer.id] = (since, key)
+        if now - since >= FULL_AFTER and self.full.get(consumer.id) != key:
+            self.full[consumer.id] = key
+            LOGGER.info(
+                "Water heater %s: full (%.1f kWh used on its day); nothing more planned until its next day",
+                consumer.name or consumer.id,
+                self.days.get(consumer.id, {}).get(key, 0.0),
+            )
 
     def used_today(self, consumer_id: str) -> float:
         """Used since the start of its day (``day_start``)."""
@@ -286,9 +329,15 @@ class BoilerPlanner:
         now = dt_util.utcnow()
         planned = {c.id: c for c in self.consumers()}
         for consumer in planned.values():
-            self._read(consumer, day_key(consumer, now))
+            key = day_key(consumer, now)
+            self._read(consumer, key)
+            self._watch_full(consumer, key, now)
             power = self.power_w(consumer)
-            wanted = next_request(consumer, self.kwh_day(consumer), self.used_today(consumer.id), power, now)
+            wanted = (
+                None
+                if self.full.get(consumer.id) == key
+                else next_request(consumer, self.kwh_day(consumer), self.used_today(consumer.id), power, now)
+            )
             if wanted is None:
                 if consumer.id in flexible.requests:
                     flexible.clear(consumer.id)
@@ -327,6 +376,7 @@ class BoilerPlanner:
             self.loads.discard(load)
             self._sent.pop(load, None)
             self._switched.pop(load, None)
+            self.full.pop(load, None)
         self._save()
 
     @callback

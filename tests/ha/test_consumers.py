@@ -250,6 +250,63 @@ async def test_a_water_heater_is_planned_as_kwh_per_day(
     assert ident not in entry.runtime_data.flexible.requests
 
 
+async def test_a_water_heater_that_takes_nothing_while_on_is_full_for_its_day(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: Any
+) -> None:
+    """26-12: a tank that is full takes nothing; the rest was planned again later on its day.
+    Switched on by ZEPHYR as planned and below 100 W for 15 minutes: done until its next day."""
+    from pytest_homeassistant_custom_component.common import async_mock_service
+
+    async_mock_service(hass, "homeassistant", "turn_on")
+    async_mock_service(hass, "homeassistant", "turn_off")
+    client, entry = await _start(hass, fake_sets, freezer, hass_ws_client)
+    hass.states.async_set("sensor.boiler_kwh", "100.0", ENERGY)
+    hass.states.async_set("sensor.boiler_w", "0", POWER)
+    hass.states.async_set("switch.boiler", "on")
+    reply = await _ws(
+        client,
+        type="zephyr/consumers/update",
+        consumer={
+            "kind": "boiler_electric",
+            "name": "Boiler",
+            "entities": {"power": "sensor.boiler_w", "energy": "sensor.boiler_kwh", "switch": "switch.boiler"},
+            "power_w": 1140,
+            "kwh_per_day": 3.7,
+            "interruptible": False,
+            "switch_by_zephyr": True,
+        },
+    )
+    assert reply["ok"], reply
+    await hass.async_block_till_done()
+    ident = reply["id"]
+    flexible, boilers = entry.runtime_data.flexible, entry.runtime_data.boilers
+    assert ident in flexible.requests
+    # Heating: not full.
+    flexible.power_now = lambda load, now=None: 1140.0  # type: ignore[method-assign]
+    hass.states.async_set("sensor.boiler_w", "1140", POWER)
+    for _ in range(20):
+        freezer.tick(timedelta(minutes=1))
+        boilers._check()
+    assert not boilers.full_today(ident) and ident in flexible.requests
+    # The thermostat cuts out: on, as planned, but 0 W. After 15 minutes it is full.
+    hass.states.async_set("sensor.boiler_w", "0", POWER)
+    for _ in range(14):
+        freezer.tick(timedelta(minutes=1))
+        boilers._check()
+    assert not boilers.full_today(ident)
+    for _ in range(2):
+        freezer.tick(timedelta(minutes=1))
+        boilers._check()
+    assert boilers.full_today(ident) and ident not in flexible.requests
+    row = next(c for c in (await _ws(client, type="zephyr/consumers"))["consumers"] if c["id"] == ident)
+    assert row["full_today"] is True
+    # Full on another day than the one going on: planned again (its next day starts at 07:00).
+    flexible.power_now = lambda load, now=None: 0.0  # type: ignore[method-assign]
+    boilers.full[ident] = "2000-01-01"
+    boilers._check()
+    assert not boilers.full_today(ident) and ident in flexible.requests
+
+
 async def test_a_water_heater_learns_its_day_and_power(hass: HomeAssistant) -> None:
     from custom_components.zephyr.boiler import next_request
     from custom_components.zephyr.core.aircos import AircoConfig
