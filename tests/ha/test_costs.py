@@ -522,6 +522,17 @@ async def test_solar_savings_split(hass: HomeAssistant, fake_sets: FakeSets, fre
     assert "solar" in state.attributes and "total" in state.attributes
     client_view = costs.summary("today").as_dict()
     assert "self_consumption" in client_view and "savings_total" in client_view
+    # 26-12: the split as sensors of their own, with a state class (this month on by default).
+    month = costs.summary("month").as_dict()
+    for entity, key in (
+        ("sensor.zephyr_costs_no_battery_month", "cost_no_battery"),
+        ("sensor.zephyr_savings_trade_month", "savings_trade"),
+        ("sensor.zephyr_savings_solar_via_battery_month", "savings_solar_via_battery"),
+    ):
+        split = hass.states.get(entity)
+        assert split is not None and split.attributes["state_class"] == "total"
+        assert split.state == ("unknown" if month[key] is None else str(round(month[key], 2)))
+    assert hass.states.get("sensor.zephyr_savings_trade_today") is None  # off by default
 
 
 async def test_older_months_filled_once(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
