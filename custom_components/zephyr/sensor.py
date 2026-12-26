@@ -6,7 +6,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any
+from typing import Any, Final
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -278,7 +278,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrConfigEntry, async
     if runtime.planner is not None:
         async_add_entities(ZephyrPlanSensor(runtime.planner, entry, d) for d in PLAN_SENSORS)
     if runtime.costs is not None:
-        async_add_entities(ZephyrCostSensor(runtime.costs, entry, kind, period) for kind in ("costs", "savings") for period in COST_PERIODS)
+        async_add_entities(
+            ZephyrCostSensor(runtime.costs, entry, kind, period) for kind in ("costs", "savings", *SPLIT_KINDS) for period in COST_PERIODS
+        )
         async_add_entities(ZephyrStoredCostSensor(runtime, entry, key) for key in STORED_COST_KEYS)
     energy = runtime.energy
     if energy is not None:
@@ -838,6 +840,13 @@ class ZephyrSetCounterSensor(ZephyrSetEntity, SensorEntity):
 
 
 COST_PERIODS = ("today", "month", "year")
+SPLIT_KINDS: Final = {
+    "costs_no_battery": "cost_no_battery",
+    "savings_trade": "savings_trade",
+    "savings_solar_via_battery": "savings_solar_via_battery",
+}
+"""26-12: the split of the summary as sensors of their own (in the statistics): the costs without
+a battery, and the battery's saving split in trade and stored solar used later."""
 
 
 class ZephyrCostSensor(InstallationIds, SensorEntity):
@@ -857,6 +866,9 @@ class ZephyrCostSensor(InstallationIds, SensorEntity):
         self._kind = kind
         self._period = period
         key = f"{kind}_{period}"
+        if kind in SPLIT_KINDS:
+            # The split: this month on, today and this year to switch on when wanted.
+            self._attr_entity_registry_enabled_default = period == "month"
         self._attr_unique_id = f"{entry.entry_id}_{key}"
         self._attr_translation_key = key
         self.entity_id = f"sensor.zephyr_{key}"
@@ -872,7 +884,10 @@ class ZephyrCostSensor(InstallationIds, SensorEntity):
     @property
     def native_value(self) -> float | None:
         summary = self._costs.summary(self._period)
-        value = summary.cost if self._kind == "costs" else summary.savings
+        if self._kind in SPLIT_KINDS:
+            value = summary.as_dict().get(SPLIT_KINDS[self._kind])
+        else:
+            value = summary.cost if self._kind == "costs" else summary.savings
         return None if value is None else round(value, 2)
 
     @property
@@ -881,7 +896,9 @@ class ZephyrCostSensor(InstallationIds, SensorEntity):
         return dt_util.start_of_local_day(first)
 
     @property
-    def extra_state_attributes(self) -> dict[str, Any]:
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        if self._kind in SPLIT_KINDS:
+            return None  # the whole summary is on the costs and savings sensors
         data = self._costs.summary(self._period).as_dict()
         in_use = self._costs.tariffs.tariffs_for(dt_util.now().date())
         # Core 0.19: the fields that are an indication from comparison sites, not the supplier's own.

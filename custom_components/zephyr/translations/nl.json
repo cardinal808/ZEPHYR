@@ -433,6 +433,33 @@
       },
       "energy_to_full": {
         "name": "Energie tot vol"
+      },
+      "costs_no_battery_today": {
+        "name": "Kosten zonder accu vandaag"
+      },
+      "costs_no_battery_month": {
+        "name": "Kosten zonder accu deze maand"
+      },
+      "costs_no_battery_year": {
+        "name": "Kosten zonder accu dit jaar"
+      },
+      "savings_trade_today": {
+        "name": "Besparing handel vandaag"
+      },
+      "savings_trade_month": {
+        "name": "Besparing handel deze maand"
+      },
+      "savings_trade_year": {
+        "name": "Besparing handel dit jaar"
+      },
+      "savings_solar_via_battery_today": {
+        "name": "Besparing zon via accu vandaag"
+      },
+      "savings_solar_via_battery_month": {
+        "name": "Besparing zon via accu deze maand"
+      },
+      "savings_solar_via_battery_year": {
+        "name": "Besparing zon via accu dit jaar"
       }
     },
     "binary_sensor": {
