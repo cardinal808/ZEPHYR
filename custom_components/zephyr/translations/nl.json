@@ -433,6 +433,9 @@
       },
       "energy_to_full": {
         "name": "Energie tot vol"
+      },
+      "plan_check_yesterday": {
+        "name": "Plan tegen werkelijkheid gisteren"
       }
     },
     "binary_sensor": {

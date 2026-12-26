@@ -36,7 +36,7 @@ The current plan. Response:
 | `calculated_at` | when it was calculated (ISO 8601, UTC) |
 | `summary` | the plan's figures (costs, savings, energy per direction) |
 | `blocks` | the plan in blocks of the same action: `start`, `end`, `action`, power and reason |
-| `timeline` | per quarter: action, prices (import/export, all-in), solar, consumption, expected state of charge; `excluded` holds loads the batteries do not feed (also the flexible loads) |
+| `timeline` | per quarter: action, prices (import/export, all-in), solar, consumption, expected state of charge, `cost` (the plan's grid cost in the quarter, €); `excluded` holds loads the batteries do not feed (also the flexible loads) |
 | `flexible` | the flexible loads (feature `plan_flexible`): `{planned_at, loads: {<load>: {blocks, kwh, need_kwh, cost, reachable, request}}}` |
 | `control` | the last `zephyr_control_state` per load (feature `register_load`): `{<load>: {state, power_w, by, at}}` |
 | `appliances` | the planned runs with their chosen start and costs (feature `appliance_plan`): `{planned: [<run>]}`, a run as in the response of `plan_appliance`, plus `index` |

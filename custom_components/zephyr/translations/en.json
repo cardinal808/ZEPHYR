@@ -433,6 +433,9 @@
       },
       "energy_to_full": {
         "name": "Energy to full"
+      },
+      "plan_check_yesterday": {
+        "name": "Plan against reality yesterday"
       }
     },
     "binary_sensor": {

@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -279,6 +279,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrConfigEntry, async
         async_add_entities(ZephyrPlanSensor(runtime.planner, entry, d) for d in PLAN_SENSORS)
     if runtime.costs is not None:
         async_add_entities(ZephyrCostSensor(runtime.costs, entry, kind, period) for kind in ("costs", "savings") for period in COST_PERIODS)
+        async_add_entities([ZephyrPlanCheckSensor(runtime.costs, entry)])
         async_add_entities(ZephyrStoredCostSensor(runtime, entry, key) for key in STORED_COST_KEYS)
     energy = runtime.energy
     if energy is not None:
@@ -890,6 +891,48 @@ class ZephyrCostSensor(InstallationIds, SensorEntity):
             # OPDRACHT-besparing-zon: the saving split; solar and total only with a solar counter.
             extra.update({"solar": data["savings_solar"], "battery": data["savings_battery"], "total": data["savings_total"]})
         return {**data, **extra}
+
+
+class ZephyrPlanCheckSensor(InstallationIds, SensorEntity):
+    """Plan against reality of yesterday (VOORSTEL-plan-tegen-werkelijkheid-planner A): the costs
+    measured minus what the day-ahead plan expected (€; + = dearer than planned). The attributes
+    are the day's check: use, solar, import, export and costs expected and measured, the absolute
+    errors and the quarters not executed."""
+
+    _unrecorded_attributes = frozenset({MATCH_ALL})
+    _attr_has_entity_name = True
+    _attr_should_poll = False
+    _attr_device_class = SensorDeviceClass.MONETARY
+    _attr_native_unit_of_measurement = "EUR"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 2
+    _attr_translation_key = "plan_check_yesterday"
+
+    def __init__(self, costs: CostRecorder, entry: ZephyrConfigEntry) -> None:
+        self._costs = costs
+        self._attr_unique_id = f"{entry.entry_id}_plan_check_yesterday"
+        self.entity_id = "sensor.zephyr_plan_check_yesterday"
+        self._attr_device_info = installation_device(entry)
+
+    async def async_added_to_hass(self) -> None:
+        self.async_on_remove(self._costs.async_add_listener(self.async_write_ha_state))
+
+    def _check(self) -> dict[str, Any] | None:
+        from .core.plan_check import day_check
+
+        day = (dt_util.now().date() - timedelta(days=1)).isoformat()
+        total = self._costs.days.get(day)
+        return None if total is None else day_check(day, total)
+
+    @property
+    def native_value(self) -> float | None:
+        check = self._check()
+        cost = (check or {}).get("cost")
+        return None if not cost else round(float(cost["diff"]), 2)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        return self._check()
 
 
 STORED_COST_KEYS = ("stored_energy_cost", "stored_energy_price", "stored_energy_price_out")
