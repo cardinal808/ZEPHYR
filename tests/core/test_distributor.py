@@ -541,3 +541,16 @@ def test_a_set_that_does_not_carry_out_its_command_is_left_out() -> None:
     _, out = simulate(sets, lambda t: -500, 20, dist=dist, start=30.0)
     other = "b" if first == "a" else "a"
     assert out[-1][first] == 0 and out[-1][other] == -500
+
+
+def test_the_set_with_fewer_cycles_first_at_equal_soc_and_efficiency() -> None:
+    """26-12: three sets drifted apart (6.45 / 6.25 / 5.84 cycles). At equal SOC and efficiency
+    the set with fewer cycles goes first; a clearly better efficiency still wins."""
+    d = Distributor()
+    worn = DistSet("a", 1, 60, 2.88, 2400, 2400, 0, eta_deliver=0.90, cycles=6.45)
+    fresh = DistSet("b", 2, 60, 2.88, 2400, 2400, 0, eta_deliver=0.90, cycles=5.84)
+    assert [s.key for s in d._rank([worn, fresh], -1)] == ["b", "a"]
+    better = DistSet("a", 1, 60, 2.88, 2400, 2400, 0, eta_deliver=0.94, cycles=6.45)
+    assert [s.key for s in d._rank([better, fresh], -1)] == ["a", "b"]
+    unknown = DistSet("b", 2, 60, 2.88, 2400, 2400, 0, eta_deliver=0.90)
+    assert [s.key for s in d._rank([worn, unknown], -1)] == ["a", "b"]  # without cycles for all: as before
