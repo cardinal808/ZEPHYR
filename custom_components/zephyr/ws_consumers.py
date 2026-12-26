@@ -171,6 +171,7 @@ def consumers_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, A
                     "profile": _profile_view(a),
                     "learned_power_w": None,
                     "learned_kwh_day": None,
+                    "full_today": False,
                     "max_power_w": None,
                     "by": None,
                     "merged_with": None,
@@ -271,6 +272,8 @@ def _consumer_rows(hass: HomeAssistant, entry: ZephyrConfigEntry, weather: str |
                 "learned": {"runs": 0, "days": len(learned.get("days") or {})},
                 "learned_power_w": boilers.learned_power_w(item["id"]) if boilers is not None else None,
                 "learned_kwh_day": boilers.learned_kwh_day(item["id"]) if boilers is not None else None,
+                # Its tank was found full on its day going on (switched on, took nothing): done until its next day.
+                "full_today": boilers.full_today(item["id"]) if boilers is not None else False,
                 "power_w": item.get("power_w"),
                 "kwh_per_day": item.get("kwh_per_day"),
                 "ready_at": list(item.get("ready_at") or []),
