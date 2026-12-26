@@ -263,3 +263,23 @@ async def test_energyzero_never_stands_for_gas_and_nord_pools_other_sensors_stay
     assert "sensor.meterkast_stroomprijs_huidig_uur" in entities
     assert not any("gas" in e for e in entities)
     assert "sensor.nord_pool_laatst_bijgewerkt" not in entities
+
+
+async def test_a_core_nord_pool_sensor_without_its_integration_loaded_says_so(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """25-12: the sensor of HA's own Nord Pool was in the registry, but its action was missing (the
+    HACS integration of the same name replaced it): not readable, with the reason."""
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.zephyr.price_sources import async_sources
+
+    entry = await _setup(hass, fake_sets, freezer)
+    np = MockConfigEntry(domain="nordpool", data={"areas": ["NL"], "currency": "EUR"})
+    np.add_to_hass(hass)
+    sensor = er.async_get(hass).async_get_or_create("sensor", "nordpool", "NL-current_price", config_entry=np).entity_id
+    hass.states.async_set(sensor, "0.1", {"unit_of_measurement": "EUR/kWh"})
+    _reference(aioclient_mock)
+    found = await async_sources(hass, entry)
+    item = next(c for c in found["candidates"] if c["entity"] == sensor)
+    assert item["readable"] is False and item["reason"] == "nordpool_not_loaded"

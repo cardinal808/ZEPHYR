@@ -669,7 +669,8 @@
       "steps": "a step of {kwh} kWh every {every}",
       "no_prices": "This sensor has no prices for today/tomorrow; the planner cannot plan.",
       "supplier_all_in": "This is your supplier's all-in price. ZEPHYR needs the bare market price (Nord Pool, ENTSO-E or EnergyZero) and calculates your supplier's price itself. Choose a market source, and your supplier under Tariffs.",
-      "supplier_no_price": "This supplier's integration has no sensor with the electricity price of now (in €/kWh). Choose a market source (Nord Pool, ENTSO-E or EnergyZero) and your supplier under Tariffs."
+      "supplier_no_price": "This supplier's integration has no sensor with the electricity price of now (in €/kWh). Choose a market source (Nord Pool, ENTSO-E or EnergyZero) and your supplier under Tariffs.",
+      "nordpool_not_loaded": "HA's own Nord Pool is not loaded, so this sensor gives no prices. Most often the Nord Pool integration from HACS (same name) replaces it. Choose that HACS sensor, set up without VAT and surcharge, or remove the HACS version, restart HA and add Nord Pool again."
     },
     "own": "Own tariffs",
     "options": {
@@ -1282,7 +1283,8 @@
       "wrong_country": "This supplier is not in the chosen country.",
       "wrong_region": "This grid area is not in the chosen region.",
       "supplier_all_in": "This is your supplier's all-in price. ZEPHYR needs the bare market price (Nord Pool, ENTSO-E or EnergyZero) and calculates your supplier's price itself. Choose a market source, and your supplier under Tariffs.",
-      "supplier_no_price": "This supplier's integration has no sensor with the electricity price of now (in €/kWh). Choose a market source (Nord Pool, ENTSO-E or EnergyZero) and your supplier under Tariffs."
+      "supplier_no_price": "This supplier's integration has no sensor with the electricity price of now (in €/kWh). Choose a market source (Nord Pool, ENTSO-E or EnergyZero) and your supplier under Tariffs.",
+      "nordpool_not_loaded": "HA's own Nord Pool is not loaded, so this sensor gives no prices. Most often the Nord Pool integration from HACS (same name) replaces it. Choose that HACS sensor, set up without VAT and surcharge, or remove the HACS version, restart HA and add Nord Pool again."
     },
     "vac_active": "On vacation",
     "vac_home": "At home",
@@ -1423,7 +1425,8 @@
       "supplier_no_price": "supplier without a price sensor",
       "currency": "not in euro",
       "converts_vat": "ZEPHYR takes the VAT off",
-      "converts_cents": "ZEPHYR turns cents into euros"
+      "converts_cents": "ZEPHYR turns cents into euros",
+      "nordpool_not_loaded": "HA's Nord Pool not loaded"
     },
     "src_change": "Choose another source ({n} found)",
     "grid_area_region_first": "Choose the region first.",

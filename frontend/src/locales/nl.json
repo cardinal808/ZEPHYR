@@ -669,7 +669,8 @@
       "steps": "elke {every} een stap van {kwh} kWh",
       "no_prices": "Deze sensor heeft geen prijzen voor vandaag/morgen; de planner kan niet plannen.",
       "supplier_all_in": "Dit is de all-in prijs van je leverancier. ZEPHYR heeft de kale marktprijs nodig (Nord Pool, ENTSO-E of EnergyZero) en rekent de prijs van je leverancier zelf uit. Kies een marktbron en bij Tarieven je leverancier.",
-      "supplier_no_price": "Deze integratie van je leverancier heeft geen sensor met de stroomprijs van nu (in €/kWh). Kies een marktbron (Nord Pool, ENTSO-E of EnergyZero) en bij Tarieven je leverancier."
+      "supplier_no_price": "Deze integratie van je leverancier heeft geen sensor met de stroomprijs van nu (in €/kWh). Kies een marktbron (Nord Pool, ENTSO-E of EnergyZero) en bij Tarieven je leverancier.",
+      "nordpool_not_loaded": "Nord Pool van HA zelf is niet geladen, dus deze sensor geeft geen prijzen. Meestal komt dat doordat de Nord Pool-integratie uit HACS (dezelfde naam) hem vervangt. Kies die HACS-sensor, ingesteld zonder btw en opslag, of verwijder de HACS-versie, herstart HA en voeg Nord Pool opnieuw toe."
     },
     "own": "Eigen tarieven",
     "options": {
@@ -1282,7 +1283,8 @@
       "wrong_country": "Deze leverancier hoort niet bij het gekozen land.",
       "wrong_region": "Dit netgebied hoort niet bij het gekozen gewest.",
       "supplier_all_in": "Dit is de all-in prijs van je leverancier. ZEPHYR heeft de kale marktprijs nodig (Nord Pool, ENTSO-E of EnergyZero) en rekent de prijs van je leverancier zelf uit. Kies een marktbron en bij Tarieven je leverancier.",
-      "supplier_no_price": "Deze integratie van je leverancier heeft geen sensor met de stroomprijs van nu (in €/kWh). Kies een marktbron (Nord Pool, ENTSO-E of EnergyZero) en bij Tarieven je leverancier."
+      "supplier_no_price": "Deze integratie van je leverancier heeft geen sensor met de stroomprijs van nu (in €/kWh). Kies een marktbron (Nord Pool, ENTSO-E of EnergyZero) en bij Tarieven je leverancier.",
+      "nordpool_not_loaded": "Nord Pool van HA zelf is niet geladen, dus deze sensor geeft geen prijzen. Meestal komt dat doordat de Nord Pool-integratie uit HACS (dezelfde naam) hem vervangt. Kies die HACS-sensor, ingesteld zonder btw en opslag, of verwijder de HACS-versie, herstart HA en voeg Nord Pool opnieuw toe."
     },
     "vac_active": "Op vakantie",
     "vac_home": "Thuis",
@@ -1423,7 +1425,8 @@
       "supplier_no_price": "leverancier zonder prijssensor",
       "currency": "geen euro",
       "converts_vat": "ZEPHYR haalt de btw eraf",
-      "converts_cents": "ZEPHYR rekent centen om"
+      "converts_cents": "ZEPHYR rekent centen om",
+      "nordpool_not_loaded": "Nord Pool van HA niet geladen"
     },
     "src_change": "Andere bron kiezen ({n} gevonden)",
     "grid_area_region_first": "Kies eerst het gewest.",

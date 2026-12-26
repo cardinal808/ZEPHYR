@@ -206,8 +206,12 @@ async def async_sources(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[s
             item.update({"integration": "Nord Pool", "kind": "nordpool_core", "readable": True})
             area = reg.unique_id.split("-", 1)[0]
             item["area"] = area
+            if not hass.services.has_service(NORDPOOL, "get_prices_for_date"):
+                # 25-12: its sensor is in the registry, but HA's own Nord Pool is not loaded (most
+                # often because the HACS integration of the same name replaces it): no prices.
+                item.update({"readable": False, "reason": "nordpool_not_loaded"})
             # The sensor as it is (not turned back from all-in): the check judges the sensor itself.
-            if reg.entity_id == current and (shown := _price_state(hass, current)) is not None and "raw_today" in shown.attributes:
+            elif reg.entity_id == current and (shown := _price_state(hass, current)) is not None and "raw_today" in shown.attributes:
                 slots = [(s.start, s.price) for s in market_slots(shown.attributes)]
             else:
                 slots = await _core_today(hass, reg.config_entry_id, area)
