@@ -433,6 +433,27 @@
       },
       "energy_to_full": {
         "name": "Energie tot vol"
+      },
+      "forecast_error_jeroen": {
+        "name": "Fout prijsverwachting jeroen.nl"
+      },
+      "forecast_error_dyntarnl": {
+        "name": "Fout prijsverwachting DynTarNL"
+      },
+      "forecast_error_epex": {
+        "name": "Fout prijsverwachting EpexPredictor"
+      },
+      "forecast_error_blend": {
+        "name": "Fout prijsverwachting ZEPHYR-mix"
+      },
+      "forecast_error_blend_jd": {
+        "name": "Fout prijsverwachting ZEPHYR-mix (jeroen.nl + DynTarNL)"
+      },
+      "forecast_error_solar": {
+        "name": "Fout zonneverwachting"
+      },
+      "forecast_error_load": {
+        "name": "Fout verbruiksverwachting"
       }
     },
     "binary_sensor": {

@@ -433,6 +433,27 @@
       },
       "energy_to_full": {
         "name": "Energy to full"
+      },
+      "forecast_error_jeroen": {
+        "name": "Price forecast error jeroen.nl"
+      },
+      "forecast_error_dyntarnl": {
+        "name": "Price forecast error DynTarNL"
+      },
+      "forecast_error_epex": {
+        "name": "Price forecast error EpexPredictor"
+      },
+      "forecast_error_blend": {
+        "name": "Price forecast error ZEPHYR mix"
+      },
+      "forecast_error_blend_jd": {
+        "name": "Price forecast error ZEPHYR mix (jeroen.nl + DynTarNL)"
+      },
+      "forecast_error_solar": {
+        "name": "Solar forecast error"
+      },
+      "forecast_error_load": {
+        "name": "Use forecast error"
       }
     },
     "binary_sensor": {

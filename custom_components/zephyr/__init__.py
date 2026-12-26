@@ -115,6 +115,8 @@ class ZephyrRuntime:
     """The same set as a device of another integration (scan #6)."""
     set_meters: Any = None
     export_history: Any = None
+    forecast_scores: Any = None
+    """VOORSTEL-plan-tegen-werkelijkheid-planner D: the forecast scores per day (``forecast_scores_view``)."""
     """Last year's export per day (``payback_view.ExportHistory``), for the payback time."""
     """OPDRACHT-ac-meter-per-set: an own AC meter per set (``set_meter.SetMeters``)."""
     temperature_use: TemperatureUse | None = None
