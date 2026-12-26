@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### 2026.12.2b4
+#### Payback time out of *Experimental*
+The payback time settings (show it, purchase price, start date) move from the hidden *Experimental* group to *Battery*.
+
+#### Settings: what the solar correction changes
+- Under the setting to correct the solar forecast, a block shows today's forecast next to the corrected figure and the mean error per day with and without the correction, says whether the planner uses it, and links to the day-by-day view in diagnostics.
+
 ### 2026.12.2b3
 #### Together and the planner keep to each set's own maximum
 The planner's total charge and deliver power now keeps to each set's own maximum and counts a set with *Use set* off as 0 W, as the controller already did. The *Together* line on the batteries page shows that same total (own maxima, the general maximum and the circuits) instead of the sum of what the sets report.
