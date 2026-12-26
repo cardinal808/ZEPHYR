@@ -344,6 +344,8 @@ class SetView:
     eta_charge: float | None = None
     eta_deliver: float | None = None
     """Measured efficiency (T4 counters, DC/AC charging, AC/DC delivering); None until learned."""
+    cycles: float | None = None
+    """Full cycles so far (as the cycles sensor); the distributor spreads the wear with it."""
     calibrating: bool = False
     """The set calibrates itself (``socStatus`` 1, at most ``SET_CALIBRATION_MAX``): it does not
     deliver until it is done; charging stays allowed."""
@@ -2351,6 +2353,7 @@ class ZephyrEngine:
                     cold_startup_s=cold_startup_time(r.product),
                     eta_charge=v.eta_charge,
                     eta_deliver=v.eta_deliver,
+                    cycles=v.cycles,
                     **self._room(v),
                 )
             )
