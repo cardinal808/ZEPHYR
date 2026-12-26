@@ -1919,6 +1919,14 @@ class ZephyrEngine:
     def _all_empty(self, primary: SetView) -> bool:
         return all(self._sets[v.key].empty for v in self._group or [primary])
 
+    def _empty_soc(self, primary: SetView) -> str:
+        """The SOC in the *empty* reason: of the one set, or the range over the group (26-12: with
+        three sets "empty (10 %)" showed the first set while the total was 15 %)."""
+        socs = sorted(round(v.report.soc) for v in (self._group or [primary]) if v.report is not None)
+        if not socs:
+            return "?"
+        return str(socs[0]) if socs[0] == socs[-1] else f"{socs[0]}–{socs[-1]}"
+
     def _fast(self, view: SetView, blocked: bool) -> tuple[int, Reason, bool]:
         s = self.settings
         r = view.report
@@ -1931,7 +1939,7 @@ class ZephyrEngine:
                 return 0, why, False
             return int(charge) // 10 * 10, Reason(ReasonCode.FAST_CHARGE, {"soc": round(s.max_soc)}), False
         if self._all_empty(view):
-            return 0, Reason(ReasonCode.EMPTY, {"soc": round(r.soc)}), True
+            return 0, Reason(ReasonCode.EMPTY, {"soc": self._empty_soc(view)}), True
         if deliver <= 0:
             return 0, why or Reason(ReasonCode.BLOCKED), False
         return -(int(deliver) // 10 * 10), Reason(ReasonCode.FAST_DISCHARGE, {"soc": round(s.min_soc)}), False
@@ -2166,7 +2174,7 @@ class ZephyrEngine:
             if blocked:
                 return 0, self._price_block or Reason(ReasonCode.BLOCKED)
             if self._all_empty(primary):
-                return 0, Reason(ReasonCode.EMPTY, {"soc": round(r.soc)})
+                return 0, Reason(ReasonCode.EMPTY, {"soc": self._empty_soc(primary)})
             return 0, why or Reason(ReasonCode.BLOCKED)
         if why is not None and deliver <= 0 and battery < 0:
             # OPDRACHT-quooker-1w-en-pass2-geen-set §3.2 (diagnosis 16-12 18:15:53): X reached the

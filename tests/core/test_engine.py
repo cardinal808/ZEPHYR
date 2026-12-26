@@ -1074,3 +1074,21 @@ def test_one_definition_of_not_from_the_battery() -> None:
         )
     }
     assert found["ev"] is True and found["heat_pump"] is False
+
+
+def test_the_empty_reason_gives_the_socs_of_all_sets() -> None:
+    """26-12: with three sets "Battery empty (10 %)" showed the first set while the total was 15 %.
+    One set: its SOC; several: the range."""
+    import dataclasses
+
+    e = ZephyrEngine(Settings(min_soc=10, max_soc=95))
+    e.p1_reported(0, 300)
+    one = _at_soc(10)
+    reason = e.step(0, [one]).reason
+    assert reason.code is ReasonCode.EMPTY and reason.params["soc"] == "10"
+    other = dataclasses.replace(_at_soc(10), key="b", number=2)
+    third = dataclasses.replace(_at_soc(15), key="c", number=3)
+    e._group = [one, other, third]
+    assert e._empty_soc(one) == "10–15"
+    e._group = [one, other]
+    assert e._empty_soc(one) == "10"
