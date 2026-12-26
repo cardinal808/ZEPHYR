@@ -23,6 +23,13 @@ Addition §3.5 (one strange first day drove the estimate to 39 W):
   mean of both, else the lower one (rather too little than too much);
 - the first estimate goes in step by step too: from 0, halfway, and up by at most ``DAMP_W`` a day.
 
+Addition (26-12, two testers at 0 W while a set lost 5 % in 7 h at rest): the days' gap was
+noise around zero (even negative), and there were no anchors. So a third way:
+
+4. **At rest** (``method: idle``): runs of at least ``IDLE_MIN_H`` without charging or delivering,
+   the SOC above the minimum: the SOC it lost ÷ the hours. Summed over the last ``IDLE_DAYS``,
+   from ``IDLE_TOTAL_H`` hours on. It counts when the other ways give nothing or not more than 0 W.
+
 Pure Python.
 """
 
@@ -46,6 +53,12 @@ MAX_GAP: Final = timedelta(minutes=30)
 """A period or day with a longer hole in the cost log does not count."""
 DAMP_W: Final = 15.0
 """A new estimate this far from the previous one moves only halfway (§3.4.4); also the most it rises a day (§3.5.3)."""
+IDLE_MIN_H: Final = 8.0
+"""A run at rest this long counts: over 8 h the 1 % SOC step is about ±11 W on a 9 kWh battery."""
+IDLE_TOTAL_H: Final = 24.0
+IDLE_DAYS: Final = 14
+IDLE_KWH: Final = 0.005
+"""A quarter with less charged and delivered than this is at rest."""
 AGREE_W: Final = 10.0
 """§3.5.2: anchors and days this close: the mean of both; further apart: the lower."""
 
@@ -96,11 +109,49 @@ def anchor_periods(
     return out
 
 
+def idle_periods(records: Sequence[Mapping[str, Any]], capacity_kwh: float | None, min_soc: float) -> list[dict[str, Any]]:
+    """Runs at rest (no charge, no delivery, no gap) of at least ``IDLE_MIN_H`` with the SOC above
+    the minimum: what the SOC lost in them."""
+    if not capacity_kwh:
+        return []
+    out: list[dict[str, Any]] = []
+    run: list[tuple[datetime, float]] = []
+
+    def close() -> None:
+        if len(run) >= 2:
+            hours = (run[-1][0] - run[0][0]).total_seconds() / 3600
+            if hours >= IDLE_MIN_H:
+                drop = max(run[0][1] - run[-1][1], 0.0)
+                drain = drop / 100 * float(capacity_kwh)
+                out.append(
+                    {
+                        "start": run[0][0].isoformat(),
+                        "hours": round(hours, 1),
+                        "drain_kwh": round(drain, 3),
+                        "w": round(drain * 1000 / hours, 1),
+                    }
+                )
+        run.clear()
+
+    for record in records:
+        at = datetime.fromisoformat(record["start"])
+        soc = record.get("soc")
+        moved = float(record.get("charge_kwh") or 0.0) + float(record.get("discharge_kwh") or 0.0)
+        if soc is None or moved >= IDLE_KWH or float(soc) <= min_soc + 1 or (run and at - run[-1][0] > MAX_GAP):
+            close()
+            if soc is None or moved >= IDLE_KWH or float(soc) <= min_soc + 1:
+                continue
+        run.append((at, float(soc)))
+    close()
+    return out
+
+
 def estimate(
     balance: Iterable[Mapping[str, Any]],
     periods: Sequence[Mapping[str, Any]] = (),
     previous_w: float | None = None,
     *,
+    idle: Sequence[Mapping[str, Any]] = (),
     first_day: str | None = None,
     previous_day: str | None = None,
     today: str | None = None,
@@ -135,6 +186,10 @@ def estimate(
         method = "both"
     elif days_w is not None:
         raw, method = days_w, "days"
+    idle_hours = sum(float(p["hours"]) for p in idle)
+    idle_w = sum(float(p["drain_kwh"]) for p in idle) * 1000 / idle_hours if idle_hours >= IDLE_TOTAL_H else None
+    if idle_w is not None and (raw is None or raw <= 0):
+        raw, method = idle_w, "idle"
     estimated = None
     if raw is not None:
         estimated = min(max(raw, 0.0), MAX_W)
@@ -150,6 +205,8 @@ def estimate(
         "raw_w": None if raw is None else round(raw, 1),
         "anchors_w": None if anchors_w is None else round(anchors_w, 1),
         "days_w": None if days_w is None else round(days_w, 1),
+        "idle_w": None if idle_w is None else round(idle_w, 1),
+        "idle_hours": round(idle_hours, 1),
         "periods": [dict(p) for p in used_periods],
         "days": days[-14:],
         "reason": None if estimated is not None else ("too_few_periods_and_days"),

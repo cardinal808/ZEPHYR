@@ -163,3 +163,28 @@ def test_first_estimate_goes_in_step_by_step() -> None:
     assert same_day["estimated_w"] == pytest.approx(15.0)  # a restart the same day does not step again
     second = estimate(days, previous_w=15.0, previous_day="2026-12-04", today="2026-12-05")
     assert second["estimated_w"] == pytest.approx(26.5)
+
+
+def test_the_soc_lost_at_rest_gives_the_own_use_when_the_days_say_nothing() -> None:
+    """26-12: the days' gap was noise around 0 and there were no anchors, while a set lost 5 % in
+    7 h at rest. Runs at rest of at least 8 h above the minimum: the SOC lost ÷ the hours."""
+    from datetime import UTC, datetime, timedelta
+
+    from zephyr_core.self_use_estimate import estimate, idle_periods
+
+    t0 = datetime(2026, 12, 20, 12, 0, tzinfo=UTC)
+    records = []
+    for day in range(3):
+        for q in range(96):
+            at = t0 + timedelta(days=day, minutes=15 * q)
+            resting = q < 48  # 12 h at rest a day, then a charge back up
+            soc = 30.0 - (q * 6 / 48) if resting else 30.0
+            records.append({"start": at.isoformat(), "soc": round(soc), "charge_kwh": 0.0 if resting else 0.05, "discharge_kwh": 0.0})
+    idle = idle_periods(records, 5.76, 20.0)
+    assert len(idle) == 3 and all(p["hours"] >= 8 for p in idle)
+    noise = [{"day": f"2026-12-{d}", "difference_raw_kwh": -0.4, "quarters": 96} for d in (20, 21, 22, 23)]
+    out = estimate(noise, (), None, idle=idle)
+    assert out["method"] == "idle" and out["idle_w"] == pytest.approx(0.06 * 5.76 * 1000 / 11.75, rel=0.1)
+    assert 0 < out["estimated_w"] < out["idle_w"]  # the first estimate goes in halfway from 0
+    assert idle_periods(records, 5.76, 30.0) == []  # at the minimum it does not count
+    assert estimate([{"day": "2026-12-20", "difference_raw_kwh": 0.5, "quarters": 96}] * 0, (), None, idle=idle[:1])["method"] == "none"
