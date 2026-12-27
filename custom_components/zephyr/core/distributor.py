@@ -66,6 +66,9 @@ FAST_STAGGER: Final = 3.0
 TAKEOVER_W: Final = 50.0
 """A set that charges or delivers at least this much is running: the distributor takes it over."""
 ROUND_W: Final = 10
+CYCLES_STEP: Final = 0.2
+"""26-12: at equal SOC and efficiency the set with fewer cycles first, from this many cycles
+difference (sets that drift apart in use: wear spread)."""
 EFFICIENT_STEP: Final = 2.0
 """PU5: at equal SOC the set with the better measured efficiency first, from this many points
 difference (a light preference: small differences are noise)."""
@@ -104,6 +107,8 @@ class DistSet:
     room_charge_kwh: float | None = None
     room_deliver_kwh: float | None = None
     """kWh until its max / min SOC; None = unknown (a preferred set then always counts)."""
+    cycles: float | None = None
+    """Full cycles so far (26-12): at equal SOC and efficiency the set with fewer goes first."""
 
     def eta(self, direction: int) -> float | None:
         return self.eta_charge if direction > 0 else self.eta_deliver
@@ -245,7 +250,7 @@ class Distributor:
         known = all(s.eta(direction) is not None for s in sets)
         best = min((s.soc if direction > 0 else -s.soc for s in sets), default=0.0)
 
-        def key(s: DistSet) -> tuple[float, float, float, float, float, int]:
+        def key(s: DistSet) -> tuple[float, float, float, float, float, float, int]:
             pv_first = 0.0 if direction < 0 and s.pv > PV_FIRST_W else 1.0
             first = 0.0 if self._prefers(s, direction) else 1.0
             soc = s.soc if direction > 0 else -s.soc
@@ -253,7 +258,9 @@ class Distributor:
             efficient = -round((eta or 0.0) * 100 / EFFICIENT_STEP) if known else 0.0
             # Close to the best SOC (with every efficiency known): the efficiency decides.
             level = round(best / EQUAL_SOC) if known and soc - best < EFFICIENT_SOC else round(soc / EQUAL_SOC)
-            return (pv_first, first, level, efficient, -s.limit(direction), s.number)
+            # At equal SOC and efficiency: the set with fewer cycles first (wear spread, 26-12).
+            worn = round(s.cycles / CYCLES_STEP) if s.cycles is not None and all(x.cycles is not None for x in sets) else 0.0
+            return (pv_first, first, level, efficient, worn, -s.limit(direction), s.number)
 
         return sorted(sets, key=key)
 

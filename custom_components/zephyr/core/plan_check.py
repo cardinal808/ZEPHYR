@@ -27,6 +27,19 @@ DAY_PAIRS: Final = (
 """Day-total fields: expected and measured, over the quarters that have both."""
 
 ABS_FIELDS: Final = ("ahead_load_abs_err", "ahead_solar_abs_err")
+CAUSES: Final = ("load", "solar", "execution", "plan_changed", "rest")
+"""VOORSTEL-plan-tegen-werkelijkheid-planner B: the cost difference of a day split over its causes
+(``ahead_cause_<cause>``, €; + = dearer than the day-ahead plan). Per quarter:
+
+* **load**: (measured − expected use) × the buy price;
+* **solar**: (expected − measured solar) × the price it would have had (sell when the plan
+  exported in that quarter, else buy);
+* what is left goes to **execution** when the engine did not do the plan's action (``plan_execution``),
+  to **plan_changed** when a later plan chose another action than the day-ahead plan (a new
+  forecast, a decision taken again), else to **rest**.
+
+A first-order split: the terms are priced one at a time. The day-ahead plan has only known
+prices (its indicative quarters are left out), so there is no price term."""
 
 
 def expectations(outcome: PlanOutcome, day: date, tz: tzinfo) -> dict[str, dict[str, Any]]:
@@ -107,11 +120,36 @@ def add_to_day(day: dict[str, float], record: Mapping[str, Any]) -> None:
             cost -= (flows["export"] - float(record.get("export_kwh") or 0.0)) * sell
         _add(day, "ahead_cost", float(record["ahead_cost"]))
         _add(day, "ahead_actual_cost", cost)
+        _add_causes(day, record, cost - float(record["ahead_cost"]))
     if record.get("ahead_soc") is not None:
         day["ahead_soc_end"] = float(record["ahead_soc"])
         soc = twin.get("soc") if twin is not None else record.get("soc")
         if soc is not None:
             day["ahead_actual_soc_end"] = float(soc)
+
+
+def _add_causes(day: dict[str, float], record: Mapping[str, Any], diff: float) -> None:
+    """Split one quarter's cost difference over ``CAUSES`` (see there)."""
+    buy, sell = float(record.get("buy") or 0.0), float(record.get("sell") or 0.0)
+    load = solar = 0.0
+    house = record.get("house_kwh")
+    if house is not None and record.get("ahead_load_kwh") is not None:
+        load = (float(house) - float(record.get("excluded_kwh") or 0.0) - float(record["ahead_load_kwh"])) * buy
+    if record.get("solar_kwh") is not None and record.get("ahead_solar_kwh") is not None:
+        value = sell if float(record.get("ahead_export_kwh") or 0.0) > 0 else buy
+        solar = (float(record["ahead_solar_kwh"]) - float(record["solar_kwh"])) * value
+    left = diff - load - solar
+    seconds, other = float(record.get("plan_seconds") or 0.0), float(record.get("plan_other_s") or 0.0)
+    ahead, start = record.get("ahead_action"), record.get("plan_start_action")
+    if record.get("plan_action") and seconds > 0 and other >= seconds * plan_execution.NOT_EXECUTED_SHARE:
+        where = "execution"
+    elif ahead and start and ahead != start:
+        where = "plan_changed"
+    else:
+        where = "rest"
+    _add(day, "ahead_cause_load", load)
+    _add(day, "ahead_cause_solar", solar)
+    _add(day, f"ahead_cause_{where}", left)
 
 
 def _add(day: dict[str, float], key: str, value: float) -> None:
@@ -139,6 +177,8 @@ def day_check(day: str, total: Mapping[str, Any]) -> dict[str, Any] | None:
     for key in ABS_FIELDS:
         if key in total:
             out[key.removeprefix("ahead_")] = round(float(total[key]), 3)
+    if any(f"ahead_cause_{cause}" in total for cause in CAUSES):
+        out["causes"] = {cause: round(float(total.get(f"ahead_cause_{cause}", 0.0)), 3) for cause in CAUSES}
     if "ahead_soc_end" in total:
         out["soc_end"] = {"expected": total["ahead_soc_end"], "actual": total.get("ahead_actual_soc_end")}
     return out
@@ -190,6 +230,10 @@ def summary(items: list[Mapping[str, Any]]) -> dict[str, Any]:
         for a in actions.values():
             a["why"] = dict(sorted(a["why"].items(), key=lambda kv: -kv[1]))
         out["actions"] = actions
+    with_causes = [i["causes"] for i in items if "causes" in i]
+    if with_causes:
+        out["causes"] = {cause: round(sum(c.get(cause, 0.0) for c in with_causes), 3) for cause in CAUSES}
+        out["causes_days"] = len(with_causes)
     return out
 
 

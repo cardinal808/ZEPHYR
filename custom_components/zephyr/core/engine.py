@@ -344,6 +344,8 @@ class SetView:
     eta_charge: float | None = None
     eta_deliver: float | None = None
     """Measured efficiency (T4 counters, DC/AC charging, AC/DC delivering); None until learned."""
+    cycles: float | None = None
+    """Full cycles so far (as the cycles sensor); the distributor spreads the wear with it."""
     calibrating: bool = False
     """The set calibrates itself (``socStatus`` 1, at most ``SET_CALIBRATION_MAX``): it does not
     deliver until it is done; charging stays allowed."""
@@ -410,6 +412,8 @@ class _SetState:
     recharge_hold_at: float | None = None
     recharge_starts: list[float] = field(default_factory=list)
     """When recharges below the minimum started (24 h, diagnostics)."""
+    recharge_waiting: bool = False
+    """Below the minimum and waiting (logged once per wait, ``recharge_log``)."""
     released: bool = False
     """OPDRACHT-soc-grenzen-per-set §5: not in use, 0 W written once and left alone since."""
     last_power: int | None = None
@@ -660,6 +664,8 @@ class ZephyrEngine:
         """Per set: W it may charge from the grid now, from the cap of its phase (§7.3)."""
         self._sets: dict[str, _SetState] = {}
         self.bypass_nudges: list[dict[str, Any]] = []
+        self.recharge_log: list[dict[str, Any]] = []
+        """26-12: each recharge below the minimum (start, wait, stop) with the SOC and why, last 30."""
         """§3.3: the last writes into a long bypass (diagnostics)."""
         self._p1_value: float | None = None
         self._p1_at: float | None = None
@@ -1919,6 +1925,14 @@ class ZephyrEngine:
     def _all_empty(self, primary: SetView) -> bool:
         return all(self._sets[v.key].empty for v in self._group or [primary])
 
+    def _empty_soc(self, primary: SetView) -> str:
+        """The SOC in the *empty* reason: of the one set, or the range over the group (26-12: with
+        three sets "empty (10 %)" showed the first set while the total was 15 %)."""
+        socs = sorted(round(v.report.soc) for v in (self._group or [primary]) if v.report is not None)
+        if not socs:
+            return "?"
+        return str(socs[0]) if socs[0] == socs[-1] else f"{socs[0]}–{socs[-1]}"
+
     def _fast(self, view: SetView, blocked: bool) -> tuple[int, Reason, bool]:
         s = self.settings
         r = view.report
@@ -1931,7 +1945,7 @@ class ZephyrEngine:
                 return 0, why, False
             return int(charge) // 10 * 10, Reason(ReasonCode.FAST_CHARGE, {"soc": round(s.max_soc)}), False
         if self._all_empty(view):
-            return 0, Reason(ReasonCode.EMPTY, {"soc": round(r.soc)}), True
+            return 0, Reason(ReasonCode.EMPTY, {"soc": self._empty_soc(view)}), True
         if deliver <= 0:
             return 0, why or Reason(ReasonCode.BLOCKED), False
         return -(int(deliver) // 10 * 10), Reason(ReasonCode.FAST_DISCHARGE, {"soc": round(s.min_soc)}), False
@@ -2019,6 +2033,7 @@ class ZephyrEngine:
         target = RECHARGE_HYSTERESIS if hint is None else min(max(hint.target, RECHARGE_HYSTERESIS), RECHARGE_MAX)
         if state.recharging:
             if r.soc >= floor + target:
+                self._log_recharge(view, "stop", r.soc, floor, target)
                 state.recharging = False
                 state.recharge_stopped_at = now
                 # What was bought to protect the minimum is held for the own use at rest until the
@@ -2039,10 +2054,38 @@ class ZephyrEngine:
                 else:
                     waiting = True
             if not paused and not waiting:
+                why = "deep" if deep else "no_hint" if hint is None else "no_cheaper" if not hint.cheaper_in else "out_of_reach"
+                self._log_recharge(view, "start", r.soc, floor, target, why)
                 state.recharging = True
+                state.recharge_waiting = False
                 state.recharge_starts.append(now)
                 state.recharge_starts[:] = [t for t in state.recharge_starts if now - t <= 86400]
+            elif not state.recharge_waiting:
+                why = "paused" if paused else "plan_gains" if hint is not None and hint.wait else "cheaper_later"
+                self._log_recharge(view, "wait", r.soc, floor, target, why)
+                state.recharge_waiting = True
+        else:
+            state.recharge_waiting = False
         return state.recharging
+
+    def _log_recharge(self, view: SetView, event: str, soc: float, floor: float, target: float, why: str | None = None) -> None:
+        """One line of ``recharge_log``: the set, what happened, its SOC and minimum, the target
+        above it, and why it started or waited (with the hint's cheaper quarters and use)."""
+        hint = self._recharge_hint
+        self.recharge_log.append(
+            {
+                "set": view.number,
+                "at": self._now,
+                "event": event,
+                "soc": round(soc, 1),
+                "min": floor,
+                "target": round(target, 1),
+                "why": why,
+                "cheaper_in_h": None if hint is None else [round(h, 1) for h in hint.cheaper_in[:3]],
+                "drain_pct_h": None if hint is None else round(hint.drain_pct_h, 2),
+            }
+        )
+        del self.recharge_log[:-30]
 
     def _dc_solar_export(self, now: float, primary: SetView, usable: Sequence[SetView]) -> tuple[int, Reason] | None:
         """Issue #780: under H0 a set with solar on its own DC inputs delivers a steady level of it
@@ -2166,7 +2209,7 @@ class ZephyrEngine:
             if blocked:
                 return 0, self._price_block or Reason(ReasonCode.BLOCKED)
             if self._all_empty(primary):
-                return 0, Reason(ReasonCode.EMPTY, {"soc": round(r.soc)})
+                return 0, Reason(ReasonCode.EMPTY, {"soc": self._empty_soc(primary)})
             return 0, why or Reason(ReasonCode.BLOCKED)
         if why is not None and deliver <= 0 and battery < 0:
             # OPDRACHT-quooker-1w-en-pass2-geen-set §3.2 (diagnosis 16-12 18:15:53): X reached the
@@ -2310,6 +2353,7 @@ class ZephyrEngine:
                     cold_startup_s=cold_startup_time(r.product),
                     eta_charge=v.eta_charge,
                     eta_deliver=v.eta_deliver,
+                    cycles=v.cycles,
                     **self._room(v),
                 )
             )
