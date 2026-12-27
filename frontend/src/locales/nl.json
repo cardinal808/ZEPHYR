@@ -1231,6 +1231,11 @@
         "help": "Plan met ZEPHYR's correctie van de verwachting, geleerd uit je eigen opwek.",
         "more": "ZEPHYR leert het meeste dat je panelen ooit per uur en week gaven (schaduw, oriëntatie, een omvormer die aftopt) en hoeveel de verwachting per maand en uur afweek, uit de statistiek van Home Assistant en zijn eigen gegevens. Daarmee kapt en corrigeert hij de verwachting; het weer zelf voorspelt hij niet beter. Diagnose toont de verwachting en de correctie naast elkaar, ook als dit uit staat."
       },
+      "solar_today": {
+        "label": "Zonneverwachting bijstellen op de dag",
+        "help": "Plan de rest van vandaag met een zonneverwachting die is bijgesteld naar wat je panelen vandaag al opwekten.",
+        "more": "Na een paar uur zon vergelijkt ZEPHYR de opbrengst van vandaag tot nu met de verwachting voor die tijd en vermenigvuldigt de rest van vandaag met die verhouding, gedempt zolang er nog weinig verwacht was (volledig vanaf 2 kWh) en tussen 0,5 en 1,5, zodat één wolk niet de hele middag bepaalt. Morgen begint weer bij de verwachting. Staat het corrigeren van de zonneverwachting aan, dan komt dit erna."
+      },
       "solar_caution": {
         "label": "Voorzichtige zonneverwachting",
         "help": "Plan met minder zon dan verwacht, zodat de accu 's nachts niet te leeg blijft.",

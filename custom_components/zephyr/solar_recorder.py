@@ -20,7 +20,7 @@ from homeassistant.helpers.event import async_call_later, async_track_time_chang
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_SOLAR_CORRECTION, CONF_SOLAR_FORECAST, DOMAIN, LOGGER
+from .const import CONF_SOLAR_CORRECTION, CONF_SOLAR_FORECAST, CONF_SOLAR_TODAY, DOMAIN, LOGGER
 from .core.solar_correction import DayPairs, SolarModel, build_model, hour_shape, quality
 from .core.solar_history import (
     ForecastPeriod,
@@ -32,6 +32,7 @@ from .core.solar_history import (
     period_lengths,
     periods_from_wh_hours,
 )
+from .core.solar_today import adjust_today, today_factor
 from .solar_counters import counters_view, solar_counter_entities, solar_counter_total
 
 ISSUE_FORECAST_UNREADABLE = "solar_forecast_unreadable"
@@ -130,6 +131,8 @@ class SolarRecorder:
         """Integrations whose forecast is used from the Energy dashboard (domains)."""
         self._integration_periods: list[ForecastPeriod] = []
         self.correct_on: bool = bool(options.get(CONF_SOLAR_CORRECTION, False))
+        self.today_on: bool = bool(options.get(CONF_SOLAR_TODAY, False))
+        """Set the rest of today's forecast by today's production so far (``core.solar_today``)."""
         self.model: SolarModel | None = None
         """ZEPHYR's correction of the forecast, learned once a day (also while off: for the diagnostics)."""
         self.model_quality: dict[str, Any] | None = None
@@ -222,11 +225,35 @@ class SolarRecorder:
         return list(self._energy_periods)
 
     def planner_periods(self) -> list[ForecastPeriod]:
-        """What the planner plans with: the forecast, corrected when the option is on and learned."""
+        """What the planner plans with: the forecast, corrected when the option is on and learned;
+        then, with *Adjust the solar forecast during the day*, the rest of today by today's production."""
+        periods = self._corrected_periods()
+        if self.today_on:
+            now = dt_util.utcnow()
+            factor = self.today_factor(periods, now)["factor"]
+            return adjust_today(periods, factor, now, dt_util.as_local)
+        return periods
+
+    def _corrected_periods(self) -> list[ForecastPeriod]:
         periods = self.forecast_periods()
         if self.correct_on and self.model is not None and self.model.ready:
             return self.model.correct(periods, dt_util.as_local)
         return periods
+
+    def _counter_now(self) -> float | None:
+        return solar_counter_total(self.hass, self.energy_entities) if self.energy_entities else self.sets_total()
+
+    def today_factor(self, periods: list[ForecastPeriod], now: datetime) -> dict[str, Any]:
+        """Today's production since the first hourly reading of today against the forecast for that
+        time: the factor for the rest of today (1 without a reading, or after a counter reset)."""
+        local = dt_util.as_local(now)
+        readings = self.history.days.get(local.date().isoformat(), {}).get("counter", {})
+        kwh = self._counter_now()
+        if not readings or kwh is None:
+            return {"factor": 1.0, "produced_kwh": None, "expected_kwh": None, "weight": 0.0}
+        hour = min(int(h) for h in readings)
+        since = local.replace(hour=hour, minute=0, second=0, microsecond=0)
+        return today_factor(periods, since, now, kwh - float(readings[str(hour)]))
 
     def day_pairs(self, last: int = PAIR_DAYS) -> list[DayPairs]:
         """ZEPHYR's stored day-ahead forecast next to the production, per local hour, recent days."""
@@ -526,6 +553,8 @@ class SolarRecorder:
                 "quality": self.model_quality,
                 "error": self.model_error,
             },
+            # Adjusting the rest of today by today's production: on or off, and the factor now.
+            "today": {"on": self.today_on, **self.today_factor(self._corrected_periods(), dt_util.utcnow())},
             "summary": self.history.summary(60),
             "recent": {day: self.history.days[day] for day in recent},
         }
