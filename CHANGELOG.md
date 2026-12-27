@@ -2,6 +2,50 @@
 
 ## Unreleased
 
+### 2026.12.2b5
+#### A full water heater is done for its day
+A water heater whose thermostat cuts out takes less than its kWh per day, and the rest was planned again later on its day, for energy the tank would not take. Now, when ZEPHYR has its switch on as planned and it takes nothing (below 100 W) for 15 minutes, it is full: nothing more is planned until its next day. The consumer list shows `full_today`.
+
+#### Recharging below the minimum: not 10 points at a dear moment
+With no gain in the plan before the end of the horizon (solar exported, no charge planned), a set below its minimum was recharged by 10 percentage points at once, also at a dear moment. Now it recharges only what its standby use takes until the cheapest quarter ahead (the most at once only when now is the cheapest, or without prices). Without a known standby use it also waits for a cheaper quarter, until it is 2 points below the minimum.
+
+#### Price source: HA's own Nord Pool not loaded
+When the sensor of HA's own Nord Pool is still there but the integration is not loaded (most often because the Nord Pool integration from HACS, with the same name, replaces it), the price source list now says so and how to fix it, instead of a source that cannot be checked and no prices.
+
+#### Standby use from the SOC at rest
+The estimate of a set's own use in standby gave 0 W for testers whose daily energy balance was noise around zero, while the SOC fell clearly at rest. A third way now counts when the others give nothing or 0 W: runs of at least 8 hours without charging or delivering, above the minimum, the SOC they lost per hour. The recharging below the minimum and the planner use this standby use.
+
+#### The battery saving split as sensors
+The costs without a battery and the battery's saving split in trade and in stored solar used later are now sensors of their own with a state class, so they go into the statistics: `sensor.zephyr_costs_no_battery_*`, `sensor.zephyr_savings_trade_*` and `sensor.zephyr_savings_solar_via_battery_*` (today, month, year; this month is on by default).
+
+#### Recharges below the minimum in the diagnostics
+The diagnostics now list each recharge below the minimum (`recharge_log`, last 30): when it waited and why (a gain in the plan soon, a cheaper quarter in reach, a pause after the last one), when it started and why it did not wait (deep below, nothing cheaper, out of reach), and when it stopped, each with the set, its SOC, the minimum and the target.
+
+#### "Battery empty" shows the SOC of all sets
+With several sets, the reason "Battery empty (10 %)" showed the SOC of the first set only, while the total could be higher. It now shows the range over the sets (for example "Battery empty (10–15 %)").
+
+#### Wear spread over sets: fewer cycles first
+With several sets the distributor chooses the set with the best measured efficiency first, so that set made the most cycles. At equal SOC and about equal efficiency (within 2 points), the set with fewer cycles now goes first; a clearly better efficiency still wins.
+
+#### Plan against reality as a sensor, and cost per quarter in the plan
+New sensor `sensor.zephyr_plan_check_yesterday`: yesterday's costs measured minus what the day-ahead plan expected (€, + = dearer than planned), with the day's check (use, solar, import, export and costs expected and measured, the errors and the quarters not executed) as attributes. The plan's timeline in `zephyr.get_plan` now gives the cost per quarter.
+
+#### Forecast errors per source as sensors and in the diagnostics
+Per day of the last 90, ZEPHYR now works out how good each forecast was: each price forecast (jeroen.nl, DynTarNL, EpexPredictor, the ZEPHYR mixes) a day and two days ahead, the solar forecast and the use against the day-ahead plan. Yesterday's errors are sensors with a state class (`sensor.zephyr_forecast_error_*`; the price forecast in use, solar and use are on by default), and the days with the means over 30 and 90 days are in the diagnostics (`forecast_scores`). Error figures only.
+
+#### Plan against reality: the cost difference split over its causes
+Each day's difference between the measured costs and what the day-ahead plan expected is now split over its causes: the use, the solar, quarters the engine did not execute, quarters a later plan changed, and the rest (`causes` in the plan check, the diagnostics and the attributes of `sensor.zephyr_plan_check_yesterday`). It starts counting from the update.
+
+#### Hindsight: how well yesterday could have gone
+Every night at 04:07 ZEPHYR plans the day before again with everything that was measured (the real use, solar and prices, the same battery and settings, from the same state of charge). The difference between the measured costs and these optimal costs is what the day lost to forecasts and decisions (the regret). It is in the plan check, the diagnostics and the attributes of `sensor.zephyr_plan_check_yesterday` (`hindsight`). On a slow system the plan may take at most a minute, otherwise that day is left out.
+
+#### Diagnostics: why a day differed from the plan
+- A new card under the plan check shows per day of the last 14 what made it cheaper or more expensive than planned: use, sun, execution, a later plan or the rest, as a bar around zero, with the difference and how much cheaper it could have been with perfect knowledge.
+- A sentence on top sums up the period and names the main cause; a fold-out explains how it is computed.
+
+#### Diagnostics: the new parts, and 30 days
+The diagnostics now include the water heaters (their day, what they used, learned and whether they are full), the payback prognosis (basis, per year, without net metering; not the price paid) and each set's cycles in the distributor. The day parts (plan against reality, the energy balance and the filled quarters) go back 30 days instead of 7.
+
 ### 2026.12.2b4
 #### Payback time out of *Experimental*
 The payback time settings (show it, purchase price, start date) move from the hidden *Experimental* group to *Battery*.
