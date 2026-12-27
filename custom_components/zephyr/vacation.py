@@ -75,6 +75,10 @@ class VacationManager:
         self.state.set_manual(on, now, until if until is None or until > now else None)
         self._changed()
 
+    def set_start(self, start: datetime | None) -> None:
+        self.state.set_start(None if start is None else dt_util.as_utc(start), dt_util.utcnow())
+        self._changed()
+
     def set_until(self, until: datetime | None) -> None:
         self.state.set_until(None if until is None else dt_util.as_utc(until), dt_util.utcnow())
         self._changed()
