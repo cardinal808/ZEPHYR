@@ -878,7 +878,6 @@
           "battery_purchase_eur": "Battery purchase price",
           "battery_start_date": "Battery in use since",
           "solar_correction": "Correct the solar forecast",
-          "solar_today": "Adjust the solar forecast during the day",
           "solar_caution": "Careful solar forecast"
         },
         "data_description": {
@@ -987,7 +986,6 @@
           "battery_purchase_eur": "Including VAT.",
           "battery_start_date": "Empty: the first day in the cost log.",
           "solar_correction": "Plan with ZEPHYR's correction of the forecast: learned from your own production (the most your panels gave per hour and week) and the forecast's past error per month and hour. Off: the forecast as the source gives it.",
-          "solar_today": "Set the rest of today's solar forecast by what your panels have produced so far today, damped while little was forecast yet (factor 0.5–1.5). Tomorrow starts from the forecast again.",
           "solar_caution": "Plan with less solar than forecast, part of the way down to the forecast's lower bound (10 %), so the battery is not left too empty at night for solar that does not come. Light 30 %, careful 60 %. Only with a source that gives a lower bound (Solcast); without one nothing changes."
         }
       }

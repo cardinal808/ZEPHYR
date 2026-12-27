@@ -2673,12 +2673,6 @@ export class ZephyrDiagnostics extends LitElement {
     table.aruns th:last-child {
       text-align: left;
     }
-    .ahead button.info {
-      width: 22px;
-      min-width: 22px;
-      height: 22px;
-      font-size: 11px;
-    }
     button.link {
       background: none;
       border: 0;
@@ -3044,13 +3038,32 @@ export class ZephyrDiagnostics extends LitElement {
       font-size: 10px;
       color: var(--z-muted);
     }
+    /* The (i) as in the settings: round, 24 px, a blue ring; filled when open. The general button
+     * has min-height 44 px, which made it an oval (Safari). */
     button.info {
-      width: 28px;
-      min-width: 28px;
+      width: 24px;
+      min-width: 24px;
+      height: 24px;
+      min-height: 24px;
+      flex: none;
+      align-self: center;
       padding: 0;
       border-radius: 50%;
-      font-style: italic;
+      border: 1px solid var(--z-charge);
+      background: var(--z-card);
+      color: var(--z-charge);
+      font: inherit;
+      font-size: 13px;
       font-weight: 700;
+      font-style: italic;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    button.info.on {
+      background: var(--z-charge);
+      color: #fff;
     }
     ul.appl {
       list-style: none;

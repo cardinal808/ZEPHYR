@@ -1120,7 +1120,7 @@ export class ZephyrPanel extends LitElement {
   }
 
   /** The diagnostics as a zip (smaller than HA's .json, same content and redaction,
-   * OPDRACHT-ui-diagnose-zip). A backend without the zip (404) gets HA's own download. */
+   * OPDRACHT-ui-diagnose-zip). */
   private downloadDiagnostics = async (): Promise<void> => {
     if (!this.hass || !this.eventsView) return;
     const sign = (path: string) =>
@@ -1137,23 +1137,10 @@ export class ZephyrPanel extends LitElement {
       a.click();
       a.remove();
     };
-    const zip = await sign("/api/zephyr/diagnostics.zip");
-    const r = await fetch(zip.path);
-    if (r.status === 404) {
-      const json = await sign(
-        `/api/diagnostics/config_entry/${this.eventsView.entry_id}`,
-      );
-      save(json.path, "");
-      return;
-    }
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    const name =
-      /filename="?([^";]+)"?/.exec(
-        r.headers.get("Content-Disposition") ?? "",
-      )?.[1] ?? "zephyr-diagnostics.zip";
-    const url = URL.createObjectURL(await r.blob());
-    save(url, name);
-    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    // The signed path itself, not a blob: the Home Assistant app on iOS cannot save a blob
+    // (NSURLErrorDomain -999). The server names the file (Content-Disposition); the panel
+    // ships with the backend that has the zip, so no check for an older one any more.
+    save((await sign("/api/zephyr/diagnostics.zip")).path, "");
   };
 
   /** The cost log of this month as a CSV download in the browser (not a file on the HA server). */

@@ -107,7 +107,6 @@ from .const import (
     CONF_SOLAR_START_POWER,
     CONF_SOLAR_START_WINDOW,
     CONF_SOLAR_STOP_DELAY,
-    CONF_SOLAR_TODAY,
     CONF_SWAP_KWH,
     CONF_SWITCH_COUNT_THRESHOLD,
     CONF_TARGET_GRID_CHARGE,
@@ -905,7 +904,6 @@ class ZephyrOptionsFlow(OptionsFlow):
                 selector.SelectSelectorConfig(options=["off", "caution_light", "caution_careful"], translation_key="solar_caution")
             ),
             vol.Required(CONF_SOLAR_CORRECTION, default=bool(options.get(CONF_SOLAR_CORRECTION, False))): bool,
-            vol.Required(CONF_SOLAR_TODAY, default=bool(options.get(CONF_SOLAR_TODAY, False))): bool,
             vol.Optional(
                 CONF_SOLAR_ENERGY,
                 description={"suggested_value": options.get(CONF_SOLAR_ENERGY) or ([solar_energy] if solar_energy else None)},
