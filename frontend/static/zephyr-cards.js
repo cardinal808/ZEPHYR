@@ -1,8 +1,11 @@
-// ZEPHYR dashboard cards: zephyr-prices-card and zephyr-sets-card.
+// ZEPHYR dashboard cards: zephyr-prices-card, zephyr-sets-card and zephyr-overview-card.
 // HA loads this small file on every page. The cards themselves (zephyr-cards-impl.js)
 // load only when a dashboard uses one, so other pages stay light.
 (() => {
-  const IMPL = new URL("./zephyr-cards-impl.js" + new URL(import.meta.url).search, import.meta.url).href;
+  const IMPL = new URL(
+    "./zephyr-cards-impl.js" + new URL(import.meta.url).search,
+    import.meta.url,
+  ).href;
   let loading;
   const load = () => (loading ??= import(IMPL));
 
@@ -25,6 +28,15 @@
         : "Power, charge per battery and cycles per set.",
       stub: {},
       size: 5,
+    },
+    {
+      type: "zephyr-overview-card",
+      name: nl ? "ZEPHYR overzicht" : "ZEPHYR overview",
+      description: nl
+        ? "Verbruik, zon, accu en net nu, de lading en de volgende stap van het plan."
+        : "Use, sun, battery and grid now, the charge and the next step of the plan.",
+      stub: {},
+      size: 4,
     },
   ];
 
@@ -87,7 +99,10 @@
     Card.getConfigElement = () => document.createElement(`${c.type}-editor`);
     Card.getStubConfig = () => ({ ...c.stub });
     customElements.define(c.type, Card);
-    customElements.define(`${c.type}-editor`, editorShell(`${c.type}-editor-body`));
+    customElements.define(
+      `${c.type}-editor`,
+      editorShell(`${c.type}-editor-body`),
+    );
     window.customCards.push({
       type: c.type,
       name: c.name,

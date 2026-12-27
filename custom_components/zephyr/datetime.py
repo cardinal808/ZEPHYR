@@ -1,4 +1,5 @@
-"""``datetime.zephyr_vacation_until`` (B42): the end of a vacation; at that moment it switches off."""
+"""``datetime.zephyr_vacation_until`` (B42): the end of a vacation; at that moment it switches off.
+``datetime.zephyr_vacation_from`` (27-12): the start of a planned vacation; at that moment it switches on."""
 
 from __future__ import annotations
 
@@ -21,7 +22,9 @@ PARALLEL_UPDATES = 0
 
 async def async_setup_entry(hass: HomeAssistant, entry: ZephyrConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback) -> None:
     if entry.runtime_data.vacation is not None:
-        async_add_entities([ZephyrVacationUntil(entry.runtime_data.vacation, entry)])
+        async_add_entities(
+            [ZephyrVacationUntil(entry.runtime_data.vacation, entry), ZephyrVacationFrom(entry.runtime_data.vacation, entry)]
+        )
 
 
 class ZephyrVacationUntil(ZephyrVacationEntity, DateTimeEntity):
@@ -36,3 +39,17 @@ class ZephyrVacationUntil(ZephyrVacationEntity, DateTimeEntity):
 
     async def async_set_value(self, value: datetime) -> None:
         self._vacation.set_until(value)
+
+
+class ZephyrVacationFrom(ZephyrVacationEntity, DateTimeEntity):
+    _attr_icon = "mdi:calendar-start"
+
+    def __init__(self, vacation: VacationManager, entry: ZephyrConfigEntry) -> None:
+        super().__init__(vacation, entry, "vacation_from", "datetime")
+
+    @property
+    def native_value(self) -> datetime | None:
+        return self._vacation.state.start
+
+    async def async_set_value(self, value: datetime) -> None:
+        self._vacation.set_start(value)

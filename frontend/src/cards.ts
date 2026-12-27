@@ -1,6 +1,6 @@
 // Dashboard cards (mock 04-12): prices and plan, and the sets. Loaded on demand by
 // zephyr-cards.js (the small loader that HA loads on every page); this module is the real work.
-import { localeFor, numberFormat } from "./format";
+import { dateFormat, localeFor, numberFormat } from "./format";
 import { cardShows } from "./prices-plan";
 import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
@@ -9,6 +9,8 @@ import { language, t, type Lang } from "./i18n";
 import "./prices-plan";
 import type { Period, PlanView } from "./plan";
 import { setNames, type SetInfo, type SetsView } from "./sets";
+import { batteryEta, nowFlows } from "./now";
+import type { Now, SubscribeEvent } from "./types";
 import { isDark, theme, THEME_EVENT } from "./theme";
 import type { HomeAssistant } from "./types";
 
@@ -29,6 +31,37 @@ export interface PricesCardConfig {
   legend?: boolean;
   colors?: "price" | "action" | "mono";
   compact?: boolean;
+}
+
+export interface OverviewCardConfig {
+  type: string;
+  title?: string;
+  /** The next step of the plan at the bottom (default on). */
+  next?: boolean;
+}
+
+/** The solar the plan still expects today from now (kWh); null without a plan. */
+export function solarRestToday(
+  quarters: { start: string; solar: number | null }[],
+  now: Date,
+  timeZone: string,
+): number | null {
+  if (!quarters.length) return null;
+  const fmt = dateFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  const day = (d: Date) => fmt.format(d);
+  const today = day(now);
+  return quarters
+    .filter(
+      (q) =>
+        day(new Date(q.start)) === today &&
+        new Date(q.start).getTime() + 15 * 60_000 > now.getTime(),
+    )
+    .reduce((t, q) => t + Math.max(0, q.solar ?? 0) * 0.25, 0);
 }
 
 export interface SetsCardConfig {
@@ -680,6 +713,331 @@ export class ZephyrSetsCardEditorBody extends ZephyrEditorBase<SetsCardConfig> {
       { name: "title", selector: { text: {} } },
       { name: "packs", selector: { boolean: {} } },
     ];
+  }
+  protected label(name: string): string {
+    return t(this.uiLang, `card.opt.${name}`);
+  }
+}
+
+/** OPDRACHT (idea 27-12, mock B approved): one card with use, sun, battery and grid now, the battery
+ * bar with the batteries or the sets, and the next step of the plan. */
+@element("zephyr-overview-card-body")
+export class ZephyrOverviewCardBody extends ZephyrCardBase {
+  @property({ attribute: false }) config: OverviewCardConfig = { type: "" };
+  @state() private now?: Now;
+  @state() private sets?: SetsView;
+  @state() private plan?: PlanView;
+  private unsub?: () => Promise<void> | void;
+  private subscribing = false;
+  private planAt = 0;
+
+  protected get every(): number {
+    return SETS_REFRESH_MS;
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    const u = this.unsub;
+    this.unsub = undefined;
+    void u?.();
+  }
+
+  private async subscribe(): Promise<void> {
+    if (this.unsub || this.subscribing || !this.hass) return;
+    this.subscribing = true;
+    try {
+      this.unsub = await this.hass.connection.subscribeMessage<SubscribeEvent>(
+        (e) => {
+          if (e.type === "now") this.now = e.data;
+          else this.unsub = undefined;
+        },
+        { type: "zephyr/subscribe" },
+      );
+    } finally {
+      this.subscribing = false;
+    }
+  }
+
+  protected async load(): Promise<void> {
+    await this.subscribe();
+    this.sets = await this.hass!.callWS<SetsView>({ type: "zephyr/sets" });
+    if (Date.now() - this.planAt > REFRESH_MS) {
+      this.planAt = Date.now();
+      this.plan = await this.hass!.callWS<PlanView>({ type: "zephyr/plan" });
+    }
+  }
+
+  private w(v: number): string {
+    return `${numberFormat(this.locale, { maximumFractionDigits: 0 }).format(Math.abs(Math.round(v)))} W`;
+  }
+
+  private k(v: number): string {
+    return `${numberFormat(this.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(v)} kWh`;
+  }
+
+  private clock(iso: string): string {
+    return dateFormat(this.locale, {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: this.timeZone,
+    }).format(new Date(iso));
+  }
+
+  protected override render(): TemplateResult {
+    const n = this.now;
+    if (!n)
+      return html`<ha-card
+        >${this.error ? html`<p class="err">${this.error}</p>` : html`<div class="skel"></div>`}</ha-card
+      >`;
+    const p = nowFlows(n, "computed").paths;
+    const house =
+      (p.solar_house ?? 0) + (p.battery_house ?? 0) + (p.grid_house ?? 0);
+    const bat = n.battery_w ?? 0;
+    const grid = n.grid_w ?? 0;
+    const rest = this.plan
+      ? solarRestToday(this.plan.quarters ?? [], new Date(), this.timeZone)
+      : null;
+    const eta = batteryEta(n);
+    const sets = this.sets?.sets ?? [];
+    const own = this.sets ? setNames(this.sets) : {};
+    const next = n.plan?.next;
+    const price = n.plan?.price_now?.import;
+    const showNext = this.config.next !== false && next;
+    const dir = (v: number, a: string, b: string) =>
+      Math.abs(v) < 5 ? "" : v > 0 ? a : b;
+    const pct = (v: number) => `${Math.round(v)} %`;
+    return html`<ha-card>
+      ${this.config.title ? html`<h2>${this.config.title}</h2>` : nothing}
+      <div class="ogrid">
+        <div>
+          <span class="k">${this.tr("card.ov_use")}</span>
+          <span class="v use">${this.w(house)}</span>
+        </div>
+        <div>
+          <span class="k">${this.tr("card.ov_sun")}</span>
+          <span class="v sun">${this.w(n.solar_w ?? 0)}</span>
+          ${rest != null && rest >= 0.05 ? html`<span class="s">${this.tr("card.ov_sun_rest", { kwh: this.k(rest) })}</span>` : nothing}
+        </div>
+        <div>
+          <span class="k">${this.tr("card.ov_battery")}</span>
+          <span class="v ${dir(bat, "chg", "del")}">${this.w(bat)}</span>
+          <span class="s"
+            >${Math.abs(bat) < 5 ? this.tr("card.idle") : this.tr(bat > 0 ? "card.charging" : "card.delivering")}</span
+          >
+        </div>
+        <div>
+          <span class="k">${this.tr("card.ov_grid")}</span>
+          <span class="v ${dir(grid, "imp", "exp")}">${this.w(grid)}</span>
+          <span class="s"
+            >${Math.abs(grid) < 5 ? "" : this.tr(grid > 0 ? "card.ov_import" : "card.ov_export")}</span
+          >
+        </div>
+      </div>
+      <div class="osep"></div>
+      <div class="orow">
+        <span
+          >${this.tr("card.ov_battery")} ·
+          ${sets.length > 1 ? html`${this.tr("card.ov_sets", { n: sets.length })} · ` : nothing}${n.capacity_kwh != null ? this.k(n.capacity_kwh) : ""}</span
+        >
+        <span
+          >${n.soc != null ? html`<b class="soc">${pct(n.soc)}</b>` : "–"}${
+            eta
+              ? html` ·
+                ${this.tr(eta.kind === "empty" ? "card.ov_empty_at" : "card.ov_full_at", { time: this.clock(new Date(Date.now() + eta.minutes * 60_000).toISOString()) })}`
+              : nothing
+          }</span
+        >
+      </div>
+      <div class="obar">
+        <i style="width:${Math.max(0, Math.min(100, n.soc ?? 0))}%"></i>
+        <span class="omin" style="left:${n.min_soc}%"></span>
+      </div>
+      ${
+        sets.length > 1
+          ? sets.map(
+              (s) =>
+                html`<div class="oset">
+                  <span
+                    >${own[s.number] ?? this.tr("sets.set", { n: s.number })}</span
+                  >
+                  <span
+                    >${s.soc != null ? pct(s.soc) : "–"}${
+                      s.power_w != null && Math.abs(s.power_w) >= 5
+                        ? html` ·
+                            <span class=${s.power_w > 0 ? "chg" : "del"}
+                              >${this.w(s.power_w)}</span
+                            >`
+                        : nothing
+                    }</span
+                  >
+                  <div class="obar thin">
+                    <i
+                      style="width:${Math.max(0, Math.min(100, s.soc ?? 0))}%"
+                    ></i>
+                  </div>
+                </div>`,
+            )
+          : sets.length === 1 && sets[0].packs.length > 1
+            ? html`<div class="ochips">
+                ${sets[0].packs.map((pk) => html`<span class="ochip">A${pk.number} <b>${pct(pk.soc)}</b></span>`)}
+              </div>`
+            : nothing
+      }
+      ${
+        showNext
+          ? html`<div class="onext">
+              <span class="muted">${this.tr("card.ov_next")}</span>
+              <span
+                ><b
+                  >${this.clock(next.start)} ·
+                  ${this.tr(`card.ov_act_${next.action}`)}</b
+                >${
+                  price != null
+                    ? html`<span class="muted">
+                        ·
+                        ${this.tr("card.ov_price_now", { price: numberFormat(this.locale, { style: "currency", currency: "EUR" }).format(price) })}</span
+                      >`
+                    : nothing
+                }</span
+              >
+            </div>`
+          : nothing
+      }
+    </ha-card>`;
+  }
+
+  static override styles = [
+    ...ZephyrCardBase.styles,
+    css`
+      .ogrid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px 16px;
+      }
+      .ogrid div {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .k {
+        color: var(--z-muted);
+        font-size: 13px;
+      }
+      .v {
+        font-family: var(--z-font-head);
+        font-size: 22px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.15;
+      }
+      .s {
+        color: var(--z-muted);
+        font-size: 12px;
+      }
+      .use {
+        color: var(--z-charge);
+      }
+      .sun {
+        color: var(--z-solar);
+      }
+      .chg {
+        color: var(--z-charge);
+      }
+      .del {
+        color: var(--z-deliver);
+      }
+      .imp {
+        color: var(--z-import);
+      }
+      .exp {
+        color: var(--z-export);
+      }
+      .soc {
+        color: var(--z-export);
+      }
+      .osep {
+        border-top: 1px solid var(--z-border);
+        margin: 14px 0 10px;
+      }
+      .orow,
+      .oset,
+      .onext {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 10px;
+        font-variant-numeric: tabular-nums;
+      }
+      .oset {
+        flex-wrap: wrap;
+        margin-top: 6px;
+        font-size: 14px;
+      }
+      .obar {
+        position: relative;
+        height: 8px;
+        border-radius: 5px;
+        background: var(--z-track);
+        margin: 8px 0 10px;
+        overflow: hidden;
+        flex-basis: 100%;
+      }
+      .obar.thin {
+        height: 6px;
+        margin: 3px 0 0;
+      }
+      .obar i {
+        position: absolute;
+        inset: 0 auto 0 0;
+        border-radius: 5px;
+        background: var(--z-export);
+      }
+      .omin {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: var(--z-muted);
+      }
+      .ochips {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+        gap: 6px;
+      }
+      .ochip {
+        border: 1px solid var(--z-border);
+        border-radius: 8px;
+        padding: 3px 0;
+        text-align: center;
+        font-size: 12px;
+        color: var(--z-muted);
+      }
+      .ochip b {
+        color: var(--z-text);
+        font-weight: 600;
+      }
+      .onext {
+        margin-top: 10px;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .skel {
+        height: 180px;
+      }
+    `,
+  ];
+}
+
+@element("zephyr-overview-card-editor-body")
+export class ZephyrOverviewCardEditorBody extends ZephyrEditorBase<OverviewCardConfig> {
+  protected schema(): Schema {
+    return [
+      { name: "title", selector: { text: {} } },
+      { name: "next", selector: { boolean: {} } },
+    ];
+  }
+  protected override data(config: OverviewCardConfig): OverviewCardConfig {
+    return { ...config, next: config.next !== false };
   }
   protected label(name: string): string {
     return t(this.uiLang, `card.opt.${name}`);
