@@ -136,7 +136,8 @@ def planner_settings(options: Mapping[str, Any]) -> PlannerSettings:
 FORCE_CHARGE_PENALTY: Final = 50.0
 """€ when the horizon never reaches a full battery while *Force charging* is on: more than any gain."""
 FORCE_CHARGE_FULL: Final = 99.5
-"""% of the sets together at which *Force charging* is done."""
+"""% of each set at which *Force charging* is done (``totals.every_set_full``): all sets full,
+not the sets together (27-12: a slower set was still at 99 %)."""
 FORCE_CHARGE_FOR: Final = timedelta(hours=48)
 """Off after this at the latest (a set that never reports 100 %)."""
 PREVIEW_KEEP_S: Final = 60.0
@@ -1332,8 +1333,7 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         event = self.calibration.update(now, totals.soc if totals.sets_online else None, calibrating)
         state = (self.calibration.active(now), self.calibration.resting)
         if self.force_charge_since is not None:
-            soc = totals.soc if totals.sets_online else None
-            if soc is not None and soc >= FORCE_CHARGE_FULL:
+            if self.runtime.every_set_full(FORCE_CHARGE_FULL):
                 self.set_force_charge(False, reason="full")
             elif now - self.force_charge_since > FORCE_CHARGE_FOR:
                 self.set_force_charge(False, reason="timeout")

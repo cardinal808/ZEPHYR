@@ -153,3 +153,15 @@ def planner_limits(sets: Iterable[SetSnapshot], now: float, general_min: float, 
         energy_kwh += min(max(s.report.soc - low, 0.0), high - low) / 100 * s.capacity_kwh
     low_pct = floor_kwh / total * 100
     return low_pct, low_pct + usable_kwh / total * 100, low_pct + energy_kwh / total * 100
+
+
+def every_set_full(sets: Iterable[SetSnapshot], full: float) -> bool | None:
+    """Whether every online set in use is full: its SOC at ``full`` %, or just under its own maximum
+    when that is lower. None without such a set. 27-12: *Force charging* stopped at 99.5 % of the
+    sets together while a slower set was still at 99 % (the others full)."""
+    counted = [s for s in sets if s.enabled and s.online and s.report is not None and s.capacity_kwh > 0]
+    if not counted:
+        return None
+    return all(
+        s.report is not None and s.report.soc >= (full if s.own_max_soc is None else min(full, s.own_max_soc - 0.5)) for s in counted
+    )

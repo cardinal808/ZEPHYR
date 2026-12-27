@@ -134,6 +134,12 @@ class ZephyrRuntime:
     def totals(self) -> Totals:
         return compute_totals((c.snapshot() for c in self.coordinators.values()), time.monotonic())
 
+    def every_set_full(self, full: float) -> bool:
+        """Every online set in use is full (``core.totals.every_set_full``); False without a set."""
+        from .core.totals import every_set_full
+
+        return bool(every_set_full((c.snapshot() for c in self.coordinators.values()), full))
+
     def usable_kwh(self, min_soc: float, max_soc: float) -> float:
         """Audit 3.7: the usable charge of the sets between the general limits and their own ones
         (the planner's one battery); with no own limits ``capacity × (max − min)``."""
