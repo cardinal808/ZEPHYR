@@ -435,6 +435,8 @@ async def _diagnostics(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[st
         "control": control_info,
         "solar": solar,
         "costs": costs,
+        # VOORSTEL-plan-tegen-werkelijkheid-planner D: forecast errors per source and day (figures only).
+        "forecast_scores": _forecast_scores(runtime),
         "energy_counters": runtime.energy.diagnostics() if runtime.energy is not None else None,
         "curtail": runtime.curtail.diagnostics() if runtime.curtail is not None else None,
         # OPDRACHT-ac-meter-per-set §4: the meter per set (no entity names) and its check.
@@ -515,3 +517,12 @@ def _prices_diag(runtime: Any) -> dict[str, Any] | None:
     out["supplier_check"] = supplier.pop("supplier_check")
     out["supplier"] = supplier
     return out
+
+
+def _forecast_scores(runtime: Any) -> dict[str, Any] | None:
+    from .forecast_scores_view import scores_of
+
+    try:
+        return scores_of(runtime).scores()
+    except Exception as err:  # a diagnostic must never fail on it
+        return {"error": type(err).__name__}
