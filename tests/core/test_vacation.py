@@ -58,3 +58,35 @@ def test_storage_round_trip_and_old_periods_dropped() -> None:
 def test_base_load() -> None:
     assert base_load([0.43, 0.22, 0.25, 0.0], 0.35) == 0.22
     assert base_load([], 0.35) == 0.35
+
+
+def test_planned_start_switches_on_and_is_planned_ahead() -> None:
+    v = VacationState()
+    v.set_until(T0 + 72 * H, T0)
+    v.set_start(T0 + 24 * H, T0)
+    assert not v.active(T0 + H) and not v.was(T0 + 30 * H, T0 + H)
+    # The planner already sees the vacation from its start up to its end.
+    assert not v.active_at(T0 + 23 * H, T0 + H)
+    assert v.active_at(T0 + 30 * H, T0 + H) and not v.active_at(T0 + 73 * H, T0 + H)
+    assert not v.check(T0 + 23 * H)
+    assert v.check(T0 + 24 * H + timedelta(minutes=1))
+    assert v.active(T0 + 25 * H) and v.manual and v.start is None and v.started == T0 + 24 * H
+    assert v.check(T0 + 72 * H)
+    assert v.periods == [(T0 + 24 * H, T0 + 72 * H)]
+    restored = VacationState.from_dict(VacationState(start=T0, until=T0 + H).as_dict())
+    assert restored.start == T0 and restored.until == T0 + H
+
+
+def test_planned_start_edges() -> None:
+    v = VacationState()
+    v.set_until(T0 + 5 * H, T0)
+    v.set_start(T0 + 10 * H, T0)  # an old end before the new start goes
+    assert v.until is None and v.active_at(T0 + 100 * H, T0)
+    v.set_start(None, T0)
+    assert not v.active_at(T0 + 100 * H, T0)
+    v.set_start(T0 - H, T0)  # a start in the past: on now
+    assert v.active(T0) and v.start is None
+    w = VacationState()
+    w.set_start(T0 + 10 * H, T0)
+    w.set_manual(True, T0 + H)  # switched on by hand: the plan is done
+    assert w.start is None

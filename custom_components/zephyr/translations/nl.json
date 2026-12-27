@@ -552,6 +552,9 @@
       }
     },
     "datetime": {
+      "vacation_from": {
+        "name": "Vakantie vanaf"
+      },
       "vacation_until": {
         "name": "Vakantie tot"
       }
