@@ -552,6 +552,9 @@
       }
     },
     "datetime": {
+      "vacation_from": {
+        "name": "Vacation from"
+      },
       "vacation_until": {
         "name": "Vacation until"
       }
