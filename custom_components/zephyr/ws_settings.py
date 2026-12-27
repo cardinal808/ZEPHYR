@@ -363,6 +363,9 @@ def _vacation(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any] |
         "auto": state.auto,
         "until": iso(state.until),
         "start": iso(state.start),
+        # 27-12: the vacations ahead from the vacation calendar, and whether one is going on.
+        "calendar": [[iso(a), iso(b)] for a, b in state.calendar],
+        "calendar_on": state.calendar_on,
         "started": iso(state.started),
         "entities": {
             "switch": registry.async_get_entity_id("switch", DOMAIN, f"{entry.entry_id}_vacation"),

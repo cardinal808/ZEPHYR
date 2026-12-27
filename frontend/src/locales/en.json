@@ -846,6 +846,11 @@
         "help": "On by itself after 24 hours with nobody home.",
         "more": "After 24 hours with nobody home (zone.home = 0) vacation turns on by itself: the planner then counts on low consumption. Off as soon as someone is back. Only works if phones with the HA app share their location."
       },
+      "vacation_calendar": {
+        "label": "Vacation calendar",
+        "help": "A calendar of your vacations: every event in it is vacation.",
+        "more": "Choose a calendar with only your vacations (a local calendar, or one of Google or CalDAV). ZEPHYR reads the coming three weeks every 15 minutes: during an event vacation is on, and the planner already sees when you leave and when you are back, so it does not charge for days nobody is home and charges in time for the return."
+      },
       "workday_entity": {
         "label": "Workday sensor",
         "help": "Holidays count as weekend days.",

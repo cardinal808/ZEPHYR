@@ -133,6 +133,7 @@ from .const import (
     CONF_TARIFF_WORKDAY_ENTITY,
     CONF_UI_LANGUAGE,
     CONF_VACATION_AWAY,
+    CONF_VACATION_CALENDAR,
     CONF_WORKDAY_ENTITY,
     CURTAIL_MODES,
     CURTAIL_OFF,
@@ -1081,6 +1082,9 @@ class ZephyrOptionsFlow(OptionsFlow):
             vol.Required(CONF_HOUSE_HEATING_LIMIT, default=options.get(CONF_HOUSE_HEATING_LIMIT, 16.0)): _box(10, 22, 0.5, "°C"),
             vol.Required(CONF_HOUSE_COOLING_LIMIT, default=options.get(CONF_HOUSE_COOLING_LIMIT, 22.0)): _box(18, 28, 0.5, "°C"),
             vol.Required(CONF_VACATION_AWAY, default=options.get(CONF_VACATION_AWAY, False)): bool,
+            vol.Optional(CONF_VACATION_CALENDAR, description={"suggested_value": options.get(CONF_VACATION_CALENDAR)}): (
+                selector.EntitySelector(selector.EntitySelectorConfig(domain="calendar"))
+            ),
         }
         schema = vol.Schema(fields)
         return self.async_show_form(step_id="init", data_schema=schema, errors=errors)

@@ -846,6 +846,11 @@
         "help": "Vanzelf aan na 24 uur zonder iemand thuis.",
         "more": "Na 24 uur zonder iemand thuis (zone.home = 0) gaat vakantie vanzelf aan: de planner rekent dan met weinig verbruik. Uit zodra er iemand terug is. Werkt alleen als telefoons met de HA-app hun locatie delen."
       },
+      "vacation_calendar": {
+        "label": "Vakantie-agenda",
+        "help": "Een agenda met je vakanties: elke afspraak erin is vakantie.",
+        "more": "Kies een agenda met alleen je vakanties (een lokale agenda, of een van Google of CalDAV). ZEPHYR leest elk kwartier de komende drie weken: tijdens een afspraak staat vakantie aan, en de planner ziet al wanneer je vertrekt en terugkomt. Zo laadt hij niet voor dagen dat er niemand thuis is, en op tijd voor de terugkomst."
+      },
       "workday_entity": {
         "label": "Werkdagsensor",
         "help": "Feestdagen tellen als weekenddag.",

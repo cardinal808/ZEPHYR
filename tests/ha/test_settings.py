@@ -210,6 +210,9 @@ def _example(hass: HomeAssistant, key: str, suppliers: list[str]) -> dict[str, A
     if field.domain == "number":
         hass.states.async_set("number.inverter_limit", "100")
         return {key: "number.inverter_limit"}
+    if field.domain == "calendar":
+        hass.states.async_set("calendar.vacations", "off")
+        return {key: "calendar.vacations"}
     if field.domain == "switch":
         hass.states.async_set("switch.export_limit", "off")
         return {key: "switch.export_limit"}

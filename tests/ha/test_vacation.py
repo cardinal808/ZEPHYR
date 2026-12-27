@@ -112,3 +112,32 @@ async def test_planned_vacation_start(hass: HomeAssistant, fake_sets: FakeSets, 
     assert hass.states.get("switch.zephyr_vacation").state == "on"
     assert hass.states.get("datetime.zephyr_vacation_from").state == "unknown"
     assert entry.runtime_data.vacation.state.started == dt_util.as_utc(start)
+
+
+async def test_vacation_calendar(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
+    """27-12: every event of the chosen calendar is vacation; the plan sees it ahead."""
+    from homeassistant.core import ServiceCall, SupportsResponse
+
+    from custom_components.zephyr.vacation import calendar_span
+
+    day = dt_util.now().date() + timedelta(days=1)
+    answer = {"events": [{"start": day.isoformat(), "end": (day + timedelta(days=2)).isoformat(), "summary": "away"}]}
+
+    async def get_events(call: ServiceCall) -> dict[str, Any]:
+        return {call.data["entity_id"][0] if isinstance(call.data["entity_id"], list) else call.data["entity_id"]: answer}
+
+    hass.services.async_register("calendar", "get_events", get_events, supports_response=SupportsResponse.ONLY)
+    hass.states.async_set("calendar.vacations", "off")
+    _set_prices(hass)
+    entry = await _setup(hass, fake_sets, freezer, (9, 0), price_entity=PRICE, vacation_calendar="calendar.vacations")
+    await _tick(hass, freezer, 5)
+    vacation = entry.runtime_data.vacation
+    start = calendar_span(answer["events"][0])
+    assert start is not None and vacation.state.calendar == [start]
+    assert not vacation.active() and vacation.active_at(start[0] + timedelta(hours=1))
+    assert hass.states.get("switch.zephyr_vacation").state == "off"
+    freezer.move_to(start[0] + timedelta(minutes=1))
+    await _tick(hass, freezer, 60)
+    assert hass.states.get("switch.zephyr_vacation").state == "on"
+    diag = await async_get_config_entry_diagnostics(hass, entry)
+    assert diag["planner"]["vacation"]["calendar_set"] is True and "calendar.vacations" not in str(diag["planner"]["vacation"])

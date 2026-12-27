@@ -90,3 +90,28 @@ def test_planned_start_edges() -> None:
     w.set_start(T0 + 10 * H, T0)
     w.set_manual(True, T0 + H)  # switched on by hand: the plan is done
     assert w.start is None
+
+
+def test_calendar_events_are_vacation_ahead_and_now() -> None:
+    v = VacationState()
+    trip = (T0 + 24 * H, T0 + 96 * H)
+    # Two touching events become one; an empty one is left out.
+    assert v.set_calendar([(trip[0], T0 + 48 * H), (T0 + 48 * H, trip[1]), (T0, T0)], T0)
+    assert v.calendar == [trip]
+    assert not v.active(T0 + H)
+    assert v.active_at(T0 + 30 * H, T0 + H) and not v.active_at(T0 + 97 * H, T0 + H)
+    assert not v.check(T0 + 23 * H)
+    assert v.check(T0 + 24 * H) and v.active(T0 + 24 * H) and v.started == T0 + 24 * H
+    # While on: the calendar's end, so the planner charges for the coming home.
+    assert not v.active_at(T0 + 97 * H, T0 + 25 * H)
+    assert v.check(trip[1]) and not v.active(trip[1])
+    assert v.periods == [trip]
+    assert VacationState.from_dict(v.as_dict()).calendar == [trip]
+
+
+def test_calendar_event_removed_while_on() -> None:
+    v = VacationState()
+    v.set_calendar([(T0, T0 + 48 * H)], T0)
+    assert v.active(T0 + H)
+    assert v.set_calendar([], T0 + 2 * H)
+    assert not v.active(T0 + 2 * H) and v.periods == [(T0, T0 + 2 * H)]
