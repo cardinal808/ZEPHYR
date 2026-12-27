@@ -667,6 +667,8 @@ def fixed_view(plans: Mapping[str, FlexPlan], names: Mapping[str, str | None], *
     """OPDRACHT-externe-laadblokken-zichtbaar-in-plan §1: every fixed block another planner gave
     (EVCC, ZEPHYR Control, an automation) as the plan counts it, the earliest first. ``name``: the
     consumer it belongs to, else who planned it, else the load's key (never a consumer's id).
+    ``unknown``: neither a consumer nor who planned it is known (a plan another integration left
+    behind under a key that is no consumer); the panel shows it as an unknown consumer.
     With ``fixed=False``: the loads ZEPHYR placed itself instead (a water heater or heat pump on
     kWh per day, a request without fixed blocks), the same shape."""
     out: list[dict[str, Any]] = []
@@ -678,6 +680,7 @@ def fixed_view(plans: Mapping[str, FlexPlan], names: Mapping[str, str | None], *
             {
                 "key": key,
                 "name": names.get(key) or plan.origin or key,
+                "unknown": not names.get(key) and not plan.origin,
                 "planned_by": plan.origin,
                 "battery": plan.battery,
                 "battery_max_charge_w": plan.battery_max_charge_w,

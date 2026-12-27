@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import itertools
 from datetime import UTC, datetime, timedelta
 
@@ -357,6 +358,11 @@ def test_the_plan_says_what_fixed_blocks_changed_and_shows_them() -> None:
     assert flex_notes(slots, with_ev.plan.steps, None, plans, {"ev": "Laadpaal"})[0]["name"] == "Laadpaal"
 
     view = fixed_view(plans, {})
+    # Who planned it is known (EVCC): not unknown; neither a consumer nor an origin: unknown.
+    assert view[0]["unknown"] is False
+    stale = {"control_ev": dataclasses.replace(plans["ev"], origin=None)}
+    assert fixed_view(stale, {})[0]["unknown"] is True
+    assert fixed_view(stale, {"control_ev": "EV Lader"})[0]["unknown"] is False
     assert len(view) == 1 and view[0]["kw"] == 3.7 and view[0]["kwh"] == pytest.approx(7.4) and view[0]["battery"] == "hold"
     assert view[0]["start"] == (NOW + 8 * QUARTER).isoformat() and view[0]["end"] == (NOW + 16 * QUARTER).isoformat()
     assert view[0]["cost"] == pytest.approx(plans["ev"].cost, abs=0.01)
