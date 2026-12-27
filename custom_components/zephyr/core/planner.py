@@ -159,6 +159,17 @@ class Battery:
     charge_curve: tuple[tuple[float, float], ...] = ()
     """27-12 (``core.charge_curve``): ``(energy kWh, kW)``, how fast the sets together charge at
     each filling (full sets drop out, the last part goes slower); empty: ``charge_kw`` all the way."""
+    deliver_curve: tuple[tuple[float, float], ...] = ()
+    """27-12 (``core.charge_curve.deliver_curve``): ``(energy kWh, kW)``, how fast the sets together
+    deliver at each filling (empty sets drop out); empty: ``deliver_kw`` all the way."""
+
+    def deliver_kw_at(self, energy: float, hours: float) -> float:
+        """The deliver power in a slot from ``energy``: the curve's mean over the slot, at most ``deliver_kw``."""
+        if not self.deliver_curve:
+            return self.deliver_kw
+        from .charge_curve import slot_deliver_kw
+
+        return slot_deliver_kw(self.deliver_curve, self.deliver_kw, self.eta_out, energy, hours)
 
     def charge_kw_at(self, energy: float, hours: float) -> float:
         """The charge power in a slot from ``energy``: the curve's mean over the slot, at most ``charge_kw``."""
@@ -283,16 +294,17 @@ def step(slot: Slot, battery: Battery, energy: float, action: Action, load_margi
     # A quarter that releases the buffer releases the buffer only: the reserve for peaks stays.
     floor = min(battery.peak_reserve_kwh, battery.reserve_kwh) if slot.reserve_free else battery.reserve_kwh
     before = s1
+    max_out = battery.deliver_kw_at(s1, slot.hours) * slot.hours
     if action is Action.DELIVER:
-        eta_out = battery.eta_at(False, min(need, battery.deliver_kw * slot.hours), slot.hours)
-        out = min(need, max(s1 - floor, 0.0) * eta_out, battery.deliver_kw * slot.hours)
+        eta_out = battery.eta_at(False, min(need, max_out), slot.hours)
+        out = min(need, max(s1 - floor, 0.0) * eta_out, max_out)
         out *= battery.thresholds.delivered_share(need, slot.hours)
         s1 -= out / eta_out
         imp -= out
         delivered = out
     elif action is Action.EXPORT:
-        eta_out = battery.eta_at(False, battery.deliver_kw * slot.hours, slot.hours)
-        out = min(max(s1 - floor, 0.0) * eta_out, battery.deliver_kw * slot.hours)
+        eta_out = battery.eta_at(False, max_out, slot.hours)
+        out = min(max(s1 - floor, 0.0) * eta_out, max_out)
         s1 -= out / eta_out
         house = min(need, out)
         imp -= house
