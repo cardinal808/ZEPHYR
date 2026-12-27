@@ -113,6 +113,7 @@ from .const import (
     CONF_TARIFF_WORKDAY_ENTITY,
     CONF_UI_LANGUAGE,
     CONF_VACATION_AWAY,
+    CONF_VACATION_CALENDAR,
     CONF_WORKDAY_ENTITY,
     CURTAIL_MODES,
     CURTAIL_OFF,
@@ -383,6 +384,7 @@ FIELDS: Final[tuple[Field, ...]] = (
     Field(CONF_CURTAIL_SWITCH_OFF, "planner", "bool", False, reload=True, show_if=_ZEPHYR_CURTAILS, section="curtail"),
     Field(CONF_CURTAIL_IN_SHADOW, "planner", "bool", False, reload=True, show_if=_ZEPHYR_CURTAILS, section="curtail"),
     Field(CONF_VACATION_AWAY, "vacation", "bool", False, reload=True),
+    Field(CONF_VACATION_CALENDAR, "vacation", "entity", optional=True, reload=True, domain="calendar"),
     # OPDRACHT-vast-melding-lage-pack: ZEPHYR's notifications in HA (not the repairs). Live.
     Field(CONF_HA_NOTIFICATIONS, "general", "bool", True),
     # OPDRACHT-taal-instelling: one language for the whole ZEPHYR (texts it makes itself, the panel). Live.
