@@ -657,6 +657,25 @@ async def test_plan_check_websocket(hass: HomeAssistant, fake_sets: FakeSets, fr
     assert msg["result"]["summary"]["cost"]["actual"] == pytest.approx(0.1)
 
 
+async def test_plan_check_sensor_and_cost_per_quarter(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
+    """VOORSTEL-plan-tegen-werkelijkheid-planner A/E: yesterday's plan against reality as a sensor
+    (measured − expected costs), and the plan's cost per quarter in its timeline."""
+    from custom_components.zephyr.core.costs import add_to_day
+
+    _set_prices(hass)
+    entry = await _setup(hass, fake_sets, freezer, (14, 0), price_entity=PRICE)
+    costs = entry.runtime_data.costs
+    record = {"complete": True, "house_kwh": 0.5, "solar_kwh": 0.0, "cost": 0.11, "import_kwh": 0.5, "soc": 30.0}
+    yesterday = (dt_util.now().date() - timedelta(days=1)).isoformat()
+    add_to_day(costs.days.setdefault(yesterday, {}), {**record, "ahead_load_kwh": 0.4, "ahead_cost": 0.08, "ahead_soc": 32.0})
+    sensor = next(e for e in hass.data["sensor"].entities if e.entity_id == "sensor.zephyr_plan_check_yesterday")
+    assert sensor.native_value == pytest.approx(0.03, abs=0.005)
+    attrs = sensor.extra_state_attributes
+    assert attrs is not None and attrs["cost"]["expected"] == pytest.approx(0.08)
+    timeline = entry.runtime_data.planner.outcome.timeline()
+    assert timeline and all("cost" in q for q in timeline)
+
+
 async def test_stroom_websocket(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: Any) -> None:
     """Screen Stroom: routes of today's quarters and the zero score of the controller."""
     client = await hass_ws_client(hass)

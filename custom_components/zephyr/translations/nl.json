@@ -460,6 +460,9 @@
       },
       "savings_solar_via_battery_year": {
         "name": "Besparing zon via accu dit jaar"
+      },
+      "plan_check_yesterday": {
+        "name": "Plan tegen werkelijkheid gisteren"
       }
     },
     "binary_sensor": {

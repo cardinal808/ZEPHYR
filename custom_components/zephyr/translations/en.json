@@ -460,6 +460,9 @@
       },
       "savings_solar_via_battery_year": {
         "name": "Solar via battery saving this year"
+      },
+      "plan_check_yesterday": {
+        "name": "Plan against reality yesterday"
       }
     },
     "binary_sensor": {
