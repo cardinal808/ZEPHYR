@@ -300,6 +300,11 @@ async def _diagnostics(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[st
                 {k: v for k, v in n.items() if k != "at"} | {"s_ago": round(control.engine._now - n["at"])}
                 for n in control.engine.bypass_nudges
             ],
+            # 26-12: each recharge below the minimum: start (why it did not wait), wait (why), stop.
+            "recharge_log": [
+                {k: v for k, v in n.items() if k != "at"} | {"s_ago": round(control.engine._now - n["at"])}
+                for n in control.engine.recharge_log
+            ],
             "live_start": control.adopted_view(),
             "live": {
                 "since_s": None if control.live_since is None else round(time.monotonic() - control.live_since),

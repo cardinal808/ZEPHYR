@@ -599,6 +599,8 @@ class PlanOutcome:
                     "soc": soc,
                     "grid_kw": round((slot_import_kwh(slot, st) - slot_export_kwh(slot, st)) / hours, 2),
                     "energy": round(energy, 3),
+                    # 27-12: the grid cost of the plan in this quarter (€, with the excluded load).
+                    "cost": round(slot_cost(slot, st), 4),
                     "indicative": slot.indicative,
                 }
             )

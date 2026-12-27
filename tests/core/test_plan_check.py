@@ -116,3 +116,25 @@ def test_consumers_expected_against_measured() -> None:
     assert day3[1] == {"id": "airco_2", "kind": "heat_pump", "expected": 5.0, "actual": None}
     summary = plan_check.consumer_summary([{"consumers": day2}, {"consumers": day3}])
     assert summary == {"airco": {"days": 2, "expected": 38.0, "actual": 39.5, "diff": 1.5, "mean_abs_day": 1.75}}
+
+
+def test_the_cost_difference_split_over_its_causes() -> None:
+    """VOORSTEL-plan-tegen-werkelijkheid-planner B: use, solar, then execution / a later plan / rest."""
+    day: dict[str, float] = {}
+    # Use 0.4 against 0.35 at 0.30: +0.015; solar 0.3 against 0.4 at the buy price: +0.03; cost diff 0.02 → rest −0.025.
+    add_to_day(day, _record(buy=0.30, sell=0.10, **_expected()))
+    # Not executed (L asked, 600 of 900 s otherwise): what is left goes to execution.
+    add_to_day(day, _record(buy=0.30, sell=0.10, plan_action="L", plan_seconds=900, plan_other_s=600, **_expected()))
+    # A later plan chose another action: plan_changed; exported in the plan, so solar at the sell price.
+    add_to_day(day, _record(buy=0.30, sell=0.10, plan_start_action="H", **_expected(export=0.1, action="X")))  # type: ignore[arg-type]
+    check = plan_check.day_check("2026-12-27", day)
+    assert check is not None
+    causes = check["causes"]
+    assert causes["load"] == pytest.approx(3 * 0.015, abs=1e-4)
+    assert causes["solar"] == pytest.approx(0.03 + 0.03 + 0.01, abs=1e-4)
+    assert causes["rest"] == pytest.approx(-0.025, abs=1e-4)
+    assert causes["execution"] == pytest.approx(-0.025, abs=1e-4)
+    assert causes["plan_changed"] == pytest.approx(0.02 - 0.015 - 0.01, abs=1e-4)
+    assert sum(causes.values()) == pytest.approx(check["cost"]["diff"], abs=1e-3)
+    total = plan_check.summary([check])
+    assert total["causes"]["load"] == pytest.approx(causes["load"]) and total["causes_days"] == 1
