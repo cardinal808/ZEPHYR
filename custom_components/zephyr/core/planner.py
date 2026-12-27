@@ -156,6 +156,17 @@ class Battery:
     peak_reserve_kwh: float = 0.0
     """The part of ``reserve_kwh`` kept for quarter peaks: also kept when the buffer is released at
     a high price (the engine holds it; REVIEW-pr-787 §1)."""
+    charge_curve: tuple[tuple[float, float], ...] = ()
+    """27-12 (``core.charge_curve``): ``(energy kWh, kW)``, how fast the sets together charge at
+    each filling (full sets drop out, the last part goes slower); empty: ``charge_kw`` all the way."""
+
+    def charge_kw_at(self, energy: float, hours: float) -> float:
+        """The charge power in a slot from ``energy``: the curve's mean over the slot, at most ``charge_kw``."""
+        if not self.charge_curve:
+            return self.charge_kw
+        from .charge_curve import slot_kw
+
+        return slot_kw(self.charge_curve, self.charge_kw, self.eta_in, self.capacity_kwh, energy, hours)
 
     def eta_at(self, charging: bool, kwh: float, hours: float) -> float:
         """Efficiency at an AC energy of ``kwh`` in ``hours`` (§6, power bands)."""
@@ -247,7 +258,7 @@ def step(slot: Slot, battery: Battery, energy: float, action: Action, load_margi
     # Solar surplus goes into the battery first; what does not fit is exported.
     room = battery.capacity_kwh - energy
     # The set charges at most charge_kw in total, solar and grid together (closed-loop backtest 1-12).
-    max_in = battery.charge_kw * slot.hours
+    max_in = battery.charge_kw_at(energy, slot.hours) * slot.hours
     share = 1.0 if action is Action.CHARGE else battery.thresholds.stored_share(surplus, slot.hours)
     eta_in = battery.eta_at(True, min(surplus * share, max_in), slot.hours)
     into = min(surplus * share, room / eta_in, max_in) if room > 0 and action is not Action.HOLD_EXPORT else 0.0
