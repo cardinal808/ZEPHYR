@@ -1210,11 +1210,25 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
                 deliver_ceiling=self._deliver_ceiling(key),
                 eta_charge=eta(c.serial, "in"),
                 eta_deliver=eta(c.serial, "out"),
+                cycles=self._cycles(c),
             )
             for key, c in self.runtime.coordinators.items()
         ]
         self._log_calibration()
         return views
+
+    def _cycles(self, coordinator: Any) -> float | None:
+        """The set's full cycles as its sensor shows them; None without counters."""
+        energy = self.runtime.energy
+        if energy is None:
+            return None
+        try:
+            from .sensor import _cycles_of
+
+            cycles = _cycles_of(coordinator, self.runtime, energy, self.entry)
+        except Exception:  # pragma: no cover - a missing counter must never stop the control
+            return None
+        return None if cycles is None else cycles.value
 
     def _log_calibration(self) -> None:
         """OPDRACHT-kalibratie-duur-vastleggen §4: a set's own calibration begins, goes on or ends."""

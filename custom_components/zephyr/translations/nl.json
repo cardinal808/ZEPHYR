@@ -433,6 +433,57 @@
       },
       "energy_to_full": {
         "name": "Energie tot vol"
+      },
+      "costs_no_battery_today": {
+        "name": "Kosten zonder accu vandaag"
+      },
+      "costs_no_battery_month": {
+        "name": "Kosten zonder accu deze maand"
+      },
+      "costs_no_battery_year": {
+        "name": "Kosten zonder accu dit jaar"
+      },
+      "savings_trade_today": {
+        "name": "Besparing handel vandaag"
+      },
+      "savings_trade_month": {
+        "name": "Besparing handel deze maand"
+      },
+      "savings_trade_year": {
+        "name": "Besparing handel dit jaar"
+      },
+      "savings_solar_via_battery_today": {
+        "name": "Besparing zon via accu vandaag"
+      },
+      "savings_solar_via_battery_month": {
+        "name": "Besparing zon via accu deze maand"
+      },
+      "savings_solar_via_battery_year": {
+        "name": "Besparing zon via accu dit jaar"
+      },
+      "plan_check_yesterday": {
+        "name": "Plan tegen werkelijkheid gisteren"
+      },
+      "forecast_error_jeroen": {
+        "name": "Fout prijsverwachting jeroen.nl"
+      },
+      "forecast_error_dyntarnl": {
+        "name": "Fout prijsverwachting DynTarNL"
+      },
+      "forecast_error_epex": {
+        "name": "Fout prijsverwachting EpexPredictor"
+      },
+      "forecast_error_blend": {
+        "name": "Fout prijsverwachting ZEPHYR-mix"
+      },
+      "forecast_error_blend_jd": {
+        "name": "Fout prijsverwachting ZEPHYR-mix (jeroen.nl + DynTarNL)"
+      },
+      "forecast_error_solar": {
+        "name": "Fout zonneverwachting"
+      },
+      "forecast_error_load": {
+        "name": "Fout verbruiksverwachting"
       }
     },
     "binary_sensor": {

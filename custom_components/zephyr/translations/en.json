@@ -433,6 +433,57 @@
       },
       "energy_to_full": {
         "name": "Energy to full"
+      },
+      "costs_no_battery_today": {
+        "name": "Costs without battery today"
+      },
+      "costs_no_battery_month": {
+        "name": "Costs without battery this month"
+      },
+      "costs_no_battery_year": {
+        "name": "Costs without battery this year"
+      },
+      "savings_trade_today": {
+        "name": "Battery trade saving today"
+      },
+      "savings_trade_month": {
+        "name": "Battery trade saving this month"
+      },
+      "savings_trade_year": {
+        "name": "Battery trade saving this year"
+      },
+      "savings_solar_via_battery_today": {
+        "name": "Solar via battery saving today"
+      },
+      "savings_solar_via_battery_month": {
+        "name": "Solar via battery saving this month"
+      },
+      "savings_solar_via_battery_year": {
+        "name": "Solar via battery saving this year"
+      },
+      "plan_check_yesterday": {
+        "name": "Plan against reality yesterday"
+      },
+      "forecast_error_jeroen": {
+        "name": "Price forecast error jeroen.nl"
+      },
+      "forecast_error_dyntarnl": {
+        "name": "Price forecast error DynTarNL"
+      },
+      "forecast_error_epex": {
+        "name": "Price forecast error EpexPredictor"
+      },
+      "forecast_error_blend": {
+        "name": "Price forecast error ZEPHYR mix"
+      },
+      "forecast_error_blend_jd": {
+        "name": "Price forecast error ZEPHYR mix (jeroen.nl + DynTarNL)"
+      },
+      "forecast_error_solar": {
+        "name": "Solar forecast error"
+      },
+      "forecast_error_load": {
+        "name": "Use forecast error"
       }
     },
     "binary_sensor": {

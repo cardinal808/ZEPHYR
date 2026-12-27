@@ -5,8 +5,8 @@ from __future__ import annotations
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime
-from typing import Any
+from datetime import datetime, timedelta
+from typing import Any, Final
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -278,7 +278,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrConfigEntry, async
     if runtime.planner is not None:
         async_add_entities(ZephyrPlanSensor(runtime.planner, entry, d) for d in PLAN_SENSORS)
     if runtime.costs is not None:
-        async_add_entities(ZephyrCostSensor(runtime.costs, entry, kind, period) for kind in ("costs", "savings") for period in COST_PERIODS)
+        async_add_entities(
+            ZephyrCostSensor(runtime.costs, entry, kind, period) for kind in ("costs", "savings", *SPLIT_KINDS) for period in COST_PERIODS
+        )
+        async_add_entities([ZephyrPlanCheckSensor(runtime.costs, entry)])
+        from .forecast_scores_view import PRICE_SOURCES
+
+        async_add_entities(ZephyrForecastScoreSensor(runtime, entry, kind) for kind in (*PRICE_SOURCES, "solar", "load"))
         async_add_entities(ZephyrStoredCostSensor(runtime, entry, key) for key in STORED_COST_KEYS)
     energy = runtime.energy
     if energy is not None:
@@ -838,6 +844,13 @@ class ZephyrSetCounterSensor(ZephyrSetEntity, SensorEntity):
 
 
 COST_PERIODS = ("today", "month", "year")
+SPLIT_KINDS: Final = {
+    "costs_no_battery": "cost_no_battery",
+    "savings_trade": "savings_trade",
+    "savings_solar_via_battery": "savings_solar_via_battery",
+}
+"""26-12: the split of the summary as sensors of their own (in the statistics): the costs without
+a battery, and the battery's saving split in trade and stored solar used later."""
 
 
 class ZephyrCostSensor(InstallationIds, SensorEntity):
@@ -857,6 +870,9 @@ class ZephyrCostSensor(InstallationIds, SensorEntity):
         self._kind = kind
         self._period = period
         key = f"{kind}_{period}"
+        if kind in SPLIT_KINDS:
+            # The split: this month on, today and this year to switch on when wanted.
+            self._attr_entity_registry_enabled_default = period == "month"
         self._attr_unique_id = f"{entry.entry_id}_{key}"
         self._attr_translation_key = key
         self.entity_id = f"sensor.zephyr_{key}"
@@ -872,7 +888,10 @@ class ZephyrCostSensor(InstallationIds, SensorEntity):
     @property
     def native_value(self) -> float | None:
         summary = self._costs.summary(self._period)
-        value = summary.cost if self._kind == "costs" else summary.savings
+        if self._kind in SPLIT_KINDS:
+            value = summary.as_dict().get(SPLIT_KINDS[self._kind])
+        else:
+            value = summary.cost if self._kind == "costs" else summary.savings
         return None if value is None else round(value, 2)
 
     @property
@@ -881,7 +900,9 @@ class ZephyrCostSensor(InstallationIds, SensorEntity):
         return dt_util.start_of_local_day(first)
 
     @property
-    def extra_state_attributes(self) -> dict[str, Any]:
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        if self._kind in SPLIT_KINDS:
+            return None  # the whole summary is on the costs and savings sensors
         data = self._costs.summary(self._period).as_dict()
         in_use = self._costs.tariffs.tariffs_for(dt_util.now().date())
         # Core 0.19: the fields that are an indication from comparison sites, not the supplier's own.
@@ -890,6 +911,102 @@ class ZephyrCostSensor(InstallationIds, SensorEntity):
             # OPDRACHT-besparing-zon: the saving split; solar and total only with a solar counter.
             extra.update({"solar": data["savings_solar"], "battery": data["savings_battery"], "total": data["savings_total"]})
         return {**data, **extra}
+
+
+class ZephyrForecastScoreSensor(InstallationIds, SensorEntity):
+    """Yesterday's forecast error of one source (VOORSTEL-plan-tegen-werkelijkheid-planner D): a
+    price forecast (mean absolute error a day ahead, €/kWh bare), the solar forecast (kWh per hour)
+    or the use against the day-ahead plan (kWh per quarter). In the statistics, so a source can be
+    followed over months. Only the price forecast in use, solar and use are on by default."""
+
+    _attr_has_entity_name = True
+    _attr_should_poll = False
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, runtime: ZephyrRuntime, entry: ZephyrConfigEntry, kind: str) -> None:
+        assert runtime.costs is not None
+        self._runtime = runtime
+        self._kind = kind
+        key = f"forecast_error_{kind}"
+        self._attr_unique_id = f"{entry.entry_id}_{key}"
+        self._attr_translation_key = key
+        self.entity_id = f"sensor.zephyr_{key}"
+        self._attr_device_info = installation_device(entry)
+        if kind in ("solar", "load"):
+            self._attr_native_unit_of_measurement = "kWh"
+            self._attr_suggested_display_precision = 3
+        else:
+            self._attr_native_unit_of_measurement = "EUR/kWh"
+            self._attr_suggested_display_precision = 4
+            planner = runtime.planner
+            uses = planner.price_forecast.uses if planner is not None else None
+            self._attr_entity_registry_enabled_default = kind == uses
+
+    async def async_added_to_hass(self) -> None:
+        assert self._runtime.costs is not None
+        self.async_on_remove(self._runtime.costs.async_add_listener(self.async_write_ha_state))
+
+    def _item(self) -> dict[str, Any] | None:
+        from .forecast_scores_view import scores_of
+
+        day = scores_of(self._runtime).yesterday() or {}
+        if self._kind in ("solar", "load"):
+            return day.get(self._kind)
+        return ((day.get("price") or {}).get(self._kind) or {}).get("1")
+
+    @property
+    def native_value(self) -> float | None:
+        item = self._item()
+        if item is None:
+            return None
+        key = {"solar": "mae_kwh_h", "load": "mae_kwh_q"}.get(self._kind, "mae")
+        return float(item[key])
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        return self._item()
+
+
+class ZephyrPlanCheckSensor(InstallationIds, SensorEntity):
+    """Plan against reality of yesterday (VOORSTEL-plan-tegen-werkelijkheid-planner A): the costs
+    measured minus what the day-ahead plan expected (€; + = dearer than planned). The attributes
+    are the day's check: use, solar, import, export and costs expected and measured, the absolute
+    errors and the quarters not executed."""
+
+    _unrecorded_attributes = frozenset({MATCH_ALL})
+    _attr_has_entity_name = True
+    _attr_should_poll = False
+    _attr_device_class = SensorDeviceClass.MONETARY
+    _attr_native_unit_of_measurement = "EUR"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 2
+    _attr_translation_key = "plan_check_yesterday"
+
+    def __init__(self, costs: CostRecorder, entry: ZephyrConfigEntry) -> None:
+        self._costs = costs
+        self._attr_unique_id = f"{entry.entry_id}_plan_check_yesterday"
+        self.entity_id = "sensor.zephyr_plan_check_yesterday"
+        self._attr_device_info = installation_device(entry)
+
+    async def async_added_to_hass(self) -> None:
+        self.async_on_remove(self._costs.async_add_listener(self.async_write_ha_state))
+
+    def _check(self) -> dict[str, Any] | None:
+        from .core.plan_check import day_check
+
+        day = (dt_util.now().date() - timedelta(days=1)).isoformat()
+        total = self._costs.days.get(day)
+        return None if total is None else day_check(day, total)
+
+    @property
+    def native_value(self) -> float | None:
+        check = self._check()
+        cost = (check or {}).get("cost")
+        return None if not cost else round(float(cost["diff"]), 2)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        return self._check()
 
 
 STORED_COST_KEYS = ("stored_energy_cost", "stored_energy_price", "stored_energy_price_out")
