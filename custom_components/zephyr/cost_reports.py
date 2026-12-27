@@ -35,6 +35,10 @@ FIRST_DAY_MIN_QUARTERS: Final = 48
 hour by the backfill instead."""
 
 
+HINDSIGHT_S = 60
+"""The hindsight plan may take this long (slow systems): then it is left out for that day."""
+
+
 class ReportsMixin(CostRecorderBase):
     def period(self, name: str) -> tuple[date, date]:
         today = dt_util.now().date()
@@ -308,6 +312,46 @@ class ReportsMixin(CostRecorderBase):
         if control is None:
             return 10.0, 100.0
         return control.engine.settings.min_soc, control.engine.settings.max_soc
+
+    async def _on_hindsight(self, _now: Any = None) -> None:
+        await self.async_hindsight(dt_util.now().date() - timedelta(days=1))
+
+    async def async_hindsight(self, day: date) -> dict[str, Any] | None:
+        """Plan ``day`` again with what was measured (``core.hindsight``) and keep the measured and
+        optimal costs and the regret in its day total (``hindsight_*``). At most ``HINDSIGHT_S``."""
+        import asyncio
+
+        from .core.hindsight import hindsight
+
+        planner = self.runtime.planner
+        total = self.days.get(day.isoformat())
+        if planner is None or total is None:
+            return None
+        battery = planner._battery()
+        if battery is None:
+            return None
+        records = sorted(await self.async_records(day, day), key=lambda r: r["start"])
+        try:
+            result = await asyncio.wait_for(
+                self.hass.async_add_executor_job(
+                    hindsight, records, battery.battery(), planner.settings, battery.min_soc, battery.capacity_kwh
+                ),
+                HINDSIGHT_S,
+            )
+        except Exception:  # a nice-to-have: never in the way
+            LOGGER.debug("Hindsight plan of %s failed", day, exc_info=True)
+            return None
+        if result is None:
+            return None
+        total["hindsight_actual"], total["hindsight_optimal"], total["hindsight_regret"] = (
+            result["actual"],
+            result["optimal"],
+            result["regret"],
+        )
+        self._main.async_delay_save(self._main_data, 30)
+        for listener in list(self._listeners):
+            listener()
+        return result
 
     async def async_estimate_self_use(self) -> None:
         """§3.4: the own use between anchors (full or empty), else over days; once a day."""

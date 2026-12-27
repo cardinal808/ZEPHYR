@@ -177,6 +177,9 @@ def day_check(day: str, total: Mapping[str, Any]) -> dict[str, Any] | None:
     for key in ABS_FIELDS:
         if key in total:
             out[key.removeprefix("ahead_")] = round(float(total[key]), 3)
+    if "hindsight_regret" in total:
+        # VOORSTEL C: the day planned again with what was measured; regret = measured − optimal.
+        out["hindsight"] = {k: round(float(total[f"hindsight_{k}"]), 3) for k in ("actual", "optimal", "regret")}
     if any(f"ahead_cause_{cause}" in total for cause in CAUSES):
         out["causes"] = {cause: round(float(total.get(f"ahead_cause_{cause}", 0.0)), 3) for cause in CAUSES}
     if "ahead_soc_end" in total:
@@ -230,6 +233,10 @@ def summary(items: list[Mapping[str, Any]]) -> dict[str, Any]:
         for a in actions.values():
             a["why"] = dict(sorted(a["why"].items(), key=lambda kv: -kv[1]))
         out["actions"] = actions
+    with_hindsight = [i["hindsight"] for i in items if "hindsight" in i]
+    if with_hindsight:
+        out["hindsight"] = {k: round(sum(h[k] for h in with_hindsight), 3) for k in ("actual", "optimal", "regret")}
+        out["hindsight_days"] = len(with_hindsight)
     with_causes = [i["causes"] for i in items if "causes" in i]
     if with_causes:
         out["causes"] = {cause: round(sum(c.get(cause, 0.0) for c in with_causes), 3) for cause in CAUSES}
