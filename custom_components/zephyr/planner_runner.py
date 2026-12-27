@@ -689,8 +689,9 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         return view
 
     def _flex_names(self) -> dict[str, str | None]:
-        """A flexible load's key → the name of the consumer it belongs to (its ``consumer``, or a
-        reservation ``reservering_<consumer id>`` made in the panel)."""
+        """A flexible load's key → the name of the consumer it belongs to (its ``consumer``, a
+        reservation ``reservering_<consumer id>`` made in the panel, or the key itself when it is a
+        consumer's id: ZEPHYR Control plans a registered load under that id, without ``consumer``)."""
         flexible, use = self.runtime.flexible, self.runtime.temperature_use
         if flexible is None:
             return {}
@@ -702,8 +703,9 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
             names.update({c.id: c.name or names.get(c.id) for c in use.consumers})
         out: dict[str, str | None] = {}
         for key, req in flexible.requests.items():
-            consumer = req.consumer or (key.removeprefix("reservering_") if key.startswith("reservering_") else None)
-            if consumer is not None and names.get(consumer):
+            # The key itself first: a plan under a consumer's own id is that consumer.
+            consumer = key if names.get(key) else req.consumer or key.removeprefix("reservering_")
+            if names.get(consumer):
                 out[key] = names[consumer]
         return out
 

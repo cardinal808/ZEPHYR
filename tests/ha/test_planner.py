@@ -1552,9 +1552,13 @@ async def test_fixed_blocks_of_evcc_are_planned_around_and_not_learned_twice(
         DOMAIN, "plan_flexible", {"load": "reservering_lp", "fixed_blocks": own, "origin": "manual"}, blocking=True, return_response=True
     )
     control = entry.runtime_data.control
-    with patch.object(control, "consumers", [SimpleNamespace(id="charger", name="Laadpaal")]):
+    # A plan under a consumer's own id (ZEPHYR Control for a registered load, without consumer):
+    # that consumer's name, not its id.
+    await hass.services.async_call(DOMAIN, "plan_flexible", {"load": "airco", "fixed_blocks": own}, blocking=True, return_response=True)
+    with patch.object(control, "consumers", [SimpleNamespace(id="charger", name="Laadpaal"), SimpleNamespace(id="airco", name="EV Lader")]):
         names = entry.runtime_data.planner._flex_names()
     assert names.get("reservering_lp") == "Laadpaal"
+    assert names.get("airco") == "EV Lader"
     # Appliances are placed on a horizon that has the fixed blocks already (they do not move).
     seen = {s.start: s for s in entry.runtime_data.planner._appliance_inputs[0]}
     assert seen[dt_util.as_utc(start)].excluded_kwh >= 0.92
