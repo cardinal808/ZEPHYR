@@ -2084,3 +2084,12 @@ async def test_the_blend_of_the_forecasts_is_measured_next_to_them(hass: HomeAss
     assert [r["sources"] for r in source.blend_jd_runs] == [["dyntarnl", "jeroen"]]
     panel = source.panel(lambda moment: 0.20 if moment < now else None)["sources"]
     assert panel["blend_jd"]["name"] == "ZEPHYR-mix (jeroen.nl + DynTarNL)" and panel["blend_jd"]["runs"] == 1
+
+
+async def test_plan_check_sensor_has_no_measurement_class(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
+    """Money with ``measurement`` makes Home Assistant warn in the log at every start."""
+    from custom_components.zephyr.sensor import ZephyrPlanCheckSensor
+
+    entry = await _setup(hass, fake_sets, freezer, (9, 0))
+    sensor = ZephyrPlanCheckSensor(entry.runtime_data.costs, entry)
+    assert sensor.state_class is None

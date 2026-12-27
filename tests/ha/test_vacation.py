@@ -89,3 +89,26 @@ async def test_cost_quarter_is_marked(hass: HomeAssistant, fake_sets: FakeSets, 
     record = await costs.async_close(boundary)
     assert record is not None and record["vacation"] is True
     assert DOMAIN
+
+
+async def test_planned_vacation_start(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
+    """27-12: a start ahead switches the vacation on by itself, and the plan already has it."""
+    _set_prices(hass)
+    entry = await _setup(hass, fake_sets, freezer, (9, 0), price_entity=PRICE)
+    planner = entry.runtime_data.planner
+    for hour in range(24):
+        for _ in range(3):
+            planner.profile.learn("workday", hour, 0.25 if hour < 6 else 1.0)
+    start = dt_util.now().replace(hour=14, minute=0, second=0, microsecond=0)
+    await _on(hass, "datetime.zephyr_vacation_from", "set_value", datetime=start.isoformat())
+    assert hass.states.get("datetime.zephyr_vacation_from").state == dt_util.as_utc(start).isoformat()
+    assert hass.states.get("switch.zephyr_vacation").state == "off"
+    await _tick(hass, freezer, 10)
+    by_time = {datetime.fromisoformat(q["start"]): q["load"] for q in planner.outcome.timeline()}
+    assert by_time[dt_util.as_utc(start - timedelta(hours=2))] > 0.2  # still home: the normal profile
+    assert by_time[dt_util.as_utc(start + timedelta(hours=2))] == pytest.approx(0.25 / 4, abs=0.001)  # away
+    freezer.move_to(start + timedelta(minutes=2))
+    await _tick(hass, freezer, 60)
+    assert hass.states.get("switch.zephyr_vacation").state == "on"
+    assert hass.states.get("datetime.zephyr_vacation_from").state == "unknown"
+    assert entry.runtime_data.vacation.state.started == dt_util.as_utc(start)
