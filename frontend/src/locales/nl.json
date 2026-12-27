@@ -2570,7 +2570,8 @@
       "colors_price": "Prijs (laag, normaal, hoog)",
       "colors_action": "Geplande actie",
       "colors_mono": "Eén kleur",
-      "compact": "Compact (alleen de grafiek, zonder labels, prijzen, samenvatting, legenda en SOC-lijn)"
+      "compact": "Compact (alleen de grafiek, zonder labels, prijzen, samenvatting, legenda en SOC-lijn)",
+      "next": "Volgende stap van het plan"
     },
     "prices_short": "Prijzen",
     "now_short": "nu",
@@ -2579,7 +2580,24 @@
     "sets_sub_1": "1 set · {packs} accu's · {kwh} kWh",
     "state_del": "Leveren",
     "state_chg": "Laden",
-    "state_idle": "Stil"
+    "state_idle": "Stil",
+    "ov_use": "Verbruik",
+    "ov_sun": "Zon",
+    "ov_battery": "Accu",
+    "ov_grid": "Net",
+    "ov_sun_rest": "nog {kwh} verwacht",
+    "ov_import": "afname",
+    "ov_export": "teruglevering",
+    "ov_sets": "{n} sets",
+    "ov_empty_at": "leeg ± {time}",
+    "ov_full_at": "vol ± {time}",
+    "ov_next": "Volgende stap",
+    "ov_price_now": "stroom nu {price}",
+    "ov_act_charge": "laden",
+    "ov_act_hold": "vasthouden",
+    "ov_act_deliver": "leveren",
+    "ov_act_export": "terugleveren",
+    "ov_act_hold_export": "vasthouden voor terugleveren"
   },
   "fq": {
     "title": "Prijsvoorspelling",

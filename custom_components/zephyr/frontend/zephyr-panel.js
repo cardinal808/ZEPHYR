@@ -1754,7 +1754,8 @@ var st = {
 			colors_price: "Price (low, normal, high)",
 			colors_action: "Planned action",
 			colors_mono: "One colour",
-			compact: "Compact (the chart only, without labels, prices, summary, legend and SOC line)"
+			compact: "Compact (the chart only, without labels, prices, summary, legend and SOC line)",
+			next: "Next step of the plan"
 		},
 		prices_short: "Prices",
 		now_short: "now",
@@ -1763,7 +1764,24 @@ var st = {
 		sets_sub_1: "1 set · {packs} batteries · {kwh} kWh",
 		state_del: "Delivering",
 		state_chg: "Charging",
-		state_idle: "Idle"
+		state_idle: "Idle",
+		ov_use: "Use",
+		ov_sun: "Sun",
+		ov_battery: "Battery",
+		ov_grid: "Grid",
+		ov_sun_rest: "{kwh} still expected",
+		ov_import: "import",
+		ov_export: "export",
+		ov_sets: "{n} sets",
+		ov_empty_at: "empty ± {time}",
+		ov_full_at: "full ± {time}",
+		ov_next: "Next step",
+		ov_price_now: "power now {price}",
+		ov_act_charge: "charge",
+		ov_act_hold: "hold",
+		ov_act_deliver: "deliver",
+		ov_act_export: "export",
+		ov_act_hold_export: "hold for export"
 	},
 	fq: {
 		title: "Price forecast",
@@ -3152,7 +3170,8 @@ var st = {
 				colors_price: "Prijs (laag, normaal, hoog)",
 				colors_action: "Geplande actie",
 				colors_mono: "Eén kleur",
-				compact: "Compact (alleen de grafiek, zonder labels, prijzen, samenvatting, legenda en SOC-lijn)"
+				compact: "Compact (alleen de grafiek, zonder labels, prijzen, samenvatting, legenda en SOC-lijn)",
+				next: "Volgende stap van het plan"
 			},
 			prices_short: "Prijzen",
 			now_short: "nu",
@@ -3161,7 +3180,24 @@ var st = {
 			sets_sub_1: "1 set · {packs} accu's · {kwh} kWh",
 			state_del: "Leveren",
 			state_chg: "Laden",
-			state_idle: "Stil"
+			state_idle: "Stil",
+			ov_use: "Verbruik",
+			ov_sun: "Zon",
+			ov_battery: "Accu",
+			ov_grid: "Net",
+			ov_sun_rest: "nog {kwh} verwacht",
+			ov_import: "afname",
+			ov_export: "teruglevering",
+			ov_sets: "{n} sets",
+			ov_empty_at: "leeg ± {time}",
+			ov_full_at: "vol ± {time}",
+			ov_next: "Volgende stap",
+			ov_price_now: "stroom nu {price}",
+			ov_act_charge: "laden",
+			ov_act_hold: "vasthouden",
+			ov_act_deliver: "leveren",
+			ov_act_export: "terugleveren",
+			ov_act_hold_export: "vasthouden voor terugleveren"
 		},
 		fq: {
 			title: "Prijsvoorspelling",
@@ -3525,7 +3561,7 @@ function pt(e, t) {
 	return r && ft.has(r) ? F(t, `ws_errors.${r}`, n.translation_placeholders ?? {}) : n.message ?? String(e);
 }
 // src/build.ts
-var mt = "zephyr-build:4ca67f9f102c", ht = mt.slice(13);
+var mt = "zephyr-build:a4a631defd61", ht = mt.slice(13);
 function gt(e) {
 	return !!e && ht !== "dev" && e !== ht;
 }
