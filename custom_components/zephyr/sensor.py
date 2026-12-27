@@ -978,7 +978,7 @@ class ZephyrPlanCheckSensor(InstallationIds, SensorEntity):
     _attr_should_poll = False
     _attr_device_class = SensorDeviceClass.MONETARY
     _attr_native_unit_of_measurement = "EUR"
-    _attr_state_class = SensorStateClass.MEASUREMENT
+    # No state class: Home Assistant allows only ``total`` with money, and a day's difference is no total.
     _attr_suggested_display_precision = 2
     _attr_translation_key = "plan_check_yesterday"
 
