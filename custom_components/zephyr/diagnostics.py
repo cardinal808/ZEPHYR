@@ -435,6 +435,9 @@ async def _diagnostics(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[st
         "control": control_info,
         "solar": solar,
         "costs": costs,
+        # 26-12/27-12: water heaters (their day, full), the payback prognosis (without the price paid).
+        "boilers": _boilers(runtime),
+        "payback": _payback(entry),
         # VOORSTEL-plan-tegen-werkelijkheid-planner D: forecast errors per source and day (figures only).
         "forecast_scores": _forecast_scores(runtime),
         "energy_counters": runtime.energy.diagnostics() if runtime.energy is not None else None,
@@ -526,3 +529,27 @@ def _forecast_scores(runtime: Any) -> dict[str, Any] | None:
         return scores_of(runtime).scores()
     except Exception as err:  # a diagnostic must never fail on it
         return {"error": type(err).__name__}
+
+
+def _boilers(runtime: Any) -> dict[str, Any] | None:
+    boilers = getattr(runtime, "boilers", None)
+    if boilers is None:
+        return None
+    try:
+        return boilers.diagnostics()  # type: ignore[no-any-return]
+    except Exception as err:
+        return {"error": type(err).__name__}
+
+
+def _payback(entry: Any) -> dict[str, Any] | None:
+    """The payback prognosis without the purchase price and the years (B18: what the user paid)."""
+    from .payback_view import payback_view
+
+    try:
+        view = payback_view(entry)
+    except Exception as err:
+        return {"error": type(err).__name__}
+    if not view:
+        return None
+    keep = ("basis", "no_net_metering", "days_measured", "per_year_eur", "saved_total_eur", "since", "forecast")
+    return {k: view.get(k) for k in keep}

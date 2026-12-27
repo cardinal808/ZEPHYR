@@ -35,6 +35,10 @@ FIRST_DAY_MIN_QUARTERS: Final = 48
 hour by the backfill instead."""
 
 
+DIAG_DAYS = 30
+"""27-12: the day parts of the diagnostics go back this many days (was 7)."""
+
+
 class ReportsMixin(CostRecorderBase):
     def period(self, name: str) -> tuple[date, date]:
         today = dt_util.now().date()
@@ -433,8 +437,8 @@ class ReportsMixin(CostRecorderBase):
             "month": self.summary("month").as_dict(),
             "last_quarters": self.current[-8:],
             "gap_corrections": self._corrections_log[-10:],
-            "fill_by_day": self._fill_by_day(7),
-            "energy_balance": self.energy_balance(7),
+            "fill_by_day": self._fill_by_day(DIAG_DAYS),
+            "energy_balance": self.energy_balance(DIAG_DAYS),
             "self_use": {**self.self_use, "used_w": self.self_use_w()[0], "source": self.self_use_w()[1]},
             "soc_efficiency": self.soc_efficiency,
             "missed_quarters": self._gap_log[-10:],
@@ -446,7 +450,7 @@ class ReportsMixin(CostRecorderBase):
             "repairs": list(self.repairs),
             "confirmed_days": list(self.confirmed_days),
             "last_closed": None if self.last_closed is None else self.last_closed.isoformat(),
-            "plan_check": self.plan_check(7),
+            "plan_check": self.plan_check(DIAG_DAYS),
             "against_meter": self.against_meter(),
         }
 

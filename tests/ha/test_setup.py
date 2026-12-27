@@ -239,6 +239,12 @@ async def test_diagnostics_hide_serials_and_addresses(hass: HomeAssistant, fake_
     assert pack["sn_prefix"] == "J"
     assert diag["sets"][0]["capacity"]["capacity_kwh"] == pytest.approx(11.04)
     assert diag["totals"]["power"] == -760
+    # 26/27-12: the new parts are in the diagnostics (none of them with a purchase price).
+    for key in ("boilers", "payback", "forecast_scores"):
+        assert key in diag
+    assert "recharge_log" in diag["control"]
+    assert "plan_check" in diag["costs"]
+    assert "purchase_eur" not in str(diag.get("payback"))
 
 
 async def test_unknown_pack_gives_repair_and_manual_capacity(hass: HomeAssistant, fake_sets: FakeSets) -> None:

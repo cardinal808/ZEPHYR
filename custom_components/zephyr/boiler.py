@@ -238,6 +238,20 @@ class BoilerPlanner:
     def power_w(self, consumer: AircoConfig) -> float:
         return consumer.power_w or self.learned_power_w(consumer.id) or DEFAULT_POWER_W
 
+    def diagnostics(self) -> dict[str, Any]:
+        """Per water heater (id, no names): its day, what it used, learned, and whether it is full."""
+        now = dt_util.utcnow()
+        return {
+            c.id: {
+                "day_end": day_end(c).isoformat(timespec="minutes"),
+                "day": day_key(c, now),
+                "used_kwh": round(self.used_today(c.id), 2),
+                "learned_kwh_day": self.learned_kwh_day(c.id),
+                "full_today": self.full_today(c.id),
+            }
+            for c in self.consumers()
+        }
+
     def full_today(self, consumer_id: str) -> bool:
         """Its tank was found full on its day going on: nothing more to plan until its next day."""
         return self.full.get(consumer_id) == self._key(consumer_id)

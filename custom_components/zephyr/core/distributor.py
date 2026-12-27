@@ -734,6 +734,10 @@ class Distributor:
                     "start_timeout_s": {"cold_s": self.start_timeout(key, True), "awake_s": self.start_timeout(key, False)},
                     "failed_1h": sum(1 for t in s.failed_at if now - t < 3600),
                     "preferred": self.preferred is not None and key in self._by_key and self._by_key[key].number == self.preferred,
+                    # 26-12: its full cycles, the tie-break at equal SOC and efficiency (wear spread).
+                    "cycles": None
+                    if key not in self._by_key or self._by_key[key].cycles is None
+                    else round(float(self._by_key[key].cycles or 0.0), 2),
                 }
                 for key, s in self._states.items()
             },
