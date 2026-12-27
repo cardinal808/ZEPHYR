@@ -102,8 +102,6 @@ SOLAR_CAUTION: Final = {"off": 0.0, "caution_light": 0.3, "caution_careful": 0.6
 """α per choice: the planned solar is forecast − α × (forecast − lower bound)."""
 CONF_SOLAR_CORRECTION: Final = "solar_correction"
 """Plan with ZEPHYR's correction of the solar forecast (``core.solar_correction``); off by default."""
-CONF_SOLAR_TODAY: Final = "solar_today"
-"""Set the rest of today's solar forecast by what is already produced (``core.solar_today``); off by default."""
 CONF_SOLAR_ENERGY: Final = "solar_energy_entities"
 """kWh production counters of inverters, summed (OPDRACHT-zonteller-meerdere; before 1.6 one string)."""
 OLD_SOLAR_ENERGY: Final = "solar_energy_entity"

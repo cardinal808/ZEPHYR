@@ -1231,11 +1231,6 @@
         "help": "Plan with ZEPHYR's correction of the forecast, learned from your own production.",
         "more": "ZEPHYR learns the most your panels ever gave per hour and week (shade, orientation, an inverter that clips) and how far the forecast was off per month and hour, from Home Assistant's statistics and its own record. It cuts and corrects the forecast with that; the weather itself it does not forecast better. Diagnose shows the forecast and the correction side by side, also while this is off."
       },
-      "solar_today": {
-        "label": "Adjust the solar forecast during the day",
-        "help": "Plan the rest of today with the solar forecast set by what your panels produced so far today.",
-        "more": "After a few hours of sun ZEPHYR compares today's production so far with the forecast for that time and multiplies the rest of today by that ratio, damped while little has been forecast yet (full from 2 kWh) and between 0.5 and 1.5, so one cloud does not set the afternoon. Tomorrow starts from the forecast again. With the correction of the solar forecast on, this comes after it."
-      },
       "solar_caution": {
         "label": "Careful solar forecast",
         "help": "Plan with less solar than forecast, so the battery is not left too empty at night.",

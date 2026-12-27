@@ -88,7 +88,6 @@ from .const import (
     CONF_SOLAR_START_POWER,
     CONF_SOLAR_START_WINDOW,
     CONF_SOLAR_STOP_DELAY,
-    CONF_SOLAR_TODAY,
     CONF_SWAP_KWH,
     CONF_SWITCH_COUNT_THRESHOLD,
     CONF_TARGET_GRID_CHARGE,
@@ -289,7 +288,6 @@ FIELDS: Final[tuple[Field, ...]] = (
         CONF_SOLAR_CAUTION, "sources", "select", "off", options=("off", "caution_light", "caution_careful"), reload=True, section="solar"
     ),
     Field(CONF_SOLAR_CORRECTION, "sources", "bool", False, reload=True, section="solar"),
-    Field(CONF_SOLAR_TODAY, "sources", "bool", False, reload=True, section="solar"),
     # OPDRACHT-prijsverwachting-bronkeuze: where the forecast comes from; the panel lists what it found.
     Field(CONF_PRICE_FORECAST_SOURCE, "sources", "select", "off", options=FORECAST_SOURCES, reload=True, section="prices"),
     Field(
