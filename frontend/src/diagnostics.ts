@@ -42,6 +42,9 @@ import {
   type EnergyView,
   type EventsView,
   type PlanCheckView,
+  CHECK_CAUSES,
+  type CheckCause,
+  mainCause,
   type ProfileView,
   peakStats,
   type PeakDay,
@@ -261,6 +264,7 @@ export class ZephyrDiagnostics extends LitElement {
                 this.planCheck || view?.profile
                   ? html`<div class="g2">
                       ${this.planCheck ? this.renderCheck(this.planCheck) : nothing}
+                      ${this.planCheck?.summary.causes_days ? this.safe(() => this.renderCauses(this.planCheck!)) : nothing}
                       <div class="col">
                         ${view?.profile ? this.renderProfile(view.profile) : nothing}
                         ${this.houseTemp ? this.safe(() => this.renderHouseTemp(this.houseTemp!)) : nothing}
@@ -1649,6 +1653,104 @@ export class ZephyrDiagnostics extends LitElement {
           : html`<p class="muted">${this.tr("diag.energy_no_gaps")}</p>`
       }
       <p class="muted small">${this.tr("diag.energy_note")}</p>
+    </section>`;
+  }
+
+  /** VOORSTEL-plan-tegen-werkelijkheid stap 5: why a day cost more or less than planned. */
+  private renderCauses(pc: PlanCheckView): TemplateResult {
+    const eur = (v: number, sign = true) =>
+      `${sign && v > 0.004 ? "+" : v < -0.004 ? "−" : ""}€ ${numberFormat(this.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(v))}`;
+    const days = pc.days.filter((d) => d.causes).slice(-14);
+    const top = Math.max(
+      0.2,
+      ...days.flatMap((d) => {
+        const v = CHECK_CAUSES.map((c) => d.causes?.[c] ?? 0);
+        return [
+          v.filter((x) => x > 0).reduce((a, b) => a + b, 0),
+          -v.filter((x) => x < 0).reduce((a, b) => a + b, 0),
+        ];
+      }),
+    );
+    const s = pc.summary;
+    const total = CHECK_CAUSES.reduce((t, c) => t + (s.causes?.[c] ?? 0), 0);
+    const main = mainCause(s.causes);
+    const bar = (causes: Partial<Record<CheckCause, number>>) => {
+      let pos = 0;
+      let neg = 0;
+      return CHECK_CAUSES.map((c) => {
+        const v = causes[c] ?? 0;
+        if (Math.abs(v) < 0.005) return nothing;
+        const w = (Math.abs(v) / top) * 50;
+        const left = v > 0 ? 50 + pos : 50 - neg - w;
+        if (v > 0) pos += w;
+        else neg += w;
+        return html`<i
+          class="seg ${c}"
+          style="left:${left}%;width:${w}%"
+          title="${this.tr(`diag.cause_${c}`)}: ${eur(v)}"
+        ></i>`;
+      });
+    };
+    return html`<section class="card causes" aria-labelledby="cs-title">
+      <div class="head">
+        <h2 id="cs-title">${this.tr("diag.causes_title")}</h2>
+      </div>
+      <p>
+        ${
+          total > 0.005
+            ? this.tr(
+                main ? "diag.causes_sum_more" : "diag.causes_sum_more_plain",
+                {
+                  total: eur(total, false),
+                  n: s.causes_days ?? 0,
+                  eur: main ? eur(main.eur, false) : "",
+                  cause: main ? this.tr(`diag.cause_${main.cause}_lc`) : "",
+                },
+              )
+            : this.tr("diag.causes_sum_less", {
+                total: eur(-total, false),
+                n: s.causes_days ?? 0,
+              })
+        }
+        ${
+          s.hindsight && s.hindsight_days
+            ? this.tr("diag.causes_sum_regret", {
+                eur: eur(s.hindsight.regret, false),
+                n: s.hindsight_days,
+              })
+            : nothing
+        }
+      </p>
+      <div class="crow chead muted small">
+        <span></span>
+        <span class="axis"
+          ><span>${this.tr("diag.causes_cheaper")}</span
+          ><span>${this.tr("diag.causes_dearer")}</span></span
+        >
+        <span class="num">${this.tr("diag.causes_diff")}</span>
+        <span class="num">${this.tr("diag.causes_regret")}</span>
+      </div>
+      ${days.map((d) => {
+        const sum = CHECK_CAUSES.reduce((t, c) => t + (d.causes?.[c] ?? 0), 0);
+        return html`<div class="crow">
+          <span class="small">${this.checkDay(d.date)}</span>
+          <span class="cbar"><i class="zero"></i>${bar(d.causes ?? {})}</span>
+          <span
+            class="num ${sum > 0.005 ? "dearer" : sum < -0.005 ? "cheaper" : ""}"
+            >${eur(sum)}</span
+          >
+          <span class="num muted"
+            >${d.hindsight ? eur(d.hindsight.regret, false) : "–"}</span
+          >
+        </div>`;
+      })}
+      <div class="clegend small">
+        ${CHECK_CAUSES.map((c) => html`<span><i class="sw ${c}"></i>${this.tr(`diag.cause_${c}`)}</span>`)}
+      </div>
+      <details class="suparts">
+        <summary>${this.tr("diag.causes_how")}</summary>
+        <p class="muted small">${this.tr("diag.causes_how_text")}</p>
+      </details>
     </section>`;
   }
 
@@ -3223,6 +3325,78 @@ export class ZephyrDiagnostics extends LitElement {
     .sflist .num {
       text-align: right;
       font-variant-numeric: tabular-nums;
+    }
+
+    .causes .crow {
+      display: grid;
+      grid-template-columns: 74px minmax(0, 1fr) 72px 64px;
+      gap: 10px;
+      align-items: center;
+      min-height: 22px;
+    }
+    .causes .chead .axis {
+      display: flex;
+      justify-content: space-between;
+    }
+    .causes .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+    }
+    .causes .num.dearer {
+      color: var(--z-deliver);
+    }
+    .causes .num.cheaper {
+      color: var(--z-export);
+    }
+    .causes .cbar {
+      position: relative;
+      height: 12px;
+      border-radius: 6px;
+      background: var(--z-track);
+    }
+    .causes .cbar .zero {
+      position: absolute;
+      left: 50%;
+      top: -3px;
+      bottom: -3px;
+      width: 1px;
+      background: var(--z-muted);
+    }
+    .causes .seg {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+    }
+    .causes .load {
+      background: var(--z-deliver);
+    }
+    .causes .solar {
+      background: var(--z-solar);
+    }
+    .causes .execution {
+      background: var(--z-import);
+    }
+    .causes .plan_changed {
+      background: var(--z-flex, #8e5fc7);
+    }
+    .causes .rest {
+      background: var(--z-muted);
+    }
+    .causes .clegend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 14px;
+      color: var(--z-muted);
+      margin-top: 6px;
+    }
+    .causes .clegend .sw {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      margin-right: 5px;
+      vertical-align: -1px;
     }
   `;
 }

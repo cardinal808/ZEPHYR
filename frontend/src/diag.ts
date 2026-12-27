@@ -461,6 +461,33 @@ export interface CheckDay extends Partial<Record<CheckMetric, CheckPair>> {
   quarters: number;
   of: number;
   soc_end?: { expected: number; actual: number | null };
+  /** #853: € per day by cause, + = more expensive than planned; together about ``cost.diff``. */
+  causes?: Partial<Record<CheckCause, number>>;
+  /** #854: the measured cost, the same day planned again with everything measured, and the gap. */
+  hindsight?: { actual: number; optimal: number; regret: number };
+}
+
+export const CHECK_CAUSES = [
+  "load",
+  "solar",
+  "execution",
+  "plan_changed",
+  "rest",
+] as const;
+export type CheckCause = (typeof CHECK_CAUSES)[number];
+
+/** The cause with the largest share of a more expensive result, or null when nothing was. */
+export function mainCause(
+  causes: Partial<Record<CheckCause, number>> | undefined,
+): { cause: CheckCause; eur: number } | null {
+  if (!causes) return null;
+  let best: { cause: CheckCause; eur: number } | null = null;
+  for (const c of CHECK_CAUSES) {
+    const v = causes[c] ?? 0;
+    if (c !== "rest" && v > 0.005 && (!best || v > best.eur))
+      best = { cause: c, eur: v };
+  }
+  return best;
 }
 
 export interface CheckConsumer {
@@ -487,6 +514,10 @@ export interface PlanCheckView {
       }
     >;
     consumer_names?: Record<string, string | null>;
+    causes?: Partial<Record<CheckCause, number>>;
+    causes_days?: number;
+    hindsight?: { actual: number; optimal: number; regret: number };
+    hindsight_days?: number;
   };
 }
 
