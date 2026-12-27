@@ -2565,7 +2565,8 @@
       "colors_price": "Price (low, normal, high)",
       "colors_action": "Planned action",
       "colors_mono": "One colour",
-      "compact": "Compact (the chart only, without labels, prices, summary, legend and SOC line)"
+      "compact": "Compact (the chart only, without labels, prices, summary, legend and SOC line)",
+      "next": "Next step of the plan"
     },
     "prices_short": "Prices",
     "now_short": "now",
@@ -2574,7 +2575,24 @@
     "sets_sub_1": "1 set · {packs} batteries · {kwh} kWh",
     "state_del": "Delivering",
     "state_chg": "Charging",
-    "state_idle": "Idle"
+    "state_idle": "Idle",
+    "ov_use": "Use",
+    "ov_sun": "Sun",
+    "ov_battery": "Battery",
+    "ov_grid": "Grid",
+    "ov_sun_rest": "{kwh} still expected",
+    "ov_import": "import",
+    "ov_export": "export",
+    "ov_sets": "{n} sets",
+    "ov_empty_at": "empty ± {time}",
+    "ov_full_at": "full ± {time}",
+    "ov_next": "Next step",
+    "ov_price_now": "power now {price}",
+    "ov_act_charge": "charge",
+    "ov_act_hold": "hold",
+    "ov_act_deliver": "deliver",
+    "ov_act_export": "export",
+    "ov_act_hold_export": "hold for export"
   },
   "fq": {
     "title": "Price forecast",
