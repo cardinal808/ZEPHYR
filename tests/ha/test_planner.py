@@ -1400,8 +1400,12 @@ async def test_force_charging_fills_up_on_the_cheapest_quarters(
     # Full: off by itself, the user's upper limit back.
     from unittest.mock import patch
 
-    full_totals = type("T", (), {"soc": 100.0, "sets_online": 1})()
-    with patch.object(type(planner.runtime), "totals", lambda _self: full_totals):
+    # 27-12: the sets together at 99.7 % is not enough while one set is at 99 %: still on.
+    with patch.object(type(planner.runtime), "every_set_full", lambda _self, full: False):
+        planner._calibration_tick(dt_util.utcnow())
+    await hass.async_block_till_done()
+    assert hass.states.get("switch.zephyr_force_charge").state == "on"
+    with patch.object(type(planner.runtime), "every_set_full", lambda _self, full: True):
         planner._calibration_tick(dt_util.utcnow())
     await hass.async_block_till_done()
     assert hass.states.get("switch.zephyr_force_charge").state == "off"

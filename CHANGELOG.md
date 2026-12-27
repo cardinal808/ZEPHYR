@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### 2026.12.2b6
+#### Force charging stops only when every set is full
+*Force charging* stopped at 99.5 % of the sets together, so with three full sets and a slower one at 99 % it stopped too early. It now stops when every online set in use is full (at 99.5 %, or just under its own maximum when that is lower).
+
+#### The planner charges with each set's own power and a slower last part
+The planner saw the sets as one battery charging at their total power up to full. With sets of different power, the fast ones were full first and only the slow ones still charged, and every set takes less near full, so a charge block could end before the slow sets were full. The planner now uses a charge curve: each set at its own maximum within its own limits, a full set dropping out, and above 95 % each set's power running down to 15 % of it at 100 %. A charge block starts earlier or lasts longer where needed.
+
+#### Option: adjust the solar forecast during the day
+New option under the solar forecast: *Adjust the solar forecast during the day*. ZEPHYR compares today's production so far with the forecast for that time and plans the rest of today with that ratio, damped while little has been forecast yet (in full from 2 kWh) and limited to 0.5–1.5, so one cloud does not set the afternoon. Tomorrow starts from the forecast again; with the correction of the solar forecast on, this comes after it. Diagnostics show the factor under `solar.today`. Off by default.
+
 ### 2026.12.2b5
 #### A full water heater is done for its day
 A water heater whose thermostat cuts out takes less than its kWh per day, and the rest was planned again later on its day, for energy the tank would not take. Now, when ZEPHYR has its switch on as planned and it takes nothing (below 100 W) for 15 minutes, it is full: nothing more is planned until its next day. The consumer list shows `full_today`.

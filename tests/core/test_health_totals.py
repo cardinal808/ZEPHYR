@@ -104,3 +104,17 @@ def test_pack_power_follows_the_packs_with_dc_solar() -> None:
     assert totals.power == 0.0 and totals.pack_power == 1200.0
     delivering = compute_totals([_snap("deliver_760", 11.04, 80, online=True)], now=0)
     assert delivering.pack_power < 0 and delivering.power == -760
+
+
+def test_every_set_full_is_per_set_not_the_total() -> None:
+    """27-12: three sets full and a slower one at 99 % is 99.7 % together, but not every set full."""
+    from zephyr_core.totals import every_set_full
+
+    full = [_snap("standby", 2.88, soc=100, online=True) for _ in range(3)]
+    slow = _snap("standby", 2.88, soc=99, online=True)
+    assert compute_totals([*full, slow], now=0).soc >= 99.5  # type: ignore[operator]
+    assert every_set_full([*full, slow], 99.5) is False
+    assert every_set_full([*full, _snap("standby", 2.88, soc=100, online=True)], 99.5) is True
+    assert every_set_full([*full, dataclasses.replace(slow, own_max_soc=95.0)], 99.5) is True  # its own maximum is lower
+    assert every_set_full([*full, dataclasses.replace(slow, enabled=False)], 99.5) is True  # not in use: does not count
+    assert every_set_full([], 99.5) is None

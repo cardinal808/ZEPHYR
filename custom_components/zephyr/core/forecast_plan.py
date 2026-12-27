@@ -406,6 +406,8 @@ class BatteryInput:
     """€ per kW of a new monthly peak (capacity tariff incl. VAT / 12)."""
     peak_reserve_kwh: float = 0.0
     """kWh kept for peaks on top of the buffer (B37): never planned to deliver from."""
+    charge_curve: tuple[tuple[float, float], ...] = ()
+    """27-12: how fast the sets together charge at each filling (``core.charge_curve``)."""
 
     @property
     def floor(self) -> float:
@@ -447,6 +449,7 @@ class BatteryInput:
             self.peak_kw,
             self.peak_eur_per_kw,
             max(self.peak_reserve_kwh, 0.0),
+            self.charge_curve,
         )
 
     @property
