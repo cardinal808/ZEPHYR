@@ -3561,7 +3561,7 @@ function pt(e, t) {
 	return r && ft.has(r) ? F(t, `ws_errors.${r}`, n.translation_placeholders ?? {}) : n.message ?? String(e);
 }
 // src/build.ts
-var mt = "zephyr-build:0f26efbf565d", ht = mt.slice(13);
+var mt = "zephyr-build:7c18f4311437", ht = mt.slice(13);
 function gt(e) {
 	return !!e && ht !== "dev" && e !== ht;
 }
@@ -21055,12 +21055,6 @@ var Sc = 5, Cc = 3, Z = class extends C {
     table.aruns th:last-child {
       text-align: left;
     }
-    .ahead button.info {
-      width: 22px;
-      min-width: 22px;
-      height: 22px;
-      font-size: 11px;
-    }
     button.link {
       background: none;
       border: 0;
@@ -21426,13 +21420,32 @@ var Sc = 5, Cc = 3, Z = class extends C {
       font-size: 10px;
       color: var(--z-muted);
     }
+    /* The (i) as in the settings: round, 24 px, a blue ring; filled when open. The general button
+     * has min-height 44 px, which made it an oval (Safari). */
     button.info {
-      width: 28px;
-      min-width: 28px;
+      width: 24px;
+      min-width: 24px;
+      height: 24px;
+      min-height: 24px;
+      flex: none;
+      align-self: center;
       padding: 0;
       border-radius: 50%;
-      font-style: italic;
+      border: 1px solid var(--z-charge);
+      background: var(--z-card);
+      color: var(--z-charge);
+      font: inherit;
+      font-size: 13px;
       font-weight: 700;
+      font-style: italic;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    button.info.on {
+      background: var(--z-charge);
+      color: #fff;
     }
     ul.appl {
       list-style: none;
