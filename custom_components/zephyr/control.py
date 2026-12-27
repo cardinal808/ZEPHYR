@@ -1962,6 +1962,12 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
         views = [v for v in self._views() if v.report is not None and v.online]
         return {v.key: kw / 1000 for v, kw in zip(views, self._reported(views, "charge"), strict=True)}
 
+    def deliver_kw_per_set(self) -> dict[str, float]:
+        """kW each online set in use can deliver at most (as ``_reported``), by set key (27-12: the
+        planner's deliver curve)."""
+        views = [v for v in self._views() if v.report is not None and v.online]
+        return {v.key: kw / 1000 for v, kw in zip(views, self._reported(views, "deliver"), strict=True)}
+
     def power_limits_kw(self) -> tuple[float, float]:
         """(charge, deliver) kW of the online sets within the settings, for the planner."""
         views = self._views()

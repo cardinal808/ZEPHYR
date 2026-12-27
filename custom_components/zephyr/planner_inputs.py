@@ -100,7 +100,7 @@ class InputsMixin(PlanRunnerBase):
         own = planner_limits((c.snapshot() for c in self.runtime.coordinators.values()), time.monotonic(), settings.min_soc, general_max)
         if own is not None:
             min_soc, max_soc, soc = own
-        curve = self._charge_curve(control, settings.min_soc, general_max, eta_in)
+        curve, deliver = self._curves(control, settings.min_soc, general_max, eta_in, eta_out)
         return BatteryInput(
             capacity_kwh=totals.capacity_kwh,
             soc=soc,
@@ -121,23 +121,27 @@ class InputsMixin(PlanRunnerBase):
             peak_eur_per_kw=control.peak_tariff()["eur_per_kw_month"] if peak.enabled else 0.0,
             peak_reserve_kwh=control.peak_reserve_kwh(usable, max(totals.sets_online, 1))[0],
             charge_curve=curve,
+            deliver_curve=deliver,
         )
 
-    def _charge_curve(self, control: Any, general_min: float, general_max: float, eta_in: float) -> tuple[tuple[float, float], ...]:
-        """27-12: the sets' charge curve (``core.charge_curve``): each set at its own maximum within
-        its own limits, full sets out, the last part slower."""
-        from .core.charge_curve import CurveSet, charge_curve
+    def _curves(
+        self, control: Any, general_min: float, general_max: float, eta_in: float, eta_out: float
+    ) -> tuple[tuple[tuple[float, float], ...], tuple[tuple[float, float], ...]]:
+        """27-12: the sets' charge and deliver curves (``core.charge_curve``): each set at its own
+        maximum within its own limits; full sets out and the last part slower when charging, empty
+        sets out when delivering."""
+        from .core.charge_curve import CurveSet, charge_curve, deliver_curve
 
-        per_set = control.charge_kw_per_set()
+        charge, deliver = control.charge_kw_per_set(), control.deliver_kw_per_set()
         sets = []
         for key, coordinator in self.runtime.coordinators.items():
             snap = coordinator.snapshot()
-            if snap.report is None or not snap.online or not snap.enabled or key not in per_set:
+            if snap.report is None or not snap.online or not snap.enabled or key not in charge:
                 continue
             low = max(general_min, snap.own_min_soc or 0.0)
             high = max(min(general_max, snap.own_max_soc if snap.own_max_soc is not None else 100.0), low)
-            sets.append(CurveSet(snap.capacity_kwh, snap.report.soc, low, high, per_set[key]))
-        return charge_curve(sets, eta_in)
+            sets.append(CurveSet(snap.capacity_kwh, snap.report.soc, low, high, charge[key], deliver.get(key, 0.0)))
+        return charge_curve(sets, eta_in), deliver_curve(sets, eta_out)
 
     def _solar(self) -> tuple[Callable[[datetime], float], str]:
         solar = self.runtime.solar
