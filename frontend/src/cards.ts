@@ -1,14 +1,38 @@
 // Dashboard cards (mock 04-12): prices and plan, and the sets. Loaded on demand by
 // zephyr-cards.js (the small loader that HA loads on every page); this module is the real work.
-import { dateFormat, localeFor, numberFormat } from "./format";
-import { cardShows } from "./prices-plan";
-import { LitElement, css, html, nothing, type TemplateResult } from "lit";
+import {
+  clock,
+  dateFormat,
+  day,
+  euro,
+  localeFor,
+  numberFormat,
+} from "./format";
+import { cardShows, type CardOpts } from "./prices-plan";
+import { priceHours, priceUntil, type PriceHour } from "./price-hours";
+import { LitElement, css, html, nothing, svg, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
 import { element } from "./define";
 import { language, t, type Lang } from "./i18n";
 import "./prices-plan";
-import type { Period, PlanView } from "./plan";
-import { setNames, type SetInfo, type SetsView } from "./sets";
+import {
+  currentIndex,
+  dayOf,
+  dayOffset,
+  pastSocLines,
+  socPoints,
+  stats,
+  ticks,
+  type Period,
+  type PlanView,
+} from "./plan";
+import {
+  setEffCounts,
+  setNames,
+  type BatteryDaysView,
+  type SetInfo,
+  type SetsView,
+} from "./sets";
 import { batteryEta, nowFlows } from "./now";
 import type { Now, SubscribeEvent } from "./types";
 import { isDark, theme, THEME_EVENT } from "./theme";
@@ -31,7 +55,12 @@ export interface PricesCardConfig {
   legend?: boolean;
   colors?: "price" | "action" | "mono";
   compact?: boolean;
+  /** What a click on the card does (mock 28-12); missing = expand. */
+  tap?: TapAction;
 }
+
+/** A click on the card: a larger view over the dashboard, the ZEPHYR panel, or nothing. */
+export type TapAction = "expand" | "panel" | "none";
 
 export interface OverviewCardConfig {
   type: string;
@@ -68,6 +97,7 @@ export interface SetsCardConfig {
   type: string;
   title?: string;
   packs?: boolean;
+  tap?: TapAction;
 }
 
 const REFRESH_MS = 60_000;
@@ -104,6 +134,95 @@ abstract class ZephyrCardBase extends LitElement {
 
   protected abstract load(): Promise<void>;
   protected abstract get every(): number;
+
+  /** The larger view is open (a modal dialog in the top layer, so no card layout clips it). */
+  @state() protected expanded = false;
+
+  protected openPanel(): void {
+    history.pushState(null, "", "/zephyr");
+    window.dispatchEvent(new CustomEvent("location-changed"));
+  }
+
+  /** A click on the card, by its `tap` option. */
+  protected tapCard(mode: TapAction | undefined): void {
+    if (mode === "none") return;
+    if (mode === "panel") return this.openPanel();
+    this.expanded = true;
+    void this.updateComplete.then(() => {
+      const d = this.renderRoot.querySelector<HTMLDialogElement>("dialog.zx");
+      if (d && !d.open) d.showModal();
+      void this.onExpand();
+    });
+  }
+
+  /** Data only the larger view needs, fetched when it opens. */
+  protected async onExpand(): Promise<void> {}
+
+  protected closeExpanded(): void {
+    this.renderRoot.querySelector<HTMLDialogElement>("dialog.zx")?.close();
+  }
+
+  /** The frame of the larger view: title, close button, body and a footer with the panel button. */
+  protected renderExpanded(
+    title: string,
+    sub: string,
+    body: TemplateResult,
+    note: string,
+    button: string,
+  ): TemplateResult {
+    return html`<dialog
+      class="zx"
+      aria-label=${title}
+      @close=${() => (this.expanded = false)}
+      @click=${(e: Event) => {
+        if (e.target === e.currentTarget) this.closeExpanded();
+      }}
+    >
+      <div class="zxin">
+        <div class="zxhead">
+          <h2>
+            ${title}${sub ? html`<span class="zxsub">${sub}</span>` : nothing}
+          </h2>
+          <button
+            type="button"
+            class="zxclose"
+            aria-label=${this.tr("card.x_close")}
+            @click=${() => this.closeExpanded()}
+          >
+            ✕
+          </button>
+        </div>
+        ${body}
+        <div class="zxfoot">
+          <span class="muted">${note}</span>
+          <button
+            type="button"
+            class="zxopen"
+            @click=${() => {
+              this.closeExpanded();
+              this.openPanel();
+            }}
+          >
+            ${button}
+          </button>
+        </div>
+      </div>
+    </dialog>`;
+  }
+
+  /** A figure at the top of the larger view. */
+  protected stat(
+    cap: string,
+    value: string,
+    sub: string,
+    cls = "",
+  ): TemplateResult {
+    return html`<div class="zxstat">
+      <span class="muted">${cap}</span>
+      <b class=${cls}>${value}</b>
+      <span class="muted">${sub}</span>
+    </div>`;
+  }
 
   private readonly applyTheme = (): void => {
     this.toggleAttribute("dark", isDark(this, this.hass?.themes?.darkMode));
@@ -170,6 +289,119 @@ abstract class ZephyrCardBase extends LitElement {
         font-size: 13px;
         color: var(--z-muted);
       }
+      ha-card.tap {
+        cursor: pointer;
+      }
+      dialog.zx {
+        padding: 0;
+        border: 1px solid var(--z-border);
+        border-radius: 16px;
+        background: var(--z-card);
+        color: var(--z-text);
+        font-family: var(--z-font);
+        width: min(920px, calc(100vw - 24px));
+        max-height: calc(100vh - 24px);
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+      }
+      dialog.zx::backdrop {
+        background: rgba(0, 0, 0, 0.5);
+      }
+      .zxin {
+        padding: 18px 22px;
+      }
+      .zxhead {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+      .zxsub {
+        margin-left: 10px;
+        font-family: var(--z-font);
+        font-size: 13px;
+        font-weight: 400;
+        color: var(--z-muted);
+      }
+      .zxclose {
+        flex: none;
+        width: 36px;
+        height: 36px;
+        min-height: 36px;
+        border-radius: 50%;
+        border: 1px solid var(--z-border);
+        background: transparent;
+        color: var(--z-text);
+        font-size: 15px;
+        cursor: pointer;
+      }
+      .zxstats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 12px 16px;
+      }
+      .zxstat {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        font-size: 12px;
+      }
+      .zxstat b {
+        font-family: var(--z-font-head);
+        font-size: 22px;
+        font-variant-numeric: tabular-nums;
+      }
+      .zxsep {
+        border-top: 1px solid var(--z-border);
+        margin: 14px 0 12px;
+      }
+      .zxh3 {
+        margin: 0 0 8px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--z-muted);
+      }
+      .zxcols {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 16px 20px;
+      }
+      .zxkv {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 3px 10px;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+      .zxkv > :nth-child(even) {
+        text-align: right;
+      }
+      .zxfoot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 16px;
+        font-size: 13px;
+      }
+      .zxopen {
+        border: 0;
+        border-radius: 10px;
+        padding: 8px 14px;
+        min-height: 36px;
+        background: var(--z-text);
+        color: var(--z-card);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .lo {
+        color: #238b57;
+      }
+      .hi {
+        color: #c74747;
+      }
     `,
   ];
 }
@@ -179,6 +411,7 @@ export class ZephyrPricesCardBody extends ZephyrCardBase {
   @property({ attribute: false }) config: PricesCardConfig = { type: "" };
   @state() private view?: PlanView;
   @state() private period?: Period;
+  @state() private bigPeriod: Period = "both";
 
   protected get every(): number {
     return REFRESH_MS;
@@ -188,10 +421,24 @@ export class ZephyrPricesCardBody extends ZephyrCardBase {
     this.view = await this.hass!.callWS<PlanView>({ type: "zephyr/plan" });
   }
 
+  /** A click on the card, but not on its period buttons. */
+  private onCardClick(e: Event): void {
+    const own = e
+      .composedPath()
+      .some(
+        (el) =>
+          el instanceof HTMLButtonElement || el instanceof HTMLDialogElement,
+      );
+    if (!own) this.tapCard(this.config.tap);
+  }
+
   protected override render(): TemplateResult {
     const c = this.config;
     const height = Math.min(480, Math.max(60, Number(c.height) || 96));
-    return html`<ha-card>
+    return html`<ha-card
+      class=${c.tap === "none" ? "" : "tap"}
+      @click=${(e: Event) => this.onCardClick(e)}
+    >
       ${this.error && !this.view ? html`<p class="err">${this.error}</p>` : nothing}
       <zephyr-prices-plan
         embedded
@@ -220,9 +467,141 @@ export class ZephyrPricesCardBody extends ZephyrCardBase {
           this.period = e.detail;
         }}
       ></zephyr-prices-plan>
+      ${this.expanded && this.view ? this.renderBig(this.view) : nothing}
     </ha-card>`;
   }
+
+  private eur(v: number): string {
+    return euro(v, this.locale);
+  }
+
+  /** "vandaag", "morgen" or the weekday, before a time that is not today. */
+  private dayWord(iso: string): string {
+    const off = dayOffset(iso, Date.now(), this.timeZone);
+    if (off === 0) return this.tr("card.today_short");
+    if (off === 1) return this.tr("card.tomorrow_short");
+    return dateFormat(this.locale, {
+      weekday: "short",
+      timeZone: this.timeZone,
+    }).format(new Date(iso));
+  }
+
+  private span(from: string, to: string): string {
+    const c = (iso: string) => clock(iso, this.locale, this.timeZone);
+    return `${this.dayWord(from)} ${c(from)}–${c(to)}`;
+  }
+
+  /** The larger view (mock 28-12): the day's figures, the chart with the export price, and lists. */
+  private renderBig(v: PlanView): TemplateResult {
+    const qs = v.quarters;
+    const now = qs.length ? currentIndex(qs) : -1;
+    const nowQ = now >= 0 ? qs[now] : undefined;
+    const until = priceUntil(qs, now);
+    const today = stats(dayOf(qs, 0, this.timeZone));
+    const tomorrow = stats(dayOf(qs, 1, this.timeZone));
+    const spread = v.spread?.today ?? null;
+    const nowMs = Date.now();
+    const c = (iso: string) => clock(iso, this.locale, this.timeZone);
+    const hourRow = (h: PriceHour) =>
+      html`<span
+          >${this.span(h.start, h.end)}${h.indicative ? html` <span class="muted">${this.tr("card.x_est")}</span>` : nothing}</span
+        ><span>${this.eur(h.price)}</span>`;
+    const blocks = v.blocks
+      .filter((b) => Date.parse(b.end) > nowMs)
+      .slice(0, 3);
+    const body = html`<div class="zxstats">
+        ${this.stat(
+          this.tr("card.now"),
+          nowQ?.buy != null ? this.eur(nowQ.buy) : "–",
+          until ? this.tr("card.x_until", { time: c(until) }) : "",
+        )}
+        ${today ? this.stat(this.tr("card.x_low_today"), this.eur(today.min.buy as number), this.tr("card.x_at", { time: c(today.min.start) }), "lo") : nothing}
+        ${today ? this.stat(this.tr("card.x_high_today"), this.eur(today.max.buy as number), this.tr("card.x_at", { time: c(today.max.start) }), "hi") : nothing}
+        ${
+          today
+            ? this.stat(
+                this.tr("card.x_avg_today"),
+                this.eur(today.avg),
+                tomorrow
+                  ? this.tr("card.x_avg_tomorrow", {
+                      price: this.eur(tomorrow.avg),
+                    })
+                  : this.tr("card.x_tomorrow_at"),
+              )
+            : nothing
+        }
+        ${spread ? this.stat(this.tr("card.x_spread"), this.eur(spread.diff), this.tr("card.x_pays_from", { price: this.eur(spread.break_even) })) : nothing}
+      </div>
+      <div class="zxsep"></div>
+      <zephyr-prices-plan
+        embedded
+        style="--z-plot-h:220px"
+        .view=${v}
+        .uiLang=${this.uiLang}
+        .locale=${this.locale}
+        .timeZone=${this.timeZone}
+        .period=${this.bigPeriod}
+        .opts=${BIG_PRICES_OPTS}
+        @zephyr-period=${(e: CustomEvent<Period>) => {
+          e.stopPropagation();
+          this.bigPeriod = e.detail;
+        }}
+      ></zephyr-prices-plan>
+      <div class="zxsep"></div>
+      <div class="zxcols">
+        <div>
+          <p class="zxh3">${this.tr("card.x_cheapest")}</p>
+          <div class="zxkv">${priceHours(qs, nowMs, "low").map(hourRow)}</div>
+        </div>
+        <div>
+          <p class="zxh3">${this.tr("card.x_dearest")}</p>
+          <div class="zxkv">${priceHours(qs, nowMs, "high").map(hourRow)}</div>
+        </div>
+        <div>
+          <p class="zxh3">${this.tr("card.x_battery_does")}</p>
+          <div class="zxkv">
+            ${
+              blocks.length
+                ? blocks.map(
+                    (b) =>
+                      html`<span>${this.tr(`action.${b.action}`)}</span
+                        ><span>${this.span(b.start, b.end)}</span>`,
+                  )
+                : html`<span class="muted">${this.tr("card.x_no_blocks")}</span
+                    ><span></span>`
+            }
+          </div>
+        </div>
+      </div>`;
+    return this.renderExpanded(
+      this.tr("card.x_prices_title"),
+      "",
+      body,
+      v.tomorrow_known_at
+        ? this.tr("card.x_prices_note_known", {
+            time: c(v.tomorrow_known_at),
+          })
+        : this.tr("card.x_prices_note"),
+      this.tr("card.x_open_plan"),
+    );
+  }
 }
+
+/** The chart in the larger prices view: everything on, with the export price, a fixed object so
+ * the chart does not redraw on every state change. */
+const BIG_PRICES_OPTS: CardOpts = {
+  title: "",
+  buttons: true,
+  lane: true,
+  labels: true,
+  now_marker: true,
+  axis: true,
+  soc: false,
+  summary: false,
+  legend: true,
+  sell: true,
+  height: 220,
+};
 
 /** The fill of the power bar: charging to the left (blue), delivering to the right (orange). */
 export function powerBar(
@@ -280,6 +659,9 @@ function setMax(s: SetInfo): number {
 export class ZephyrSetsCardBody extends ZephyrCardBase {
   @property({ attribute: false }) config: SetsCardConfig = { type: "" };
   @state() private view?: SetsView;
+  /** Only for the larger view: the charge over today and tomorrow, and the efficiency per set. */
+  @state() private plan?: PlanView;
+  @state() private days?: BatteryDaysView;
 
   protected get every(): number {
     return SETS_REFRESH_MS;
@@ -287,6 +669,15 @@ export class ZephyrSetsCardBody extends ZephyrCardBase {
 
   protected async load(): Promise<void> {
     this.view = await this.hass!.callWS<SetsView>({ type: "zephyr/sets" });
+  }
+
+  protected override async onExpand(): Promise<void> {
+    const [plan, days] = await Promise.allSettled([
+      this.hass!.callWS<PlanView>({ type: "zephyr/plan" }),
+      this.hass!.callWS<BatteryDaysView>({ type: "zephyr/battery_days" }),
+    ]);
+    if (plan.status === "fulfilled") this.plan = plan.value;
+    if (days.status === "fulfilled") this.days = days.value;
   }
 
   private w(v: number): string {
@@ -298,11 +689,6 @@ export class ZephyrSetsCardBody extends ZephyrCardBase {
       minimumFractionDigits: d,
       maximumFractionDigits: d,
     }).format(v);
-  }
-
-  private openPanel(): void {
-    history.pushState(null, "", "/zephyr");
-    window.dispatchEvent(new CustomEvent("location-changed"));
   }
 
   protected override render(): TemplateResult {
@@ -365,7 +751,13 @@ export class ZephyrSetsCardBody extends ZephyrCardBase {
         : v < 50
           ? "var(--z-soc-mid,#e3c45a)"
           : "var(--z-soc-good,#5fb37f)";
-    return html`<ha-card class="compact">
+    return html`<ha-card
+      class=${c.tap === "none" ? "compact" : "compact tap"}
+      @click=${(e: Event) => {
+        if (!e.composedPath().some((el) => el instanceof HTMLDialogElement))
+          this.tapCard(c.tap);
+      }}
+    >
       <div class="crow">
         <b class="ctitle">${c.title ?? this.tr("card.sets_title")}</b>
         <span class="muted small"
@@ -385,11 +777,7 @@ export class ZephyrSetsCardBody extends ZephyrCardBase {
       ${sets.map((s) => {
         const bar = powerBar(s.power_w, setMax(s));
         const dir = dirClass(s.power_w);
-        return html`<button
-          type="button"
-          class="cset"
-          @click=${() => this.openPanel()}
-        >
+        return html`<button type="button" class="cset">
           <span class="cname"
             >${label(s)}
             <span class="muted small"
@@ -420,7 +808,247 @@ export class ZephyrSetsCardBody extends ZephyrCardBase {
           }
         </button>`;
       })}
+      ${this.expanded ? this.renderBig(sets, label, total, soc, cap, packs) : nothing}
     </ha-card>`;
+  }
+
+  /** The SoC limits of all sets together, weighted by capacity (the chart's dashed lines and the ETA). */
+  private limits(sets: SetInfo[]): { min: number; max: number } {
+    let w = 0;
+    let min = 0;
+    let max = 0;
+    for (const s of sets) {
+      const cap = s.capacity_kwh ?? 0;
+      if (cap <= 0) continue;
+      w += cap;
+      min += (s.limits?.min ?? 10) * cap;
+      max += (s.limits?.max ?? 100) * cap;
+    }
+    return w ? { min: min / w, max: max / w } : { min: 10, max: 100 };
+  }
+
+  private when(iso: string): string {
+    const off = dayOffset(iso, Date.now(), this.timeZone);
+    const time = clock(iso, this.locale, this.timeZone);
+    if (off === 0) return `${this.tr("card.today_short")} ${time}`;
+    if (off === -1) return `${this.tr("card.x_yesterday")} ${time}`;
+    return `${day(iso, this.locale, this.timeZone)} ${time}`;
+  }
+
+  private pctText(v: number): string {
+    return `${this.n(v, 0)} %`;
+  }
+
+  /** The larger view (mock 28-12): totals, the charge today and tomorrow, and per set its details. */
+  private renderBig(
+    sets: SetInfo[],
+    label: (s: SetInfo) => string,
+    total: number,
+    soc: number | null,
+    cap: number,
+    packs: number,
+  ): TemplateResult {
+    const lim = this.limits(sets);
+    const eta = batteryEta({
+      soc,
+      battery_w: total,
+      capacity_kwh: cap,
+      min_soc: lim.min,
+      max_soc: lim.max,
+    });
+    const energy = sets.reduce((a, s) => a + (s.energy_kwh ?? 0), 0);
+    const week = this.days?.week;
+    const eff =
+      week?.efficiency_meter ??
+      week?.efficiency_sets ??
+      week?.efficiency ??
+      null;
+    const effSub =
+      week?.efficiency_meter != null
+        ? this.tr("card.x_eff_meter")
+        : this.tr("card.x_eff_week");
+    const cycles = sets.map((s) => s.cycles);
+    const cycleSum = cycles.reduce<number>((a, x) => a + (x ?? 0), 0);
+    const daySets = this.days?.sets ?? [];
+    const dir = (p: number | null) =>
+      p === null || Math.abs(p) < 5 ? "idle" : p < 0 ? "del" : "chg";
+    const etaAt = eta
+      ? clock(
+          new Date(Date.now() + eta.minutes * 60_000).toISOString(),
+          this.locale,
+          this.timeZone,
+        )
+      : null;
+    const body = html`<div class="zxstats">
+        ${this.stat(this.tr("card.x_charge"), soc !== null ? this.pctText(soc) : "–", `${this.n(energy)} kWh`)}
+        ${this.stat(this.tr("card.x_power"), this.w(total), this.tr(dir(total) === "del" ? "card.delivering" : dir(total) === "chg" ? "card.charging" : "card.idle"), dir(total))}
+        ${eta && etaAt ? this.stat(this.tr(eta.kind === "empty" ? "card.x_empty" : "card.x_full"), `± ${etaAt}`, this.tr("card.x_at_this_power")) : nothing}
+        ${eff !== null ? this.stat(this.tr("card.x_eff"), this.pctText(eff), effSub) : nothing}
+        ${
+          cycleSum
+            ? this.stat(
+                this.tr("card.cycles"),
+                this.n(cycleSum, 0),
+                sets.length > 1
+                  ? sets
+                      .filter((s) => s.cycles != null)
+                      .map(
+                        (s) => `${label(s)} ${this.n(s.cycles as number, 0)}`,
+                      )
+                      .join(" · ")
+                  : "",
+              )
+            : nothing
+        }
+      </div>
+      ${
+        this.plan?.quarters.length
+          ? html`<div class="zxsep"></div>
+              ${this.socChart(this.plan, lim)}`
+          : nothing
+      }
+      <div class="zxsep"></div>
+      <div class="zxsets">
+        ${sets.map((s) => {
+          const d = daySets.find((x) => x.number === s.number);
+          const se = d ? (d.efficiency_meter ?? d.efficiency) : null;
+          const counts = d ? setEffCounts(d) : true;
+          const pl = s.power_limits;
+          const chg = pl?.charge?.reported ?? pl?.charge?.model ?? null;
+          const del = pl?.deliver?.reported ?? pl?.deliver?.model ?? null;
+          const pd = dir(s.power_w);
+          return html`<div class="zxset">
+            <div class="zxst">
+              <b>${label(s)} · ${s.model}</b>
+              <span class="zxpill ${pd}"
+                >${
+                  !s.online
+                    ? this.tr("card.offline")
+                    : pd === "idle"
+                      ? this.tr("card.idle")
+                      : `${this.tr(pd === "del" ? "card.delivering" : "card.charging")} ${this.w(s.power_w as number)}`
+                }</span
+              >
+            </div>
+            <div class="obar">
+              <i style="width:${Math.max(0, Math.min(100, s.soc ?? 0))}%"></i>
+            </div>
+            <div class="zxkv">
+              <span class="muted">${this.tr("card.x_charge")}</span
+              ><span
+                >${s.soc != null ? this.pctText(s.soc) : "–"}${
+                  s.energy_kwh != null && s.capacity_kwh != null
+                    ? ` · ${this.tr("card.x_kwh_of", { kwh: this.n(s.energy_kwh), cap: this.n(s.capacity_kwh) })}`
+                    : ""
+                }</span
+              >
+              ${
+                chg !== null || del !== null
+                  ? html`<span class="muted">${this.tr("card.x_limits")}</span
+                      ><span
+                        >${this.tr("card.x_limits_w", { charge: chg !== null ? this.w(chg) : "–", deliver: del !== null ? this.w(del) : "–" })}</span
+                      >`
+                  : nothing
+              }
+              ${
+                se != null
+                  ? html`<span class="muted">${this.tr("card.x_eff")}</span
+                      ><span class=${counts ? "" : "muted"}
+                        >${this.pctText(se)}${
+                          !counts && d?.efficiency_days != null
+                            ? ` ${this.tr("card.x_days_of", { n: d.efficiency_days })}`
+                            : ""
+                        }</span
+                      >`
+                  : nothing
+              }
+              ${s.last_full ? html`<span class="muted">${this.tr("card.x_last_full")}</span><span>${this.when(s.last_full)}</span>` : nothing}
+              ${s.enclosure_temp != null ? html`<span class="muted">${this.tr("card.x_temp")}</span><span>${this.n(s.enclosure_temp, 0)} °C</span>` : nothing}
+            </div>
+            ${
+              s.packs.length
+                ? html`<div class="zxpacks">
+                    ${s.packs.map(
+                      (p, i) =>
+                        html`<span class="zxpk"
+                          ><span class="muted"
+                            >${this.tr("card.pack", { n: packNumbers(s.packs.length)[i] })}</span
+                          ><b
+                            >${this.pctText(p.soc)}${p.temp != null ? ` · ${this.n(p.temp, 0)} °C` : ""}</b
+                          ></span
+                        >`,
+                    )}
+                  </div>`
+                : nothing
+            }
+          </div>`;
+        })}
+      </div>`;
+    const anyGrey = sets.some((s) => {
+      const d = daySets.find((x) => x.number === s.number);
+      return (
+        d && (d.efficiency_meter ?? d.efficiency) != null && !setEffCounts(d)
+      );
+    });
+    return this.renderExpanded(
+      this.config.title ?? this.tr("card.sets_title"),
+      this.tr(sets.length === 1 ? "card.sets_sub_1" : "card.sets_sub", {
+        sets: sets.length,
+        packs,
+        kwh: this.n(cap),
+      }),
+      body,
+      anyGrey ? this.tr("card.x_eff_grey") : "",
+      this.tr("card.x_open_sets"),
+    );
+  }
+
+  /** The charge of today and tomorrow: measured (solid) and planned (dashed), with the limits. */
+  private socChart(
+    plan: PlanView,
+    lim: { min: number; max: number },
+  ): TemplateResult {
+    const qs = plan.quarters;
+    const n = qs.length;
+    const now = currentIndex(qs);
+    const past = pastSocLines(qs, plan.soc_now);
+    const ahead = socPoints(qs, plan.soc_now);
+    const tickIdx = ticks(qs, 6, this.timeZone);
+    const at = (i: number) => `${(i / n) * 100}%`;
+    return html`<p class="zxh3">${this.tr("card.x_soc_title")}</p>
+      <div class="zxsoc">
+        <div class="zxyax" aria-hidden="true">
+          <span>100 %</span><span>50 %</span><span>0 %</span>
+        </div>
+        <div class="zxplot">
+          <div class="zxlim" style="top:${100 - lim.max}%">
+            <span
+              >${this.tr("card.x_max", { pct: this.pctText(lim.max) })}</span
+            >
+          </div>
+          <div class="zxlim" style="top:${100 - lim.min}%">
+            <span
+              >${this.tr("card.x_min", { pct: this.pctText(lim.min) })}</span
+            >
+          </div>
+          <svg
+            viewBox="0 0 ${n} 100"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            ${past.map((p) => svg`<polyline class="m" points=${p}></polyline>`)}
+            ${ahead ? svg`<polyline class="p" points=${ahead}></polyline>` : nothing}
+          </svg>
+          ${now >= 0 ? html`<div class="zxnow" style="left:${at(now)}"></div>` : nothing}
+        </div>
+        <div class="zxticks" aria-hidden="true">
+          ${tickIdx.map((i) => html`<span style="left:${at(i)}">${clock(qs[i].start, this.locale, this.timeZone)}</span>`)}
+        </div>
+      </div>
+      <div class="zxlegend muted">
+        <span><i class="ln"></i>${this.tr("card.x_measured")}</span>
+        <span><i class="ln dash"></i>${this.tr("card.x_planned")}</span>
+      </div>`;
   }
 
   static override styles = [
@@ -545,6 +1173,145 @@ export class ZephyrSetsCardBody extends ZephyrCardBase {
         border-radius: 12px;
         background: var(--z-track);
       }
+      .zxsets {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 14px;
+      }
+      .zxset {
+        border: 1px solid var(--z-border);
+        border-radius: 12px;
+        padding: 12px 14px;
+      }
+      .zxst {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 4px 10px;
+      }
+      .zxpill {
+        font-size: 12px;
+        border-radius: 999px;
+        padding: 1px 8px;
+        background: var(--z-track);
+      }
+      .obar {
+        position: relative;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--z-track);
+        overflow: hidden;
+        margin: 8px 0 10px;
+      }
+      .obar i {
+        position: absolute;
+        inset: 0 auto 0 0;
+        border-radius: 999px;
+        background: var(--z-soc-good, #5fb37f);
+      }
+      .zxpacks {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 6px;
+        margin-top: 10px;
+      }
+      .zxpk {
+        display: flex;
+        justify-content: space-between;
+        gap: 6px;
+        border: 1px solid var(--z-border);
+        border-radius: 8px;
+        padding: 4px 8px;
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      .zxsoc {
+        position: relative;
+        padding-left: 40px;
+      }
+      .zxyax {
+        position: absolute;
+        left: 0;
+        top: 0;
+        height: 120px;
+        width: 36px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        text-align: right;
+        font-size: 11px;
+        color: var(--z-muted);
+      }
+      .zxplot {
+        position: relative;
+        height: 120px;
+        border-bottom: 1px solid var(--z-border);
+      }
+      .zxplot svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .zxplot polyline {
+        fill: none;
+        stroke: var(--z-soc-good, #5fb37f);
+        stroke-width: 2px;
+        vector-effect: non-scaling-stroke;
+      }
+      .zxplot polyline.p {
+        stroke-dasharray: 5 4;
+      }
+      .zxlim {
+        position: absolute;
+        left: 0;
+        right: 0;
+        border-top: 1px dashed var(--z-border);
+      }
+      .zxlim span {
+        position: absolute;
+        right: 2px;
+        bottom: 1px;
+        font-size: 11px;
+        color: var(--z-muted);
+      }
+      .zxnow {
+        position: absolute;
+        top: -4px;
+        bottom: 0;
+        width: 2px;
+        background: var(--z-text);
+      }
+      .zxticks {
+        position: relative;
+        height: 18px;
+        font-size: 11px;
+        color: var(--z-muted);
+      }
+      .zxticks span {
+        position: absolute;
+        top: 3px;
+        transform: translateX(-50%);
+        white-space: nowrap;
+      }
+      .zxlegend {
+        display: flex;
+        gap: 16px;
+        font-size: 12px;
+        margin-top: 4px;
+      }
+      .zxlegend .ln {
+        display: inline-block;
+        width: 14px;
+        border-top: 2px solid var(--z-soc-good, #5fb37f);
+        vertical-align: 3px;
+        margin-right: 6px;
+      }
+      .zxlegend .ln.dash {
+        border-top-style: dashed;
+      }
     `,
   ];
 }
@@ -555,6 +1322,22 @@ type SchemaItem =
   | { name: string; selector: Record<string, unknown> }
   | { name: string; type: "expandable"; flatten: true; schema: SchemaItem[] };
 type Schema = SchemaItem[];
+
+/** The editor's choice what a click on the card does (expand, the panel, nothing). */
+function tapItem(lang: Lang): SchemaItem {
+  return {
+    name: "tap",
+    selector: {
+      select: {
+        mode: "dropdown",
+        options: (["expand", "panel", "none"] as const).map((value) => ({
+          value,
+          label: t(lang, `card.opt.tap_${value}`),
+        })),
+      },
+    },
+  };
+}
 
 abstract class ZephyrEditorBase<C extends { type: string }> extends LitElement {
   @property({ attribute: false }) hass?: HomeAssistant;
@@ -611,6 +1394,7 @@ export class ZephyrPricesCardEditorBody extends ZephyrEditorBase<PricesCardConfi
       legend: show.legend,
       colors: c.colors ?? "price",
       height: c.height ?? 96,
+      tap: c.tap ?? "expand",
     };
   }
 
@@ -652,6 +1436,7 @@ export class ZephyrPricesCardEditorBody extends ZephyrEditorBase<PricesCardConfi
           },
         },
       },
+      tapItem(this.uiLang),
       {
         name: "group_content",
         type: "expandable",
@@ -708,10 +1493,19 @@ export class ZephyrPricesCardEditorBody extends ZephyrEditorBase<PricesCardConfi
 
 @element("zephyr-sets-card-editor-body")
 export class ZephyrSetsCardEditorBody extends ZephyrEditorBase<SetsCardConfig> {
+  protected override data(c: SetsCardConfig): SetsCardConfig {
+    return { ...c, tap: c.tap ?? "expand" };
+  }
+  protected override clean(c: SetsCardConfig): SetsCardConfig {
+    const out = { ...c };
+    if (out.tap === "expand") delete out.tap;
+    return out;
+  }
   protected schema(): Schema {
     return [
       { name: "title", selector: { text: {} } },
       { name: "packs", selector: { boolean: {} } },
+      tapItem(this.uiLang),
     ];
   }
   protected label(name: string): string {

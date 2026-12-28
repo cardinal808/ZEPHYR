@@ -55,6 +55,7 @@ import {
   flexVia,
 } from "./plan";
 import { actionFill } from "./theme";
+import { sellLines } from "./price-hours";
 
 const PERIOD_KEY = "zephyr.period";
 /** Hours as a short number (1, 1,5). */
@@ -104,6 +105,8 @@ export interface CardOpts {
   colors?: "price" | "action" | "mono";
   compact?: boolean;
   height?: number;
+  /** The export price as a line over the bars (the expanded card). */
+  sell?: boolean;
 }
 
 /** What the card shows, from its options: `compact` turns labels, axis, summary and legend off,
@@ -915,6 +918,7 @@ export class ZephyrPricesPlan extends LitElement {
             aria-hidden="true"
           >
             ${forecastPaths(quarters, this.forecastSlots(), s).map((f) => svg`<polygon class="fband" points=${f.band}></polygon><polyline class="fline" points=${f.line}></polyline>`)}
+            ${compact && this.opts.sell ? sellLines(quarters, s).map((p) => svg`<polyline class="sline" points=${p}></polyline>`) : nothing}
             ${show.soc ? pastLines.map((p) => svg`<polyline class="halo" points=${p}></polyline><polyline class="soc measured" points=${p}></polyline>`) : nothing}
             ${show.soc && pts ? svg`<polyline class="halo" points=${pts}></polyline><polyline class="soc" points=${pts}></polyline>` : nothing}
           </svg>
@@ -1242,19 +1246,24 @@ export class ZephyrPricesPlan extends LitElement {
       ${item(actionFill("export"), "action.export")}
       ${quarters.some((q) => q.action === "hold_export") ? item(actionFill("hold_export"), "action.hold_export") : nothing}
       ${quarters.some((q) => q.empty && !q.past) ? item(actionFill("empty"), "plan.legend_empty") : nothing}
-      ${item("var(--z-solar)", "plan.legend_solar")}
-      ${item("var(--z-solar-over)", "plan.legend_solar_over")}
+      ${this.embedded ? nothing : item("var(--z-solar)", "plan.legend_solar")}
+      ${this.embedded ? nothing : item("var(--z-solar-over)", "plan.legend_solar_over")}
+      ${this.embedded && this.opts.sell ? item("var(--z-export)", "plan.legend_sell", "sw thin") : nothing}
       ${negative ? item("var(--z-red, #d64545)", "plan.legend_negative") : nothing}
       ${quarters.some((q) => q.bonus_pct) ? item("var(--z-bonus)", "plan.legend_bonus", "sw thin") : nothing}
       ${(this.view?.flex ?? []).length ? item("var(--z-flex)", "plan.legend_flex") : nothing}
       ${(this.view?.planned_loads ?? []).length ? item("var(--z-own)", "plan.legend_own") : nothing}
-      <span class="li"
-        ><span class="line solid"></span
-        >${this.tr("plan.legend_soc_past")}</span
-      >
-      <span class="li"
-        ><span class="line"></span>${this.tr("plan.legend_soc")}</span
-      >
+      ${
+        this.embedded && !cardShows(this.opts).soc
+          ? nothing
+          : html`<span class="li"
+                ><span class="line solid"></span
+                >${this.tr("plan.legend_soc_past")}</span
+              >
+              <span class="li"
+                ><span class="line"></span>${this.tr("plan.legend_soc")}</span
+              >`
+      }
     </div>`;
   }
 
@@ -1610,6 +1619,12 @@ export class ZephyrPricesPlan extends LitElement {
       }
       .bar.past {
         opacity: 0.4;
+      }
+      .sline {
+        fill: none;
+        stroke: var(--z-export);
+        stroke-width: 2px;
+        vector-effect: non-scaling-stroke;
       }
       .fline {
         fill: none;
