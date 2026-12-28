@@ -2,6 +2,46 @@
 
 ## Unreleased
 
+### 2026.12.2b7
+#### Vacation: a planned start
+New entity `datetime.zephyr_vacation_from`: the start of a planned vacation. At that moment the vacation switches on by itself; until then the planner already plans the time from the start (up to the end in `datetime.zephyr_vacation_until`, if set) with the use while away, so it does not charge for days nobody is home. Switching the vacation on by hand, or clearing the start, cancels the plan; an end before a new start is dropped.
+
+#### Plan check sensor: no measurement state class
+`sensor.zephyr_plan_check_yesterday` no longer has the state class `measurement`: Home Assistant allows only `total` with a monetary device class and warned about it in the log at every start.
+
+#### New dashboard card: ZEPHYR overview
+- A third card, `custom:zephyr-overview-card`, shows use, sun, battery and grid now, with the solar still expected today, whether the battery charges or delivers and whether the grid imports or exports.
+- Below that the battery's charge as a bar with when it is empty or full, the batteries of one set or a line per set with more sets, and the next step of the plan with the price now.
+- The next step can be switched off in the card editor.
+
+#### Diagnostics: the info buttons are round again
+- The info buttons in diagnostics, such as at the appliance profiles, were stretched into an oval (seen in Safari) because the general button height won; they are round again and look like the info buttons in the settings: a blue ring, filled when open.
+
+#### Remove the option to adjust the solar forecast during the day
+The option *Adjust the solar forecast during the day* is gone again. Solcast, Forecast.Solar and Helios already update their forecast during the day, so setting it once more by the morning's deviation counted the same thing twice. It was off by default; a stored choice is ignored.
+
+#### Diagnostics download works in the Home Assistant app on iOS
+The panel saved the diagnostics zip from a blob, which the Home Assistant app on iOS cannot save (error NSURLErrorDomain -999). It now downloads the signed address itself; the server names the file.
+
+#### Vacation from a calendar
+New setting under vacation: *Vacation calendar*. Every event in the chosen calendar is vacation. ZEPHYR reads the coming three weeks every 15 minutes (and when the calendar changes), so the planner already sees when you leave and when you are back: it does not charge for days nobody is home and charges in time for the return. Whole-day and timed events both count; overlapping and touching events are one vacation. Use a calendar with only vacations.
+
+#### Planned by ZEPHYR: the consumer's name, and unknown plans marked
+A plan that ZEPHYR Control gives under the id of a consumer (a registered load) showed that id, such as *airco*, in *Planned by ZEPHYR* instead of the consumer's name. It now shows the name. A plan of which neither the consumer nor who planned it is known (one another integration left behind) is marked `unknown` in the plan view, so the panel can show it as an unknown consumer.
+
+#### Planner: a deliver curve from the sets, empty sets out
+The planner counted one deliver power for all sets together until the battery was empty. With sets of different power the fast ones reach their own minimum first, after which only the slow ones deliver, so less was sold or covered in the last dear hours than planned. It now plans with each set at its own maximum within its own limits, an empty set dropping out, like the charge curve: it starts earlier or spreads the energy better over the dear hours.
+
+#### Dashboard cards: click to expand
+- A click on the prices card or the battery card opens a larger view over the dashboard; close it with the cross, Esc or a click outside.
+- The larger prices view shows the price now and until when, the lowest, highest and average price of today, the price difference, a chart over today and tomorrow with the export price as a line, the cheapest and dearest hours ahead and the next battery actions.
+- The larger battery view shows charge, power, when the battery is empty or full, the efficiency of this week, cycles, the charge of today and tomorrow (measured and planned, with the limits) and per set its charge, limits, efficiency, last full, temperature and batteries.
+- New card option for what a click does: expand (default), open the ZEPHYR panel, or nothing.
+- The legend of the prices card no longer lists solar, which the card does not draw, nor the SoC line when it is off.
+
+#### CI: the Home Assistant tests in three parts side by side
+The Home Assistant tests took 12 minutes in one job. They now run in three jobs side by side (`ZEPHYR_SHARD`, each test by a hash of its id), with the pip download cached; mypy runs in the first part only.
+
 ### 2026.12.2b6
 #### Force charging stops only when every set is full
 *Force charging* stopped at 99.5 % of the sets together, so with three full sets and a slower one at 99 % it stopped too early. It now stops when every online set in use is full (at 99.5 %, or just under its own maximum when that is lower).
