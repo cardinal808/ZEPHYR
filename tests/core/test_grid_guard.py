@@ -228,3 +228,44 @@ def test_headroom_per_phase_import_and_peak() -> None:
     # Over a limit: 0, not negative. Nothing known: None.
     assert headroom([PhaseReading(power=6000.0)], 6000.0, 22.5)[0] == 0
     assert headroom([PhaseReading()], None, 22.5) == (None, [None])
+
+
+def _charging(watts: int) -> SetView:
+    data = load_fixture("charge_2400")
+    data["properties"].update(electricLevel=50, gridInputPower=watts, outputPackPower=watts)
+    for pack in data["packData"]:
+        pack["socLevel"] = 50
+    return SetView("a", 1, parse_report(data), True)
+
+
+def test_charging_starts_at_the_room_a_charge_point_leaves() -> None:
+    """28-12: a charge point takes 9.7 kW of an 11 kW import limit (three phases, none measured).
+    The sets charge at most what is left, from the start: no going over, no cut to 0 and pause."""
+    e = ZephyrEngine(Settings(main_fuse=25, fuse_margin=90, max_grid_import=11000), Mode.FAST_CHARGE)
+    unknown = [PhaseReading(), PhaseReading(), PhaseReading()]
+    charging = 0
+    for t in range(0, 60):
+        e.p1_reported(float(t), 10300.0 + charging)  # house and charge point, plus what the set takes
+        result = e.step(float(t), [_charging(charging)], phases=unknown)
+        assert result.setpoint <= 11000 - 10300 - 200
+        charging = result.setpoint
+    assert result.setpoint == 500
+    assert e.grid_guard.view()["interventions"] == {}  # never over: the guard had nothing to cut
+    # A quiet house: the full power.
+    e = ZephyrEngine(Settings(main_fuse=25, fuse_margin=90, max_grid_import=11000), Mode.FAST_CHARGE)
+    for t in range(0, 8):
+        e.p1_reported(float(t), 3000.0)
+        result = e.step(float(t), [_charging_view()], phases=unknown)
+    assert result.setpoint == 2400
+
+
+def test_charge_room() -> None:
+    g = GridGuard(fuse_a=25, margin=90, max_import_w=11000)
+    unknown = [PhaseReading(), PhaseReading(), PhaseReading()]
+    assert g.charge_room(unknown, 12700, 2400) == pytest.approx(500)
+    assert g.charge_room(unknown, None, 0) is None
+    assert GridGuard(fuse_a=25, margin=90).charge_room(unknown, 12000, 0) is None  # three phases, no limit in W
+    assert GridGuard(fuse_a=35, margin=90).charge_room([PhaseReading(power=8900.0)], 8900, 2400) == pytest.approx(
+        35 * 0.9 * 230 - 6500 - 200
+    )
+    assert g.charge_room(unknown, 13000, 0) == 0.0

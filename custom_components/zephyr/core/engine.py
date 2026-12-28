@@ -1313,6 +1313,11 @@ class ZephyrEngine:
         charging = sum(max(v.report.ac_exchange, 0.0) for v in usable if v.report is not None)
         cap = guard.step(now, phases, self._p1_measured, charging, self.day_of(now))
         guard.release(float(total))
+        # 28-12: never more than the room the rest of the house leaves (a charge point on the same
+        # connection): starting at full power went over the limit, was cut and paused, every 2 min.
+        room = guard.charge_room(phases, self._p1_measured, charging)
+        if room is not None:
+            cap = room if cap is None else min(cap, room)
         if cap is None or total <= cap:
             return total, reason
         limited = int(cap) // 10 * 10
