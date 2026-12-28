@@ -172,6 +172,30 @@ class GridGuard:
                     caps[name] = state.cap
         return caps
 
+    def charge_room(self, phases: Sequence[PhaseReading], grid_w: float | None, charging_w: float) -> float | None:
+        """W the sets may charge from the grid now without going over the limit, from what the
+        rest of the house takes (``grid_w`` − ``charging_w``), less ``MARGIN_W``; None when the
+        total does not tell (phases measured apart: the cap per phase does that).
+
+        28-12: a charge point took 9.7 kW of an 11 kW import limit; the sets started at full power
+        every two minutes, went over, were cut to 0 and paused. Starting at the room that is left
+        does not go over at all. Same rule as ``step``: one phase (or no phases known) by the fuse,
+        and the import limit in W."""
+        if grid_w is None:
+            return None
+        other = grid_w - charging_w
+        room: float | None = None
+        if len(phases) <= 1:
+            # One phase: its current when measured (the sets charge on it), else the total.
+            amps = phases[0].amps() if phases else None
+            volts = phases[0].volts if phases else NOMINAL_V
+            measured = grid_w if amps is None else amps * volts
+            room = self.limit_a * volts - (measured - charging_w)
+        if self.max_import_w is not None:
+            by_import = self.max_import_w - other
+            room = by_import if room is None else min(room, by_import)
+        return None if room is None else max(0.0, room - MARGIN_W)
+
     def release(self, wanted_w: float) -> None:
         """Lift the cap once it reached what is wanted anyway."""
         if self.cap is not None and self.cap >= wanted_w:
