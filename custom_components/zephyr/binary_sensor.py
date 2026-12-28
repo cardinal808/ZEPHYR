@@ -24,7 +24,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrConfigEntry, async
     if appliances is not None:
         for appliance in appliances.appliances.values():
             entities: list[BinarySensorEntity] = [ZephyrApplianceStartSensor(appliances, appliance, entry, "start_now", "binary_sensor")]
-            if appliance.power_entity:
+            if appliance.power_entity or appliance.counts_runs:  # 28-12: also from the energy counter
                 entities.append(ZephyrApplianceRunningSensor(appliances, appliance, entry, "running", "binary_sensor"))
             async_add_entities(entities, config_subentry_id=appliance.id)
     # 0.8.152: "Duur uur" is gone with the price window of zero-meter control; remove the old entity.
