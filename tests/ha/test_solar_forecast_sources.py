@@ -67,3 +67,8 @@ async def test_a_small_inverter_reading_at_night_is_no_solar(hass: HomeAssistant
     hass.states.async_set("sensor.envoy_power", "0.4", {"unit_of_measurement": "kW"})
     assert _solar_w(hass.states.get("sensor.envoy_power")) == 400.0
     assert _solar_w(None) is None
+    # A kWh meter on the inverter's group shows production as export (negative): solar all the same.
+    hass.states.async_set("sensor.pv_meter", "-1850", {"unit_of_measurement": "W", "device_class": "power"})
+    assert _solar_w(hass.states.get("sensor.pv_meter")) == 1850.0
+    hass.states.async_set("sensor.pv_meter", "-6", {"unit_of_measurement": "W", "device_class": "power"})
+    assert _solar_w(hass.states.get("sensor.pv_meter")) == 0.0
