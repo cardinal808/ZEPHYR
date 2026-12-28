@@ -108,6 +108,37 @@ async def test_a_run_on_the_plug_is_learned_and_fulfils_the_plan(
     assert hass.states.get("binary_sensor.zephyr_wasmachine_running").state == "off"
 
 
+async def test_runs_from_a_programme_counter_without_a_plug(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """28-12: no plug, but a counter of the programme's energy (unknown between programmes, 0.0
+    at the start, steps of 0.1 kWh): the run is seen, learned and fulfils the plan."""
+    counter = "sensor.dryer_programme_energy"
+    attrs = {"unit_of_measurement": "kWh", "device_class": "energy", "state_class": "total_increasing"}
+    _set_prices(hass)
+    hass.states.async_set(counter, "unknown", attrs)
+    entry = await _setup(hass, fake_sets, freezer, (9, 0), price_entity=PRICE)
+    await _add(hass, entry, "Droger", "dryer_heat_pump", energy_entity=counter, window_from="08:00:00", window_until="20:00:00")
+    await hass.services.async_call("button", "press", {"entity_id": "button.zephyr_droger_plan"}, blocking=True)
+    assert hass.states.get("sensor.zephyr_droger_planned").state == "1"
+    hass.states.async_set(counter, "0.0", attrs)
+    await hass.async_block_till_done()
+    assert hass.states.get("binary_sensor.zephyr_droger_running").state == "on"
+    for step in range(1, 11):
+        await _tick(hass, freezer, 13 * 60)
+        hass.states.async_set(counter, f"{step / 10:.1f}", attrs)
+        await hass.async_block_till_done()
+    await _tick(hass, freezer, 10 * 60)
+    hass.states.async_set(counter, "unknown", attrs)
+    await hass.async_block_till_done()
+    await _tick(hass, freezer, 120)
+    manager = entry.runtime_data.appliances
+    dryer = next(iter(manager.appliances.values()))
+    assert len(dryer.runs) == 1 and dryer.runs[0].kwh == pytest.approx(1.0) and dryer.runs[0].counted
+    assert hass.states.get("binary_sensor.zephyr_droger_running").state == "off"
+    assert hass.states.get("sensor.zephyr_droger_planned").state == "0"  # the planned run took place
+
+
 async def test_profile_learned_from_the_recorder_at_once(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
     """Three washes in the plug's history: the learned profile replaces the default at start."""
     from types import SimpleNamespace

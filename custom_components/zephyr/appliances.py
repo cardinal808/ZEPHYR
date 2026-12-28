@@ -77,6 +77,7 @@ from .core.appliances import (
     standard_window,
     starting,
 )
+from .core.program_counter import counter_runs
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry, ConfigSubentry
@@ -133,6 +134,10 @@ class Appliance:
             self.parts = []  # the time mode replaces the parts of the day
         self.runs: list[Run] = []
         self.samples: list[tuple[datetime, float]] = []
+        self.counter_readings: list[tuple[datetime, float | None]] = []
+        """28-12: the energy counter's readings when there is no plug (``core.program_counter``)."""
+        self.counter_running: datetime | None = None
+        """The start of the programme the energy counter shows running, or None."""
         self.power_w: float | None = None
         self.power_since: datetime | None = None
         self.meter = RunMeter()
@@ -214,7 +219,14 @@ class Appliance:
             self.below_since = self.below_since or when
             self.low_since = (self.low_since or when) if watts >= WAIT_MIN_W else None
 
+    @property
+    def counts_runs(self) -> bool:
+        """No plug, but an energy counter: the runs come from the counter (28-12)."""
+        return self.power_entity is None and self.energy_entity is not None
+
     def running_at(self, now: datetime) -> bool | None:
+        if self.counts_runs:
+            return self.counter_running is not None
         if self.power_entity is None or self.power_w is None:
             return None
         if self.above_since is not None and (now - self.above_since).total_seconds() >= CONFIRM_S:
@@ -352,6 +364,18 @@ class ApplianceManager:
             new = [a for a in self.appliances.values() if a.power_entity and self._scanned.get(a.id) != a.power_entity]
             if new:
                 self._history = self.hass.async_create_background_task(self._learn_history(new), "zephyr: appliance history")
+        # 28-12: an appliance without a plug but with an energy counter learns its runs from it.
+        counting = [a for a in self.appliances.values() if a.counts_runs]
+        if counting:
+            for appliance in counting:
+                state = self.hass.states.get(appliance.energy_entity or "")
+                if state is not None:
+                    appliance.counter_readings.append((state.last_changed, _watts(state.state)))
+            entities = sorted({a.energy_entity for a in counting if a.energy_entity})
+            unsubs.append(async_track_state_change_event(self.hass, entities, self._counter_changed))
+            unread = [a for a in counting if self._scanned.get(a.id) != a.energy_entity]
+            if unread:
+                self.hass.async_create_background_task(self._learn_counter_history(unread), "zephyr: appliance counters")
         unsubs.append(async_track_time_interval(self.hass, self._tidy, timedelta(minutes=1)))
 
         def stop() -> None:
@@ -458,6 +482,68 @@ class ApplianceManager:
             self._scanned[appliance.id] = entity
         self._save()
         self._changed()
+
+    async def _learn_counter_history(self, appliances: list[Appliance]) -> None:
+        """Runs from the recorder's history of the energy counters (as for the plugs, once)."""
+        try:
+            from homeassistant.components.recorder.history import get_significant_states
+            from homeassistant.helpers.recorder import get_instance
+        except ImportError:  # pragma: no cover - recorder not available
+            return
+        start = dt_util.utcnow() - timedelta(days=HISTORY_DAYS)
+        entities = sorted({a.energy_entity for a in appliances if a.energy_entity})
+        try:
+            history = await get_instance(self.hass).async_add_executor_job(
+                lambda: get_significant_states(
+                    self.hass, start, None, entities, significant_changes_only=False, minimal_response=True, no_attributes=True
+                )
+            )
+        except Exception as err:
+            LOGGER.debug("Appliances: no counter history (%s)", err)
+            return
+        now = dt_util.utcnow()
+        for appliance in appliances:
+            readings = [
+                (at, _watts(_state_of(state)))
+                for state in history.get(appliance.energy_entity or "", [])
+                if (at := _changed_at(state)) is not None
+            ]
+            runs, _running = counter_runs(readings, appliance.kind, now)
+            known = {r.start for r in appliance.runs}
+            new = [r for r in runs if r.start not in known]
+            if new:
+                appliance.runs = sorted([*appliance.runs, *new], key=lambda r: r.start)[-RUNS_KEPT:]
+                LOGGER.debug("Appliance %s: %d runs from its energy counter", appliance.name, len(new))
+            self._scanned[appliance.id] = appliance.energy_entity or ""
+        self._save()
+        self._changed()
+
+    @callback
+    def _counter_changed(self, event: Event[EventStateChangedData]) -> None:
+        state = event.data["new_state"]
+        if state is None:
+            return
+        for appliance in self.appliances.values():
+            if appliance.counts_runs and appliance.energy_entity == state.entity_id:
+                appliance.counter_readings.append((state.last_changed, _watts(state.state)))
+                cutoff = dt_util.utcnow() - timedelta(hours=24)
+                appliance.counter_readings = [r for r in appliance.counter_readings if r[0] >= cutoff]
+                if self._counter_runs(appliance, dt_util.utcnow()):
+                    self._save()
+                    self._changed()
+
+    def _counter_runs(self, appliance: Appliance, now: datetime) -> bool:
+        """New finished runs and the running state from the counter; True when something changed."""
+        runs, running = counter_runs(appliance.counter_readings, appliance.kind, now)
+        changed = running != appliance.counter_running
+        appliance.counter_running = running
+        known = {r.start for r in appliance.runs}
+        for run in runs:
+            if run.start not in known:
+                appliance.runs = sorted([*appliance.runs, run], key=lambda r: r.start)[-RUNS_KEPT:]
+                self._consume(appliance.id, run.start)
+                changed = True
+        return changed
 
     @property
     def history_pending(self) -> bool:
@@ -579,6 +665,8 @@ class ApplianceManager:
             self._running = running_now
             self._changed(replan=False)
         for appliance in self.appliances.values():
+            if appliance.counts_runs and self._counter_runs(appliance, now):
+                changed = True
             if not appliance.samples:
                 continue
             series = [*appliance.samples, (now, appliance.power_w or 0.0)]
