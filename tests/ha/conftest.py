@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import asyncio
 import copy
+import os
 import threading
 import traceback
+import zlib
 from collections.abc import Generator
 from typing import Any
 from unittest.mock import patch
@@ -14,6 +16,22 @@ import pytest
 
 from conftest import load_fixture
 from custom_components.zephyr.core.client import ZendureTimeout
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """``ZEPHYR_SHARD=i/n`` runs only part i of n of the tests (CI runs the parts side by side:
+    in one job the suite took 12 minutes). Each test lands in a part by a hash of its id, so the
+    parts stay the same on every run and on every xdist worker."""
+    shard = os.environ.get("ZEPHYR_SHARD")
+    if not shard:
+        return
+    part, total = (int(x) for x in shard.split("/"))
+    keep, drop = [], []
+    for item in items:
+        (keep if zlib.crc32(item.nodeid.encode()) % total == part - 1 else drop).append(item)
+    if drop:
+        config.hook.pytest_deselected(items=drop)
+        items[:] = keep
 
 
 @pytest.fixture(autouse=True)
