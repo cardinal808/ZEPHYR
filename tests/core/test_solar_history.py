@@ -206,3 +206,23 @@ def test_careful_moves_part_of_the_way_to_the_lower_bound() -> None:
     assert out[1].estimate == 2.0
     assert out[2].estimate == 0.5  # a bound above the estimate: no move up
     assert careful(periods, 0.0) is periods
+
+
+def test_the_sets_own_solar_is_added_to_the_chosen_counters() -> None:
+    """28-12: with chosen counters (an inverter on the house wiring), panels on a set or an inverter
+    on its off-grid socket were not in the production the correction learns from."""
+    h = SolarHistory()
+    for hour, counter, sets in ((10, 100.0, 5000.0), (11, 101.5, 5000.4), (12, 103.5, 5001.0)):
+        h.record_counter("2026-06-01", hour, counter)
+        h.record_counter("2026-06-01", hour, sets, series="sets")
+    assert h.production_per_hour("2026-06-01") == {10: 1.9, 11: 2.6}
+    assert h.sets_per_hour("2026-06-01") == {10: 0.4, 11: 0.6}
+
+
+def test_sets_series_starting_later_is_no_step() -> None:
+    h = SolarHistory()
+    for hour, counter in ((10, 100.0), (11, 101.0), (12, 102.0)):
+        h.record_counter("2026-06-01", hour, counter)
+    h.record_counter("2026-06-01", 11, 5000.0, series="sets")
+    h.record_counter("2026-06-01", 12, 5000.5, series="sets")
+    assert h.production_per_hour("2026-06-01") == {10: 1.0, 11: 1.5}

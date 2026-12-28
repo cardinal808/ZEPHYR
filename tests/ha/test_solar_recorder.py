@@ -73,3 +73,5 @@ async def test_forecast_and_counter_are_stored(hass: HomeAssistant, fake_sets: F
     assert solar["recent"]["2026-11-23"]["counter"] == {"23": 1000.0}
     assert solar["recent"]["2026-11-24"]["counter"] == {"0": 1000.5}
     assert entry.runtime_data.solar.history.production_per_hour("2026-11-23") == {23: 0.5}
+    # 28-12: the sets' own solar is recorded next to the chosen counter, for the correction.
+    assert set(solar["recent"]["2026-11-23"]["sets"]) == {"23"}
