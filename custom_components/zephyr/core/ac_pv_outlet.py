@@ -53,6 +53,8 @@ class OutletState:
     backoff_until: float = 0.0
     passing: bool = False
     lifting: bool = False
+    fed_in: bool = False
+    """AC solar of at least ``NO_SUN_W`` was seen (28-12: the off-grid socket's inverter)."""
     sun: deque[tuple[float, float]] = field(default_factory=lambda: deque(maxlen=120))
     events: list[dict[str, Any]] = field(default_factory=list)
 
@@ -61,6 +63,8 @@ class OutletState:
 
     def observe(self, now: float, ac_pv_w: float | None) -> None:
         self.sun.append((now, max(ac_pv_w or 0.0, 0.0)))
+        if (ac_pv_w or 0.0) >= NO_SUN_W:
+            self.fed_in = True
         if self.since is not None and now - self.since >= CHECK_S and (ac_pv_w or 0.0) < NO_SUN_W:
             # The outlet charged from the grid, not from the sun: close it for a while.
             self.since = None
@@ -92,14 +96,22 @@ def adjust(
     floor_soc: float = 0.0,
     sun_expected_kw: float,
     curtail_now: bool,
+    pass_only: bool = False,
 ) -> dict[str, int] | None:
-    """The command to write instead of ``props`` for a Mix with an open AC port, or None to keep it."""
+    """The command to write instead of ``props`` for a Mix with an open AC port, or None to keep it.
+
+    ``pass_only`` (28-12, an inverter on the off-grid socket of a 2400 AC+): only the full rule.
+    That set takes the solar in by itself; it was lost only when the battery was full."""
     if sun_expected_kw < MIN_SUN_KW:
         state.since, state.passing = None, False
         return None
     if soc >= ceil_soc - FULL_MARGIN:
         state.since = None
         sun = state.recent_sun(now)
+        if pass_only and sun < NO_SUN_W and not curtail_now:
+            # The off-grid socket's inverter is held back while the set has nowhere to put its
+            # power: give it ``OUTLET_W`` way out, so it starts and the pass follows it.
+            sun = float(OUTLET_W)
         delivering = int(props.get("inputLimit", 0)) == 0
         if curtail_now or sun < NO_SUN_W or (delivering and int(props.get("outputLimit", 0)) >= sun):
             state.passing = False
@@ -108,6 +120,9 @@ def adjust(
         out = {"outputLimit": int(sun), "inputLimit": 0, "smartMode": 1}
         return {"acMode": DELIVER, **out} if ac_mode != DELIVER else out
     state.passing = False
+    if pass_only:
+        state.since, state.lifting = None, False
+        return None
     if soc < floor_soc + LIFT_SOC and int(props.get("outputLimit", 0)) == 0 and int(props.get("inputLimit", 0)) < LIFT_W:
         # Near the minimum: lift it first; the solar cannot come in below it.
         state.since = None

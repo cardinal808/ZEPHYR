@@ -64,3 +64,61 @@ def test_near_the_minimum_it_is_lifted_first() -> None:
     assert _adjust({"inputLimit": 300, "outputLimit": 0, "smartMode": 1}, state, 300, soc=11.0, floor_soc=10.0, ac_mode=1) is None
     assert _adjust(STOP, state, 310, soc=12.0, floor_soc=10.0)["inputLimit"] == OUTLET_W  # above: the outlet
     assert _adjust(STOP, OutletState(), 0, soc=9.0, floor_soc=10.0, sun_expected_kw=0.0) is None  # no sun: as now
+
+
+def test_offgrid_inverter_only_passes_when_full() -> None:
+    """28-12: a 2400 AC+ takes the solar of its off-grid socket in by itself; only with a full
+    battery it had nowhere to go. ``pass_only``: no outlet or lift, but the full rule."""
+    state = OutletState()
+    stop = {"acMode": 1, "inputLimit": 0, "outputLimit": 0, "smartMode": 1}
+    assert (
+        adjust(
+            dict(stop),
+            state=state,
+            now=0,
+            ac_mode=1,
+            soc=50,
+            ceil_soc=100,
+            floor_soc=10,
+            sun_expected_kw=2,
+            curtail_now=False,
+            pass_only=True,
+        )
+        is None
+    )
+    assert (
+        adjust(
+            dict(stop),
+            state=state,
+            now=0,
+            ac_mode=1,
+            soc=11,
+            ceil_soc=100,
+            floor_soc=10,
+            sun_expected_kw=2,
+            curtail_now=False,
+            pass_only=True,
+        )
+        is None
+    )
+    # Full, the inverter held back (no sun seen): a 150 W way out to get it going.
+    out = adjust(dict(stop), state=state, now=0, ac_mode=1, soc=100, ceil_soc=100, sun_expected_kw=2, curtail_now=False, pass_only=True)
+    assert out == {"acMode": 2, "outputLimit": 150, "inputLimit": 0, "smartMode": 1}
+    # Then it follows what the inverter gives.
+    state.observe(10, 820)
+    out = adjust(dict(stop), state=state, now=20, ac_mode=2, soc=100, ceil_soc=100, sun_expected_kw=2, curtail_now=False, pass_only=True)
+    assert out == {"outputLimit": 820, "inputLimit": 0, "smartMode": 1}
+    assert state.fed_in
+    # Not at a negative price with curtailing on, and not without sun expected.
+    assert (
+        adjust(
+            dict(stop), state=OutletState(), now=0, ac_mode=1, soc=100, ceil_soc=100, sun_expected_kw=2, curtail_now=True, pass_only=True
+        )
+        is None
+    )
+    assert (
+        adjust(
+            dict(stop), state=OutletState(), now=0, ac_mode=1, soc=100, ceil_soc=100, sun_expected_kw=0, curtail_now=False, pass_only=True
+        )
+        is None
+    )

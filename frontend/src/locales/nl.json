@@ -1208,9 +1208,9 @@
         "more": "Standaard 22 °C. De koelgraaddagen tellen vanaf hier."
       },
       "ac_pv_outlet": {
-        "label": "Proef: AC-zon van een Mix doorlaten",
-        "help": "SolarFlow Mix met een omvormer op de PV-IN AC-poort: nooit stil op 0 W als er zon verwacht wordt (hij laadt dan 150 W, zodat de zon de accu in kan), en bij een volle accu gaat de zon door naar huis en net.",
-        "more": "Gemeten: een Mix met beide limieten op 0 W laat geen zon van zijn AC-poort door, en bij een volle accu begrenst hij zijn eigen zon op wat hij levert. Met deze proef laadt een stilstaande Mix 150 W zolang het plan zon verwacht; blijft de AC-zon dan 2 minuten onder 50 W, dan kwam dat uit het net en wacht de proef 15 minuten. Bij een volle accu levert de Mix minstens de AC-zon van de laatste minuten (niet bij een negatieve prijs met afknijpen aan). Alles wat hij doet staat in het logboek."
+        "label": "Proef: AC-zon doorlaten (Mix, of omvormer op het off-grid stopcontact)",
+        "help": "SolarFlow Mix met een omvormer op de PV-IN AC-poort: nooit stil op 0 W als er zon verwacht wordt (hij laadt dan 150 W, zodat de zon de accu in kan), en bij een volle accu gaat de zon door naar huis en net. Een set met een omvormer op het off-grid stopcontact (2400 AC+): bij een volle accu gaat die zon door naar huis en net.",
+        "more": "Gemeten: een Mix met beide limieten op 0 W laat geen zon van zijn AC-poort door, en bij een volle accu begrenst hij zijn eigen zon op wat hij levert. Met deze proef laadt een stilstaande Mix 150 W zolang het plan zon verwacht; blijft de AC-zon dan 2 minuten onder 50 W, dan kwam dat uit het net en wacht de proef 15 minuten. Bij een volle accu levert de Mix minstens de AC-zon van de laatste minuten (niet bij een negatieve prijs met afknijpen aan). Alles wat hij doet staat in het logboek. Een 2400 AC+ met een omvormer op het off-grid stopcontact laadt die zon zelf; met deze proef levert hij bij een volle accu minstens wat die omvormer de laatste minuten gaf (en 150 W om hem op gang te helpen), zodat de zon niet verloren gaat."
       },
       "planner_rte": {
         "label": "Rendement heen en terug",

@@ -210,6 +210,11 @@ def parse_report(data: Mapping[str, Any]) -> SetReport:
     # Not on a Mix with its AC port open: its AC solar is not in these fields.
     pack_in, pack_out = _power(props, "packInputPower"), _power(props, "outputPackPower")
     solar_in = _power(props, "solarInputPower")
+    # 28-12: an inverter on the off-grid socket of a set without a PV-IN AC port (2400 AC+): what
+    # comes in there (``gridOffPower`` negative) is solar at the set, like its own DC solar. Not on
+    # a Mix: there the AC balance above has it.
+    raw_offgrid = _num(props, "gridOffPower", 0.0) or 0.0
+    inflow = -raw_offgrid if ac_pv_switch is None and -raw_offgrid > AC_PV_DEADBAND_W else 0.0
     stale = ac_pv_switch in (None, 0) and home_out > pack_in + solar_in + grid_in + STALE_MARGIN_W
     pass_value = _int(props, "pass") or 0
     ac_exchange = grid_in - home_out
@@ -233,9 +238,10 @@ def parse_report(data: Mapping[str, Any]) -> SetReport:
         output_home_power=home_out,
         charge_power_ac=_power(props, "outputPackPower"),
         deliver_power_ac=_power(props, "packInputPower"),
-        solar_power=_power(props, "solarInputPower"),
+        solar_power=solar_in + inflow,
         solar_power_inputs=solar_inputs,
         offgrid_power=_power(props, "gridOffPower"),
+        offgrid_inflow=round(inflow, 1),
         ac_exchange=ac_exchange,
         # OPDRACHT-offgrid-niet-als-laden: what the off-grid socket uses is not charging.
         battery_power_ac=battery_ac,
