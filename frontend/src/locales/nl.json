@@ -2571,7 +2571,9 @@
       "tap": "Bij klikken",
       "tap_expand": "Uitvergroten",
       "tap_panel": "Naar het ZEPHYR-paneel",
-      "tap_none": "Niets"
+      "tap_none": "Niets",
+      "hide_zero": "Rijen met 0 W verbergen",
+      "note": "Melding onderaan (bijv. airco)"
     },
     "prices_short": "Prijzen",
     "now_short": "nu",

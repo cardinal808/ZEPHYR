@@ -1,4 +1,5 @@
-// ZEPHYR dashboard cards: zephyr-prices-card, zephyr-sets-card and zephyr-overview-card.
+// ZEPHYR dashboard cards: zephyr-prices-card, zephyr-sets-card, zephyr-overview-card and
+// zephyr-now-card.
 // HA loads this small file on every page. The cards themselves (zephyr-cards-impl.js)
 // load only when a dashboard uses one, so other pages stay light.
 (() => {
@@ -37,6 +38,15 @@
         : "Use, sun, battery and grid now, the charge and the next step of the plan.",
       stub: {},
       size: 4,
+    },
+    {
+      type: "zephyr-now-card",
+      name: nl ? "ZEPHYR nu" : "ZEPHYR now",
+      description: nl
+        ? "Wat de accu nu doet en waar de stroom heen gaat, zoals de kaart Nu in het paneel."
+        : "What the battery does now and where the power goes, as the card Now in the panel.",
+      stub: {},
+      size: 5,
     },
   ];
 

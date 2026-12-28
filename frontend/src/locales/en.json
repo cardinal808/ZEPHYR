@@ -2571,7 +2571,9 @@
       "tap": "On click",
       "tap_expand": "Expand",
       "tap_panel": "Open the ZEPHYR panel",
-      "tap_none": "Nothing"
+      "tap_none": "Nothing",
+      "hide_zero": "Hide rows at 0 W",
+      "note": "Note at the bottom (e.g. airco)"
     },
     "prices_short": "Prices",
     "now_short": "now",

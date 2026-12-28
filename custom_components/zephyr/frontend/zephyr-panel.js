@@ -1760,7 +1760,9 @@ var st = {
 			tap: "On click",
 			tap_expand: "Expand",
 			tap_panel: "Open the ZEPHYR panel",
-			tap_none: "Nothing"
+			tap_none: "Nothing",
+			hide_zero: "Hide rows at 0 W",
+			note: "Note at the bottom (e.g. airco)"
 		},
 		prices_short: "Prices",
 		now_short: "now",
@@ -3222,7 +3224,9 @@ var st = {
 				tap: "Bij klikken",
 				tap_expand: "Uitvergroten",
 				tap_panel: "Naar het ZEPHYR-paneel",
-				tap_none: "Niets"
+				tap_none: "Niets",
+				hide_zero: "Rijen met 0 W verbergen",
+				note: "Melding onderaan (bijv. airco)"
 			},
 			prices_short: "Prijzen",
 			now_short: "nu",
@@ -3653,7 +3657,7 @@ function pt(e, t) {
 	return r && ft.has(r) ? F(t, `ws_errors.${r}`, n.translation_placeholders ?? {}) : n.message ?? String(e);
 }
 // src/build.ts
-var mt = "zephyr-build:4fb3c87960c9", ht = mt.slice(13);
+var mt = "zephyr-build:4fb3af1fcfab", ht = mt.slice(13);
 function gt(e) {
 	return !!e && ht !== "dev" && e !== ht;
 }
