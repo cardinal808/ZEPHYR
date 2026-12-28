@@ -443,6 +443,56 @@ export function groupSections(fields: SettingField[]): string[] {
   return out;
 }
 
+/** A Belgian contract (OPDRACHT-ui-belgisch-eigen-contract, mock 28-12): these fields together in
+ * a box, in the order of the price formula. */
+export const BE_CONTRACT_KEYS = [
+  "tariff_fixed_import",
+  "tariff_factor",
+  "tariff_markup_import",
+  "tariff_factor_export",
+  "tariff_markup_export",
+  "tariff_certificates_kwh",
+  "tariff_fixed_per_day",
+] as const;
+
+/** Dutch-only tariff fields, hidden in Belgium: no net metering there, and the fixed fee per day
+ * and the capacity tariff take the place of the fixed costs per month. */
+export const NL_ONLY_TARIFF_KEYS = [
+  "tariff_markup_export_in_saldo",
+  "tariff_fixed_month",
+] as const;
+
+/** The locale key of a field's label, help or more: in Belgium some read differently (the import
+ * margin is the energy price with a fixed price for use; the export margin is the injection). */
+export function tariffTextKey(
+  key: string,
+  part: "label" | "help" | "more",
+  belgium: boolean,
+  fixedImport: boolean,
+): string {
+  if (belgium) {
+    if (key === "tariff_markup_import" && fixedImport)
+      return `settings.be.energy_price.${part}`;
+    if (key === "tariff_markup_export")
+      return `settings.be.injection_margin.${part}`;
+    if (key === "tariff_factor_export" && fixedImport && part === "help")
+      return "settings.be.factor_export_fixed_help";
+  }
+  return `settings.fields.${key}.${part}`;
+}
+
+/** Whether a tariff field shows for this country and contract (on top of its own `show_if`). */
+export function tariffFieldShown(
+  key: string,
+  belgium: boolean,
+  fixedImport: boolean,
+): boolean {
+  if (!belgium) return true;
+  // With a fixed price for use the factor is 0 whatever is filled in.
+  if (key === "tariff_factor" && fixedImport) return false;
+  return !(NL_ONLY_TARIFF_KEYS as readonly string[]).includes(key);
+}
+
 /** Charging from solar (Bronnen → Zon, 1-12): these fields together in a box. */
 export const SOLAR_CHARGE_KEYS = [
   "solar_start_power",
@@ -1010,7 +1060,21 @@ export class ZephyrSettings extends LitElement {
   }
 
   private label(key: string): string {
-    return this.tr(`settings.fields.${key}.label`);
+    return this.tr(this.textKey(key, "label"));
+  }
+
+  private textKey(key: string, part: "label" | "help" | "more"): string {
+    return tariffTextKey(key, part, this.belgium(), this.fixedImport());
+  }
+
+  private belgium(): boolean {
+    const f = this.fieldByKey("tariff_country");
+    return (f ? this.shown(f) : null) === "BE";
+  }
+
+  private fixedImport(): boolean {
+    const f = this.fieldByKey("tariff_fixed_import");
+    return f ? this.shown(f) === true : false;
   }
 
   protected override render(): TemplateResult {
@@ -1983,6 +2047,11 @@ export class ZephyrSettings extends LitElement {
     }
     // A fixed or variable contract (0.8.179): no margins on the market price.
     if (f.tariff && this.supplier() === "fixed") return false;
+    if (
+      f.key.startsWith("tariff_") &&
+      !tariffFieldShown(f.key, this.belgium(), this.fixedImport())
+    )
+      return false;
     // After saldering (1-1-2027) the markup within it no longer applies (OPDRACHT-ui-tarieven-tabel).
     if (f.key === "tariff_markup_export_in_saldo" && salderingEnded(this.view))
       return false;
@@ -2038,11 +2107,22 @@ export class ZephyrSettings extends LitElement {
       (SOLAR_CHARGE_KEYS as readonly string[]).includes(f.key);
     const boxSection = "solar_charge";
     let sectionBoxed = false;
+    const isBe = (f: SettingField) =>
+      this.belgium() && (BE_CONTRACT_KEYS as readonly string[]).includes(f.key);
+    let beBoxed = false;
     const out: TemplateResult[] = [];
     let boxed = false;
     let phaseBoxed = false;
     for (const f of fields) {
-      if (inBox(f)) {
+      if (isBe(f)) {
+        if (!beBoxed) {
+          beBoxed = true;
+          const be = BE_CONTRACT_KEYS.map((k) =>
+            fields.find((x) => x.key === k),
+          ).filter((x): x is SettingField => !!x && this.visible(x));
+          if (be.length) out.push(this.renderBeContract(be));
+        }
+      } else if (inBox(f)) {
         if (!sectionBoxed) {
           sectionBoxed = true;
           out.push(
@@ -2110,6 +2190,19 @@ export class ZephyrSettings extends LitElement {
               }`,
         )}
       </div>
+    </li>`;
+  }
+
+  /** The Belgian contract in one box, in the order of the price formula (mock 28-12). */
+  private renderBeContract(fields: SettingField[]): TemplateResult {
+    return html`<li class="cbox sbox">
+      <div class="cbh">
+        <b>${this.tr("settings.be.contract")}</b>
+      </div>
+      <p class="cbd">${this.tr("settings.be.contract_sub")}</p>
+      <ul>
+        ${fields.map((f) => this.renderField(f))}
+      </ul>
     </li>`;
   }
 
@@ -2647,11 +2740,11 @@ export class ZephyrSettings extends LitElement {
             ${f.key in this.draft ? html`<span class="pending">${this.tr("settings.not_saved")}</span>` : nothing}
             ${this.saved === f.key ? html`<span class="saved" role="status">${this.tr("settings.saved")}</span>` : nothing}
           </div>
-          <span class="help">${this.tr(`settings.fields.${f.key}.help`)}</span>
+          <span class="help">${this.tr(this.textKey(f.key, "help"))}</span>
           ${
             open
               ? html`<div class="more" role="note">
-                  ${this.tr(`settings.fields.${f.key}.more`, {
+                  ${this.tr(this.textKey(f.key, "more"), {
                     in_use:
                       f.in_use === undefined || f.in_use === null
                         ? "–"
