@@ -21,8 +21,9 @@ MAX_POWER = 100_000.0
 """W: no estimate above this (a counter that jumps after a gap)."""
 
 
-def watts(state: str | None, unit: str | None) -> float | None:
-    """Power of one sensor state in W (kW and MW converted); None when not a number."""
+def watts(state: str | None, unit: str | None, either_sign: bool = False) -> float | None:
+    """Power of one sensor state in W (kW and MW converted); None when not a number. Negative is
+    0, or with ``either_sign`` its size (a meter that shows production as export)."""
     if state is None:
         return None
     try:
@@ -30,7 +31,7 @@ def watts(state: str | None, unit: str | None) -> float | None:
     except ValueError:
         return None
     factor = {"kW": 1000.0, "MW": 1_000_000.0}.get(unit or "W", 1.0)
-    return max(0.0, value * factor)
+    return abs(value * factor) if either_sign else max(0.0, value * factor)
 
 
 def total(values: list[float | None]) -> float | None:

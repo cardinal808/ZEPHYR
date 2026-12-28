@@ -205,10 +205,11 @@ SOLAR_NIGHT_W: Final = 15.0
 
 
 def _solar_w(state: Any) -> float | None:
-    """One inverter's power (W); a small reading (night) counts as 0."""
+    """One inverter's power (W); a small reading (night) counts as 0. Either sign: a kWh meter on
+    the inverter's group shows its production as export, negative (28-12: a user's solar was 0)."""
     if state is None:
         return None
-    value = watts(state.state, state.attributes.get("unit_of_measurement"))
+    value = watts(state.state, state.attributes.get("unit_of_measurement"), either_sign=True)
     if value is None:
         return None
     return 0.0 if value < SOLAR_NIGHT_W else value
