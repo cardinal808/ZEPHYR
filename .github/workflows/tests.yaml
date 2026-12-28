@@ -54,20 +54,30 @@ jobs:
         run: pytest tests/core tests/scenarios -p no:homeassistant
 
   homeassistant:
-    name: Integration (Home Assistant)
+    name: Integration (Home Assistant) ${{ matrix.shard }}/3
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The suite took 12 minutes in one job: three parts side by side (tests/ha/conftest.py).
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements_test_ha.txt
       - name: Install
         run: pip install -r requirements_test_ha.txt
       - name: Mypy (strict)
+        if: matrix.shard == 1
         run: mypy custom_components/zephyr
       - name: Pytest (Home Assistant)
-        # In parallel over the runner's cores (4 on ubuntu-latest): the suite took 12+ minutes in a row.
+        # In parallel over the runner's cores (4 on ubuntu-latest), and one part of three per job.
         # --durations: the slowest tests in the log, to see what grows.
+        env:
+          ZEPHYR_SHARD: ${{ matrix.shard }}/3
         run: pytest tests/ha -n auto --durations=15
 
   frontend:
