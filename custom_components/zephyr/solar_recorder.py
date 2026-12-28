@@ -122,6 +122,8 @@ class SolarRecorder:
         self.energy_entities: list[str] = solar_counter_entities(options)
         self.history = SolarHistory()
         self.sets_total: Callable[[], float | None] = lambda: None
+        self.sets_energy: Callable[[], float | None] = lambda: None
+        """28-12: the sets' own solar counter (kWh), also with chosen counters: added to them."""
         """OPDRACHT-zon-van-sets-zonder-externe-teller S2: the sets' own solar counter (kWh), used
         as the production when no solar counter is chosen and the sets have PV (set at setup)."""
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}.solar_history")
@@ -298,6 +300,12 @@ class SolarRecorder:
                     continue
                 local = dt_util.as_local(self._moment(row["start"])).replace(minute=0, second=0, microsecond=0, tzinfo=None)
                 out[local] = out.get(local, 0.0) + float(value)
+        # 28-12: the sets' own solar, from ZEPHYR's record (no statistics of it), where recorded.
+        for day in self.history.days:
+            for hour, kwh in self.history.sets_per_hour(day).items():
+                moment = datetime.combine(date.fromisoformat(day), datetime.min.time()).replace(hour=hour)
+                if moment in out:
+                    out[moment] += kwh
         return out
 
     async def _forecast_daily(self) -> dict[date, float]:
@@ -453,8 +461,20 @@ class SolarRecorder:
         kwh = solar_counter_total(self.hass, self.energy_entities) if self.energy_entities else self.sets_total()
         if kwh is None:
             return  # no counter, or one is not readable: skip this hour
-        self.history.record_counter(local_now.date().isoformat(), local_now.hour, kwh)
+        day = local_now.date().isoformat()
+        self.history.record_counter(day, local_now.hour, kwh)
+        if self.energy_entities and self._add_sets():
+            sets = self.sets_energy()
+            if sets is not None:
+                self.history.record_counter(day, local_now.hour, sets, series="sets")
         self._store.async_delay_save(self.history.as_dict, 10)
+
+    def _add_sets(self) -> bool:
+        """Add the sets' own solar to the chosen counters: not when one of them is ZEPHYR's own
+        sensor (it holds the sets' solar already)."""
+        from .solar_counters import own_skipped
+
+        return own_skipped(self.hass, self.energy_entities) == list(self.energy_entities)
 
     def record_forecast(self, local_now: datetime) -> None:
         periods = self.forecast_periods()

@@ -195,9 +195,11 @@ class SolarHistory:
         self._prune(day)
         return True
 
-    def record_counter(self, day: str, hour: int, kwh: float) -> None:
-        """Production counter at the start of ``hour`` (0–23) on ``day``. The first reading per hour counts."""
-        counter = self.days.setdefault(day, {}).setdefault("counter", {})
+    def record_counter(self, day: str, hour: int, kwh: float, series: str = "counter") -> None:
+        """Production counter at the start of ``hour`` (0–23) on ``day``. The first reading per hour
+        counts. ``series`` ``sets`` (28-12): the sets' own solar next to chosen counters, kept apart
+        so neither one's start or reset shows up as the other's step."""
+        counter = self.days.setdefault(day, {}).setdefault(series, {})
         counter.setdefault(str(hour), round(kwh, 4))
         self._prune(day)
 
@@ -226,10 +228,25 @@ class SolarHistory:
         repair = self.days.get(day, {}).get("repair")
         if isinstance(repair, Mapping):
             # Repaired by zephyr.repair_day: the rebuilt hours, or unknown after an estimate.
-            return {} if repair.get("unknown") else {int(h): float(v) for h, v in (repair.get("hours") or {}).items()}
-        readings = {int(h): v for h, v in self.days.get(day, {}).get("counter", {}).items()}
+            out = {} if repair.get("unknown") else {int(h): float(v) for h, v in (repair.get("hours") or {}).items()}
+        else:
+            out = self._per_hour(day, "counter")
+        if not out:
+            return out
+        # 28-12: the sets' own solar (panels on a set, an inverter on its off-grid socket) is not
+        # in the chosen counters; added where it was recorded.
+        for hour, kwh in self._per_hour(day, "sets").items():
+            out[hour] = round(out.get(hour, 0.0) + kwh, 4)
+        return out
+
+    def sets_per_hour(self, day: str) -> dict[int, float]:
+        """kWh per hour of the sets' own solar on ``day`` (recorded next to chosen counters)."""
+        return self._per_hour(day, "sets")
+
+    def _per_hour(self, day: str, series: str) -> dict[int, float]:
+        readings = {int(h): v for h, v in self.days.get(day, {}).get(series, {}).items()}
         next_day = (dt.date.fromisoformat(day) + dt.timedelta(days=1)).isoformat()
-        midnight = self.days.get(next_day, {}).get("counter", {}).get("0")
+        midnight = self.days.get(next_day, {}).get(series, {}).get("0")
         if midnight is not None:
             readings[24] = midnight
         out: dict[int, float] = {}
