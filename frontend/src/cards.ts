@@ -33,7 +33,19 @@ import {
   type SetInfo,
   type SetsView,
 } from "./sets";
-import { batteryEta, nowFlows } from "./now";
+import {
+  NOW_ROW_MIN_W,
+  batteryEta,
+  nowBattery,
+  nowFlows,
+  nowNote,
+  nowRows,
+  p1Display,
+  type NowRow,
+  type NowSource,
+} from "./now";
+import { aircoLine } from "./airco";
+import { actionFill } from "./theme";
 import type { Now, SubscribeEvent } from "./types";
 import { isDark, theme, THEME_EVENT } from "./theme";
 import type { HomeAssistant } from "./types";
@@ -61,6 +73,17 @@ export interface PricesCardConfig {
 
 /** A click on the card: a larger view over the dashboard, the ZEPHYR panel, or nothing. */
 export type TapAction = "expand" | "panel" | "none";
+
+export interface NowCardConfig {
+  type: string;
+  title?: string;
+  /** Hide the rows where nothing flows (default off: the seven rows as in the panel). */
+  hide_zero?: boolean;
+  /** The line at the bottom: an airco not from the battery, or why ZEPHYR does what it does (default on). */
+  note?: boolean;
+  /** Missing = the ZEPHYR panel; this card has no larger view. */
+  tap?: Exclude<TapAction, "expand">;
+}
 
 export interface OverviewCardConfig {
   type: string;
@@ -1324,13 +1347,16 @@ type SchemaItem =
 type Schema = SchemaItem[];
 
 /** The editor's choice what a click on the card does (expand, the panel, nothing). */
-function tapItem(lang: Lang): SchemaItem {
+function tapItem(
+  lang: Lang,
+  values: readonly TapAction[] = ["expand", "panel", "none"],
+): SchemaItem {
   return {
     name: "tap",
     selector: {
       select: {
         mode: "dropdown",
-        options: (["expand", "panel", "none"] as const).map((value) => ({
+        options: values.map((value) => ({
           value,
           label: t(lang, `card.opt.tap_${value}`),
         })),
@@ -1832,6 +1858,310 @@ export class ZephyrOverviewCardEditorBody extends ZephyrEditorBase<OverviewCardC
   }
   protected override data(config: OverviewCardConfig): OverviewCardConfig {
     return { ...config, next: config.next !== false };
+  }
+  protected label(name: string): string {
+    return t(this.uiLang, `card.opt.${name}`);
+  }
+}
+
+/** The rows of the card *ZEPHYR nu*: the panel's seven, or only those where something flows
+ * (groups left empty drop out). */
+export function nowCardRows(
+  paths: Record<string, number>,
+  hideZero: boolean,
+): NowRow[][] {
+  const groups = nowRows(paths);
+  if (!hideZero) return groups;
+  return groups
+    .map((g) => g.filter((r) => r.w >= NOW_ROW_MIN_W))
+    .filter((g) => g.length);
+}
+
+/** Mock 28-12: the card *Nu* of the panel on a dashboard, optionally without the 0 W rows. */
+@element("zephyr-now-card-body")
+export class ZephyrNowCardBody extends ZephyrCardBase {
+  @property({ attribute: false }) config: NowCardConfig = { type: "" };
+  @state() private now?: Now;
+  private unsub?: () => Promise<void> | void;
+  private subscribing = false;
+
+  protected get every(): number {
+    return SETS_REFRESH_MS;
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    const u = this.unsub;
+    this.unsub = undefined;
+    void u?.();
+  }
+
+  /** Live from the subscription; the timer only renews it when HA dropped it. */
+  protected async load(): Promise<void> {
+    if (this.unsub || this.subscribing || !this.hass) return;
+    this.subscribing = true;
+    try {
+      this.unsub = await this.hass.connection.subscribeMessage<SubscribeEvent>(
+        (e) => {
+          if (e.type === "now") this.now = e.data;
+          else this.unsub = undefined;
+        },
+        { type: "zephyr/subscribe" },
+      );
+    } finally {
+      this.subscribing = false;
+    }
+  }
+
+  private w(v: number): string {
+    return `${numberFormat(this.locale, { maximumFractionDigits: 0 }).format(Math.round(v))} W`;
+  }
+
+  protected override render(): TemplateResult {
+    const n = this.now;
+    const c = this.config;
+    const tap = c.tap === "none" ? "none" : "panel";
+    if (!n)
+      return html`<ha-card
+        >${this.error ? html`<p class="err">${this.error}</p>` : html`<div class="skel"></div>`}</ha-card
+      >`;
+    const action = n.action ?? "standby";
+    const battery = nowBattery(n);
+    const power =
+      battery !== null && Math.abs(battery) >= 10
+        ? ` · ${this.w(Math.abs(battery)).replace(" ", "\u00a0")}`
+        : "";
+    const groups =
+      n.grid_w !== null
+        ? nowCardRows(nowFlows(n, "computed").paths, c.hide_zero === true)
+        : [];
+    const p1 = n.grid_w !== null ? p1Display(n.grid_w, this.locale) : null;
+    const showNote = c.note !== false;
+    const airco = showNote
+      ? aircoLine(n.excluded, this.uiLang, this.locale)
+      : null;
+    const note = showNote ? nowNote(n.reason_code) : "hide";
+    return html`<ha-card
+      class=${tap === "none" ? "" : "tap"}
+      @click=${(e: Event) => {
+        if (!e.composedPath().some((el) => el instanceof HTMLDialogElement))
+          this.tapCard(tap);
+      }}
+    >
+      <div class="nlabel">
+        <span class="dot" style="background:${actionFill(action)}"></span
+        >${c.title ?? this.tr("now.title")}
+      </div>
+      <div class="ntop">
+        <b class="nbig"
+          >${n.action ? this.tr(`action.${action}`) + power : this.tr("now.waiting")}</b
+        >
+        ${
+          p1
+            ? html`<div class="p1 ${p1.kind}">
+                <strong>${p1.text}</strong>
+                <span>${this.tr(`now.p1_${p1.kind}`)}</span>
+              </div>`
+            : nothing
+        }
+      </div>
+      ${
+        groups.length
+          ? html`<table class="nowrows">
+              ${groups.map(
+                (g, i) =>
+                  html`<tbody class=${i ? "out" : ""}>
+                    ${g.map((r) => this.row(r))}
+                  </tbody>`,
+              )}
+            </table>`
+          : nothing
+      }
+      ${
+        airco
+          ? html`<p class=${airco.allowed ? "airco allowed" : "airco"}>
+              ${airco.text}${airco.detail ? html`<span class="adetail">${airco.detail}</span>` : nothing}
+            </p>`
+          : nothing
+      }
+      ${
+        note !== "hide" && n.reason
+          ? html`<p class=${note === "warn" ? "nownote warn" : "nownote"}>
+              ${n.reason[this.uiLang]}
+            </p>`
+          : nothing
+      }
+    </ha-card>`;
+  }
+
+  private row(r: NowRow): TemplateResult {
+    return html`<tr class=${r.w >= NOW_ROW_MIN_W ? "" : "zero"}>
+      <th scope="row">
+        <span class="sw" style="background:${NOW_COLOUR[r.from]}"></span
+        >${this.tr(`house.src_${r.from}`)} → ${this.tr(`house.dst_${r.to}`)}
+      </th>
+      <td>${this.w(r.w)}</td>
+    </tr>`;
+  }
+
+  static override styles = [
+    ...ZephyrCardBase.styles,
+    css`
+      ha-card {
+        padding: 14px 16px;
+      }
+      .nlabel {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--z-muted);
+      }
+      .dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        flex: none;
+      }
+      .ntop {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        margin: 6px 0 10px;
+      }
+      .nbig {
+        font-family: var(--z-font-head);
+        font-size: 24px;
+        line-height: 1.2;
+      }
+      .p1 {
+        flex: none;
+        text-align: right;
+        line-height: 1.15;
+        white-space: nowrap;
+      }
+      .p1 strong {
+        display: block;
+        font-family: var(--z-font-head);
+        font-size: 20px;
+        font-variant-numeric: tabular-nums;
+      }
+      .p1 span {
+        font-size: 12px;
+        color: var(--z-muted);
+      }
+      .p1.import strong {
+        color: var(--z-import);
+      }
+      .p1.export strong {
+        color: var(--z-export);
+      }
+      .nowrows {
+        width: 100%;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+        font-size: 14px;
+      }
+      .nowrows th {
+        text-align: left;
+        font-weight: 400;
+        padding: 2px 0;
+        white-space: nowrap;
+      }
+      .nowrows td {
+        text-align: right;
+        padding: 2px 0;
+        white-space: nowrap;
+      }
+      .nowrows tbody.out tr:first-child th,
+      .nowrows tbody.out tr:first-child td {
+        border-top: 1px solid var(--z-border);
+        padding-top: 6px;
+      }
+      .nowrows tbody:not(.out) tr:last-child th,
+      .nowrows tbody:not(.out) tr:last-child td {
+        padding-bottom: 6px;
+      }
+      .nowrows tr.zero {
+        color: var(--z-muted);
+        opacity: 0.75;
+      }
+      .nowrows .sw {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        margin-right: 8px;
+      }
+      .airco {
+        margin: 10px 0 0;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.5;
+      }
+      .airco.allowed {
+        font-weight: 400;
+        color: var(--z-muted);
+      }
+      .airco .adetail {
+        display: block;
+        font-size: 13px;
+        font-weight: 400;
+        color: var(--z-muted);
+      }
+      .nownote {
+        margin: 10px 0 0;
+        font-size: 13px;
+        color: var(--z-muted);
+      }
+      .nownote.warn {
+        color: var(--z-warn-text);
+      }
+      .skel {
+        height: 220px;
+        border-radius: 12px;
+        background: var(--z-track);
+      }
+    `,
+  ];
+}
+
+/** The colour of the source, so each group of rows has one colour (as in the panel). */
+const NOW_COLOUR: Record<NowSource, string> = {
+  sun: "var(--z-solar)",
+  grid: "var(--z-import)",
+  batt: "var(--z-deliver)",
+};
+
+@element("zephyr-now-card-editor-body")
+export class ZephyrNowCardEditorBody extends ZephyrEditorBase<NowCardConfig> {
+  protected schema(): Schema {
+    return [
+      { name: "title", selector: { text: {} } },
+      { name: "hide_zero", selector: { boolean: {} } },
+      { name: "note", selector: { boolean: {} } },
+      // No larger view: the card already shows everything (mock 28-12).
+      tapItem(this.uiLang, ["panel", "none"]),
+    ];
+  }
+  protected override data(c: NowCardConfig): NowCardConfig {
+    return {
+      ...c,
+      hide_zero: c.hide_zero === true,
+      note: c.note !== false,
+      tap: c.tap ?? "panel",
+    };
+  }
+  protected override clean(c: NowCardConfig): NowCardConfig {
+    const out = { ...c };
+    if (!out.hide_zero) delete out.hide_zero;
+    if (out.note !== false) delete out.note;
+    if (out.tap === "panel") delete out.tap;
+    return out;
   }
   protected label(name: string): string {
     return t(this.uiLang, `card.opt.${name}`);

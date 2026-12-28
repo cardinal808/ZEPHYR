@@ -998,6 +998,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrConfigEntry) -> bo
         return float(energy.counters.totals.get("solar") or 0.0)
 
     runtime.solar.sets_total = sets_solar
+
+    def sets_energy() -> float | None:
+        energy = runtime.energy
+        if energy is None:
+            return None
+        value = energy.counters.totals.get("solar")
+        return None if value is None else float(value)
+
+    runtime.solar.sets_energy = sets_energy
     if runtime.solar.enabled:
         entry.async_on_unload(await runtime.solar.async_start())
     from .temperature_use import TemperatureUse
