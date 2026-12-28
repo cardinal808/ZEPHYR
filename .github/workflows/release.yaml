@@ -19,7 +19,15 @@ on:
   schedule:
     - cron: "17 2 * * *"  # 02:17 UTC = 03:17 in winter, 04:17 in summer
     - cron: "47 3-9 * * *"  # catch-ups 04:47 … 10:47 in winter
+  # By hand, and (29-12) from an outside cron service at night with input nightly=true: that call
+  # counts as a scheduled run (nothing once a beta was made today), as GitHub's own schedule
+  # drops runs often. By hand, without the input: always runs.
   workflow_dispatch:
+    inputs:
+      nightly:
+        description: "Called by the nightly cron (skip when a beta was made today)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -39,8 +47,9 @@ jobs:
       - name: Change notes to a beta
         env:
           EVENT: ${{ github.event_name }}
+          NIGHTLY: ${{ github.event_name == 'schedule' || inputs.nightly == true }}
         run: |
-          if [ "$EVENT" = schedule ] && [ -n "$(git log -1 --since="$(date -u +%Y-%m-%dT00:00:00Z)" --grep='^Version ' --format=%H)" ]; then
+          if [ "$NIGHTLY" = true ] && [ -n "$(git log -1 --since="$(date -u +%Y-%m-%dT00:00:00Z)" --grep='^Version ' --format=%H)" ]; then
             echo "A beta was already made today: this catch-up does nothing." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
