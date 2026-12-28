@@ -799,8 +799,8 @@
       },
       "tariff_fixed_import": {
         "label": "Vaste prijs voor verbruik",
-        "help": "België: je betaalt een vaste energieprijs per kWh (geen Belpex). Vul die prijs in bij de inkoopvergoeding, excl. btw.",
-        "more": "Met een vaste prijs voor verbruik rekent ZEPHYR zonder Belpex voor afname (factor 0). Vul je energieprijs per kWh in bij de inkoopvergoeding, zonder btw zoals op de tariefkaart (een prijs met 6 % btw deel je door 1,06). Netkosten, heffingen en het capaciteitstarief van je netgebied komen uit de tarieventabel. Je injectie blijft op Belpex: vul daarvoor de factor en de opslag van je injectieformule in. Kies als leverancier *Eigen opslagen*, of een Vlaamse leverancier en vul de bedragen van je eigen contract in."
+        "help": "Je betaalt een vaste energieprijs per kWh (geen Belpex). Die vul je in bij Energieprijs per kWh.",
+        "more": "Met een vaste prijs voor verbruik rekent ZEPHYR zonder Belpex voor afname (factor 0). Vul je energieprijs per kWh in bij *Energieprijs per kWh*, zonder btw zoals op de tariefkaart (een prijs met 6 % btw deel je door 1,06). Netkosten, heffingen en het capaciteitstarief van je netgebied komen uit de tarieventabel. Je injectie blijft op Belpex: vul daarvoor de factor en de opslag van je injectieformule in. Kies als leverancier *Eigen opslagen*, of een Vlaamse leverancier en vul de bedragen van je eigen contract in."
       },
       "tariff_factor": {
         "label": "Factor op Belpex (afname)",
@@ -1604,7 +1604,22 @@
     "sf_prev_error": "Gemiddelde fout per dag, laatste {n} dagen",
     "sf_prev_on": "Staat aan: de planner rekent met het gecorrigeerde getal.",
     "sf_prev_off": "Staat uit: de planner rekent met de verwachting zelf; dit is ter vergelijking.",
-    "sf_prev_more": "Per dag in Diagnose"
+    "sf_prev_more": "Per dag in Diagnose",
+    "be": {
+      "contract": "Eigen contract (België)",
+      "contract_sub": "Alle bedragen zonder btw, zoals op je tariefkaart (een prijs met 6 % btw deel je door 1,06). Leeg: de waarde uit de tarieventabel.",
+      "energy_price": {
+        "label": "Energieprijs per kWh",
+        "help": "Je vaste prijs per kWh, zonder btw, zoals op je tariefkaart.",
+        "more": "Met een vaste prijs voor verbruik rekent ZEPHYR zonder Belpex voor afname. Vul hier je energieprijs per kWh in, zonder btw (een prijs met 6 % btw deel je door 1,06). Netkosten, heffingen en het capaciteitstarief komen uit de tarieventabel van je netgebied."
+      },
+      "injection_margin": {
+        "label": "Opslag injectie",
+        "help": "Bij Belpex opgeteld (een inhouding is negatief), zonder btw. Leeg: de tabel.",
+        "more": "Je injectieprijs is factor × Belpex + deze opslag. Houdt je leverancier iets in, vul het negatief in, bijvoorbeeld −0,012. Krijg je een vaste injectieprijs, zet dan de factor voor injectie op 0 en vul de prijs hier in. Leeg: de waarde uit de tabel."
+      },
+      "factor_export_fixed_help": "De factor op Belpex in je injectieformule, bijvoorbeeld 0,95. Leeg: 1,0."
+    }
   },
   "airco": {
     "blocked": "{name} {kw} · niet uit de accu",

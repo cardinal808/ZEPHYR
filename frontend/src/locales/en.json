@@ -799,8 +799,8 @@
       },
       "tariff_fixed_import": {
         "label": "Fixed price for use",
-        "help": "Belgium: you pay a fixed energy price per kWh (no Belpex). Fill in that price as the import margin, excl. VAT.",
-        "more": "With a fixed price for use ZEPHYR uses no Belpex for use (factor 0). Fill in your energy price per kWh as the import margin, excl. VAT as on the tariff sheet (a price with 6 % VAT divided by 1.06). Grid costs, levies and the capacity tariff of your grid area come from the tariff table. Your injection stays on Belpex: fill in the factor and the margin of your injection formula. Choose *Own margins* as the supplier, or a Flemish supplier, and fill in the amounts of your own contract."
+        "help": "You pay a fixed energy price per kWh (no Belpex). Fill it in at Energy price per kWh.",
+        "more": "With a fixed price for use ZEPHYR uses no Belpex for use (factor 0). Fill in your energy price per kWh at *Energy price per kWh*, excl. VAT as on the tariff sheet (a price with 6 % VAT divided by 1.06). Grid costs, levies and the capacity tariff of your grid area come from the tariff table. Your injection stays on Belpex: fill in the factor and the margin of your injection formula. Choose *Own margins* as the supplier, or a Flemish supplier, and fill in the amounts of your own contract."
       },
       "tariff_factor": {
         "label": "Factor on Belpex (use)",
@@ -1604,7 +1604,22 @@
     "sf_prev_error": "Mean error per day, last {n} days",
     "sf_prev_on": "On: the planner uses the corrected figure.",
     "sf_prev_off": "Off: the planner uses the forecast itself; this is for comparison.",
-    "sf_prev_more": "Per day in Diagnostics"
+    "sf_prev_more": "Per day in Diagnostics",
+    "be": {
+      "contract": "Own contract (Belgium)",
+      "contract_sub": "All amounts excl. VAT, as on your tariff sheet (a price with 6 % VAT divided by 1.06). Empty: the value from the tariff table.",
+      "energy_price": {
+        "label": "Energy price per kWh",
+        "help": "Your fixed price per kWh, excl. VAT, as on your tariff sheet.",
+        "more": "With a fixed price for use ZEPHYR uses no Belpex for use. Fill in your energy price per kWh here, excl. VAT (a price with 6 % VAT divided by 1.06). Grid costs, levies and the capacity tariff come from the tariff table of your grid area."
+      },
+      "injection_margin": {
+        "label": "Injection margin",
+        "help": "Added to Belpex (a deduction is negative), excl. VAT. Empty: the table.",
+        "more": "Your injection price is factor × Belpex + this margin. If your supplier keeps a fee, enter it negative, e.g. −0.012. With a fixed injection price, set the injection factor to 0 and fill in the price here. Empty: the table's value."
+      },
+      "factor_export_fixed_help": "The factor on Belpex in your injection formula, for example 0.95. Empty: 1.0."
+    }
   },
   "airco": {
     "blocked": "{name} {kw} · not from the battery",
