@@ -81,8 +81,8 @@ export interface NowCardConfig {
   hide_zero?: boolean;
   /** The line at the bottom: an airco not from the battery, or why ZEPHYR does what it does (default on). */
   note?: boolean;
-  /** Missing = the ZEPHYR panel. */
-  tap?: TapAction;
+  /** Missing = the ZEPHYR panel; this card has no larger view. */
+  tap?: Exclude<TapAction, "expand">;
 }
 
 export interface OverviewCardConfig {
@@ -1347,13 +1347,16 @@ type SchemaItem =
 type Schema = SchemaItem[];
 
 /** The editor's choice what a click on the card does (expand, the panel, nothing). */
-function tapItem(lang: Lang): SchemaItem {
+function tapItem(
+  lang: Lang,
+  values: readonly TapAction[] = ["expand", "panel", "none"],
+): SchemaItem {
   return {
     name: "tap",
     selector: {
       select: {
         mode: "dropdown",
-        options: (["expand", "panel", "none"] as const).map((value) => ({
+        options: values.map((value) => ({
           value,
           label: t(lang, `card.opt.tap_${value}`),
         })),
@@ -1917,7 +1920,7 @@ export class ZephyrNowCardBody extends ZephyrCardBase {
   protected override render(): TemplateResult {
     const n = this.now;
     const c = this.config;
-    const tap = c.tap ?? "panel";
+    const tap = c.tap === "none" ? "none" : "panel";
     if (!n)
       return html`<ha-card
         >${this.error ? html`<p class="err">${this.error}</p>` : html`<div class="skel"></div>`}</ha-card
@@ -2141,7 +2144,8 @@ export class ZephyrNowCardEditorBody extends ZephyrEditorBase<NowCardConfig> {
       { name: "title", selector: { text: {} } },
       { name: "hide_zero", selector: { boolean: {} } },
       { name: "note", selector: { boolean: {} } },
-      tapItem(this.uiLang),
+      // No larger view: the card already shows everything (mock 28-12).
+      tapItem(this.uiLang, ["panel", "none"]),
     ];
   }
   protected override data(c: NowCardConfig): NowCardConfig {

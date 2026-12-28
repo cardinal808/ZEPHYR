@@ -9675,16 +9675,16 @@ var Z = class extends Y {
 	}
 };
 V([M({ attribute: !1 })], Z.prototype, "config", void 0), V([N()], Z.prototype, "view", void 0), V([N()], Z.prototype, "plan", void 0), V([N()], Z.prototype, "days", void 0), Z = V([m("zephyr-sets-card-body")], Z);
-function _r(e) {
+function _r(e, t = [
+	"expand",
+	"panel",
+	"none"
+]) {
 	return {
 		name: "tap",
 		selector: { select: {
 			mode: "dropdown",
-			options: [
-				"expand",
-				"panel",
-				"none"
-			].map((t) => ({
+			options: t.map((t) => ({
 				value: t,
 				label: P(e, `card.opt.tap_${t}`)
 			}))
@@ -10200,7 +10200,7 @@ var Sr = class extends Y {
 		return `${i(this.locale, { maximumFractionDigits: 0 }).format(Math.round(e))} W`;
 	}
 	render() {
-		let e = this.now, t = this.config, n = t.tap ?? "panel";
+		let e = this.now, t = this.config, n = t.tap === "none" ? "none" : "panel";
 		if (!e) return T`<ha-card
         >${this.error ? T`<p class="err">${this.error}</p>` : T`<div class="skel"></div>`}</ha-card
       >`;
@@ -10390,7 +10390,7 @@ var Cr = {
 				name: "note",
 				selector: { boolean: {} }
 			},
-			_r(this.uiLang)
+			_r(this.uiLang, ["panel", "none"])
 		];
 	}
 	data(e) {
