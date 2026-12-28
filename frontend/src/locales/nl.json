@@ -797,6 +797,26 @@
         "help": "Bijdrage van je leverancier per kWh, zonder btw.",
         "more": "Vlaamse leveranciers rekenen per kWh een bijdrage voor groenestroom- en WKK-certificaten, meestal rond 1,5 ct/kWh (0,015 €/kWh). Je vindt hem op de tariefkaart. Leeg: de waarde uit de tarieventabel."
       },
+      "tariff_fixed_import": {
+        "label": "Vaste prijs voor verbruik",
+        "help": "België: je betaalt een vaste energieprijs per kWh (geen Belpex). Vul die prijs in bij de inkoopvergoeding, excl. btw.",
+        "more": "Met een vaste prijs voor verbruik rekent ZEPHYR zonder Belpex voor afname (factor 0). Vul je energieprijs per kWh in bij de inkoopvergoeding, zonder btw zoals op de tariefkaart (een prijs met 6 % btw deel je door 1,06). Netkosten, heffingen en het capaciteitstarief van je netgebied komen uit de tarieventabel. Je injectie blijft op Belpex: vul daarvoor de factor en de opslag van je injectieformule in. Kies als leverancier *Eigen opslagen*, of een Vlaamse leverancier en vul de bedragen van je eigen contract in."
+      },
+      "tariff_factor": {
+        "label": "Factor op Belpex (afname)",
+        "help": "België: de factor op Belpex in je afnameformule, bijvoorbeeld 1,05. Leeg: de waarde uit de tarieventabel.",
+        "more": "Je afnameprijs is factor × Belpex + inkoopvergoeding. Bij een vaste prijs voor verbruik is de factor 0."
+      },
+      "tariff_factor_export": {
+        "label": "Factor op Belpex (injectie)",
+        "help": "België: de factor op Belpex in je injectieformule, bijvoorbeeld 0,95. Leeg: de waarde uit de tarieventabel.",
+        "more": "Je injectieprijs is factor × Belpex + opslag teruglevering (een inhouding is negatief). Leeg bij *Eigen opslagen*: dezelfde factor als voor afname."
+      },
+      "tariff_fixed_per_day": {
+        "label": "Vaste vergoeding per dag (€)",
+        "help": "België: de vaste vergoeding van je leverancier per dag, excl. btw (jaarbedrag gedeeld door 365). Leeg: de waarde uit de tarieventabel.",
+        "more": "Staat op je tariefkaart meestal per jaar of per maand: deel door 365, of door 30,4. Zonder btw, of incl. btw gedeeld door 1,06."
+      },
       "tariff_fixed_month": {
         "label": "Vaste kosten per maand",
         "help": "Leveringskosten en netbeheerkosten, min de vermindering energiebelasting.",

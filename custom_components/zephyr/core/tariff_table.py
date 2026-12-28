@@ -21,7 +21,15 @@ from .vendor.energieprijzen_core.tariff_table import TableInvalid, ValueMissing,
 
 CUSTOM: Final = "custom"
 """Supplier id for own values only (any id not in the table works the same)."""
-USER_FIELDS: Final = ("markup_import", "markup_export", "markup_export_in_saldo", "factor", "factor_export", "certificates_kwh")
+USER_FIELDS: Final = (
+    "markup_import",
+    "markup_export",
+    "markup_export_in_saldo",
+    "factor",
+    "factor_export",
+    "certificates_kwh",
+    "fixed_per_day",
+)
 """Fields the user may override, €/kWh excl. VAT."""
 
 TableError = TableInvalid

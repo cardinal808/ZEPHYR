@@ -144,6 +144,39 @@ async def test_a_belgian_supplier_needs_the_grid_area(hass: HomeAssistant, fake_
     assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_COUNTRY) is None
 
 
+async def test_a_belgian_own_contract_with_a_fixed_price_for_use(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """28-12 (VERZOEK-zephyr-eigen-contract-be): a fixed energy price for use, the injection on
+    Belpex: the buy price is the same at every market price, the sell price follows Belpex."""
+    be = {"tariff_country": "BE", "tariff_region": "VL", "tariff_grid_area": "fluvius_west"}
+    entry = await _setup(hass, fake_sets, freezer, tariff_supplier="own", **be)
+    tariffs = entry.runtime_data.tariffs
+    assert tariffs is not None
+    tariffs.apply_options(
+        {
+            "tariff_supplier": "own",
+            **be,
+            "tariff_fixed_import": True,
+            "tariff_markup_import": 0.12,
+            "tariff_certificates_kwh": 0.015,
+            "tariff_factor_export": 0.9,
+            "tariff_markup_export": -0.01,
+            "tariff_fixed_per_day": 0.25,
+        }
+    )
+    got = tariffs.tariffs_for(dt_util.now().date())
+    assert got.country == "BE" and got.missing == ()
+    start = dt_util.now()
+    assert got.buy(0.05, start) == pytest.approx(got.buy(0.30, start))  # no Belpex in it
+    low, high = got.sell(0.05, start)[0], got.sell(0.30, start)[0]
+    assert high - low == pytest.approx(0.9 * 0.25, abs=1e-6)  # the injection follows Belpex
+    # Without the switch: Belpex in the price for use again (own: factor 1).
+    tariffs.apply_options({"tariff_supplier": "own", **be, "tariff_markup_import": 0.12, "tariff_certificates_kwh": 0.015})
+    again = tariffs.tariffs_for(dt_util.now().date())
+    assert again.buy(0.30, start) > again.buy(0.05, start)
+
+
 async def test_belgian_notices_for_what_the_table_lacks(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
     """Core 0.13: certificates counted as 0, no fixed fee, a supplier without amounts."""
     be = {"tariff_country": "BE", "tariff_region": "VL", "tariff_grid_area": "fluvius_west"}

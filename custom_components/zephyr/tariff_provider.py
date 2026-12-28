@@ -34,9 +34,14 @@ from homeassistant.util import dt as dt_util
 from .const import (
     CONF_TARIFF_CERTIFICATES,
     CONF_TARIFF_CONTRACT_START,
+    CONF_TARIFF_COUNTRY,
+    CONF_TARIFF_FACTOR,
+    CONF_TARIFF_FACTOR_EXPORT,
     CONF_TARIFF_FIXED_FEED_IN,
     CONF_TARIFF_FIXED_FEED_IN_COST,
+    CONF_TARIFF_FIXED_IMPORT,
     CONF_TARIFF_FIXED_MONTH,
+    CONF_TARIFF_FIXED_PER_DAY,
     CONF_TARIFF_FIXED_SUPPLY,
     CONF_TARIFF_FIXED_SUPPLY_OFFPEAK,
     CONF_TARIFF_GRID_AREA,
@@ -149,6 +154,9 @@ USER_KEYS: Final = {
     "markup_export": CONF_TARIFF_MARKUP_EXPORT,
     "markup_export_in_saldo": CONF_TARIFF_MARKUP_EXPORT_IN_SALDO,
     "certificates_kwh": CONF_TARIFF_CERTIFICATES,
+    "factor": CONF_TARIFF_FACTOR,
+    "factor_export": CONF_TARIFF_FACTOR_EXPORT,
+    "fixed_per_day": CONF_TARIFF_FIXED_PER_DAY,
 }
 
 
@@ -159,6 +167,12 @@ def user_values(options: Mapping[str, Any]) -> dict[str, float]:
         value = options.get(key)
         if value is not None and value != "":
             out[name] = float(value)
+    if options.get(CONF_TARIFF_FIXED_IMPORT) and options.get(CONF_TARIFF_COUNTRY) == "BE":
+        # A fixed price for use: no Belpex in it; the price per kWh is the import margin.
+        out["factor"] = 0.0
+        # The injection stays on Belpex: without a factor of its own the core would take the use
+        # factor (0) and pay only the margin.
+        out.setdefault("factor_export", 1.0)
     return out
 
 
