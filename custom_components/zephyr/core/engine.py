@@ -2225,6 +2225,11 @@ class ZephyrEngine:
         if out.demand > 0 and solar_to_grid:
             return 0, Reason(ReasonCode.PLAN_HOLD_EXPORT)
         if out.demand > 0 and charge <= 0:
+            if self._all_full(primary) and blocked and self._price_block is not None:
+                # 28-12: the plan holds and the battery is full. With a small surplus going up and
+                # down, the reason flipped each minute between "full" and "plan: holding" (a log of
+                # thirty lines). The plan's reason holds the whole time.
+                return 0, self._price_block
             if self._all_full(primary):
                 return 0, Reason(ReasonCode.FULL, {"soc": round(r.soc)})
             if why is not None:
