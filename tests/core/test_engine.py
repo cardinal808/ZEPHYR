@@ -173,6 +173,23 @@ def test_reason_stays_full_between_decisions() -> None:
     assert reasons == {ReasonCode.FULL}
 
 
+def test_full_under_plan_hold_keeps_the_plan_reason() -> None:
+    """28-12: plan H, the battery full, a small surplus going up and down: the log flipped every
+    minute between "full" and "plan: holding". The plan's reason holds."""
+    data = copy.deepcopy(load_fixture("charge_2400"))
+    data["properties"].update(electricLevel=99, gridInputPower=0, outputPackPower=0)
+    for pack in data["packData"]:
+        pack["socLevel"] = 99
+    view = SetView("a", 1, parse_report(data), True)
+    e = ZephyrEngine(Settings(min_soc=10, max_soc=99), Mode.FORECAST)
+    e.controller.trust_commands = False
+    reasons = set()
+    for t in range(0, 240, 2):
+        e.p1_reported(float(t), -150.0 if (t // 20) % 2 else 120.0)  # surplus on and off
+        reasons.add(e.step(t + 0.5, [view], plan_action=PlanAction.HOLD).reason.code)
+    assert reasons == {ReasonCode.PLAN_HOLD}
+
+
 def test_fault_level_without_error_does_not_block() -> None:
     # A 2400 AC+ at 100 % reported faultLevel 2 with is_error 0; ZEPHYR must still be able to deliver.
     report = parse_report(load_fixture("ac_plus_full_fault_level"))
