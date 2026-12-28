@@ -215,7 +215,8 @@ def parse_report(data: Mapping[str, Any]) -> SetReport:
     # a Mix: there the AC balance above has it.
     raw_offgrid = _num(props, "gridOffPower", 0.0) or 0.0
     inflow = -raw_offgrid if ac_pv_switch is None and -raw_offgrid > AC_PV_DEADBAND_W else 0.0
-    stale = ac_pv_switch in (None, 0) and home_out > pack_in + solar_in + grid_in + STALE_MARGIN_W
+    # The off-grid socket's inflow passed on to the house is no frozen value either (28-12).
+    stale = ac_pv_switch in (None, 0) and home_out > pack_in + solar_in + inflow + grid_in + STALE_MARGIN_W
     pass_value = _int(props, "pass") or 0
     ac_exchange = grid_in - home_out
     battery_ac = grid_in - home_out - max(_power(props, "gridOffPower"), 0.0)

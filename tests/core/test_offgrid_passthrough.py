@@ -57,3 +57,14 @@ def test_a_small_negative_is_no_inflow() -> None:
     data["properties"]["gridOffPower"] = -20
     r = parse_report(data)
     assert r.offgrid_inflow == 0 and r.solar_power == 0
+
+
+def test_inflow_passed_to_the_house_is_no_frozen_report() -> None:
+    """A full set passing the socket's inverter on to the house: out to the house is more than
+    packs, DC solar and grid give, which looked like a frozen report."""
+    data = load_fixture("ac_plus_offgrid_feeding_in")
+    data["properties"].update(gridOffPower=-800, outputHomePower=780, gridInputPower=0, outputPackPower=0, packInputPower=0)
+    r = parse_report(data)
+    assert not r.stale_power
+    assert r.solar_power == pytest.approx(800)
+    assert r.ac_exchange == pytest.approx(-780)
