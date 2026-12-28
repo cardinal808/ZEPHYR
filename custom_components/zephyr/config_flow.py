@@ -115,9 +115,13 @@ from .const import (
     CONF_TARIFF_CERTIFICATES,
     CONF_TARIFF_CONTRACT_START,
     CONF_TARIFF_COUNTRY,
+    CONF_TARIFF_FACTOR,
+    CONF_TARIFF_FACTOR_EXPORT,
     CONF_TARIFF_FIXED_FEED_IN,
     CONF_TARIFF_FIXED_FEED_IN_COST,
+    CONF_TARIFF_FIXED_IMPORT,
     CONF_TARIFF_FIXED_MONTH,
+    CONF_TARIFF_FIXED_PER_DAY,
     CONF_TARIFF_FIXED_SUPPLY,
     CONF_TARIFF_FIXED_SUPPLY_OFFPEAK,
     CONF_TARIFF_GRID_AREA,
@@ -998,6 +1002,12 @@ class ZephyrOptionsFlow(OptionsFlow):
             vol.Optional(CONF_TARIFF_CERTIFICATES, description={"suggested_value": options.get(CONF_TARIFF_CERTIFICATES)}): _box(
                 0, 0.2, "any", "€/kWh"
             ),
+            vol.Required(CONF_TARIFF_FIXED_IMPORT, default=bool(options.get(CONF_TARIFF_FIXED_IMPORT, False))): bool,
+            vol.Optional(CONF_TARIFF_FACTOR, description={"suggested_value": options.get(CONF_TARIFF_FACTOR)}): _plain(0, 3),
+            vol.Optional(CONF_TARIFF_FACTOR_EXPORT, description={"suggested_value": options.get(CONF_TARIFF_FACTOR_EXPORT)}): _plain(0, 3),
+            vol.Optional(CONF_TARIFF_FIXED_PER_DAY, description={"suggested_value": options.get(CONF_TARIFF_FIXED_PER_DAY)}): _box(
+                0, 5, "any", "€/dag"
+            ),
             vol.Optional(CONF_TARIFF_FIXED_SUPPLY, description={"suggested_value": options.get(CONF_TARIFF_FIXED_SUPPLY)}): _box(
                 0, 2, "any", "€/kWh"
             ),
@@ -1086,6 +1096,11 @@ class ZephyrOptionsFlow(OptionsFlow):
         }
         schema = vol.Schema(fields)
         return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
+
+
+def _plain(low: float, high: float) -> selector.NumberSelector:
+    """A number without a unit (a factor)."""
+    return selector.NumberSelector(selector.NumberSelectorConfig(min=low, max=high, step="any", mode=selector.NumberSelectorMode.BOX))
 
 
 def _box(low: float, high: float, step: float | Literal["any"], unit: str) -> selector.NumberSelector:

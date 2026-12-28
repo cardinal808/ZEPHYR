@@ -96,9 +96,13 @@ from .const import (
     CONF_TARIFF_CERTIFICATES,
     CONF_TARIFF_CONTRACT_START,
     CONF_TARIFF_COUNTRY,
+    CONF_TARIFF_FACTOR,
+    CONF_TARIFF_FACTOR_EXPORT,
     CONF_TARIFF_FIXED_FEED_IN,
     CONF_TARIFF_FIXED_FEED_IN_COST,
+    CONF_TARIFF_FIXED_IMPORT,
     CONF_TARIFF_FIXED_MONTH,
+    CONF_TARIFF_FIXED_PER_DAY,
     CONF_TARIFF_FIXED_SUPPLY,
     CONF_TARIFF_FIXED_SUPPLY_OFFPEAK,
     CONF_TARIFF_GRID_AREA,
@@ -351,6 +355,12 @@ FIELDS: Final[tuple[Field, ...]] = (
     Field(CONF_TARIFF_CONTRACT_START, "tariffs", "date", None, optional=True, show_if=(CONF_TARIFF_SUPPLIER, ())),
     # Belgium (core 0.13): certificates for green power and CHP; empty = the table's value.
     Field(CONF_TARIFF_CERTIFICATES, "tariffs", "number", None, "€/kWh", 0, 0.2, "any", optional=True, tariff=True, show_if=_BELGIUM),
+    # 28-12 (VERZOEK-zephyr-eigen-contract-be): the rest of a Belgian contract, excl. VAT; empty =
+    # the table's value. A fixed price for use: factor 0, the energy price in the import margin.
+    Field(CONF_TARIFF_FIXED_IMPORT, "tariffs", "bool", False, optional=True, tariff=True, show_if=_BELGIUM),
+    Field(CONF_TARIFF_FACTOR, "tariffs", "number", None, None, 0, 3, "any", optional=True, tariff=True, show_if=_BELGIUM),
+    Field(CONF_TARIFF_FACTOR_EXPORT, "tariffs", "number", None, None, 0, 3, "any", optional=True, tariff=True, show_if=_BELGIUM),
+    Field(CONF_TARIFF_FIXED_PER_DAY, "tariffs", "number", None, "€/dag", 0, 5, "any", optional=True, tariff=True, show_if=_BELGIUM),
     # V18 (core 0.9.0): a fixed or variable contract, the amounts per kWh as on the tariff sheet.
     Field(CONF_TARIFF_FIXED_SUPPLY, "tariffs", "number", None, "€/kWh", 0, 2, "any", optional=True, show_if=_FIXED),
     Field(CONF_TARIFF_FIXED_SUPPLY_OFFPEAK, "tariffs", "number", None, "€/kWh", 0, 2, "any", optional=True, show_if=_FIXED),
