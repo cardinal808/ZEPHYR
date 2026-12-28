@@ -1150,6 +1150,40 @@ async def test_a_mix_with_an_open_ac_port_is_not_stopped_while_sun_is_expected(
     assert [e for e in control.log if e.get("event") == "ac_pv_outlet_backoff"]
 
 
+async def test_an_inverter_on_the_offgrid_socket_passes_when_the_battery_is_full(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """28-12: a 2400 AC+ with an inverter on its off-grid socket: the inflow is solar at the set;
+    with the trial on and a full battery the set delivers what it gives, so it is not lost."""
+    from custom_components.zephyr.const import DOMAIN
+
+    entry = await _install_with_p1(hass, fake_sets)
+    fake_sets.answers["10.0.0.10"]["properties"].update({"gridOffMode": 0, "gridOffPower": -600, "electricLevel": 100})
+    for pack in fake_sets.answers["10.0.0.10"].get("packData") or []:
+        pack["socLevel"] = 100
+    await _p1(hass, freezer, 20)
+    await _switch(hass, True)
+    for _ in range(3):
+        await _p1(hass, freezer, 20, seconds=15)
+    key = next(iter(entry.runtime_data.coordinators))
+    report = entry.runtime_data.coordinators[key].data.report
+    assert report.offgrid_inflow == 600 and report.solar_power >= 600
+    stop = {"inputLimit": 0, "outputLimit": 0, "smartMode": 1}
+    control = entry.runtime_data.control
+    assert control._ac_pv_adjust(key, dict(stop), time.monotonic()) == stop  # option off
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "ac_pv_outlet": True})
+    await hass.async_block_till_done()
+    control = hass.config_entries.async_entries(DOMAIN)[0].runtime_data.control
+    control._ac_pv_sun_kw = lambda: 0.5  # type: ignore[method-assign]
+    now = time.monotonic()
+    control._ac_pv_adjust(key, dict(stop), now)
+    control._ac_pv_ticked = -1e9
+    control._ac_pv_tick(now)
+    await hass.async_block_till_done()
+    props = control._ac_pv_adjust(key, dict(stop), now + 1)
+    assert props["outputLimit"] == 600 and props["inputLimit"] == 0
+
+
 async def test_the_zero_score_survives_a_reload_and_is_not_counted_twice(
     hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
 ) -> None:

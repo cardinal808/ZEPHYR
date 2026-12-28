@@ -2530,7 +2530,8 @@ class ZephyrEngine:
                 state.limits_tries += 1
         target = targets.get(view.key, 0)
         # OPDRACHT-offgrid-stopcontact §7: no standby while the off-grid socket is on and feeds something.
-        offgrid = r.grid_off_mode != 2 and r.offgrid_power > 5
+        # 28-12: nor while an inverter feeds in through it (standby would cut its way out).
+        offgrid = (r.grid_off_mode != 2 and r.offgrid_power > 5) or r.offgrid_inflow > 0
         if target == 0:
             state.zero_since = state.zero_since if state.zero_since is not None else now
         else:

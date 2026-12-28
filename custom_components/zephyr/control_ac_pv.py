@@ -17,12 +17,29 @@ TICK_S = 10.0
 
 class AcPvMixin(ControlBase):
     def _ac_pv_eligible(self, key: str) -> Any:
-        """The report of a set with an open AC port, or None (also with the option off)."""
-        if not self.entry.options.get(CONF_AC_PV_OUTLET) or not self.ac_pv_inverter(key):
-            return None  # §2 (mix-4000): only a set with an inverter on that port
+        """The report of a set with an open AC port, or of a set with an inverter on its off-grid
+        socket (28-12), or None (also with the option off)."""
+        if not self.entry.options.get(CONF_AC_PV_OUTLET):
+            return None
         c = self.runtime.coordinators.get(key)
         report = c.data.report if c is not None and c.data is not None and c.data.online else None
-        return report if report is not None and report.ac_pv_switch == 1 else None
+        if report is None:
+            return None
+        if report.ac_pv_switch is None:
+            return report if self._offgrid_solar(key, report) else None
+        if not self.ac_pv_inverter(key):
+            return None  # §2 (mix-4000): only a set with an inverter on that port
+        return report if report.ac_pv_switch == 1 else None
+
+    def _offgrid_solar(self, key: str, report: Any) -> bool:
+        """An inverter feeds in through the set's off-grid socket now, or did in the last minutes."""
+        state = self._ac_pv_outlets.get(key)
+        return report.offgrid_inflow > 0 or (state is not None and state.fed_in)
+
+    @staticmethod
+    def _ac_pv_watts(report: Any) -> float | None:
+        watts = report.ac_pv_power if report.ac_pv_switch is not None else report.offgrid_inflow
+        return None if watts is None else float(watts)
 
     def _ac_pv_adjust(self, key: str, props: dict[str, int], now: float) -> dict[str, int]:
         """The command to write for this set: the engine's, or the outlet's instead."""
@@ -44,6 +61,7 @@ class AcPvMixin(ControlBase):
             floor_soc=floor,
             sun_expected_kw=self._ac_pv_sun_kw(),
             curtail_now=bool(curtail is not None and curtail.export_blocked),
+            pass_only=report.ac_pv_switch is None,
         )
         for event in state.events:
             self._log_event(event.pop("event"), set=self.runtime.coordinators[key].number, **event)
@@ -61,7 +79,7 @@ class AcPvMixin(ControlBase):
             writer = self.writers.get(key)
             if report is None or writer is None:
                 continue
-            self._ac_pv_outlets.setdefault(key, OutletState()).observe(now, report.ac_pv_power)
+            self._ac_pv_outlets.setdefault(key, OutletState()).observe(now, self._ac_pv_watts(report))
             props = self._ac_pv_adjust(key, intent, now)
             last = writer.last_limits or {}
             if (props.get("inputLimit"), props.get("outputLimit")) != (last.get("inputLimit"), last.get("outputLimit")):

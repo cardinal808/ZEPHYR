@@ -154,6 +154,9 @@ class SetReport:
     """OPDRACHT-na-herstart-ha-bevroren-rapport: ``outputHomePower`` more than the set can give
     (packs + solar + grid), seen frozen for 15 min after a 0 W command while exporting. Its power
     is then taken from the packs, and a ``pass`` with it is no bypass."""
+    offgrid_inflow: float = 0.0
+    """W coming in through the off-grid socket (28-12: an inverter on the socket of a 2400 AC+;
+    ``gridOffPower`` negative). Counted in ``solar_power`` too: solar at the set, not via the house."""
     ac_pv_power: float | None = None
     """OPDRACHT-mix-pv-in-ac-poort (a): estimated W of the inverter on the PV-IN AC port, from the
     set's balance (what goes out and into the pack minus what comes from the grid and the pack).
