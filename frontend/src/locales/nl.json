@@ -1117,6 +1117,31 @@
         "help": "Optioneel: kosten per teruggeleverde kWh. Leeg = 0.",
         "more": "Rekent je leverancier terugleverkosten als vast bedrag per maand of per staffel, laat dit veld dan leeg."
       },
+      "compare_fixed_supply": {
+        "label": "Vergelijk met vast: leveringstarief (incl. btw)",
+        "help": "Optioneel: per kWh van een vast contract om mee te vergelijken. Leeg = geen vergelijking.",
+        "more": "Vul het leveringstarief van een vast contract in (normaal of enkeltarief, zonder energiebelasting, zoals op een tariefkaart). Besparing en de energierekening laten dan zien wat dat contract had gekost, en het verschil met wat je echt betaalde. ZEPHYR rekent het vaste contract over je stroom zonder accu: met een vaste prijs levert handelen met de accu niets op. Energiebelasting, btw en saldering rekent ZEPHYR zelf mee. Alleen met Nederlandse tarieven en een dynamisch contract."
+      },
+      "compare_fixed_supply_offpeak": {
+        "label": "Vergelijk met vast: daltarief (incl. btw)",
+        "help": "Optioneel: per kWh in de daluren. Leeg = enkeltarief.",
+        "more": "De daluren: werkdagen van 23:00 tot 07:00 en het hele weekend."
+      },
+      "compare_fixed_feed_in": {
+        "label": "Vergelijk met vast: terugleververgoeding",
+        "help": "Optioneel: per teruggeleverde kWh, zoals je die krijgt. Leeg = 0.",
+        "more": "Tijdens saldering telt teruglevering tegen je verbruik weg; deze vergoeding geldt voor wat je meer teruglevert dan je verbruikt, en vanaf 2027 voor alles."
+      },
+      "compare_fixed_feed_in_cost": {
+        "label": "Vergelijk met vast: terugleverkosten (incl. btw)",
+        "help": "Optioneel: kosten per teruggeleverde kWh. Leeg = 0.",
+        "more": "Vanaf 2027 rekenen veel vaste contracten terugleverkosten per kWh."
+      },
+      "compare_fixed_month": {
+        "label": "Vergelijk met vast: vaste kosten per maand",
+        "help": "Optioneel: de vaste kosten van dat contract per maand. Leeg = dezelfde als die van jou.",
+        "more": "Netbeheerkosten en vermindering energiebelasting zijn bij elk contract gelijk; vul hier het totaal in zoals bij je eigen vaste kosten, met de vaste leveringskosten van het andere contract."
+      },
       "min_power_deliver": {
         "label": "Minimaal leververmogen",
         "help": "Optioneel, in W: hieronder stopt de set met leveren. Leeg = de standaard van het model.",

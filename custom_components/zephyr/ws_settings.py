@@ -209,6 +209,9 @@ def settings_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, An
                 item["auto_value"] = table.grid_area_region(area)
             if field.key == CONF_TARIFF_GRID_AREA:
                 item["grid_areas"] = grid_areas
+            if field.key.startswith("compare_fixed_"):
+                # #886: a comparison with a fixed contract, not when the own contract is fixed.
+                item["show_if"] = {"key": CONF_TARIFF_SUPPLIER, "values": [c["value"] for c in suppliers if c["value"] != TARIFF_FIXED]}
             if field.key == CONF_TARIFF_CONTRACT_START:
                 # Core 0.14: only with a supplier whose solar bonus is capped per delivery year.
                 item["show_if"] = {"key": CONF_TARIFF_SUPPLIER, "values": table.delivery_year_suppliers() if table is not None else []}

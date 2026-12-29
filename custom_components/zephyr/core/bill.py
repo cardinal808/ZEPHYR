@@ -48,10 +48,13 @@ def bill(
     fixed_month: float,
     advance_month: float | None,
     capacity: Mapping[str, Any] | None = None,
+    compare_fixed_month: float | None = None,
 ) -> dict[str, Any]:
     """``days``: the cost log's day totals (ISO dates); ``today_share``: part of today passed (0–1);
     ``month`` / ``year``: the summaries of this month and year so far. ``capacity``: the Flemish
-    capacity tariff (``peak.capacity_costs``), a line of its own on top of the fixed costs."""
+    capacity tariff (``peak.capacity_costs``), a line of its own on top of the fixed costs.
+    ``compare_fixed_month``: the fixed costs of the fixed contract to compare with (#886); None =
+    no comparison."""
     days_in_month = calendar.monthrange(today.year, today.month)[1]
     days_passed = today.day - 1
     days_left = days_in_month - days_passed  # today counts as rest
@@ -75,6 +78,9 @@ def bill(
     mean_cost = mean([s.cost for s in full])
     mean_no_battery = mean([s.cost_no_battery for s in full])
     mean_no_solar = mean([_no_solar(s) for s in full]) if _no_solar(month) is not None else None
+    # #886: the fixed contract, only when every quarter of the month so far has it.
+    compare = compare_fixed_month is not None and month.compare_complete
+    mean_compare = mean([s.cost_compare if s.compare_complete else None for s in full]) if compare else None
     # Today is part of the rest; what it cost so far is already in the month.
     rest_days = max(days_left - min(max(today_share, 0.0), 1.0), 0.0)
 
@@ -102,6 +108,14 @@ def bill(
     def year_total(cost: float | None) -> float | None:
         return None if fixed is None or cost is None else cost + year_fixed + cap_year
 
+    expected_compare = None
+    if compare and fixed is not None and month.cost_compare is not None and mean_compare is not None and days_passed >= MIN_DAYS_PASSED:
+        # The capacity tariff is Belgian; the comparison has Dutch rules only, so none here.
+        expected_compare = month.cost_compare + mean_compare * rest_days + float(compare_fixed_month or 0.0)
+    year_compare = None
+    if compare_fixed_month is not None and fixed is not None and year.compare_complete and year.cost_compare is not None:
+        year_compare = year.cost_compare + float(year.totals.get("fixed_compare", 0.0))
+
     return {
         "month": today.strftime("%Y-%m"),
         "days_in_month": days_in_month,
@@ -119,6 +133,10 @@ def bill(
         "expected": _r(expected(so_far, mean_cost)),
         "expected_no_battery": _r(expected(so_far_no_battery, mean_no_battery, cap_no_battery)),
         "expected_no_solar": _r(expected(so_far_no_solar, mean_no_solar, cap_no_battery)),
+        # #886: the fixed contract to compare with (null without one or while incomplete).
+        "cost_compare_so_far": _r(month.cost_compare) if compare else None,
+        "expected_compare": _r(expected_compare),
+        "fixed_month_compare": _r(compare_fixed_month) if compare_fixed_month is not None else None,
         # The capacity tariff (Flanders): a line of its own; null elsewhere.
         "capacity_month": _r(cap_month) if capacity else None,
         "capacity_avg_kw": capacity["avg_kw"] if capacity else None,
@@ -137,5 +155,6 @@ def bill(
             "total": _r(year_total(year_cost)),
             "total_no_battery": _r(year_total(year.cost_no_battery)),
             "total_no_solar": _r(year_total(_no_solar(year))),
+            "total_compare": _r(year_compare),
         },
     }

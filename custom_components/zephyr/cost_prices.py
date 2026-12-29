@@ -5,6 +5,7 @@ Part of ``CostRecorder`` (cost_recorder.py), split off without a change in behav
 
 from __future__ import annotations
 
+import asyncio
 from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
@@ -16,8 +17,10 @@ from .const import (
 from .core.cost_correction import MAX_AGE as MAX_CORRECTION_AGE
 from .core.cost_correction import reevaluate
 from .core.costs import (
+    COMPARE_FIELDS,
     QUARTER_SECONDS,
     add_to_day,
+    compare_quarter,
 )
 from .core.quarter_fill import (
     interpolate,
@@ -249,6 +252,67 @@ class PricesMixin(CostRecorderBase):
             for listener in list(self._listeners):
                 listener()
         return filled
+
+    async def async_fill_compare(self) -> int:
+        """#886: the stored quarters get the fixed contract to compare with (or lose it when it is
+        cleared), once per comparison. Only the flows without the battery and the day's tariffs are
+        needed: the pools and the real costs stay as they are. Returns the quarters changed."""
+        mark = getattr(self.tariffs, "compare_mark", None)
+        if self.price_check.get("compare") == mark:
+            return 0
+        if mark is not None and getattr(self.tariffs, "table", None) is None:
+            return 0  # the tariff table is not loaded yet: the next start or change
+        months = sorted({*self.months, *([self.current_month] if self.current_month else [])})
+        changed = 0
+        for month in months:
+            current = month == self.current_month
+            records = self.current if current else list((await self._month_store(month).async_load() or {}).get("quarters") or [])
+            touched = False
+            for record in records:
+                start_text = record.get("start")
+                if not start_text:
+                    continue
+                start = datetime.fromisoformat(start_text)
+                local = dt_util.as_local(start).date()
+                fields = None
+                if record.get("cost") is not None and mark is not None:
+                    fields = compare_quarter(
+                        start,
+                        float(record.get("minutes") or 15),
+                        float(record.get("import_no_battery_kwh") or 0.0),
+                        float(record.get("export_no_battery_kwh") or 0.0),
+                        self.tariffs.tariffs_for(local),
+                        _days_in_month(local),
+                    )
+                if fields is None:
+                    if any(name in record for name in COMPARE_FIELDS):
+                        for name in COMPARE_FIELDS:
+                            record.pop(name, None)
+                        touched = True
+                        changed += 1
+                elif any(record.get(k) != v for k, v in fields.items()):
+                    record.update(fields)
+                    touched = True
+                    changed += 1
+            if not touched:
+                continue
+            built: dict[str, dict[str, Any]] = {}
+            for record in records:
+                add_to_day(built.setdefault(dt_util.as_local(datetime.fromisoformat(record["start"])).date().isoformat(), {}), record)
+            self.days.update({k: v for k, v in built.items() if self.days.get(k, {}).get("source") is None})
+            if current:
+                self._save_month(month, records)
+            else:
+                await self._month_store(month).async_save({"quarters": records})
+            await asyncio.sleep(0)  # let HA breathe between the months
+        self.price_check = {**self.price_check, "compare": mark, "compare_filled": changed}
+        self._main.async_delay_save(self._main_data, 30)
+        if changed:
+            self._summaries.clear()
+            LOGGER.info("Cost log: %d quarters compared with the fixed contract", changed)
+            for listener in list(self._listeners):
+                listener()
+        return changed
 
     @property
     def prices_final(self) -> bool:

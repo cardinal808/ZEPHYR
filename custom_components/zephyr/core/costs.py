@@ -164,6 +164,18 @@ class Tariffs:
     """Core 0.20: of ``estimated``, the fields where the sites disagree (a proposal to check)."""
     export_vat_known: bool = True
     """Core 0.18: False when neither the table nor the user says whether VAT is paid on export."""
+    compare: FixedAmounts | None = None
+    """#886: a fixed contract to compare with (Besparing, the bill); None = no comparison. Priced
+    over the flows without the battery, with the day's VAT, energy tax and net metering."""
+    compare_fixed_month: float | None = None
+    """Fixed costs per month of the contract to compare with, incl. VAT; None = the own ``fixed_month``."""
+
+    def compare_tariffs(self) -> Tariffs | None:
+        """The tariffs of the contract to compare with (a fixed contract on the same day); None without one."""
+        if self.compare is None:
+            return None
+        fixed_month = self.fixed_month if self.compare_fixed_month is None else self.compare_fixed_month
+        return replace(self, fixed=self.compare, fixed_month=fixed_month, compare=None, compare_fixed_month=None, country="NL")
 
     @property
     def vat_factor(self) -> float:
@@ -316,6 +328,7 @@ class Tariffs:
     def as_dict(self) -> dict[str, Any]:
         data = asdict(self)
         data["fixed"] = None if self.fixed is None else asdict(self.fixed)
+        data["compare"] = None if self.compare is None else asdict(self.compare)
         data["saldering_until"] = self.saldering_until.isoformat()
         data["missing"] = list(self.missing)
         data["estimated"] = list(self.estimated)
@@ -661,6 +674,7 @@ RECORD_FIELDS: Final = (
     "cost",
     "cost_no_battery",
     "cost_no_solar",
+    "cost_compare",
     "saldering",
     "saldering_no_battery",
     "import_no_battery_kwh",
@@ -703,6 +717,23 @@ quarter), ``stored_kwh``, ``daylight``, ``coverage``."""
 
 def _r(value: float | None, digits: int = 4) -> float | None:
     return None if value is None else round(value, digits)
+
+
+def compare_quarter(
+    start: datetime, minutes: float, import_kwh: float, export_kwh: float, tariffs: Tariffs, days_in_month: int = 30
+) -> dict[str, float] | None:
+    """#886: one quarter under the fixed contract to compare with, over the flows without the
+    battery (with a fixed price, trading with a battery earns nothing). None without a comparison."""
+    other = tariffs.compare_tariffs()
+    if other is None:
+        return None
+    buy = other.buy(0.0, start)
+    sell, sal_part = other.sell(0.0, start)
+    return {
+        "cost_compare": round(import_kwh * buy - export_kwh * sell, 5),
+        "saldering_compare": round(export_kwh * sal_part, 5),
+        "fixed_compare": round(other.fixed_month / days_in_month * minutes / 1440, 5),
+    }
 
 
 def evaluate(q: QuarterInput, tariffs: Tariffs, pools: Pools, days_in_month: int = 30) -> dict[str, Any]:
@@ -801,6 +832,7 @@ def evaluate(q: QuarterInput, tariffs: Tariffs, pools: Pools, days_in_month: int
         "solar_bonus_value": _r(sun_bonus, 5),
         "bonus_value": _r(bonus_value, 5),
         "fixed": round(tariffs.fixed_month / days_in_month * q.minutes / 1440, 5),
+        **(compare_quarter(q.start, q.minutes, imp_nb, exp_nb, tariffs, days_in_month) or {}),
         "content": {"solar": round(pools.solar_value, 5), "grid": round(pools.grid_value, 5)},
         "plan_action": None,
         "plan_cost": None,
@@ -819,6 +851,8 @@ SUM_FIELDS: Final = (
     "fixed",
 )
 PRICED_FIELDS: Final = ("cost", "cost_no_battery", "saldering", "saldering_no_battery", "solar_via_battery", "buy", "bonus_value")
+COMPARE_FIELDS: Final = ("cost_compare", "saldering_compare", "fixed_compare")
+"""#886: per priced quarter with a contract to compare with."""
 SOLAR_FIELDS: Final = ("solar_kwh", "house_kwh", "solar_direct_kwh")
 SOLAR_VALUE_FIELDS: Final = ("solar_direct_value", "solar_export_value", "solar_bonus_value")
 """€ per priced quarter with solar (OPDRACHT-besparing-zon); direct + export = Z0 − Z1."""
@@ -854,6 +888,13 @@ def add_to_day(day: dict[str, float], record: Mapping[str, Any]) -> None:
         day["priced"] = day.get("priced", 0) + 1
         for name in PRICED_FIELDS:
             day[name] = day.get(name, 0.0) + float(record.get(name) or 0.0)
+        if record.get("cost_compare") is not None:
+            # #886: the fixed contract to compare with, and the real cost of the same quarters.
+            day["compare_priced"] = day.get("compare_priced", 0) + 1
+            for name in COMPARE_FIELDS:
+                day[name] = day.get(name, 0.0) + float(record.get(name) or 0.0)
+            day["cost_with_compare"] = day.get("cost_with_compare", 0.0) + float(record["cost"])
+            day["fixed_with_compare"] = day.get("fixed_with_compare", 0.0) + float(record.get("fixed") or 0.0)
     if record.get("solar_kwh") is None:
         day["no_solar"] = day.get("no_solar", 0) + 1
     else:
@@ -918,6 +959,7 @@ class Summary:
     totals: dict[str, float] = field(default_factory=dict)
     saldering_correction: float = 0.0
     saldering_correction_no_battery: float = 0.0
+    saldering_correction_compare: float = 0.0
     content_start: Mapping[str, float] | None = None
     content_end: Mapping[str, float] | None = None
     """The battery's content (€, solar and grid part) at the start and end of the period."""
@@ -954,6 +996,40 @@ class Summary:
         if not self.totals.get("priced"):
             return None
         return self.totals.get("cost_no_battery", 0.0) + self.saldering_correction_no_battery
+
+    @property
+    def compare_complete(self) -> bool:
+        """#886: every priced quarter has the contract to compare with."""
+        return bool(self.totals.get("priced")) and self.totals.get("compare_priced", 0) >= self.totals.get("priced", 0)
+
+    @property
+    def compare_quarters_missing(self) -> int:
+        """Priced quarters without the comparison (from before it was set, or worked out per hour)."""
+        if not self.totals.get("compare_priced"):
+            return 0
+        return max(int(self.totals.get("priced", 0)) - int(self.totals.get("compare_priced", 0)), 0)
+
+    @property
+    def cost_compare(self) -> float | None:
+        """Energy cost under the fixed contract (incl. the yearly net-metering correction)."""
+        if not self.totals.get("compare_priced"):
+            return None
+        return self.totals.get("cost_compare", 0.0) + self.saldering_correction_compare
+
+    @property
+    def compare_difference(self) -> float | None:
+        """The fixed contract minus the real cost, both incl. fixed costs: positive = the real
+        contract (dynamic, with the battery) was cheaper. Over the quarters that have the comparison;
+        with all of them, including the change of the battery's content (as the battery savings)."""
+        other = self.cost_compare
+        if other is None:
+            return None
+        other += self.totals.get("fixed_compare", 0.0)
+        if self.compare_complete:
+            real = (self.cost or 0.0) + self.totals.get("fixed", 0.0) - sum(self.content_change)
+        else:
+            real = self.totals.get("cost_with_compare", 0.0) + self.totals.get("fixed_with_compare", 0.0)
+        return other - real
 
     @property
     def solar_known(self) -> bool:
@@ -1043,6 +1119,12 @@ class Summary:
             "fixed": r(t.get("fixed", 0.0)),
             "cost_incl_fixed": r(None if cost is None else cost + t.get("fixed", 0.0)),
             "saldering_correction": r(self.saldering_correction),
+            # #886: the fixed contract to compare with (null without one).
+            "cost_compare": r(self.cost_compare),
+            "cost_compare_incl_fixed": r(None if self.cost_compare is None else self.cost_compare + t.get("fixed_compare", 0.0)),
+            "fixed_compare": r(t.get("fixed_compare")) if t.get("compare_priced") else None,
+            "compare_difference": r(self.compare_difference),
+            "compare_quarters_missing": self.compare_quarters_missing,
             "import_kwh": r(t.get("import_kwh", 0.0), 3),
             "export_kwh": r(t.get("export_kwh", 0.0), 3),
             "charge_kwh": r(t.get("charge_kwh", 0.0), 3),
@@ -1088,6 +1170,11 @@ def summarize(days: Mapping[str, Mapping[str, float]], first: date, last: date, 
     if first.month == 1 and first.day == 1 and first.year == last.year and first < tariffs.saldering_until:
         summary.saldering_correction = saldering_correction(summary.totals, "")
         summary.saldering_correction_no_battery = saldering_correction(summary.totals, "_no_battery")
+        if summary.compare_complete:
+            # The same netting over the flows without the battery, with the comparison's netting part.
+            summary.saldering_correction_compare = saldering_correction(
+                {**summary.totals, "saldering_no_battery": summary.totals.get("saldering_compare", 0.0)}, "_no_battery"
+            )
     return summary
 
 

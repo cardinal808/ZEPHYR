@@ -1092,5 +1092,8 @@ async def _async_options_updated(hass: HomeAssistant, entry: ZephyrConfigEntry) 
         runtime.control.apply_options(new)
     if runtime.tariffs is not None:
         runtime.tariffs.apply_options(new)
+        if runtime.costs is not None:
+            # #886: the fixed contract to compare with changed: the stored quarters again.
+            entry.async_create_background_task(hass, runtime.costs.async_fill_compare(), "zephyr: the fixed contract to compare with")
     if runtime.planner is not None:
         runtime.planner.apply_options(new)

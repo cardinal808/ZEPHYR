@@ -32,6 +32,11 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    CONF_COMPARE_FIXED_FEED_IN,
+    CONF_COMPARE_FIXED_FEED_IN_COST,
+    CONF_COMPARE_FIXED_MONTH,
+    CONF_COMPARE_FIXED_SUPPLY,
+    CONF_COMPARE_FIXED_SUPPLY_OFFPEAK,
     CONF_PLAN_ALLOW_EXPORT,
     CONF_TARIFF_CERTIFICATES,
     CONF_TARIFF_CONTRACT_START,
@@ -141,10 +146,23 @@ FIXED_KEYS: Final = {
 }
 
 
-def fixed_values(options: Mapping[str, Any]) -> dict[str, float | None]:
+def _amount(value: Any) -> float | None:
+    return None if value is None or value == "" else float(value)
+
+
+COMPARE_KEYS: Final = {
+    "supply": CONF_COMPARE_FIXED_SUPPLY,
+    "supply_offpeak": CONF_COMPARE_FIXED_SUPPLY_OFFPEAK,
+    "feed_in": CONF_COMPARE_FIXED_FEED_IN,
+    "feed_in_cost": CONF_COMPARE_FIXED_FEED_IN_COST,
+}
+"""#886: the fixed contract to compare with, in the same form as ``FIXED_KEYS``."""
+
+
+def fixed_values(options: Mapping[str, Any], keys: Mapping[str, str] = FIXED_KEYS) -> dict[str, float | None]:
     """The amounts of a fixed contract as entered (incl. VAT, the feed-in as received); absent = None."""
     out: dict[str, float | None] = {}
-    for name, key in FIXED_KEYS.items():
+    for name, key in keys.items():
         value = options.get(key)
         out[name] = None if value is None or value == "" else float(value)
     return out
@@ -213,6 +231,8 @@ class TariffProvider:
         self.fixed = fixed_values(options)
         self.offpeak_from = int(options.get(CONF_TARIFF_OFFPEAK_FROM) or 23)
         self.fixed_month = float(options.get(CONF_TARIFF_FIXED_MONTH) or 0.0)
+        self.compare = fixed_values(options, COMPARE_KEYS)
+        self.compare_month = _amount(options.get(CONF_COMPARE_FIXED_MONTH))
         self.options: Mapping[str, Any] = dict(options)
         self.holidays: str = str(options.get(CONF_TARIFF_OFFPEAK_HOLIDAYS) or "off")
         self.workday_entity: str | None = options.get(CONF_TARIFF_WORKDAY_ENTITY) or None
@@ -319,6 +339,8 @@ class TariffProvider:
         self.fixed = fixed_values(options)
         self.offpeak_from = int(options.get(CONF_TARIFF_OFFPEAK_FROM) or 23)
         self.fixed_month = float(options.get(CONF_TARIFF_FIXED_MONTH) or 0.0)
+        self.compare = fixed_values(options, COMPARE_KEYS)
+        self.compare_month = _amount(options.get(CONF_COMPARE_FIXED_MONTH))
         self.options = dict(options)
         holidays = str(options.get(CONF_TARIFF_OFFPEAK_HOLIDAYS) or "off")
         workday = options.get(CONF_TARIFF_WORKDAY_ENTITY) or None
@@ -513,6 +535,7 @@ class TariffProvider:
                     tariffs = Tariffs(fixed_month=self.fixed_month, source="fallback", missing=("markup_import",))
         if tariffs is None:
             tariffs = Tariffs(fixed_month=self.fixed_month, source="fallback")
+        tariffs = self._with_compare(tariffs, day)
         if len(self._cache) > 40:
             self._cache.clear()
         own_bonus = self.options.get(CONF_TARIFF_SOLAR_BONUS) if isinstance(self.options, Mapping) else None
@@ -522,6 +545,23 @@ class TariffProvider:
             tariffs = replace(tariffs, solar_bonus=float(own_bonus))
         self._cache[day] = tariffs
         return self._with_bonus_used(tariffs, day)
+
+    def _with_compare(self, tariffs: Tariffs, day: date) -> Tariffs:
+        """#886: the fixed contract to compare with, when its supply rate is filled in and the own
+        contract is not fixed itself (Dutch rules: the day's VAT, energy tax and net metering)."""
+        if self.compare.get("supply") is None or self.supplier == TARIFF_FIXED or tariffs.country == "BE" or self.table is None:
+            return tariffs
+        other = self.table.fixed_tariffs(day, self.compare, self.offpeak_from, self.fixed_month, self.offpeak_days(day))
+        if other is None or other.fixed is None:
+            return tariffs
+        return replace(tariffs, compare=other.fixed, compare_fixed_month=self.compare_month)
+
+    @property
+    def compare_mark(self) -> str | None:
+        """What the comparison depends on (to fill the stored quarters again when it changes)."""
+        if self.compare.get("supply") is None or self.supplier == TARIFF_FIXED:
+            return None
+        return repr((sorted(self.compare.items()), self.compare_month, self.offpeak_from, self.holidays))
 
     def bonus_count_from(self, tariffs: Tariffs, day: date) -> date | None:
         """Core 0.14: the first day whose export counts towards the bonus cap on ``day``; None

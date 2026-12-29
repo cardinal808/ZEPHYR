@@ -460,6 +460,12 @@ export const BE_CONTRACT_KEYS = [
 export const NL_ONLY_TARIFF_KEYS = [
   "tariff_markup_export_in_saldo",
   "tariff_fixed_month",
+  // #886: the fixed contract to compare with (Dutch rules only).
+  "compare_fixed_supply",
+  "compare_fixed_supply_offpeak",
+  "compare_fixed_feed_in",
+  "compare_fixed_feed_in_cost",
+  "compare_fixed_month",
 ] as const;
 
 /** The locale key of a field's label, help or more: in Belgium some read differently (the import

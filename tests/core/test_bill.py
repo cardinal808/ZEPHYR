@@ -94,3 +94,25 @@ def test_the_solar_bonus_is_shown_apart() -> None:
         v["solar_bonus_value"] = 0.25
     b = _bill(days, today, fixed=30.0)
     assert b["solar_bonus_month"] == pytest.approx(15 * 0.25) and b["solar_bonus_year"] == pytest.approx(15 * 0.25)
+
+
+def test_the_fixed_contract_to_compare_with() -> None:
+    """#886: the month expected under the fixed contract (with its own fixed costs) and the year;
+    nothing while a quarter of the month misses the comparison."""
+    today = date(2026, 12, 15)
+    days = _days(date(2026, 11, 20), today - timedelta(days=1))
+    for d in days.values():
+        d.update({"compare_priced": 96, "cost_compare": 3.0, "fixed_compare": 1.5})
+    month = summarize(days, today.replace(day=1), today, T)
+    year = summarize(days, today.replace(month=1, day=1), today, T)
+    b = bill(days, today, 0.0, month, year, 30.0, None, None, 45.0)
+    assert b["cost_compare_so_far"] == pytest.approx(14 * 3.0)
+    assert b["expected_compare"] == pytest.approx(14 * 3.0 + 3.0 * 17 + 45.0)
+    assert b["fixed_month_compare"] == 45.0
+    assert b["year"]["total_compare"] == pytest.approx(len(days) * (3.0 + 1.5))
+    days[(today - timedelta(days=2)).isoformat()]["compare_priced"] = 90
+    month = summarize(days, today.replace(day=1), today, T)
+    year = summarize(days, today.replace(month=1, day=1), today, T)
+    b = bill(days, today, 0.0, month, year, 30.0, None, None, 45.0)
+    assert b["expected_compare"] is None and b["cost_compare_so_far"] is None and b["year"]["total_compare"] is None
+    assert bill(days, today, 0.0, month, year, 30.0, None)["fixed_month_compare"] is None

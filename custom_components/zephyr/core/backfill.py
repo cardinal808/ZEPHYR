@@ -99,7 +99,7 @@ def backfill_days(
         if day["missing_hours"]:
             day["incomplete"] = day.get("incomplete", 0) + day["missing_hours"] * QUARTERS_PER_HOUR
         # Counts are per quarter; the summed buy price too (mean buy price = buy / priced).
-        for name in ("priced", "no_price", "solar_priced", "no_solar", "buy"):
+        for name in ("priced", "no_price", "solar_priced", "no_solar", "buy", "compare_priced"):
             if name in day:
                 day[name] *= QUARTERS_PER_HOUR
     return BackfillResult({k: v for k, v in days.items() if v["hours"]}, counted, skipped)
