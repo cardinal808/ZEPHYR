@@ -43,6 +43,7 @@ from .const import (
     CONF_COMPARE_FIXED_SUPPLY,
     CONF_COMPARE_FIXED_SUPPLY_OFFPEAK,
     CONF_PLAN_ALLOW_EXPORT,
+    CONF_TARIFF_BATTERY_TAX_RELIEF,
     CONF_TARIFF_CERTIFICATES,
     CONF_TARIFF_CONTRACT_START,
     CONF_TARIFF_COUNTRY,
@@ -271,6 +272,8 @@ class TariffProvider:
         self.compare = fixed_values(options, COMPARE_KEYS)
         self.compare_month = _amount(options.get(CONF_COMPARE_FIXED_MONTH))
         self.compare_source = compare_source(options)
+        relief = options.get(CONF_TARIFF_BATTERY_TAX_RELIEF)
+        self.battery_tax_relief: bool | None = True if relief == "yes" else False if relief == "no" else None
         self.options: Mapping[str, Any] = dict(options)
         self.holidays: str = str(options.get(CONF_TARIFF_OFFPEAK_HOLIDAYS) or "off")
         self.workday_entity: str | None = options.get(CONF_TARIFF_WORKDAY_ENTITY) or None
@@ -388,6 +391,8 @@ class TariffProvider:
         self.compare = fixed_values(options, COMPARE_KEYS)
         self.compare_month = _amount(options.get(CONF_COMPARE_FIXED_MONTH))
         self.compare_source = compare_source(options)
+        relief = options.get(CONF_TARIFF_BATTERY_TAX_RELIEF)
+        self.battery_tax_relief = True if relief == "yes" else False if relief == "no" else None
         self.options = dict(options)
         holidays = str(options.get(CONF_TARIFF_OFFPEAK_HOLIDAYS) or "off")
         workday = options.get(CONF_TARIFF_WORKDAY_ENTITY) or None
@@ -581,7 +586,14 @@ class TariffProvider:
                 if belgium:
                     user.setdefault("factor", 1.0)
             tariffs = self.table.tariffs(
-                self.core_supplier, day, user, self.fixed_month, self.grid_area, "BE" if belgium else None, self.supplier_options()
+                self.core_supplier,
+                day,
+                user,
+                self.fixed_month,
+                self.grid_area,
+                "BE" if belgium else None,
+                self.supplier_options(),
+                battery_tax_relief=self.battery_tax_relief,
             )
             if tariffs is None and (belgium or self.table.supplier_country(self.core_supplier) == "BE"):
                 # Core 0.12: Belgian rules need the grid area, the factor and the import margin.
@@ -643,6 +655,21 @@ class TariffProvider:
         if other is None or other.fixed is None:
             return tariffs
         return replace(tariffs, compare=other.fixed, compare_fixed_month=fixed_month)
+
+    def tax_relief_view(self, day: date) -> dict[str, Any] | None:
+        """Core 0.22: what the table says of the double energy tax for the chosen supplier on
+        ``day``, without the user's choice: {auto, status, requires, settlement}."""
+        if self.table is None or self.supplier in (TARIFF_FIXED, TARIFF_OWN) or self.country() == "BE":
+            return None
+        rates = self.table.tariffs(self.core_supplier, day, self._user_for(day), self.fixed_month, options=self.supplier_options())
+        if rates is None:
+            return None
+        return {
+            "auto": rates.battery_tax_relief,
+            "status": rates.battery_tax_relief_status,
+            "requires": list(rates.battery_tax_relief_requires),
+            "settlement": rates.battery_tax_relief_settlement,
+        }
 
     def compare_cbs(self, day: date) -> dict[str, Any] | None:
         """For the settings view: the CBS month in use on ``day`` (supply €/kWh and fixed supply

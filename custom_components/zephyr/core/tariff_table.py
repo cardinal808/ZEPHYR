@@ -149,6 +149,7 @@ class TariffTable:
         grid_area: str | None = None,
         country: str | None = None,
         options: Sequence[str] = (),
+        battery_tax_relief: bool | None = None,
     ) -> Tariffs | None:
         """Rates of ``supplier`` on ``day`` with the user's overrides; None when the import
         margin is unknown and not entered (only possible for ``custom`` without a value).
@@ -165,7 +166,10 @@ class TariffTable:
             # Before the supplier's first period in the table (e.g. older quarters): its earliest values.
             on = min(date.fromisoformat(p["from"]) for p in periods)
         try:
-            rates = resolve_rates(self.data, supplier, on, values, options=tuple(options))
+            user_values: dict[str, Any] = dict(values)
+            if battery_tax_relief is not None:
+                user_values["battery_tax_relief"] = battery_tax_relief  # core 0.22: the user's yes/no wins
+            rates = resolve_rates(self.data, supplier, on, user_values, options=tuple(options))
         except (ValueMissing, WrongCountry):
             # WrongCountry (core 0.11): a Belgian supplier is never computed with the NL rules.
             return None
@@ -199,6 +203,10 @@ class TariffTable:
             export_min_supply_ratio=getattr(rates, "export_min_supply_ratio", None),
             bonus_markup=bool(getattr(rates, "bonus_markup", False)),
             export_month_floor=getattr(rates, "export_month_floor", None),
+            battery_tax_relief=getattr(rates, "battery_tax_relief", None),
+            battery_tax_relief_status=getattr(rates, "battery_tax_relief_status", None),
+            battery_tax_relief_requires=tuple(getattr(rates, "battery_tax_relief_requires", ()) or ()),
+            battery_tax_relief_settlement=getattr(rates, "battery_tax_relief_settlement", None),
             estimated=tuple(rates.estimated),
             estimated_open=tuple(getattr(rates, "estimated_open", ()) or ()),
             export_vat_known=rates.export_vat_known,

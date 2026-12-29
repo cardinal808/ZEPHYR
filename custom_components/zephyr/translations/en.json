@@ -853,6 +853,7 @@
           "tariff_offpeak_from": "Off-peak hours",
           "tariff_fixed_feed_in": "Feed-in compensation",
           "tariff_fixed_feed_in_cost": "Export costs (incl. VAT)",
+          "tariff_battery_tax_relief": "Supplier corrects the double energy tax",
           "compare_fixed_source": "Compare with a fixed contract",
           "compare_fixed_supply": "Compare with fixed: supply rate (incl. VAT, without energy tax)",
           "compare_fixed_supply_offpeak": "Compare with fixed: off-peak rate (incl. VAT)",
@@ -971,6 +972,7 @@
           "tariff_offpeak_from": "When the off-peak rate applies on weekdays; the weekend is always off-peak.",
           "tariff_fixed_feed_in": "What you receive per exported kWh (outside net metering). Empty = not known yet.",
           "tariff_fixed_feed_in_cost": "Optional: costs per exported kWh. Empty = 0.",
+          "tariff_battery_tax_relief": "Automatic (what is known of your supplier), yes or no.",
           "compare_fixed_source": "The CBS average, your own amounts, or off.",
           "compare_fixed_supply": "Per kWh, as on the tariff sheet: with VAT, without energy tax. Empty = no comparison.",
           "compare_fixed_supply_offpeak": "Optional: per kWh in off-peak hours. Empty = single rate.",
@@ -1137,6 +1139,13 @@
         "cbs": "Average (CBS)",
         "own": "Own amounts",
         "off": "Off"
+      }
+    },
+    "tariff_battery_tax_relief": {
+      "options": {
+        "auto": "Automatic",
+        "yes": "Yes",
+        "no": "No"
       }
     }
   },

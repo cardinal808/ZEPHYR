@@ -853,6 +853,7 @@
           "tariff_offpeak_from": "Daluren",
           "tariff_fixed_feed_in": "Terugleververgoeding",
           "tariff_fixed_feed_in_cost": "Terugleverkosten (incl. btw)",
+          "tariff_battery_tax_relief": "Leverancier corrigeert de dubbele energiebelasting",
           "compare_fixed_source": "Vergelijk met een vast contract",
           "compare_fixed_supply": "Vergelijk met vast: leveringstarief (incl. btw, zonder energiebelasting)",
           "compare_fixed_supply_offpeak": "Vergelijk met vast: daltarief (incl. btw)",
@@ -971,6 +972,7 @@
           "tariff_offpeak_from": "Wanneer het daltarief geldt op werkdagen; het weekend is altijd dal.",
           "tariff_fixed_feed_in": "Wat je per teruggeleverde kWh ontvangt (buiten de saldering). Leeg = nog onbekend.",
           "tariff_fixed_feed_in_cost": "Optioneel: kosten per teruggeleverde kWh. Leeg = 0.",
+          "tariff_battery_tax_relief": "Automatisch (wat bekend is van je leverancier), ja of nee.",
           "compare_fixed_source": "Gemiddeld (CBS), je eigen bedragen, of uit.",
           "compare_fixed_supply": "Per kWh, zoals op de tariefkaart: met btw, zonder energiebelasting. Leeg = geen vergelijking.",
           "compare_fixed_supply_offpeak": "Optioneel: per kWh in de daluren. Leeg = enkeltarief.",
@@ -1137,6 +1139,13 @@
         "cbs": "Gemiddeld (CBS)",
         "own": "Eigen bedragen",
         "off": "Uit"
+      }
+    },
+    "tariff_battery_tax_relief": {
+      "options": {
+        "auto": "Automatisch",
+        "yes": "Ja",
+        "no": "Nee"
       }
     }
   },

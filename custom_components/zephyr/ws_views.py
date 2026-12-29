@@ -180,6 +180,16 @@ def _day_quarters(day: Any, today: Any) -> int:
     return max(0, int(seconds // 900))
 
 
+def _tax_relief_view(costs: Any) -> dict[str, Any]:
+    """Core 0.22: whether the supplier corrects the double energy tax today, and how it settles."""
+    rates = costs.tariffs.tariffs_for(dt_util.now().date())
+    return {
+        "on": rates.battery_tax_relief is True,
+        "status": rates.battery_tax_relief_status,
+        "settlement": rates.battery_tax_relief_settlement,
+    }
+
+
 def _compare_view(costs: Any) -> dict[str, Any]:
     """#886: whether a fixed contract to compare with is set (the panel shows it only then), its
     source and, for CBS, the month in use today (OPDRACHT-vergelijk-vast-contract-cbs-standaard)."""
@@ -248,6 +258,9 @@ def savings_view(entry: ZephyrConfigEntry) -> dict[str, Any]:
             },
             "fixed": d["fixed"],
             "cost_incl_fixed": d["cost_incl_fixed"],
+            # Core 0.22: the double energy tax the supplier pays back afterwards (null without the correction).
+            "tax_relief_expected": d.get("tax_relief_expected"),
+            "tax_relief_kwh": d.get("tax_relief_kwh"),
         }
 
     days: list[dict[str, Any]] = []
@@ -313,6 +326,7 @@ def savings_view(entry: ZephyrConfigEntry) -> dict[str, Any]:
         "since": since,
         # #886: whether a fixed contract to compare with is set (the panel shows it only then).
         "compare": _compare_view(costs),
+        "tax_relief": _tax_relief_view(costs),
         # OPDRACHT-verbruik-per-apparaat-kosten: use and costs per consumer (absent: no rows yet).
         **({"consumers": consumers} if (consumers := costs.consumer_costs.view(today)) is not None else {}),
         "measured_since": costs.measured_since,

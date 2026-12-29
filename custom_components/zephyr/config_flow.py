@@ -118,6 +118,7 @@ from .const import (
     CONF_TARGET_GRID_CHARGE,
     CONF_TARGET_GRID_DELIVER,
     CONF_TARIFF_ADVANCE_MONTH,
+    CONF_TARIFF_BATTERY_TAX_RELIEF,
     CONF_TARIFF_CERTIFICATES,
     CONF_TARIFF_CONTRACT_START,
     CONF_TARIFF_COUNTRY,
@@ -1044,6 +1045,11 @@ class ZephyrOptionsFlow(OptionsFlow):
                 -200, 500, 0.01, "€"
             ),
             # #886: a fixed contract to compare with (Besparing, the bill).
+            vol.Required(
+                CONF_TARIFF_BATTERY_TAX_RELIEF, default=options.get(CONF_TARIFF_BATTERY_TAX_RELIEF, "auto")
+            ): selector.SelectSelector(
+                selector.SelectSelectorConfig(options=["auto", "yes", "no"], translation_key="tariff_battery_tax_relief")
+            ),
             vol.Required(CONF_COMPARE_FIXED_SOURCE, default=_compare_source(options)): selector.SelectSelector(
                 selector.SelectSelectorConfig(options=["cbs", "own", "off"], translation_key="compare_fixed_source")
             ),

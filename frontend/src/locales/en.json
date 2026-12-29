@@ -711,7 +711,9 @@
       "caution_light": "Light (30 %)",
       "caution_careful": "Careful (60 %)",
       "cbs": "Average (CBS)",
-      "own": "Own amounts"
+      "own": "Own amounts",
+      "yes": "Yes",
+      "no": "No"
     },
     "fields": {
       "min_soc": {
@@ -1118,6 +1120,11 @@
         "label": "Export costs (incl. VAT)",
         "help": "Optional: costs per exported kWh. Empty = 0.",
         "more": "If your supplier charges export costs as a fixed amount per month or per bracket, leave this field empty."
+      },
+      "tariff_battery_tax_relief": {
+        "label": "Supplier corrects the double energy tax",
+        "help": "Automatic (what is known of your supplier), yes or no.",
+        "more": "From 2027 suppliers may pay back the energy tax on grid power that your battery charges and later exports. Almost always with a condition: the battery linked at the supplier, steered by the supplier, or the supplier's own battery. ZEPHYR steers your battery itself, so you usually do not get the correction then. Choose Yes only if your supplier settles it for you. ZEPHYR then shows the expected refund separately on Savings; it does not count in the cost per quarter, as your supplier settles afterwards."
       },
       "compare_fixed_source": {
         "label": "Compare with a fixed contract",
