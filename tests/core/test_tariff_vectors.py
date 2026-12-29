@@ -32,6 +32,8 @@ def test_zephyr_tariffs_match_the_vectors(vector: dict) -> None:
     assert tariffs is not None
     # Core 0.19: the fields that are an indication from comparison sites (not the supplier's own).
     assert list(tariffs.estimated) == list(vector.get("estimated") or [])
+    # Core 0.20: of those, the fields the sites disagree on (a proposal to check).
+    assert list(tariffs.estimated_open) == list(vector.get("estimated_open") or [])
     if vector.get("bonus_used_kwh") is not None:  # core 0.14: the export counted towards the yearly cap
         tariffs = dataclasses.replace(tariffs, bonus_used_kwh=vector["bonus_used_kwh"])
     # Core 0.15: a home battery in the household, the bonus received, the contract start.
