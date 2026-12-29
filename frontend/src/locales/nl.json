@@ -709,7 +709,9 @@
       "holidays_nl": "Nederlandse feestdagen",
       "workday": "Workday-sensor",
       "caution_light": "Licht (30 %)",
-      "caution_careful": "Voorzichtig (60 %)"
+      "caution_careful": "Voorzichtig (60 %)",
+      "cbs": "Gemiddeld (CBS)",
+      "own": "Eigen bedragen"
     },
     "fields": {
       "min_soc": {
@@ -1117,10 +1119,15 @@
         "help": "Optioneel: kosten per teruggeleverde kWh. Leeg = 0.",
         "more": "Rekent je leverancier terugleverkosten als vast bedrag per maand of per staffel, laat dit veld dan leeg."
       },
+      "compare_fixed_source": {
+        "label": "Vergelijk met een vast contract",
+        "help": "Gemiddeld (CBS), je eigen bedragen, of uit.",
+        "more": "Besparing en de energierekening laten zien wat een vast contract had gekost, en het verschil met wat je echt betaalde. Gemiddeld (CBS): het gemiddelde leveringstarief voor consumenten van die maand (vaste en variabele contracten samen, geen daltarief, geen terugleververgoeding en geen terugleverkosten), met je eigen vaste kosten. Eigen bedragen: vul hieronder het contract in. ZEPHYR rekent het vaste contract over je stroom zonder accu: met een vaste prijs levert handelen met de accu niets op."
+      },
       "compare_fixed_supply": {
-        "label": "Vergelijk met vast: leveringstarief (incl. btw)",
-        "help": "Optioneel: per kWh van een vast contract om mee te vergelijken. Leeg = geen vergelijking.",
-        "more": "Vul het leveringstarief van een vast contract in (normaal of enkeltarief, zonder energiebelasting, zoals op een tariefkaart). Besparing en de energierekening laten dan zien wat dat contract had gekost, en het verschil met wat je echt betaalde. ZEPHYR rekent het vaste contract over je stroom zonder accu: met een vaste prijs levert handelen met de accu niets op. Energiebelasting, btw en saldering rekent ZEPHYR zelf mee. Alleen met Nederlandse tarieven en een dynamisch contract."
+        "label": "Vergelijk met vast: leveringstarief (incl. btw, zonder energiebelasting)",
+        "help": "Per kWh, zoals op de tariefkaart: met btw, zonder energiebelasting. Leeg = geen vergelijking.",
+        "more": "Op veel tariefkaarten staat het leveringstarief los van de energiebelasting; neem het bedrag zonder energiebelasting, want die rekent ZEPHYR zelf mee (net als btw en saldering). Staat er alleen een totaal met energiebelasting, trek die er dan af. Alleen met Nederlandse tarieven en een dynamisch contract."
       },
       "compare_fixed_supply_offpeak": {
         "label": "Vergelijk met vast: daltarief (incl. btw)",

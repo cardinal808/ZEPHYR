@@ -19,6 +19,9 @@ from datetime import date
 from typing import Any, Final
 
 from .const import (
+    COMPARE_CBS,
+    COMPARE_OFF,
+    COMPARE_OWN,
     CONF_AC_PV_OUTLET,
     CONF_ALL_SETS_ACTIVE,
     CONF_BATTERY_PURCHASE,
@@ -27,6 +30,7 @@ from .const import (
     CONF_COMPARE_FIXED_FEED_IN,
     CONF_COMPARE_FIXED_FEED_IN_COST,
     CONF_COMPARE_FIXED_MONTH,
+    CONF_COMPARE_FIXED_SOURCE,
     CONF_COMPARE_FIXED_SUPPLY,
     CONF_COMPARE_FIXED_SUPPLY_OFFPEAK,
     CONF_COST_EXPORT_COUNTERS,
@@ -212,6 +216,7 @@ _HAS_FORECAST: Final = (CONF_PRICE_FORECAST_SOURCE, ("sensor", "dyntarnl", "epex
 _FORECAST_SENSOR: Final = (CONF_PRICE_FORECAST_SOURCE, ("sensor",))
 _FIXED: Final = (CONF_TARIFF_SUPPLIER, (TARIFF_FIXED,))
 _BELGIUM: Final = (CONF_TARIFF_COUNTRY, ("BE",))
+_COMPARE_OWN: Final = (CONF_COMPARE_FIXED_SOURCE, (COMPARE_OWN,))
 _HOUSE_HEATS: Final = (CONF_HOUSE_TEMPERATURE, ("heat", "heat_cool"))
 _HOUSE_COOLS: Final = (CONF_HOUSE_TEMPERATURE, ("cool", "heat_cool"))
 HOUSE_TEMPERATURE_MODES: Final = ("off", "heat", "cool", "heat_cool")
@@ -385,11 +390,13 @@ FIELDS: Final[tuple[Field, ...]] = (
     Field(CONF_TARIFF_FIXED_MONTH, "tariffs", "number", None, "€", -200, 500, 0.01, optional=True),
     # #886: a fixed contract to compare with (Besparing, the bill); not with a fixed contract itself
     # (``show_if`` filled in by the settings view: every supplier but the fixed contract).
-    Field(CONF_COMPARE_FIXED_SUPPLY, "tariffs", "number", None, "€/kWh", 0, 2, "any", optional=True),
-    Field(CONF_COMPARE_FIXED_SUPPLY_OFFPEAK, "tariffs", "number", None, "€/kWh", 0, 2, "any", optional=True),
-    Field(CONF_COMPARE_FIXED_FEED_IN, "tariffs", "number", None, "€/kWh", -1, 2, "any", optional=True),
-    Field(CONF_COMPARE_FIXED_FEED_IN_COST, "tariffs", "number", None, "€/kWh", 0, 1, "any", optional=True),
-    Field(CONF_COMPARE_FIXED_MONTH, "tariffs", "number", None, "€", -200, 500, 0.01, optional=True),
+    # OPDRACHT-vergelijk-vast-contract-cbs-standaard: the CBS average by default, own amounts or off.
+    Field(CONF_COMPARE_FIXED_SOURCE, "tariffs", "select", COMPARE_CBS, options=(COMPARE_CBS, COMPARE_OWN, COMPARE_OFF)),
+    Field(CONF_COMPARE_FIXED_SUPPLY, "tariffs", "number", None, "€/kWh", 0, 2, "any", optional=True, show_if=_COMPARE_OWN),
+    Field(CONF_COMPARE_FIXED_SUPPLY_OFFPEAK, "tariffs", "number", None, "€/kWh", 0, 2, "any", optional=True, show_if=_COMPARE_OWN),
+    Field(CONF_COMPARE_FIXED_FEED_IN, "tariffs", "number", None, "€/kWh", -1, 2, "any", optional=True, show_if=_COMPARE_OWN),
+    Field(CONF_COMPARE_FIXED_FEED_IN_COST, "tariffs", "number", None, "€/kWh", 0, 1, "any", optional=True, show_if=_COMPARE_OWN),
+    Field(CONF_COMPARE_FIXED_MONTH, "tariffs", "number", None, "€", -200, 500, 0.01, optional=True, show_if=_COMPARE_OWN),
     Field(CONF_TARIFF_ADVANCE_MONTH, "tariffs", "number", None, "€", 0, 2000, 0.01, optional=True),
     Field(CONF_PLAN_WEAR_COST, "planner", "number", DEFAULT_PLAN_WEAR_COST, "€/kWh", 0, 0.5, 0.001, section="plan"),
     Field(CONF_PLAN_GRID_CHARGE_COST, "planner", "number", DEFAULT_PLAN_GRID_CHARGE_COST, "€/kWh", 0, 0.5, 0.001, section="plan"),

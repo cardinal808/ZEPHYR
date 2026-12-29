@@ -180,6 +180,23 @@ def _day_quarters(day: Any, today: Any) -> int:
     return max(0, int(seconds // 900))
 
 
+def _compare_view(costs: Any) -> dict[str, Any]:
+    """#886: whether a fixed contract to compare with is set (the panel shows it only then), its
+    source and, for CBS, the month in use today (OPDRACHT-vergelijk-vast-contract-cbs-standaard)."""
+    tariffs = costs.tariffs
+    mark = tariffs.compare_mark
+    on = mark is not None
+    source = tariffs.compare_source if on else None
+    cbs = tariffs.compare_cbs(dt_util.now().date()) if source == "cbs" else None
+    return {
+        "on": on,
+        "complete": costs.price_check.get("compare") == mark,
+        "source": source,
+        "month": None if cbs is None else cbs["month"],
+        "provisional": None if cbs is None else cbs["provisional"],
+    }
+
+
 def savings_view(entry: ZephyrConfigEntry) -> dict[str, Any]:
     """What the battery saved: today, this week, month and year, and the last 30 days (cost log, B38)."""
     from datetime import timedelta as _td
@@ -295,10 +312,7 @@ def savings_view(entry: ZephyrConfigEntry) -> dict[str, Any]:
         "days": days,
         "since": since,
         # #886: whether a fixed contract to compare with is set (the panel shows it only then).
-        "compare": {
-            "on": costs.tariffs.compare_mark is not None,
-            "complete": costs.price_check.get("compare") == costs.tariffs.compare_mark,
-        },
+        "compare": _compare_view(costs),
         # OPDRACHT-verbruik-per-apparaat-kosten: use and costs per consumer (absent: no rows yet).
         **({"consumers": consumers} if (consumers := costs.consumer_costs.view(today)) is not None else {}),
         "measured_since": costs.measured_since,

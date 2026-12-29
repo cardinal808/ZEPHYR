@@ -709,7 +709,9 @@
       "holidays_nl": "Dutch public holidays",
       "workday": "Workday sensor",
       "caution_light": "Light (30 %)",
-      "caution_careful": "Careful (60 %)"
+      "caution_careful": "Careful (60 %)",
+      "cbs": "Average (CBS)",
+      "own": "Own amounts"
     },
     "fields": {
       "min_soc": {
@@ -1117,10 +1119,15 @@
         "help": "Optional: costs per exported kWh. Empty = 0.",
         "more": "If your supplier charges export costs as a fixed amount per month or per bracket, leave this field empty."
       },
+      "compare_fixed_source": {
+        "label": "Compare with a fixed contract",
+        "help": "The CBS average, your own amounts, or off.",
+        "more": "Savings and the energy bill show what a fixed contract would have cost, and the difference with what you really paid. Average (CBS): the average supply rate for consumers of that month (fixed and variable contracts together, no off-peak rate, no export compensation and no export costs), with your own fixed costs. Own amounts: fill in the contract below. ZEPHYR prices the fixed contract over your power without the battery: with a fixed price, trading with the battery earns nothing."
+      },
       "compare_fixed_supply": {
-        "label": "Compare with fixed: supply rate (incl. VAT)",
-        "help": "Optional: per kWh of a fixed contract to compare with. Empty = no comparison.",
-        "more": "Fill in the supply rate of a fixed contract (normal or single rate, without energy tax, as on a tariff sheet). Savings and the energy bill then show what that contract would have cost, and the difference with what you really paid. ZEPHYR prices the fixed contract over your power without the battery: with a fixed price, trading with the battery earns nothing. ZEPHYR adds energy tax, VAT and net metering itself. Dutch tariffs and a dynamic contract only."
+        "label": "Compare with fixed: supply rate (incl. VAT, without energy tax)",
+        "help": "Per kWh, as on the tariff sheet: with VAT, without energy tax. Empty = no comparison.",
+        "more": "Many tariff sheets list the supply rate apart from the energy tax; take the amount without energy tax, as ZEPHYR adds it itself (like VAT and net metering). If there is only a total with energy tax, subtract it. Dutch tariffs and a dynamic contract only."
       },
       "compare_fixed_supply_offpeak": {
         "label": "Compare with fixed: off-peak rate (incl. VAT)",

@@ -42,6 +42,7 @@ from .const import (
     CONF_COMPARE_FIXED_FEED_IN,
     CONF_COMPARE_FIXED_FEED_IN_COST,
     CONF_COMPARE_FIXED_MONTH,
+    CONF_COMPARE_FIXED_SOURCE,
     CONF_COMPARE_FIXED_SUPPLY,
     CONF_COMPARE_FIXED_SUPPLY_OFFPEAK,
     CONF_COST_EXPORT_COUNTERS,
@@ -1043,6 +1044,9 @@ class ZephyrOptionsFlow(OptionsFlow):
                 -200, 500, 0.01, "€"
             ),
             # #886: a fixed contract to compare with (Besparing, the bill).
+            vol.Required(CONF_COMPARE_FIXED_SOURCE, default=_compare_source(options)): selector.SelectSelector(
+                selector.SelectSelectorConfig(options=["cbs", "own", "off"], translation_key="compare_fixed_source")
+            ),
             vol.Optional(CONF_COMPARE_FIXED_SUPPLY, description={"suggested_value": options.get(CONF_COMPARE_FIXED_SUPPLY)}): _box(
                 0, 2, "any", "€/kWh"
             ),
@@ -1122,6 +1126,12 @@ class ZephyrOptionsFlow(OptionsFlow):
         }
         schema = vol.Schema(fields)
         return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
+
+
+def _compare_source(options: Mapping[str, Any]) -> str:
+    from .tariff_provider import compare_source
+
+    return compare_source(options)
 
 
 def _plain(low: float, high: float) -> selector.NumberSelector:
