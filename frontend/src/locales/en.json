@@ -1330,6 +1330,7 @@
       "below_model_floor": "Lower than this model reaches stably.",
       "not_an_entity": "This kind of entity does not fit here.",
       "entity_missing": "Entity not found.",
+      "entity_class": "This sensor does not fit here: it measures something else. Choose a sensor with the right unit, such as W or kW for power.",
       "unknown_key": "Unknown setting.",
       "p1_missing": "Choose a grid meter.",
       "p1_pair_incomplete": "Choose both the import and the export sensor.",

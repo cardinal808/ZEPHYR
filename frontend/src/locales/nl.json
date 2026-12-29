@@ -1330,6 +1330,7 @@
       "below_model_floor": "Lager dan dit model stabiel haalt.",
       "not_an_entity": "Dit soort entiteit past hier niet.",
       "entity_missing": "Entiteit niet gevonden.",
+      "entity_class": "Deze sensor past hier niet: hij meet iets anders. Kies een sensor met de juiste eenheid, zoals W of kW voor vermogen.",
       "unknown_key": "Onbekende instelling.",
       "p1_missing": "Kies een netmeter.",
       "p1_pair_incomplete": "Kies zowel de afname- als de terugleversensor.",
