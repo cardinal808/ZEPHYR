@@ -13,11 +13,11 @@ const consumer = (extra: string[]): Consumer =>
   ({
     id: "c1",
     name: "Heat pump",
-    kind: "heatpump",
+    kind: "heat_pump",
     entities: { power: "sensor.hp_power", extra_power: extra },
     plan_mode: "none",
     not_from_battery: false,
-  }) as Consumer;
+  }) as unknown as Consumer;
 
 const device = (
   power_w: number | null,
