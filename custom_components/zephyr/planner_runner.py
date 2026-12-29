@@ -891,7 +891,7 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
     def _note_export_best(self, outcome: Any) -> None:
         """OPDRACHT-horizon-overmorgen-en-bonus-kleur: at the first export block that starts in a
         quarter with a solar bonus, an ``export_best`` note: its export price, and the best export
-        price later that day (else the next) without the bonus to compare."""
+        price later that day (else the next) without the bonus to compare, only when that is lower."""
         rows = list(zip(outcome.slots, outcome.plan.actions, strict=False))
         for i, (slot, action) in enumerate(rows):
             if action not in (Action.EXPORT, Action.HOLD_EXPORT) or not slot.bonus_pct:
@@ -909,6 +909,8 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
             same = [s for s in later if dt_util.as_local(s.start).date() == day]
             pool = same or [s for s in later if dt_util.as_local(s.start).date() == day + timedelta(days=1)]
             best = max(pool, key=price) if pool else None
+            if best is not None and price(best) >= sell:
+                best = None  # a later quarter pays as much or more: no "pays most" claim, just the bonus
             outcome.why_notes.append(
                 {
                     "code": "export_best",

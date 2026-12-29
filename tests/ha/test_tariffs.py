@@ -621,6 +621,13 @@ async def test_bonus_pct_per_quarter_and_export_best(hass: HomeAssistant, fake_s
     assert note["code"] == "export_best" and note["at"] == "12:00" and note["bonus_pct"] == pytest.approx(30.0)
     assert note["sell"] == pytest.approx(0.13) and note["compare_sell"] == pytest.approx(0.11) and note["compare_at"] == "19:00"
 
+    # a later quarter pays more than the bonus quarter: no "pays most, more than" comparison
+    out[2:] = [dataclasses.replace(s, sell=0.15) for s in out[2:]]
+    outcome.slots, outcome.why_notes = out, []
+    planner._note_export_best(outcome)
+    note = outcome.why_notes[0]
+    assert note["sell"] == pytest.approx(0.13) and note["compare_sell"] is None and note["compare_at"] is None
+
 
 async def test_a_supplier_option_is_turned_on_live(
     hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: Any
