@@ -56,6 +56,7 @@ async def test_the_backup_heater_counts_live_and_in_the_kwh(
     view = stroom_view(entry)
     row = next(d for d in view["devices"] if d["kind"] == "heat_pump")
     assert row["excluded_w"] == 3200 and row["extra_power_w"] == {"sensor.heater_w": 2400}
+    assert row["power_entity"] == "sensor.hp_w"
     # The element away: its last value for 5 minutes, then only the compressor.
     hass.states.async_set("sensor.heater_w", "unavailable", {})
     await hass.async_block_till_done()

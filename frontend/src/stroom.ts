@@ -105,6 +105,10 @@ export interface HouseDevice {
   today_kwh: number | null;
   /** Air conditioner (0.8.219): the part the battery may not feed, now and today. */
   excluded_w?: number;
+  /** #888: each extra power meter of a large consumer (a backup heater): W, or null when away. */
+  extra_power_w?: Record<string, number | null>;
+  /** The consumer's own power meter, when the backend gives it (for its name next to the extras). */
+  power_entity?: string | null;
   today_excluded_kwh?: number | null;
   /** False when today has quarters from before the measured use was logged. */
   today_complete?: boolean;
@@ -305,6 +309,30 @@ export const DEVICE_ROWS_ALL = 12;
  * always (it is part of the house's use even when the picture leaves it out). */
 export function inHouseList(d: HouseDevice): boolean {
   return d.shown || d.kind === "ev";
+}
+
+/** #888: the power of a consumer with extra power meters, split: its own meter (the total minus the
+ * extras that report) and each extra by name. `name` null on the own meter: the panel names it. Empty
+ * without extra meters. */
+export function powerParts(
+  d: HouseDevice,
+  friendly?: (entityId: string) => string | undefined,
+): { name: string | null; w: number | null }[] {
+  const extra = d.extra_power_w;
+  if (!extra || !Object.keys(extra).length) return [];
+  const known = Object.values(extra).reduce<number>((a, w) => a + (w ?? 0), 0);
+  const own =
+    d.power_w === null ? null : Math.max(0, Math.round(d.power_w - known));
+  return [
+    {
+      name: d.power_entity ? (friendly?.(d.power_entity) ?? null) : null,
+      w: own,
+    },
+    ...Object.entries(extra).map(([e, w]) => ({
+      name: friendly?.(e) ?? e,
+      w,
+    })),
+  ];
 }
 
 export function deviceRows(
@@ -867,6 +895,25 @@ export class ZephyrStroom extends LitElement {
     </div>`;
   }
 
+  /** #888: own power meter and each extra one (a backup heater) under the row; "weg" when away. */
+  private renderParts(d: HouseDevice): TemplateResult | typeof nothing {
+    const parts = powerParts(d, this.friendly);
+    if (!parts.length) return nothing;
+    return html`<div class="units">
+      ${parts.map(
+        (p) =>
+          html`<span
+            >${p.name ?? this.tr("stroom.own_power_meter")}
+            ${
+              p.w === null
+                ? html`<b class="gone">${this.tr("stroom.meter_gone")}</b>`
+                : html`<b>${watts(p.w, this.locale)}</b>`
+            }</span
+          >`,
+      )}
+    </div>`;
+  }
+
   private renderDevices(v: StroomView): TemplateResult {
     const tr = (k: string): string => this.tr(k);
     const all = deviceRows(
@@ -949,6 +996,7 @@ export class ZephyrStroom extends LitElement {
               >
             </div>
             ${r.device?.units ? this.renderUnits(r.device.units) : nothing}
+            ${r.device ? this.renderParts(r.device) : nothing}
             ${
               !r.device?.units && r.device?.power_shared_with?.length
                 ? html`<div class="units">
@@ -1269,6 +1317,13 @@ export class ZephyrStroom extends LitElement {
       margin: -3px 0 2px;
       font-size: 11px;
       color: var(--z-muted);
+    }
+    .units b {
+      font-weight: 600;
+      color: var(--z-text);
+    }
+    .units b.gone {
+      color: var(--z-warn-text);
     }
     .units .dot {
       display: inline-block;

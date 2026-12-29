@@ -45,6 +45,9 @@ export interface ConsumerEntities {
   power?: string | null;
   energy?: string | null;
   extra_energy?: string[] | null;
+  /** #888: more power meters of a large consumer (a backup heater), added up. Always [] on an
+   * appliance. An empty string is a new row without a choice yet; it is not sent. */
+  extra_power?: string[] | null;
   voltage?: string | null;
   climate?: string | null;
   switch?: string | null;
@@ -53,6 +56,8 @@ export interface ConsumerEntities {
 /** One consumer as `zephyr/consumers` gives it. */
 export interface Consumer {
   id: string;
+  /** "appliance" for a washer, dishwasher or dryer; a large consumer otherwise. */
+  store?: string;
   name: string;
   kind: Kind;
   entities: ConsumerEntities;
@@ -99,7 +104,8 @@ export interface Consumer {
   /** The other consumer on the same meter (on both of the pair), else null. Absent on an older backend. */
   duplicate?: { id: string; name: string } | null;
   /** OPDRACHT-verbruiker-opslaan-faalt §3 (#720): keys of `entities` whose entity is not in Home
-   * Assistant (any more): energy, power, voltage, climate, switch, or `extra_energy.N`. */
+   * Assistant (any more): energy, power, voltage, climate, switch, `extra_energy.N` or
+   * `extra_power.N`. */
   missing_entities?: string[];
   /** On a merged appliance: the id of the large consumer inside it (no longer a row of its own). */
   merged_with?: string | null;
@@ -203,6 +209,12 @@ export function payload(c: Consumer): Record<string, unknown> {
   // The backend keeps a field that is not sent: a cleared choice goes as null, else it came back.
   for (const key of CLEARABLE) if (c[key] === null) out[key] = null;
   if (!c.id) delete out.id;
+  // #888: a new row without a choice is not a meter.
+  if (c.entities.extra_power)
+    out.entities = {
+      ...c.entities,
+      extra_power: c.entities.extra_power.filter((e) => !!e),
+    };
   if (c.plan_mode !== "run")
     for (const k of [
       "time_mode",
@@ -262,10 +274,22 @@ export function learnedLost(
  * (an extra counter counts as an energy counter). */
 export function goneMeters(c: Pick<Consumer, "missing_entities">): string[] {
   const kinds = (c.missing_entities ?? []).map((k) =>
-    k.startsWith("extra_energy.") ? "energy" : k,
+    k.startsWith("extra_energy.")
+      ? "energy"
+      : k.startsWith("extra_power.")
+        ? "power"
+        : k,
   );
   return [...new Set(kinds)];
 }
+
+/** #888: extra power meters only for a large consumer, not for an appliance. */
+export function takesExtraPower(c: Pick<Consumer, "store">): boolean {
+  return c.store !== "appliance";
+}
+
+/** The error key of the extra power meters (`in_use`, `not_power`, `not_found`), shown at the list. */
+export const EXTRA_POWER_ERROR = "entities.extra_power";
 
 /** #817: the fields kWh and duration per programme show without a power sensor, or while ZEPHYR
  * has learned nothing yet. */
@@ -1039,6 +1063,62 @@ export class ZephyrConsumers extends LitElement {
     </span>`;
   }
 
+  /** #888: the extra power meters under the power meter, each with a button to take it away, and
+   * a button for one more (mock 29-12). */
+  private renderExtraPower(d: Consumer, ro: boolean): TemplateResult {
+    const list = d.entities.extra_power ?? [];
+    const put = (next: string[]) =>
+      this.set({ entities: { ...d.entities, extra_power: next } });
+    const err = this.errors[EXTRA_POWER_ERROR];
+    return html`${list.map(
+      (e, i) =>
+        html`<label>${i === 0 ? this.tr("consumers.extra_power") : ""}</label>
+          <span class="xrow">
+            ${this.entityInput(e || null, "power", (v) =>
+              put(list.map((x, j) => (j === i ? (v ?? "") : x))),
+            )}
+            ${
+              ro
+                ? nothing
+                : html`<button
+                    type="button"
+                    class="xdel"
+                    aria-label=${this.tr("consumers.extra_power_remove")}
+                    title=${this.tr("consumers.extra_power_remove")}
+                    @click=${() => put(list.filter((_, j) => j !== i))}
+                  >
+                    ✕
+                  </button>`
+            }
+          </span>`,
+    )}
+    ${
+      err
+        ? html`<span></span
+            ><small class="warn" role="alert"
+              >${this.tr(`consumers.extra_power_err.${err}`)}</small
+            >`
+        : nothing
+    }
+    ${
+      ro
+        ? nothing
+        : html`<span></span
+            ><span class="mpick">
+              <button
+                type="button"
+                class="link"
+                @click=${() => put([...list, ""])}
+              >
+                + ${this.tr("consumers.extra_power_add")}
+              </button>
+              <small class="muted"
+                >${this.tr("consumers.extra_power_help")}</small
+              >
+            </span>`
+    }`;
+  }
+
   private renderForm(d: Consumer, saved: Consumer | undefined): TemplateResult {
     const ro = !!d.by || this.view?.can_edit === false;
     return html`<form class="form" @submit=${(e: Event) => e.preventDefault()}>
@@ -1074,6 +1154,7 @@ export class ZephyrConsumers extends LitElement {
         </select>
         <label>${this.tr("consumers.power_meter")}</label>
         ${this.entityInput(d.entities.power, "power", (v) => this.set({ entities: { ...d.entities, power: v } }))}
+        ${takesExtraPower(d) ? this.renderExtraPower(d, ro) : nothing}
         <label>${this.tr("consumers.energy_meter")}</label>
         ${this.entityInput(d.entities.energy, "energy", (v) => this.set({ entities: { ...d.entities, energy: v } }))}
         ${
@@ -1134,9 +1215,10 @@ export class ZephyrConsumers extends LitElement {
       ${this.renderPlan(d, ro)} ${this.renderBattery(d, ro)}
       ${this.renderForecast(d, ro)} ${this.renderGrid(d, ro)}
       ${
-        Object.keys(this.errors).length
+        Object.keys(this.errors).some((k) => k !== EXTRA_POWER_ERROR)
           ? html`<p class="warn">
               ${Object.entries(this.errors)
+                .filter(([k]) => k !== EXTRA_POWER_ERROR)
                 .map(([k, v]) => this.tr(`consumers.err.${v}`, { field: k }))
                 .join(" ")}
             </p>`
@@ -1928,6 +2010,27 @@ export class ZephyrConsumers extends LitElement {
     }
     .mpick zephyr-pick {
       min-width: 0;
+    }
+    .xrow {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      min-width: 0;
+    }
+    .xrow .mpick {
+      flex: 1;
+    }
+    .xdel {
+      flex: none;
+      width: 32px;
+      height: 32px;
+      min-height: 32px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid var(--z-border);
+      background: transparent;
+      color: var(--z-muted);
+      cursor: pointer;
     }
     .link {
       align-self: flex-start;

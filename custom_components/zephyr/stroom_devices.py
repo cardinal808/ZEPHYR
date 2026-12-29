@@ -447,6 +447,8 @@ class StroomDevices:
                         "excluded_w": round(load.power(now_m)),
                         # #888: each extra power meter (a backup heater) on its own; None when away.
                         "extra_power_w": {e: None if w is None else round(w) for e, w in load.extra_power(now_m).items()},
+                        # The consumer's own power meter (the name at its line next to the extras); None without one.
+                        "power_entity": airco.power_entity,
                         "today_kwh": None if used is None else round(used, 3),
                         "today_excluded_kwh": None if aside is None else round(aside, 3),
                         "today_complete": complete,

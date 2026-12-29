@@ -2251,7 +2251,9 @@
     "kind_ev": "Laadpaal",
     "kind_quooker": "Quooker",
     "rename": "Naam wijzigen",
-    "give_name": "Geef een naam"
+    "give_name": "Geef een naam",
+    "own_power_meter": "Vermogensmeter",
+    "meter_gone": "weg"
   },
   "appl": {
     "title": "Apparaten plannen",
@@ -3004,7 +3006,16 @@
     "run_profile_hint_learn": "ZEPHYR leert het programma van de meter. Tot die tijd plant hij met deze waarden; leeg = de standaard van de soort.",
     "chip_profile_learned": "Programma geleerd",
     "chip_profile_filled": "Programma ingevuld",
-    "chip_profile_default": "Programma standaard"
+    "chip_profile_default": "Programma standaard",
+    "extra_power": "Extra vermogensmeter",
+    "extra_power_add": "extra vermogensmeter",
+    "extra_power_remove": "Deze meter weghalen",
+    "extra_power_help": "Bijvoorbeeld een bijverwarmer naast de compressor. ZEPHYR telt ze op. Alleen sensoren in W of kW.",
+    "extra_power_err": {
+      "in_use": "Deze sensor hoort al bij een andere verbruiker.",
+      "not_power": "Kies een sensor in W of kW.",
+      "not_found": "Deze sensor bestaat niet (meer) in Home Assistant."
+    }
   },
   "elsewhere": {
     "title": "Ook in andere integraties",

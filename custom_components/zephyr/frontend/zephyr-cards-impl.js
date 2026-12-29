@@ -1297,7 +1297,9 @@ var $e = {
 		kind_ev: "Charge point",
 		kind_quooker: "Quooker",
 		rename: "Change name",
-		give_name: "Give it a name"
+		give_name: "Give it a name",
+		own_power_meter: "Power meter",
+		meter_gone: "away"
 	},
 	appl: {
 		title: "Plan appliances",
@@ -2050,7 +2052,16 @@ var $e = {
 		run_profile_hint_learn: "ZEPHYR learns the programme from the meter. Until then it plans with these values; empty = the kind's default.",
 		chip_profile_learned: "Programme learned",
 		chip_profile_filled: "Programme filled in",
-		chip_profile_default: "Programme default"
+		chip_profile_default: "Programme default",
+		extra_power: "Extra power meter",
+		extra_power_add: "extra power meter",
+		extra_power_remove: "Remove this meter",
+		extra_power_help: "For example a backup heater next to the compressor. ZEPHYR adds them up. Only sensors in W or kW.",
+		extra_power_err: {
+			in_use: "This sensor already belongs to another consumer.",
+			not_power: "Choose a sensor in W or kW.",
+			not_found: "This sensor does not exist in Home Assistant (any more)."
+		}
 	},
 	elsewhere: {
 		title: "Also in other integrations",
@@ -2761,7 +2772,9 @@ var $e = {
 			kind_ev: "Laadpaal",
 			kind_quooker: "Quooker",
 			rename: "Naam wijzigen",
-			give_name: "Geef een naam"
+			give_name: "Geef een naam",
+			own_power_meter: "Vermogensmeter",
+			meter_gone: "weg"
 		},
 		appl: {
 			title: "Apparaten plannen",
@@ -3514,7 +3527,16 @@ var $e = {
 			run_profile_hint_learn: "ZEPHYR leert het programma van de meter. Tot die tijd plant hij met deze waarden; leeg = de standaard van de soort.",
 			chip_profile_learned: "Programma geleerd",
 			chip_profile_filled: "Programma ingevuld",
-			chip_profile_default: "Programma standaard"
+			chip_profile_default: "Programma standaard",
+			extra_power: "Extra vermogensmeter",
+			extra_power_add: "extra vermogensmeter",
+			extra_power_remove: "Deze meter weghalen",
+			extra_power_help: "Bijvoorbeeld een bijverwarmer naast de compressor. ZEPHYR telt ze op. Alleen sensoren in W of kW.",
+			extra_power_err: {
+				in_use: "Deze sensor hoort al bij een andere verbruiker.",
+				not_power: "Kies een sensor in W of kW.",
+				not_found: "Deze sensor bestaat niet (meer) in Home Assistant."
+			}
 		},
 		elsewhere: {
 			title: "Ook in andere integraties",
