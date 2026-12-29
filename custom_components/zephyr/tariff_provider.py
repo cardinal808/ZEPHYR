@@ -32,6 +32,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    CONF_PLAN_ALLOW_EXPORT,
     CONF_TARIFF_CERTIFICATES,
     CONF_TARIFF_CONTRACT_START,
     CONF_TARIFF_COUNTRY,
@@ -149,6 +150,13 @@ def fixed_values(options: Mapping[str, Any]) -> dict[str, float | None]:
     return out
 
 
+NO_FEED_IN: Final = "zonder_teruglevering"
+"""Core 0.16 option id for a connection without feed-in (ANWB from 2027; any supplier later)."""
+FEED_IN_DAYS: Final = 30
+FEED_IN_MIN_DAYS: Final = 14
+FEED_IN_KWH: Final = 1.0
+
+
 USER_KEYS: Final = {
     "markup_import": CONF_TARIFF_MARKUP_IMPORT,
     "markup_export": CONF_TARIFF_MARKUP_EXPORT,
@@ -199,6 +207,9 @@ class TariffProvider:
         self.entry_id = entry_id
         self.supplier: str = self._supplier(options)
         self.user = user_values(options)
+        self._auto: tuple[str, ...] = ()
+        self.export_days: Callable[[int], tuple[int, float]] = lambda _days: (0, 0.0)
+        """(days measured, kWh exported) over the last days (the cost log), for ``feeds_in``."""
         self.fixed = fixed_values(options)
         self.offpeak_from = int(options.get(CONF_TARIFF_OFFPEAK_FROM) or 23)
         self.fixed_month = float(options.get(CONF_TARIFF_FIXED_MONTH) or 0.0)
@@ -258,15 +269,44 @@ class TariffProvider:
 
     def supplier_options(self) -> tuple[str, ...]:
         """Core 0.16: the options the user turned on (an option the supplier does not offer is
-        skipped by the core)."""
+        skipped by the core). Never chosen: the automatic ones (``auto_options``)."""
         raw = self.options.get(CONF_TARIFF_OPTIONS) if isinstance(self.options, Mapping) else None
-        return tuple(str(o) for o in raw) if isinstance(raw, list) else ()
+        return tuple(str(o) for o in raw) if isinstance(raw, list) else self.auto_options()
+
+    def auto_options(self) -> tuple[str, ...]:
+        """VERZOEK-zephyr-optie-zonder-teruglevering (29-12): options on by themselves while the
+        user never chose: ``zonder_teruglevering`` when the connection measurably feeds nothing in
+        (by the option's id, for every supplier). The user's own choice always wins."""
+        auto = (NO_FEED_IN,) if self.feeds_in() is False else ()
+        if auto != self._auto:
+            self._auto = auto
+            self._cache.clear()
+        return auto
+
+    def feeds_in(self) -> bool | None:
+        """Export allowed in the plan, or exported over ``FEED_IN_DAYS`` days: True; nothing
+        exported with at least ``FEED_IN_MIN_DAYS`` days measured: False; else None (unknown)."""
+        if isinstance(self.options, Mapping) and self.options.get(CONF_PLAN_ALLOW_EXPORT):
+            return True
+        days, kwh = self.export_days(FEED_IN_DAYS)
+        if kwh >= FEED_IN_KWH:
+            return True
+        return False if days >= FEED_IN_MIN_DAYS else None
 
     def options_view(self) -> dict[str, Any]:
-        """For the panel: what the chosen supplier offers today and what is turned on."""
+        """For the panel: what the chosen supplier offers today, what is turned on, which of those
+        are on by themselves (``auto``), and the import margin that applies today with them."""
         today = dt_util.now().date()
         available = self.table.options(self.core_supplier, today) if self.table is not None else []
-        return {"available": available, "on": [o for o in self.supplier_options() if any(a["id"] == o for a in available)]}
+        on = [o for o in self.supplier_options() if any(a["id"] == o for a in available)]
+        raw = self.options.get(CONF_TARIFF_OPTIONS) if isinstance(self.options, Mapping) else None
+        tariffs = self.tariffs_for(today) if self.table is not None else None
+        return {
+            "available": available,
+            "on": on,
+            "auto": [] if isinstance(raw, list) else [o for o in on if o in self.auto_options()],
+            "markup_import": None if tariffs is None or tariffs.source == "fallback" else round(tariffs.markup_import, 5),
+        }
 
     @property
     def core_supplier(self) -> str:
@@ -605,7 +645,7 @@ class TariffProvider:
     @callback
     def _update_option_issue(self) -> None:
         """VERZOEK-zephyr-kern-0.16-opties §3: a chosen option the supplier no longer offers."""
-        chosen = self.supplier_options()
+        chosen = [o for o in self.supplier_options() if o not in self.auto_options()]  # on by itself: no notice
         offered = {o["id"] for o in self.options_view()["available"]} if self.table is not None else set(chosen)
         gone = [o for o in chosen if o not in offered]
         if not gone or self.supplier in (TARIFF_OWN, TARIFF_FIXED):
