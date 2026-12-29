@@ -32,9 +32,13 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    COMPARE_CBS,
+    COMPARE_OFF,
+    COMPARE_OWN,
     CONF_COMPARE_FIXED_FEED_IN,
     CONF_COMPARE_FIXED_FEED_IN_COST,
     CONF_COMPARE_FIXED_MONTH,
+    CONF_COMPARE_FIXED_SOURCE,
     CONF_COMPARE_FIXED_SUPPLY,
     CONF_COMPARE_FIXED_SUPPLY_OFFPEAK,
     CONF_PLAN_ALLOW_EXPORT,
@@ -68,6 +72,7 @@ from .const import (
 from .core.costs import Tariffs
 from .core.tariff_table import CUSTOM, TariffTable, parse_table
 from .core.vendor.energieprijzen_core import __version__ as CORE_VERSION
+from .core.vendor.energieprijzen_core.pricing import country_rates
 from .core.vendor.energieprijzen_core.tariff_table import choose_table
 
 BASE_URL: Final = "https://cardinal808.github.io/energieprijzen-nl-be/v2/"
@@ -159,6 +164,15 @@ COMPARE_KEYS: Final = {
 """#886: the fixed contract to compare with, in the same form as ``FIXED_KEYS``."""
 
 
+def compare_source(options: Mapping[str, Any]) -> str:
+    """The comparison's source: as chosen; without a choice ``own`` when a supply rate was filled in
+    before the choice existed, else ``cbs`` (the default)."""
+    chosen = options.get(CONF_COMPARE_FIXED_SOURCE)
+    if chosen in (COMPARE_CBS, COMPARE_OWN, COMPARE_OFF):
+        return str(chosen)
+    return COMPARE_OWN if _amount(options.get(CONF_COMPARE_FIXED_SUPPLY)) is not None else COMPARE_CBS
+
+
 def fixed_values(options: Mapping[str, Any], keys: Mapping[str, str] = FIXED_KEYS) -> dict[str, float | None]:
     """The amounts of a fixed contract as entered (incl. VAT, the feed-in as received); absent = None."""
     out: dict[str, float | None] = {}
@@ -233,6 +247,7 @@ class TariffProvider:
         self.fixed_month = float(options.get(CONF_TARIFF_FIXED_MONTH) or 0.0)
         self.compare = fixed_values(options, COMPARE_KEYS)
         self.compare_month = _amount(options.get(CONF_COMPARE_FIXED_MONTH))
+        self.compare_source = compare_source(options)
         self.options: Mapping[str, Any] = dict(options)
         self.holidays: str = str(options.get(CONF_TARIFF_OFFPEAK_HOLIDAYS) or "off")
         self.workday_entity: str | None = options.get(CONF_TARIFF_WORKDAY_ENTITY) or None
@@ -248,6 +263,8 @@ class TariffProvider:
         self.needs_core: str | None = None
         """Set when the downloaded table needs a newer core (``min_core``): a repair asks to update."""
         self.table: TariffTable | None = None
+        self.table_listeners: list[Callable[[], None]] = []
+        """Called when another table is taken in (OPDRACHT-vergelijk-vast-contract-cbs-standaard)."""
         self.origin: str | None = None
         """"downloaded", "last_good" or "bundled"."""
         self.rejected: tuple[str, ...] = ()
@@ -341,6 +358,7 @@ class TariffProvider:
         self.fixed_month = float(options.get(CONF_TARIFF_FIXED_MONTH) or 0.0)
         self.compare = fixed_values(options, COMPARE_KEYS)
         self.compare_month = _amount(options.get(CONF_COMPARE_FIXED_MONTH))
+        self.compare_source = compare_source(options)
         self.options = dict(options)
         holidays = str(options.get(CONF_TARIFF_OFFPEAK_HOLIDAYS) or "off")
         workday = options.get(CONF_TARIFF_WORKDAY_ENTITY) or None
@@ -366,6 +384,8 @@ class TariffProvider:
         for reason in choice.rejected:
             LOGGER.info("Tariff table not used: %s", reason)
         self._cache.clear()
+        for listener in list(self.table_listeners):
+            listener()  # e.g. a new CBS month: the comparison again
         return choice.origin
 
     async def async_start(self) -> Callable[[], None]:
@@ -546,22 +566,52 @@ class TariffProvider:
         self._cache[day] = tariffs
         return self._with_bonus_used(tariffs, day)
 
+    def _compare_amounts(self, day: date) -> tuple[dict[str, float | None], float | None] | None:
+        """The fixed contract to compare with on ``day``: its amounts as on a tariff sheet (incl.
+        VAT) and its fixed costs per month (None = the own). CBS: the month's average supply rate,
+        no off-peak rate, no feed-in and no export costs; the own fixed costs (ZEPHYR does not know
+        the supply part of them)."""
+        if self.table is None or self.compare_source == COMPARE_OFF:
+            return None
+        if self.compare_source == COMPARE_OWN:
+            return (self.compare, self.compare_month) if self.compare.get("supply") is not None else None
+        cbs = self.table.cbs_for(day)
+        if cbs is None:
+            return None
+        vat, _tax, _sal, _meta = country_rates(self.table.data, day)
+        return {"supply": cbs["supply"] * (1 + vat), "supply_offpeak": None, "feed_in": 0.0, "feed_in_cost": 0.0}, None
+
     def _with_compare(self, tariffs: Tariffs, day: date) -> Tariffs:
-        """#886: the fixed contract to compare with, when its supply rate is filled in and the own
-        contract is not fixed itself (Dutch rules: the day's VAT, energy tax and net metering)."""
-        if self.compare.get("supply") is None or self.supplier == TARIFF_FIXED or tariffs.country == "BE" or self.table is None:
+        """#886: the fixed contract to compare with, unless the own contract is fixed itself or
+        Belgian (Dutch rules: the day's VAT, energy tax and net metering)."""
+        if self.supplier == TARIFF_FIXED or tariffs.country == "BE" or self.table is None:
             return tariffs
-        other = self.table.fixed_tariffs(day, self.compare, self.offpeak_from, self.fixed_month, self.offpeak_days(day))
+        found = self._compare_amounts(day)
+        if found is None:
+            return tariffs
+        amounts, fixed_month = found
+        other = self.table.fixed_tariffs(day, amounts, self.offpeak_from, self.fixed_month, self.offpeak_days(day))
         if other is None or other.fixed is None:
             return tariffs
-        return replace(tariffs, compare=other.fixed, compare_fixed_month=self.compare_month)
+        return replace(tariffs, compare=other.fixed, compare_fixed_month=fixed_month)
+
+    def compare_cbs(self, day: date) -> dict[str, Any] | None:
+        """For the settings view: the CBS month in use on ``day`` (supply €/kWh and fixed supply
+        charge per month, both excl. VAT) or None."""
+        return None if self.table is None else self.table.cbs_for(day)
 
     @property
     def compare_mark(self) -> str | None:
-        """What the comparison depends on (to fill the stored quarters again when it changes)."""
-        if self.compare.get("supply") is None or self.supplier == TARIFF_FIXED:
+        """What the comparison depends on (to fill the stored quarters again when it changes); for
+        CBS also its months, so a provisional month that becomes final is worked out again."""
+        if self.supplier == TARIFF_FIXED or self.compare_source == COMPARE_OFF:
             return None
-        return repr((sorted(self.compare.items()), self.compare_month, self.offpeak_from, self.holidays))
+        if self.compare_source == COMPARE_OWN:
+            if self.compare.get("supply") is None:
+                return None
+            return repr((COMPARE_OWN, sorted(self.compare.items()), self.compare_month, self.offpeak_from, self.holidays))
+        months = self.table.cbs_months() if self.table is not None else {}
+        return repr((COMPARE_CBS, sorted((k, sorted(v.items())) for k, v in months.items()))) if months else None
 
     def bonus_count_from(self, tariffs: Tariffs, day: date) -> date | None:
         """Core 0.14: the first day whose export counts towards the bonus cap on ``day``; None

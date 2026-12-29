@@ -49,7 +49,8 @@ async def test_the_stored_quarters_get_the_comparison_and_lose_it_again(
     await client.send_json_auto_id({"type": "zephyr/savings"})
     view = (await client.receive_json())["result"]
     today = view["periods"]["today"]
-    assert view["compare"] == {"on": True, "complete": True}
+    # A supply rate from before the choice existed: own amounts.
+    assert view["compare"] == {"on": True, "complete": True, "source": "own", "month": None, "provisional": None}
     assert today["cost_compare"] == pytest.approx(sum(r["cost_compare"] for r in priced), abs=0.01)
     assert today["compare_quarters_missing"] == 0 and today["compare_difference"] is not None
     assert view["days"][-1]["compare_difference"] == today["compare_difference"]
@@ -72,10 +73,70 @@ async def test_the_settings_show_the_comparison_except_with_a_fixed_contract(
     await client.send_json_auto_id({"type": "zephyr/settings/get"})
     view = (await client.receive_json())["result"]
     fields = {f["key"]: f for g in view["groups"] for f in g["fields"]}
-    supply = fields["compare_fixed_supply"]
-    assert (
-        supply["show_if"]["key"] == "tariff_supplier"
-        and "fixed" not in supply["show_if"]["values"]
-        and "own" in supply["show_if"]["values"]
-    )
-    assert fields["compare_fixed_month"]["show_if"] == supply["show_if"]
+    source = fields["compare_fixed_source"]
+    assert source["show_if"]["key"] == "tariff_supplier"
+    assert "fixed" not in source["show_if"]["values"] and "own" in source["show_if"]["values"]
+    assert source["options"] == ["cbs", "own", "off"] and source["default"] == "cbs"
+    for key in ("compare_fixed_supply", "compare_fixed_month"):
+        assert fields[key]["show_if"] == {"key": "compare_fixed_source", "values": ["own"]}
+    assert view["compare_cbs"] is None  # the shipped table has no CBS months yet
+
+
+CBS = {
+    "nl_cbs": {
+        "source": "https://opendata.cbs.nl/statline/#/CBS/nl/dataset/85592NED",
+        "months": {
+            "2026-10": {"supply": 0.12, "fixed_year": 72.0, "provisional": False},
+            "2026-11": {"supply": 0.13, "fixed_year": 84.0, "provisional": True},
+        },
+    }
+}
+
+
+async def test_the_cbs_average_by_default_and_again_when_a_month_comes_in(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: WebSocketGenerator
+) -> None:
+    """OPDRACHT-vergelijk-vast-contract-cbs-standaard: without a choice the CBS month's supply rate
+    (excl. energy tax and VAT in the table), no off-peak, no feed-in; the own fixed costs. A month
+    without figures uses the last one, provisional. A new table works the quarters out again."""
+    client = await hass_ws_client(hass)
+    entry = await _setup(hass, fake_sets, freezer)  # 25-11-2026
+    tariffs = entry.runtime_data.tariffs
+    tariffs.table.data["reference"] = CBS
+    tariffs._cache.clear()
+    await _run(hass, freezer, 10)
+    await _run(hass, freezer, 900)
+    costs = entry.runtime_data.costs
+    await costs.async_fill_compare()  # the new quarters have it already from the recorder
+    assert any(r.get("cost_compare") is not None for r in costs.current)
+    rates = tariffs.tariffs_for(dt_util.now().date())
+    assert rates.compare is not None
+    assert rates.compare.supply == pytest.approx(0.13, abs=1e-6)  # November, excl. VAT
+    assert rates.compare.supply_offpeak is None and rates.compare.feed_in == 0.0 and rates.compare.feed_in_cost == 0.0
+    assert rates.compare_fixed_month is None and rates.compare_tariffs().fixed_month == 30.0  # the own fixed costs
+    assert tariffs.compare_cbs(dt_util.now().date().replace(month=12)) == {
+        "month": "2026-11",
+        "supply": 0.13,
+        "fixed_month": 7.0,
+        "provisional": True,
+    }
+    await client.send_json_auto_id({"type": "zephyr/savings"})
+    view = (await client.receive_json())["result"]
+    assert view["compare"] == {"on": True, "complete": True, "source": "cbs", "month": "2026-11", "provisional": True}
+    assert view["periods"]["today"]["cost_compare"] is not None
+
+    # November final with another rate: a new table, the quarters again.
+    record = next(r for r in costs.current if r.get("cost_compare") is not None)
+    before = record["cost_compare"]
+    months = CBS["nl_cbs"]["months"]
+    tariffs.table.data["reference"] = {"nl_cbs": {"months": {**months, "2026-11": {"supply": 0.20, "fixed_year": 84.0}}}}
+    tariffs._cache.clear()
+    for listener in tariffs.table_listeners:
+        listener()
+    await hass.async_block_till_done()
+    assert costs.price_check["compare"] == tariffs.compare_mark
+    assert record["import_no_battery_kwh"] > 0 and record["cost_compare"] > before
+
+    # Off: no comparison.
+    tariffs.apply_options({**entry.options, "compare_fixed_source": "off"})
+    assert tariffs.compare_mark is None and tariffs.tariffs_for(dt_util.now().date()).compare is None

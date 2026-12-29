@@ -260,6 +260,38 @@ class TariffTable:
             return str(getattr(err, "field", None) or err)
         return None
 
+    def cbs_months(self) -> dict[str, dict[str, Any]]:
+        """OPDRACHT-vergelijk-vast-contract-cbs-standaard: the CBS average for consumers per month
+        (``reference.nl_cbs.months``: ``YYYY-MM`` → supply €/kWh excl. energy tax and VAT, fixed
+        supply charge €/year excl. VAT, provisional). Empty when the table has none."""
+        ref = self.data.get("reference")
+        months = ref.get("nl_cbs", {}).get("months") if isinstance(ref, dict) and isinstance(ref.get("nl_cbs"), dict) else None
+        if not isinstance(months, dict):
+            return {}
+        return {
+            str(k): v
+            for k, v in sorted(months.items())
+            if isinstance(v, dict) and isinstance(v.get("supply"), int | float) and len(str(k)) == 7
+        }
+
+    def cbs_for(self, day: date) -> dict[str, Any] | None:
+        """The CBS month for ``day``: its own month, else the last month before it (provisional then,
+        like the newest CBS month). None without one."""
+        months = self.cbs_months()
+        key = day.strftime("%Y-%m")
+        earlier = [k for k in months if k <= key]
+        if not earlier:
+            return None
+        month = earlier[-1]
+        row = months[month]
+        fixed_year = row.get("fixed_year")
+        return {
+            "month": month,
+            "supply": float(row["supply"]),
+            "fixed_month": None if not isinstance(fixed_year, int | float) else round(float(fixed_year) / 12, 4),
+            "provisional": bool(row.get("provisional")) or month != key,
+        }
+
     def fixed_tariffs(
         self,
         day: date,
