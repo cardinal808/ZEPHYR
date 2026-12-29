@@ -276,8 +276,21 @@ async def test_a_table_that_needs_a_newer_core_raises_a_repair(hass: HomeAssista
     _publish(aioclient_mock, newer)
     assert not await REAL_FETCH(provider)
     assert provider.origin == "bundled" and provider.needs_core == "99.0.0"
+    # VERZOEK-zephyr-twee-kanalen 3: no newer ZEPHYR offered yet: no repair, only the log.
+    assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_CORE) is None
+    hass.states.async_set(
+        "update.zephyr_update",
+        "on",
+        {
+            "installed_version": "2026.12.2",
+            "latest_version": "2027.1.0",
+            "release_url": "https://github.com/cardinal808/ZEPHYR/releases/2027.1.0",
+        },
+    )
+    provider._update_core_issue()
     issue = ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_CORE)
     assert issue is not None and issue.translation_placeholders == {"needs_core": "99.0.0"}
+    assert provider.diagnostics()["newer_release"] == "2027.1.0"
     aioclient_mock.clear_requests()
     fits = _shipped()
     fits["updated"] = "2099-01-01"
@@ -725,3 +738,39 @@ async def test_an_own_bonus_percentage_replaces_the_tables(
     assert provider.tariffs_for(day).solar_bonus == 12.0
     provider.apply_options({**entry.options, "tariff_solar_bonus": 12.0})  # Frank without the option: no bonus
     assert provider.tariffs_for(day).solar_bonus == 0.0
+
+
+async def test_a_beta_reads_the_next_channel_and_falls_back_on_stable(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, hass_storage: dict[str, Any]
+) -> None:
+    """VERZOEK-zephyr-twee-kanalen 1: a beta reads ``/v2/next/``, the stable one when next is not
+    reachable; back on a stable release a stored next table is not used."""
+    from custom_components.zephyr.tariff_provider import NEXT_URL, is_prerelease
+
+    assert is_prerelease("2026.12.3b1") and is_prerelease("2027.1.0rc2") and not is_prerelease("2026.12.2")
+    provider = TariffProvider(hass, "test", {"tariff_supplier": "tibber"})
+    await provider.async_start()
+    assert provider.channel == "stable"  # the manifest of a release
+    provider.channel = "next"
+    nxt = _shipped()
+    nxt["updated"] = "2099-02-01"
+    body = json.dumps(nxt, separators=(",", ":")).encode()
+    aioclient_mock.get(NEXT_URL + "meta.json", text=json.dumps({"format": 2, "sha256": hashlib.sha256(body).hexdigest()}))
+    aioclient_mock.get(NEXT_URL + "tariffs.json", content=body)
+    assert await REAL_FETCH(provider)
+    assert provider.fetched_channel == "next" and provider.table.updated.isoformat() == "2099-02-01"
+    assert provider.diagnostics()["channel"] == "next"
+    await hass.async_block_till_done()
+    # A stable release after the beta: the stored next table is dropped.
+    again = TariffProvider(hass, "test", {"tariff_supplier": "tibber"})
+    await again.async_start()
+    assert again.origin == "bundled" and again.fetched_channel is None
+    # Next not reachable: the beta takes the stable channel.
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(NEXT_URL + "meta.json", status=404)
+    stable = _shipped()
+    stable["updated"] = "2099-03-01"
+    _publish(aioclient_mock, stable)
+    again.channel = "next"
+    assert await REAL_FETCH(again)
+    assert again.fetched_channel == "stable" and again.table.updated.isoformat() == "2099-03-01"

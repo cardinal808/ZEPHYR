@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections.abc import Callable, Mapping
 from dataclasses import replace
 from datetime import date, datetime, timedelta
@@ -76,8 +77,30 @@ from .core.vendor.energieprijzen_core.pricing import country_rates
 from .core.vendor.energieprijzen_core.tariff_table import choose_table
 
 BASE_URL: Final = "https://cardinal808.github.io/energieprijzen-nl-be/v2/"
+"""The stable channel: never asks a newer core than the last stable ZEPHYR (VERZOEK-zephyr-twee-kanalen)."""
+NEXT_URL: Final = BASE_URL + "next/"
+"""The channel for betas: the newest core; a beta falls back on the stable one when it is not reachable."""
 META_URL: Final = BASE_URL + "meta.json"
 TABLE_URL: Final = BASE_URL + "tariffs.json"
+CHANNEL_STABLE: Final = "stable"
+CHANNEL_NEXT: Final = "next"
+REPO: Final = "cardinal808/zephyr"
+"""To find ZEPHYR's own update entity (HACS): its release URL names the repository."""
+
+
+def is_prerelease(version: str) -> bool:
+    """A beta or other pre-release version (``2026.12.3b1``, ``…rc1``, ``…dev0``)."""
+    return re.search(r"\d(a|b|rc|dev)\d*$", version.strip().lower()) is not None
+
+
+def channel_urls(channel: str) -> list[tuple[str, str, str]]:
+    """The (channel, meta URL, table URL) to try, in order: a beta reads ``next`` and then stable."""
+    stable = (CHANNEL_STABLE, META_URL, TABLE_URL)
+    if channel == CHANNEL_NEXT:
+        return [(CHANNEL_NEXT, NEXT_URL + "meta.json", NEXT_URL + "tariffs.json"), stable]
+    return [stable]
+
+
 FORMAT: Final = 2
 SHIPPED = Path(__file__).parent / "data" / "tariffs.json"
 CHECK_EVERY = timedelta(days=1)
@@ -261,6 +284,12 @@ class TariffProvider:
         self._stored: dict[str, Any] = {}
         """Own margins kept in the options that do not count with the chosen supplier (the table has them)."""
         self.needs_core: str | None = None
+        self.version: str = ""
+        """This ZEPHYR's version (from its manifest), for the channel and the update check."""
+        self.channel: str = CHANNEL_STABLE
+        self.fetched_channel: str | None = None
+        """The channel the table in use came from (a beta may fall back on stable)."""
+        self._core_warned: date | None = None
         """Set when the downloaded table needs a newer core (``min_core``): a repair asks to update."""
         self.table: TariffTable | None = None
         self.table_listeners: list[Callable[[], None]] = []
@@ -390,17 +419,29 @@ class TariffProvider:
 
     async def async_start(self) -> Callable[[], None]:
         self._shipped = await self.hass.async_add_executor_job(load_shipped)
+        try:
+            from homeassistant.loader import async_get_integration
+
+            self.version = str((await async_get_integration(self.hass, DOMAIN)).version or "")
+        except Exception:
+            self.version = ""
+        self.channel = CHANNEL_NEXT if is_prerelease(self.version) else CHANNEL_STABLE
         await self._old_store.async_remove()  # the format-1 table of before P4
         try:
             stored = await self._store.async_load() or {}
         except Exception as err:  # a broken store must never block the start
             LOGGER.warning("Stored tariff table ignored: %s", err)
             stored = {}
+        if stored.get("table") is not None and stored.get("channel", CHANNEL_STABLE) != CHANNEL_STABLE and self.channel == CHANNEL_STABLE:
+            # Back from a beta to a stable release: no table of the next channel (it may ask a newer core).
+            LOGGER.info("Tariff table of the beta channel not used by a stable release")
+            stored = {k: v for k, v in stored.items() if k not in ("table", "sha256", "meta", "channel")}
         self._stored = dict(stored)
         self._warned = {str(x) for x in stored.get("warned_own") or []}
         self.last_good = stored.get("table")
         self.last_good_sha = stored.get("sha256")
         self.meta = stored.get("meta")
+        self.fetched_channel = stored.get("channel", CHANNEL_STABLE) if self.last_good is not None else None
         if self._shipped is not None:
             self._choose(None)
         self._update_issue()
@@ -467,42 +508,50 @@ class TariffProvider:
     @callback
     def _on_day(self, _now: datetime) -> None:
         self._update_issue()
+        self._update_core_issue()  # an update offered since (HACS checks on its own schedule)
         self.hass.async_create_background_task(self.async_fetch(), "zephyr: check tariff table")
 
     async def async_fetch(self) -> bool:
         """Read meta.json; fetch the table only when it changed. False when that fails (reason in the diagnostics)."""
         session = async_get_clientsession(self.hass)
         self.checked_at = dt_util.utcnow()
-        try:
-            async with session.get(META_URL, timeout=aiohttp.ClientTimeout(total=20)) as response:
-                response.raise_for_status()
-                meta = json.loads(await response.text())
-            if meta.get("format") != FORMAT:
-                raise ValueError(f"format {meta.get('format')!r}, expected {FORMAT}")
-            sha = str(meta.get("sha256") or "")
-            if sha and sha == self.last_good_sha:
-                self.meta, self.last_error = meta, None
-                if self.origin != "last_good" and self.last_good is not None:
-                    self._choose(None)
-                return True
-            async with session.get(TABLE_URL, timeout=aiohttp.ClientTimeout(total=20)) as response:
-                response.raise_for_status()
-                body = await response.read()
-            if hashlib.sha256(body).hexdigest() != sha:
-                raise ValueError("sha256 of tariffs.json differs from meta.json")
-            data = json.loads(body)
-        except (aiohttp.ClientError, TimeoutError, ValueError) as err:
-            self.last_error = f"{type(err).__name__}: {err}"
+        errors: list[str] = []
+        for channel, meta_url, table_url in channel_urls(self.channel):
+            try:
+                async with session.get(meta_url, timeout=aiohttp.ClientTimeout(total=20)) as response:
+                    response.raise_for_status()
+                    meta = json.loads(await response.text())
+                if meta.get("format") != FORMAT:
+                    raise ValueError(f"format {meta.get('format')!r}, expected {FORMAT}")
+                sha = str(meta.get("sha256") or "")
+                if sha and sha == self.last_good_sha:
+                    self.meta, self.last_error = meta, None
+                    if self.origin != "last_good" and self.last_good is not None:
+                        self._choose(None)
+                    return True
+                async with session.get(table_url, timeout=aiohttp.ClientTimeout(total=20)) as response:
+                    response.raise_for_status()
+                    body = await response.read()
+                if hashlib.sha256(body).hexdigest() != sha:
+                    raise ValueError("sha256 of tariffs.json differs from meta.json")
+                data = json.loads(body)
+                break
+            except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+                errors.append(f"{channel}: {type(err).__name__}: {err}")
+        else:
+            self.last_error = "; ".join(errors)
             LOGGER.info("Tariff table not fetched: %s", self.last_error)
             return False
         if self._choose(data) != "downloaded":
             self.last_error = self.rejected[0] if self.rejected else "not used"
             return False
         self.last_good, self.last_good_sha, self.meta, self.last_error = data, sha, meta, None
+        self.fetched_channel = channel
         self._stored = {
             "table": data,
             "sha256": sha,
             "meta": meta,
+            "channel": channel,
             "fetched_at": dt_util.utcnow().isoformat(),
             "warned_own": sorted(self._warned),
         }
@@ -848,9 +897,41 @@ class TariffProvider:
         else:
             ir.async_delete_issue(self.hass, DOMAIN, ISSUE_BONUS_HOUSEHOLD)
 
+    def newer_release(self) -> str | None:
+        """VERZOEK-zephyr-twee-kanalen 3: a newer ZEPHYR that the update entity (HACS) offers, or
+        None. HACS offers betas only to those who turned them on."""
+        from awesomeversion import AwesomeVersion
+
+        for state in self.hass.states.async_all("update"):
+            url = str(state.attributes.get("release_url") or "").lower()
+            if REPO not in url:
+                continue
+            latest = state.attributes.get("latest_version")
+            installed = state.attributes.get("installed_version") or self.version
+            try:
+                if latest and installed and AwesomeVersion(str(latest)) > AwesomeVersion(str(installed)):
+                    return str(latest)
+            except Exception:
+                continue
+        return None
+
     @callback
     def _update_core_issue(self) -> None:
-        """A table that needs a newer core: ZEPHYR keeps calculating with the last good table."""
+        """A table that needs a newer core: ZEPHYR keeps calculating with the last good table. The
+        notice "update ZEPHYR" only when there is a newer release to update to; else a warning in
+        the log, once a day (VERZOEK-zephyr-twee-kanalen 3)."""
+        if self.needs_core and self.newer_release() is None:
+            ir.async_delete_issue(self.hass, DOMAIN, ISSUE_CORE)
+            today = dt_util.now().date()
+            if self._core_warned != today:
+                self._core_warned = today
+                LOGGER.warning(
+                    "The tariff table asks core %s (this ZEPHYR has %s) and no newer ZEPHYR is offered yet; "
+                    "calculating with the last table that fits",
+                    self.needs_core,
+                    CORE_VERSION,
+                )
+            return
         if self.needs_core:
             ir.async_create_issue(
                 self.hass,
@@ -880,6 +961,10 @@ class TariffProvider:
             "table": None if table is None else {"updated": table.updated.isoformat(), "origin": self.origin},
             "core_version": CORE_VERSION,
             "needs_core": self.needs_core,
+            # VERZOEK-zephyr-twee-kanalen: which channel this version reads and where the table came from.
+            "channel": self.channel,
+            "fetched_channel": self.fetched_channel,
+            "newer_release": self.newer_release() if self.needs_core else None,
             "fixed": None if self.supplier != TARIFF_FIXED else {k: v is not None for k, v in self.fixed.items()},
             "options": list(in_use.options),
             "meta": self.meta,
