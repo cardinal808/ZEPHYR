@@ -158,6 +158,13 @@ class Tariffs:
     # quarter (Budget Thuis: never negative), and the fields that are an indication only.
     export_min: float | None = None
     """Lowest export compensation (market + export margin) per kWh excl. VAT; None: no floor."""
+    # Core 0.21 (VERZOEK-tarieven-zonneplan-2027): Dutch export rules from 2027.
+    export_min_supply_ratio: float | None = None
+    """Per quarter at least ratio × (market + import margin) when the market is ≥ 0 (Zonneplan, NextEnergy)."""
+    bonus_markup: bool = False
+    """The export margin is part of the solar bonus: its window and yearly cap, not for battery export."""
+    export_month_floor: float | None = None
+    """The legal floor of a month's weighted mean export compensation (the bill, not the planner)."""
     estimated: tuple[str, ...] = ()
     """Fields whose table value comes from comparison sites, not from the supplier (``markup_export``)."""
     estimated_open: tuple[str, ...] = ()
@@ -231,6 +238,9 @@ class Tariffs:
             bonus_battery_household=self.bonus_battery_household,
             bonus_vat=self.bonus_vat,
             export_min=self.export_min,
+            export_min_supply_ratio=self.export_min_supply_ratio,
+            bonus_markup=self.bonus_markup,
+            export_month_floor=self.export_month_floor,
         )
 
     def _point(self, market: float, daylight: bool, saldering: bool, start: datetime | None = None) -> tuple[Any, Any]:
@@ -294,7 +304,30 @@ class Tariffs:
         sell, _ = self.sell(market, start, daylight)
         if self.bonus_battery or self.fixed is not None:
             return sell
-        return sell - self.bonus(market, daylight, start)
+        value = sell - self.bonus(market, daylight, start)
+        if self.export_min_supply_ratio is not None and market >= 0:
+            # Core 0.21: the legal floor holds for battery export too (as the core's ``sell_battery``).
+            need = self.export_min_supply_ratio * (market + self.markup_import)
+            if self.export_vat:
+                need *= self.vat_factor
+            value = max(value, need)
+        return value
+
+    def export_gross(self, market: float, start: datetime, daylight: bool = False) -> float | None:
+        """Core 0.21: the gross export compensation per kWh excl. VAT for the legal monthly floor
+        (market + positive margin + bonus, as ``export_month_correction``); None without a floor,
+        under net metering or with a fixed contract."""
+        if self.export_month_floor is None or self.fixed is not None or self.country == "BE":
+            return None
+        local_day = start.astimezone(_NL).date() if start.tzinfo is not None else start.date()
+        if local_day < self.saldering_until:
+            return None
+        point, _rates = self._point(market, daylight, False, start)
+        sp = point.sell_parts
+        if sp is None:
+            return None
+        bonus = sp.bonus / self.vat_factor if self.bonus_vat else sp.bonus
+        return float(point.market + max(sp.markup, 0.0) + bonus)
 
     def sell(self, market: float, start: datetime, daylight: bool = False) -> tuple[float, float]:
         """Export price and the part of it that exists only through net metering.
@@ -736,6 +769,35 @@ def compare_quarter(
     }
 
 
+FLOOR_FIELDS: Final = ("export_gross", "export_need", "export_gross_no_battery", "export_need_no_battery")
+"""Core 0.21: per quarter for the legal monthly floor of the export compensation."""
+
+
+def _month_floor_fields(gross: float, exp: float, exp_nb: float, tariffs: Tariffs) -> dict[str, float]:
+    floor = float(tariffs.export_month_floor or 0.0)
+    return {
+        "export_gross": round(exp * gross, 5),
+        "export_need": round(exp * floor, 5),
+        "export_gross_no_battery": round(exp_nb * gross, 5),
+        "export_need_no_battery": round(exp_nb * floor, 5),
+        "export_floor_vat": tariffs.vat_factor if tariffs.export_vat else 1.0,
+    }
+
+
+def month_floor_correction(days: Mapping[str, Mapping[str, Any]], suffix: str = "") -> float:
+    """Core 0.21: what the legal monthly floor adds to the export compensation (€, as received),
+    per calendar month of ``days``: the shortfall of the weighted mean, as ``export_month_correction``."""
+    months: dict[str, list[float]] = {}
+    for key, day in days.items():
+        if not day.get(f"export_need{suffix}") and not day.get(f"export_gross{suffix}"):
+            continue
+        m = months.setdefault(key[:7], [0.0, 0.0, 1.0])
+        m[0] += float(day.get(f"export_need{suffix}") or 0.0)
+        m[1] += float(day.get(f"export_gross{suffix}") or 0.0)
+        m[2] = float(day.get("export_floor_vat") or 1.0)
+    return sum(max(need - gross, 0.0) * vat for need, gross, vat in months.values())
+
+
 def evaluate(q: QuarterInput, tariffs: Tariffs, pools: Pools, days_in_month: int = 30) -> dict[str, Any]:
     """Costs of one quarter in the three situations. Updates ``pools`` in place."""
     imp, exp, chg, dis = q.import_kwh, q.export_kwh, q.charge_kwh, q.discharge_kwh
@@ -750,9 +812,11 @@ def evaluate(q: QuarterInput, tariffs: Tariffs, pools: Pools, days_in_month: int
         # OPDRACHT-vast-contract-zonder-prijssensor F1: a fixed contract needs no market price
         # (V18: the core's rules with the market at 0). ``market`` stays empty in the record.
         billed = 0.0
+    gross = None
     if billed is not None:
         buy = tariffs.buy(billed, q.start)
         sell, sal_part = tariffs.sell(billed, q.start, q.daylight)
+        gross = tariffs.export_gross(billed, q.start, q.daylight)
 
     # Pools: charged from solar = what would otherwise have been exported.
     from_solar_charge = min(chg, exp_nb)
@@ -825,6 +889,7 @@ def evaluate(q: QuarterInput, tariffs: Tariffs, pools: Pools, days_in_month: int
         "saldering_no_battery": _r(sal_nb, 5),
         "import_no_battery_kwh": _r(imp_nb),
         "export_no_battery_kwh": _r(exp_nb),
+        **(_month_floor_fields(gross, exp, exp_nb, tariffs) if gross is not None else {}),
         "solar_direct_kwh": _r(direct),
         "solar_via_battery": _r(via, 5),
         "solar_direct_value": _r(sun_direct, 5),
@@ -888,6 +953,11 @@ def add_to_day(day: dict[str, float], record: Mapping[str, Any]) -> None:
         day["priced"] = day.get("priced", 0) + 1
         for name in PRICED_FIELDS:
             day[name] = day.get(name, 0.0) + float(record.get(name) or 0.0)
+        for name in FLOOR_FIELDS:
+            if record.get(name) is not None:
+                day[name] = day.get(name, 0.0) + float(record[name])
+        if record.get("export_floor_vat") is not None:
+            day["export_floor_vat"] = float(record["export_floor_vat"])
         if record.get("cost_compare") is not None:
             # #886: the fixed contract to compare with, and the real cost of the same quarters.
             day["compare_priced"] = day.get("compare_priced", 0) + 1
@@ -960,6 +1030,9 @@ class Summary:
     saldering_correction: float = 0.0
     saldering_correction_no_battery: float = 0.0
     saldering_correction_compare: float = 0.0
+    month_floor_correction: float = 0.0
+    """Core 0.21: the legal monthly floor of the export compensation (€ received; lowers the cost)."""
+    month_floor_correction_no_battery: float = 0.0
     content_start: Mapping[str, float] | None = None
     content_end: Mapping[str, float] | None = None
     """The battery's content (€, solar and grid part) at the start and end of the period."""
@@ -989,13 +1062,13 @@ class Summary:
     def cost(self) -> float | None:
         if not self.totals.get("priced"):
             return None
-        return self.totals.get("cost", 0.0) + self.saldering_correction
+        return self.totals.get("cost", 0.0) + self.saldering_correction - self.month_floor_correction
 
     @property
     def cost_no_battery(self) -> float | None:
         if not self.totals.get("priced"):
             return None
-        return self.totals.get("cost_no_battery", 0.0) + self.saldering_correction_no_battery
+        return self.totals.get("cost_no_battery", 0.0) + self.saldering_correction_no_battery - self.month_floor_correction_no_battery
 
     @property
     def compare_complete(self) -> bool:
@@ -1119,6 +1192,7 @@ class Summary:
             "fixed": r(t.get("fixed", 0.0)),
             "cost_incl_fixed": r(None if cost is None else cost + t.get("fixed", 0.0)),
             "saldering_correction": r(self.saldering_correction),
+            "month_floor_correction": r(self.month_floor_correction),
             # #886: the fixed contract to compare with (null without one).
             "cost_compare": r(self.cost_compare),
             "cost_compare_incl_fixed": r(None if self.cost_compare is None else self.cost_compare + t.get("fixed_compare", 0.0)),
@@ -1167,6 +1241,11 @@ def summarize(days: Mapping[str, Mapping[str, float]], first: date, last: date, 
         content_start=starts[0] if starts else None,
         content_end=ends[-1] if ends else None,
     )
+    if first.day == 1:
+        # Core 0.21: the monthly floor, for a period that starts on the first of a month (the month
+        # and the year), per calendar month in it; a day or a week gets none.
+        summary.month_floor_correction = month_floor_correction(selected)
+        summary.month_floor_correction_no_battery = month_floor_correction(selected, "_no_battery")
     if first.month == 1 and first.day == 1 and first.year == last.year and first < tariffs.saldering_until:
         summary.saldering_correction = saldering_correction(summary.totals, "")
         summary.saldering_correction_no_battery = saldering_correction(summary.totals, "_no_battery")
