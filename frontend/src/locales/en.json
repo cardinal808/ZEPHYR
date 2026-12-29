@@ -1548,10 +1548,11 @@
     "fc_best": "best",
     "fc_error_mean": "mean error € {e}",
     "fc_off": "Off",
-    "fc_epex_note": "Free public forecast, no guarantee; ZEPHYR fetches it every 6 hours.",
+    "fc_epex_note": "Free public forecast, no guarantee. ZEPHYR asks it every 6 hours when Measure EpexPredictor is on or when you choose it.",
     "fc_none_found": "Install ha-jeroen-nl (with your own API key) or DynTarNL from the Marketplace.",
     "fc_current_unusable": "Set now: {entity} (not usable: no forecast). Choose a source below.",
     "fc_pending": "being fetched…",
+    "fc_epex_off": "not asked (turn on Measure EpexPredictor or choose it)",
     "fc_no_forecast": "no forecast, known prices only",
     "about": {
       "changelog": "What's new",

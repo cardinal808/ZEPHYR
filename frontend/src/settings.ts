@@ -545,6 +545,8 @@ export interface ForecastCandidate {
   error?: string | null;
   /** The first fetch since the start is still to come. */
   pending?: boolean;
+  /** EpexPredictor is not asked: *Measure* is off and it is not the chosen source. */
+  off?: boolean;
   runs?: number;
   mean_error?: number | null;
   best?: boolean;
@@ -558,6 +560,7 @@ export function forecastStatus(
   if (c.hours_ahead !== null && c.hours_ahead >= 1)
     return ["settings.fc_hours", { h: Math.round(c.hours_ahead) }];
   if (c.pending) return ["settings.fc_pending"];
+  if (c.off) return ["settings.fc_epex_off"];
   if (c.error === "no_forecast" || c.hours_ahead !== null)
     return ["settings.fc_no_forecast"];
   if (c.error) return ["settings.fc_error"];

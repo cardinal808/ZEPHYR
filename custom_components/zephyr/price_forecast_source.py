@@ -376,8 +376,10 @@ class PriceForecastSource:
 
     @callback
     def _on_epex_tick(self, _now: datetime) -> None:
-        # OPDRACHT-prijsverwachting-alle-bronnen-ophalen: always asked (a free public API, every 6 h),
-        # so the list of sources can show how far it looks; its runs are kept only when measured.
+        # Asked only when *Measure EpexPredictor* is on or it is the chosen source (no outside
+        # requests otherwise); switching it on asks at once (see apply_options).
+        if not self.epex_on:
+            return
         self.hass.async_create_background_task(self.async_refresh_epex(), "zephyr: EpexPredictor price forecast")
 
     async def async_refresh_epex(self) -> None:
@@ -984,7 +986,8 @@ class PriceForecastSource:
                     "url": EPEX_SOURCE["url"],
                     "available": True,  # a public API, nothing to install
                     "region": self.epex_region,
-                    "pending": not self.epex_asked,
+                    "pending": self.epex_on and not self.epex_asked,
+                    "off": not self.epex_on,  # not asked: *Measure* off and not the chosen source
                     "hours_ahead": ahead(self.epex),
                     "made": made(self.epex),
                     "error": self.epex_error,

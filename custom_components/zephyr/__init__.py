@@ -22,6 +22,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers import translation
+from homeassistant.helpers.service import async_register_admin_service
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import dt as dt_util
 
@@ -323,7 +324,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             assert control is not None
             await control.async_test_command(call.data["power"], call.data["duration"])
 
-    hass.services.async_register(DOMAIN, SERVICE_TEST_COMMAND, test_command, schema=TEST_COMMAND_SCHEMA)
+    async_register_admin_service(hass, DOMAIN, SERVICE_TEST_COMMAND, test_command, schema=TEST_COMMAND_SCHEMA)
 
     async def measure_small_power(call: ServiceCall) -> None:
         """OPDRACHT-meting-klein-vermogen: the series of small powers with one call (shadow mode only)."""
@@ -342,7 +343,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
                     translation_placeholders={k: str(v) for k, v in first.items() if k != "code"},
                 )
 
-    hass.services.async_register(DOMAIN, SERVICE_MEASURE_SMALL_POWER, measure_small_power)
+    async_register_admin_service(hass, DOMAIN, SERVICE_MEASURE_SMALL_POWER, measure_small_power)
 
     async def export_costs(call: ServiceCall) -> ServiceResponse:
         """All stored quarters of the period as CSV in config/zephyr/ (default: this month)."""
@@ -358,8 +359,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         result = await costs.async_export(start, end)
         return {"path": str(result["path"]), "rows": int(result["rows"])}
 
-    hass.services.async_register(
-        DOMAIN, SERVICE_EXPORT_COSTS, export_costs, schema=EXPORT_COSTS_SCHEMA, supports_response=SupportsResponse.OPTIONAL
+    async_register_admin_service(
+        hass, DOMAIN, SERVICE_EXPORT_COSTS, export_costs, schema=EXPORT_COSTS_SCHEMA, supports_response=SupportsResponse.OPTIONAL
     )
 
     async def repair_day(call: ServiceCall) -> ServiceResponse:
@@ -377,8 +378,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             ) from err
         return result
 
-    hass.services.async_register(
-        DOMAIN, SERVICE_REPAIR_DAY, repair_day, schema=REPAIR_DAY_SCHEMA, supports_response=SupportsResponse.OPTIONAL
+    async_register_admin_service(
+        hass, DOMAIN, SERVICE_REPAIR_DAY, repair_day, schema=REPAIR_DAY_SCHEMA, supports_response=SupportsResponse.OPTIONAL
     )
 
     async def recalculate(call: ServiceCall) -> None:
@@ -395,8 +396,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             result = await planner.async_reset_profile(call.data["refill"])
         return result
 
-    hass.services.async_register(
-        DOMAIN, SERVICE_RESET_PROFILE, reset_profile, schema=RESET_PROFILE_SCHEMA, supports_response=SupportsResponse.OPTIONAL
+    async_register_admin_service(
+        hass, DOMAIN, SERVICE_RESET_PROFILE, reset_profile, schema=RESET_PROFILE_SCHEMA, supports_response=SupportsResponse.OPTIONAL
     )
 
     async def get_plan(call: ServiceCall) -> ServiceResponse:
@@ -511,7 +512,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     from .core.appliances import KINDS
 
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         "add_appliance",
         add_appliance,
@@ -716,10 +718,11 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
         return unregister(hass, _entry(), call.data["load"])
 
-    hass.services.async_register(
-        DOMAIN, "register_load", register_load, schema=REGISTER_LOAD_SCHEMA, supports_response=SupportsResponse.OPTIONAL
+    async_register_admin_service(
+        hass, DOMAIN, "register_load", register_load, schema=REGISTER_LOAD_SCHEMA, supports_response=SupportsResponse.OPTIONAL
     )
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         "unregister_load",
         unregister_load,

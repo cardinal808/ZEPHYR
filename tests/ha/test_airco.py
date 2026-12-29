@@ -659,3 +659,30 @@ async def test_the_highest_power_of_a_consumer_is_in_the_view(
     # The irregular setting counts only for a consumer kept off the battery (an EV by default is).
     assert [a["irregular_applies"] for a in aircos] == [True, True]
     assert [a["irregular_effective"] for a in aircos] == [False, True]
+
+
+async def test_services_that_change_zephyr_need_an_admin(hass: HomeAssistant, fake_sets: FakeSets, hass_read_only_user: Any) -> None:
+    """The services that change the configuration, drive the battery, write a file or change stored
+    data are admin services, like the matching websocket commands: a user without admin rights is
+    refused, a call without a user (another integration, an automation) still works."""
+    from homeassistant.core import Context
+    from homeassistant.exceptions import Unauthorized
+
+    hass.states.async_set("sensor.charger_kwh", "10", {"device_class": "energy", "unit_of_measurement": "kWh"})
+    await _install_with_p1(hass, fake_sets)
+    data = {"load": "ev", "kind": "ev", "energy_entity": "sensor.charger_kwh"}
+    user = Context(user_id=hass_read_only_user.id)
+    calls = {
+        "register_load": data,
+        "unregister_load": {"load": "ev"},
+        "add_appliance": {"name": "Dryer"},
+        "test_command": {"power": 100},
+        "measure_small_power": {},
+        "export_costs": {},
+        "repair_day": {"date": "2027-01-01"},
+        "reset_profile": {},
+    }
+    for service, args in calls.items():
+        with pytest.raises(Unauthorized):
+            await hass.services.async_call("zephyr", service, args, blocking=True, context=user, return_response=service == "add_appliance")
+    await hass.services.async_call("zephyr", "register_load", data, blocking=True, return_response=True)
