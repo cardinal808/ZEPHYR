@@ -120,3 +120,49 @@ def test_zephyr_belgian_tariffs_match_the_vectors(vector: dict) -> None:
         assert part == 0.0  # no net metering
         if expected["sell"] is not None:
             assert sell == pytest.approx(expected["sell"], abs=tol), start
+
+
+@pytest.mark.parametrize("vector", VECTORS.get("month_vectors") or [], ids=lambda v: f"{v['supplier']}-{v['month']}")
+def test_zephyr_month_floor_matches_the_vectors(vector: dict) -> None:
+    """Core 0.21: the legal monthly floor through ZEPHYR's own cost log (every quarter of the month
+    at the vector's price and export) gives the core's correction."""
+    import datetime as dt
+
+    from zephyr_core.costs import Pools, QuarterInput, add_to_day, evaluate, summarize
+
+    year, month = (int(x) for x in vector["month"].split("-"))
+    first = dt.date(year, month, 1)
+    nxt = dt.date(year + month // 12, month % 12 + 1, 1)
+    tz = dt.UTC
+    from zoneinfo import ZoneInfo
+
+    nl = ZoneInfo("Europe/Amsterdam")
+    start = dt.datetime(year, month, 1, tzinfo=nl).astimezone(tz)
+    end = dt.datetime(nxt.year, nxt.month, 1, tzinfo=nl).astimezone(tz)
+    table = parse_table(TABLE)
+    low, high = VECTORS["daylight"]["local_hours"]
+    days: dict[str, dict] = {}
+    pools = Pools()
+    count = 0
+    t = start
+    while t < end:
+        local = t.astimezone(nl)
+        tariffs = table.tariffs(vector["supplier"], local.date(), vector["user_values"], options=vector.get("options") or ())
+        assert tariffs is not None
+        q = QuarterInput(
+            start=t,
+            minutes=15,
+            import_kwh=0.0,
+            export_kwh=vector["kwh_per_quarter"],
+            charge_kwh=0.0,
+            discharge_kwh=0.0,
+            solar_kwh=None,
+            market=vector["price_per_quarter"],
+            daylight=low <= local.hour < high,
+        )
+        add_to_day(days.setdefault(local.date().isoformat(), {}), evaluate(q, tariffs, pools, 31))
+        count += 1
+        t += dt.timedelta(minutes=15)
+    assert count == vector["expected"]["quarters"]
+    s = summarize(days, first, nxt - dt.timedelta(days=1), tariffs)
+    assert s.month_floor_correction == pytest.approx(vector["expected"]["correction"], abs=0.01)
