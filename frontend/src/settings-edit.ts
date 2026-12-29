@@ -27,6 +27,29 @@ export function parseNumber(text: string, locale: string): number | null {
 }
 
 /** Entities that fit a field: domain and, if given, device class; sorted by name. */
+/** Units that mark a sensor without a device class as one of the class (a template or an older integration). */
+const CLASS_UNITS: Record<string, string[]> = {
+  power: ["W", "kW"],
+  energy: ["Wh", "kWh"],
+  current: ["A"],
+  voltage: ["V"],
+};
+
+/** The entity fits the device class: by its class, or (without one) by its unit. */
+export function fitsClass(
+  attributes: Record<string, unknown> | undefined,
+  deviceClass: string | null,
+): boolean {
+  if (!deviceClass) return true;
+  const own = attributes?.device_class;
+  if (own === deviceClass) return true;
+  if (own) return false;
+  const unit = attributes?.unit_of_measurement;
+  return (
+    typeof unit === "string" && (CLASS_UNITS[deviceClass] ?? []).includes(unit)
+  );
+}
+
 export function entityChoices(
   states: Record<string, { attributes?: Record<string, unknown> }> | undefined,
   domain: string,
@@ -36,8 +59,7 @@ export function entityChoices(
   return Object.entries(states)
     .filter(
       ([id, st]) =>
-        id.startsWith(`${domain}.`) &&
-        (!deviceClass || st.attributes?.device_class === deviceClass),
+        id.startsWith(`${domain}.`) && fitsClass(st.attributes, deviceClass),
     )
     .map(([id, st]) => ({
       id,

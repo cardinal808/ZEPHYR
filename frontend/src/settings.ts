@@ -4089,7 +4089,11 @@ export class ZephyrSettings extends LitElement {
     const commit = (raw: string) => {
       this.pickFor = null;
       const other = wrongDomain(raw, f.domain);
-      const resolved = resolveEntity(raw, choices);
+      // A typed id of an existing entity of the domain counts even outside the list (a sensor whose
+      // device class or unit is not what the list looks for); ZEPHYR checks the value itself.
+      const resolved =
+        resolveEntity(raw, choices) ??
+        resolveEntity(raw, entityChoices(this.states, f.domain, null));
       if (!resolved && other) {
         this.domainErrors = { ...this.domainErrors, [f.key]: f.domain };
         this.localError(f, "entity_domain");
