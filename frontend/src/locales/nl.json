@@ -1548,10 +1548,11 @@
     "fc_best": "beste",
     "fc_error_mean": "gem. fout € {e}",
     "fc_off": "Uit",
-    "fc_epex_note": "Gratis publieke voorspelling, geen garantie; ZEPHYR haalt hem elke 6 uur op.",
+    "fc_epex_note": "Gratis publieke voorspelling, geen garantie. ZEPHYR vraagt hem elke 6 uur op als EpexPredictor meten aan staat of als je hem kiest.",
     "fc_none_found": "Installeer ha-jeroen-nl (met eigen API-sleutel) of DynTarNL uit de Marketplace.",
     "fc_current_unusable": "Nu ingesteld: {entity} (niet bruikbaar: geen voorspelling). Kies hieronder een bron.",
     "fc_pending": "wordt opgehaald…",
+    "fc_epex_off": "niet opgevraagd (zet EpexPredictor meten aan of kies hem)",
     "fc_no_forecast": "geen voorspelling, alleen bekende prijzen",
     "about": {
       "changelog": "Wat is er nieuw",

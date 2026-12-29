@@ -65,5 +65,6 @@ describe("forecast source status line", () => {
     expect(forecastStatus(c({ available: false }))).toEqual([
       "settings.fc_not_installed",
     ]);
+    expect(forecastStatus(c({ off: true }))).toEqual(["settings.fc_epex_off"]);
   });
 });

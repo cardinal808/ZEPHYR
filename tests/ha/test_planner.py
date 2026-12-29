@@ -967,11 +967,10 @@ async def test_all_forecasts_side_by_side(hass: HomeAssistant) -> None:
     assert source.compare_all(lambda moment: 0.20) is None
 
 
-async def test_epex_predictor_is_always_asked_and_measured(hass: HomeAssistant, aioclient_mock: Any) -> None:
+async def test_epex_predictor_is_asked_only_when_on(hass: HomeAssistant, aioclient_mock: Any) -> None:
     """7-12: its documented /prices answer; the quarters from knownUntil on are the forecast.
-    OPDRACHT-prijsverwachting-alle-bronnen-ophalen: always asked (the list shows how far it looks).
-    OPDRACHT-prijsvoorspelling-jeroen-meten-ook-als-niet-gekozen: its runs are kept whether *Measure*
-    is on or not. A failing service is an error in the diagnosis, nothing more."""
+    Asked only with *Measure EpexPredictor* on or as the chosen source: off, no request at all and
+    the list says it is not asked. A failing service is an error in the diagnosis, nothing more."""
     from custom_components.zephyr.price_forecast_source import EPEX_URL, PriceForecastSource
 
     first = dt_util.start_of_local_day(dt_util.now().date() + timedelta(days=1)).astimezone(dt_util.UTC)
@@ -980,7 +979,13 @@ async def test_epex_predictor_is_always_asked_and_measured(hass: HomeAssistant, 
     aioclient_mock.get(EPEX_URL, json={"prices": prices, "knownUntil": known_until.isoformat()})
     source = PriceForecastSource(hass, "test", {})
     source._loaded = True
-    assert source.candidates(lambda _m: None)["candidates"][-1]["pending"] is True
+    off = source.candidates(lambda _m: None)["candidates"][-1]
+    assert off["pending"] is False and off["off"] is True
+    source._on_epex_tick(dt_util.utcnow())
+    await hass.async_block_till_done()
+    assert aioclient_mock.call_count == 0  # off by default: no outside request
+    source.apply_options({"price_forecast_epex": True})
+    assert source.candidates(lambda _m: None)["candidates"][-1]["off"] is False
     source._on_epex_tick(dt_util.utcnow())
     await hass.async_block_till_done()
     after_six = dt_util.now().hour >= 6  # one run a day, kept from 06:00
