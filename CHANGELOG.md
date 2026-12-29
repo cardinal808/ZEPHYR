@@ -2,6 +2,47 @@
 
 ## Unreleased
 
+### 2026.12.2b8
+#### Solar power from a meter that shows production as export
+A kWh meter on the inverter's group shows the production as export, negative. ZEPHYR counted a negative reading as 0 W, so the solar of that inverter was missing everywhere (*Now*, *Power*, curtailing). It now takes the size of the reading; below 15 W it is still 0 (night).
+
+#### Grid charging fills only the room a charge point leaves
+With a charge point taking most of the grid limit, the sets started grid charging at full power, went over the limit, were cut to 0 by the grid guard and paused two minutes, and started at full power again: bouncing every two minutes. They now charge at most what the rest of the house leaves under the main fuse and the import limit, from the start (less a 200 W margin); the guard stays for what changes after.
+
+#### New dashboard card: ZEPHYR now
+- New card `zephyr-now-card` with what the battery does now, the grid meter and the seven flow rows by source, as the card Now in the panel.
+- Options: hide the rows at 0 W, show or hide the note at the bottom (airco, reason), and what a click does (the ZEPHYR panel by default, or nothing).
+
+#### No flipping between "full" and "plan: holding" in the log
+Under plan H with a full battery and a small surplus going up and down, the reason flipped every minute between *Battery full: charging stopped* and *Plan: holding*, filling the log. The plan's reason now holds while it holds.
+
+#### An inverter on the off-grid socket of a 2400 AC+ counts as solar, and passes when full
+What comes in through the off-grid socket (an inverter on it, `gridOffPower` negative) now counts as solar at that set, like its own DC solar: in *Now*, *Power*, *Savings* and the planner, not as house use. No standby while it feeds in. With the trial *Pass AC solar through* on (now also for this case), a full battery delivers at least what that inverter gave in the last minutes (150 W to get it going), so the solar is not lost.
+
+#### The solar correction also counts the sets' own solar
+With chosen solar counters, the correction of the solar forecast learnt only from those counters: panels on a set, or an inverter on its off-grid socket, were left out, so a forecast of all panels looked too high and was corrected down. The sets' own solar is now recorded each hour next to the counters (apart, so a start or reset of one is no step in the other) and added where the correction learns. Not when one of the counters is ZEPHYR's own sensor.
+
+#### Belgium: your own contract, also with a fixed price for use
+For Belgium the other amounts of a contract can now be filled in too, excl. VAT: the factor on Belpex for use and for injection, and the fixed fee per day. New switch *Fixed price for use*: no Belpex in the price for use (factor 0), the energy price per kWh as the import margin, the injection stays on Belpex. Grid costs, levies and the capacity tariff of the grid area come from the tariff table as always.
+
+#### Tariffs: Belgian own contract in one box
+- In Belgium the contract fields sit together in a box *Own contract (Belgium)*, in the order of the price formula: fixed price for use, factor and margin for use, factor and margin for injection, certificates, fixed fee per day.
+- With a fixed price for use the factor for use is hidden (it counts as 0) and the import margin reads *Energy price per kWh*.
+- In Belgium the export margin reads *Injection margin*, with a line on how to enter a fixed injection price.
+- The markup within net metering and the fixed costs per month are hidden in Belgium: there is no net metering there, and the fixed fee per day and the capacity tariff take their place.
+
+#### Appliances learn their programmes from an energy counter, without a plug
+An appliance without a smart plug but with an energy counter (for example the energy of the running programme that Miele reports: unknown between programmes, 0.0 at the start, steps of 0.1 kWh) now learns its programmes from that counter: start, end, kWh and the shape per quarter of an hour, also from the recorder's last days at once. It shows as running, a programme fulfils the planned run, and after three programmes the profile is *learned*. A counter that only goes up works too.
+
+#### Nightly: an outside cron can start the beta
+GitHub drops scheduled runs often. The nightly workflow now takes an input `nightly`: a call from an outside cron service with `nightly=true` counts as a scheduled run (nothing once a beta was made that day); GitHub's own schedule stays as a backup, and a run by hand always runs.
+
+#### Supplier option for a connection without feed-in turns on by itself
+A supplier option with id `zonder_teruglevering` (ANWB Energie from 1 January 2027: a lower import margin for a connection that feeds nothing in) is now on by itself while you never chose your options, the plan may not export, and nothing was exported over the last 30 days (at least 14 days measured). Your own choice always wins. The panel gets which options are on by themselves and the import margin that applies with them.
+
+#### Tariff core 0.20: an indication is fixed or a proposal
+The tariff core is now 0.20.0, with the table of 1 January 2027 (Belgian January rates, ANWB, the energy tax): tables with the new rates need this core. Where comparison sites agree on an amount the supplier does not publish, it counts as an indication; where they disagree, the most recent one is a proposal to check against your contract (`estimated_open`, also an attribute of the price sensor). The settings get every site's amount and date for the panel.
+
 ### 2026.12.2b7
 #### Vacation: a planned start
 New entity `datetime.zephyr_vacation_from`: the start of a planned vacation. At that moment the vacation switches on by itself; until then the planner already plans the time from the start (up to the end in `datetime.zephyr_vacation_until`, if set) with the use while away, so it does not charge for days nobody is home. Switching the vacation on by hand, or clearing the start, cancels the plan; an end before a new start is dropped.
