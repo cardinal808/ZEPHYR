@@ -75,6 +75,7 @@ class ExcludedLoad:
         "_action",
         "_climates",
         "_energy_total",
+        "_extra",
         "_interval_sum",
         "_kwh",
         "_last_run_power",
@@ -95,6 +96,7 @@ class ExcludedLoad:
         "_volts",
         "_volts_lost",
         "blocked_modes",
+        "combined",
         "has_climate",
         "max_power",
         "modes_by_source",
@@ -109,7 +111,13 @@ class ExcludedLoad:
         modes_by_source: Mapping[str, Collection[str]] | None = None,
         max_power: float = MAX_POWER,
         sanity_power: float | None = None,
+        combined: bool = False,
     ) -> None:
+        self.combined = combined
+        """#888: more than one counter or meter: the power factor is not learned (the counter's kWh
+        are not those of the one current meter)."""
+        self._extra: dict[str, tuple[float | None, float | None]] = {}
+        """#888: per extra power meter (W) its value and since when it is away."""
         self.max_power = max_power
         """W: the highest estimate from counter steps (``power_limit``; issue #458)."""
         self.sanity_power = sanity_power
@@ -209,6 +217,15 @@ class ExcludedLoad:
             return
         self._meter, self._meter_lost = max(value, 0.0), None
 
+    def observe_extra(self, entity: str, watts: float | None, now: float) -> None:
+        """#888: an extra power meter (W) of the same load (a backup heater); None when away. Added to
+        the main meter; an away meter keeps its last value for ``METER_HOLD``, then counts as 0."""
+        value, lost = self._extra.get(entity, (None, None))
+        if watts is None:
+            self._extra[entity] = (value, lost if lost is not None else now)
+            return
+        self._extra[entity] = (max(watts, 0.0), None)
+
     def observe_voltage(self, volts: float | None, now: float) -> None:
         self._integrate(now)
         if volts is None or volts <= 0:
@@ -228,6 +245,8 @@ class ExcludedLoad:
         if self._meter_kind != "current":
             return
         measured, self._va_kwh = self._va_kwh, 0.0
+        if self.combined:
+            return
         skip, self._pf_skip = self._pf_skip, False
         if skip or measured < PF_MIN_KWH or not self.active():
             return
@@ -246,13 +265,16 @@ class ExcludedLoad:
         return self._valid(self._volts, self._volts_lost, now) or VOLTS
 
     def measured_power(self, now: float) -> float | None:
-        """W from the meter (power, or current × voltage × power factor); None without one."""
+        """W from the meter (power, or current × voltage × power factor) plus the extra power meters
+        (#888); None when none of them has a value."""
         value = self._valid(self._meter, self._meter_lost, now)
-        if value is None or self._meter_kind is None:
+        main: float | None = None
+        if value is not None and self._meter_kind is not None:
+            main = value * self._voltage(now) * self.power_factor if self._meter_kind == "current" else value
+        extras = [w for w in (self._valid(v, lost, now) for v, lost in self._extra.values()) if w is not None]
+        if main is None and not extras:
             return None
-        if self._meter_kind == "current":
-            return value * self._voltage(now) * self.power_factor
-        return value
+        return (main or 0.0) + sum(extras)
 
     # --- output -----------------------------------------------------------
 
@@ -268,7 +290,7 @@ class ExcludedLoad:
         have stepped in the last quarter."""
         if self.has_climate:
             return self.active()
-        if self._meter_kind is not None and self.measured_power(now) is not None:
+        if (self._meter_kind is not None or self._extra) and self.measured_power(now) is not None:
             return self.used_power(now) >= RUNNING_W
         return self._step_at is not None and self._step_kwh > 0 and now - self._step_at <= RUNNING_COUNTER_S
 
@@ -335,11 +357,19 @@ class ExcludedLoad:
             "volts": round(self._voltage(now), 1) if self._meter_kind == "current" else None,
             "power_factor": self.power_factor if self._meter_kind == "current" else None,
             "meter_measures_more": self._over >= OVER_COUNT,
+            # #888: the extra power meters by their place (no entity names in the diagnostics).
+            "extra_w": [None if (w := self._valid(v, lost, now)) is None else round(w) for v, lost in self._extra.values()],
         }
+
+    def extra_power(self, now: float) -> dict[str, float | None]:
+        """#888: per extra power meter its W now (None when away), for the consumer detail."""
+        return {entity: self._valid(v, lost, now) for entity, (v, lost) in self._extra.items()}
 
     def power_source(self, now: float) -> str:
         """``power`` (W meter), ``current`` (A meter) or ``counter`` (estimate from the counter)."""
-        return self._meter_kind if self._meter_kind and self.measured_power(now) is not None else "counter"
+        if self.measured_power(now) is None:
+            return "counter"
+        return self._meter_kind or "power"  # only extra meters (#888): power
 
     def _running_blocked(self) -> bool:
         return any(

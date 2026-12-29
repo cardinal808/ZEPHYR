@@ -562,6 +562,13 @@ def apply_aircos(
                 item["not_from_battery"] = bool(item["excluded_modes"])  # with a climate the modes are the choice
         extra = [e for e in dict.fromkeys(raw.get("energy_entities") or []) if e and e != item["energy_entity"]]
         item["energy_entities"] = [item["energy_entity"], *extra]
+        # #888: more power meters (W/kW) of the same consumer, never the main meter twice.
+        extra_power = [e for e in dict.fromkeys(raw.get("extra_power") or []) if e and e != item["power_entity"]]
+        item["extra_power"] = extra_power
+        kept_power = set(before.get("extra_power") or [])
+        for n, extra_entity in enumerate(extra_power):
+            if hass.states.get(extra_entity) is None and extra_entity not in kept_power:
+                errors[f"{index}.extra_power.{n}"] = "not_found"
         if item["kind"] != "airco":
             item["climate_entity"] = None  # only an air conditioner has a climate entity and modes
         # OPDRACHT-verbruiker-opslaan-faalt-door-andere-verbruiker §1: a sensor that is gone only

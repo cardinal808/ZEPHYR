@@ -143,6 +143,7 @@ def consumers_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, A
                 # OPDRACHT-verbruikers-apparaat-energiesensor-en-opslaan §1: shown and kept.
                 "energy": a.energy_entity,
                 "extra_energy": [],
+                "extra_power": [],
                 "voltage": None,
                 "climate": None,
                 "switch": None,
@@ -187,7 +188,10 @@ def consumers_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, A
                 # One consumer per run with the choices of the large consumer (both keep what they learned).
                 for key in MERGED_FIELDS:
                     row[key] = other.get(key)
-                row["entities"] = {**entities, **{k: other["entities"][k] for k in ("energy", "extra_energy", "voltage", "climate")}}
+                row["entities"] = {
+                    **entities,
+                    **{k: other["entities"][k] for k in ("energy", "extra_energy", "extra_power", "voltage", "climate")},
+                }
                 row["learned"] = {"runs": a.counted_runs, "days": other["learned"]["days"]}
                 row["merged_with"] = other["id"]
                 row["needs"] = _needs(row["entities"], weather)
@@ -241,6 +245,7 @@ def _consumer_rows(hass: HomeAssistant, entry: ZephyrConfigEntry, weather: str |
             "power": item.get("power_entity"),
             "energy": item.get("energy_entity"),
             "extra_energy": [e for e in item.get("energy_entities") or [] if e != item.get("energy_entity")],
+            "extra_power": list(item.get("extra_power") or []),
             "voltage": item.get("voltage_entity"),
             "climate": item.get("climate_entity"),
             "switch": item.get("switch_entity"),
@@ -295,10 +300,37 @@ def _consumer_rows(hass: HomeAssistant, entry: ZephyrConfigEntry, weather: str |
     return out
 
 
+def _extra_power_errors(hass: HomeAssistant, aircos: list[dict[str, Any]], own: int | None, extra: list[str]) -> dict[str, str]:
+    """#888: an extra power meter must measure power (W or kW) and not belong to another consumer
+    (its power would count twice)."""
+    from .core.aircos import meter_kind
+
+    taken = {
+        e
+        for i, item in enumerate(aircos)
+        if i != own
+        for e in (
+            item.get("power_entity"),
+            item.get("energy_entity"),
+            *(item.get("energy_entities") or []),
+            *(item.get("extra_power") or []),
+        )
+        if e
+    }
+    for entity in extra:
+        state = hass.states.get(entity)
+        if entity in taken:
+            return {"entities.extra_power": "in_use"}
+        if state is not None and meter_kind(state.attributes.get("unit_of_measurement"), state.attributes.get("device_class")) != "power":
+            return {"entities.extra_power": "not_power"}
+    return {}
+
+
 def _missing(hass: HomeAssistant, entities: Mapping[str, Any]) -> list[str]:
-    """The keys of ``entities`` whose entity does not exist (``extra_energy.N`` for the extra counters)."""
+    """The keys of ``entities`` whose entity does not exist (``extra_energy.N`` / ``extra_power.N`` for the extras)."""
     out = [key for key, value in entities.items() if isinstance(value, str) and value and hass.states.get(value) is None]
-    out += [f"extra_energy.{n}" for n, e in enumerate(entities.get("extra_energy") or []) if e and hass.states.get(e) is None]
+    for key in ("extra_energy", "extra_power"):
+        out += [f"{key}.{n}" for n, e in enumerate(entities.get(key) or []) if e and hass.states.get(e) is None]
     return out
 
 
@@ -320,6 +352,7 @@ CONSUMER_SCHEMA: Final = {
         vol.Optional("power"): vol.Any(None, str),
         vol.Optional("energy"): vol.Any(None, str),
         vol.Optional("extra_energy"): [str],
+        vol.Optional("extra_power"): [str],
         vol.Optional("voltage"): vol.Any(None, str),
         vol.Optional("climate"): vol.Any(None, str),
         vol.Optional("switch"): vol.Any(None, str),
@@ -378,6 +411,11 @@ def _to_airco(item: dict[str, Any], before: dict[str, Any]) -> dict[str, Any]:
         energy = out.get("energy_entity")
         extra = entities.get("extra_energy", [e for e in before.get("energy_entities") or [] if e != before.get("energy_entity")])
         out["energy_entities"] = [e for e in [energy, *extra] if e]
+    if "extra_power" in entities or "power" in entities:
+        # #888: more power meters of the same consumer, never the main meter twice.
+        power = out.get("power_entity", before.get("power_entity"))
+        extra_power = entities.get("extra_power", before.get("extra_power") or [])
+        out["extra_power"] = list(dict.fromkeys(e for e in extra_power if e and e != power))
     if "sets_breaker" in item:
         out["sets_breaker"] = breaker_value(item["sets_breaker"])
     for key in (
@@ -578,6 +616,8 @@ def ws_consumers_update(hass: HomeAssistant, connection: ActiveConnection, msg: 
         for e in entity if isinstance(entity, list) else [entity]:
             if e and hass.states.get(e) is None:
                 errors[f"entities.{key}"] = "not_found"
+    if not errors and entities.get("extra_power") and not to_appliance:
+        errors.update(_extra_power_errors(hass, aircos, in_aircos, entities["extra_power"]))
     if errors:
         connection.send_result(msg["id"], {"ok": False, "errors": errors})
         return

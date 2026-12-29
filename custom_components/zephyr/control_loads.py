@@ -164,11 +164,14 @@ def contract_consumers(hass: HomeAssistant, entry: Any) -> list[dict[str, Any]]:
             "kind": c.kind,
             "energy_entity": c.energy_entity or None,
             "power_entity": c.power_entity,
+            # #888: its other counters and power meters (a backup heater), added to the two above.
+            "extra_energy": list(c.extra_energy),
+            "extra_power": list(c.extra_power),
             "climate_entity": c.climate_entity,
             "device_id": devices.get(c.energy_entity),
             "registered": bool(c.by),
             "not_from_battery": c.not_from_battery,
-            "has_power": c.power_entity is not None,
+            "has_power": c.power_entity is not None or bool(c.extra_power),
         }
         for c in consumers
     ]
