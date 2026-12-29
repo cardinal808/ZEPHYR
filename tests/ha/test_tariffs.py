@@ -673,6 +673,50 @@ async def test_a_supplier_option_is_turned_on_live(
     assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_OPTION_GONE) is None
 
 
+async def test_no_feed_in_option_turns_on_by_itself(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
+    """VERZOEK-zephyr-optie-zonder-teruglevering: an option with id ``zonder_teruglevering`` is on
+    by itself while the user never chose and nothing was exported over 30 days; the user's own
+    choice wins, and with export it stays off."""
+    import copy
+
+    entry = await _setup(hass, fake_sets, freezer, tariff_supplier="anwb_energie")
+    provider = entry.runtime_data.tariffs
+    assert provider is not None and provider.table is not None
+    data = copy.deepcopy(provider.table.data)
+    period = data["suppliers"]["anwb_energie"]["contracts"]["dynamic"]["periods"][-1]
+    margin = dict(period["markup_import"])
+    period["options"] = {
+        "zonder_teruglevering": {
+            "label": "Zonder teruglevering",
+            "description": "Lagere inkoopkosten voor een aansluiting zonder teruglevering.",
+            "source": "https://example.invalid/anwb",
+            "checked": "2026-12-29",
+            "fields": {"markup_import": {**margin, "value": 0.015}},
+        }
+    }
+    provider.table = dataclasses.replace(provider.table, data=data)
+    own = {k: v for k, v in entry.options.items() if k != "tariff_markup_import"}  # the table's margin, not an own one
+    provider.apply_options({**own, "tariff_supplier": "anwb_energie"})
+    day = dt_util.now().date()
+    # Not enough days measured yet: unknown, the option stays off.
+    assert provider.feeds_in() is None and provider.supplier_options() == ()
+    with_export = provider.tariffs_for(day).markup_import
+    # Twenty days without export: on by itself, the lower margin.
+    provider.export_days = lambda _days: (20, 0.0)
+    assert provider.supplier_options() == ("zonder_teruglevering",)
+    view = provider.options_view()
+    assert view["on"] == ["zonder_teruglevering"] and view["auto"] == ["zonder_teruglevering"]
+    assert view["markup_import"] < with_export
+    assert ir.async_get(hass).async_get_issue(DOMAIN, "tariff_option_unavailable") is None
+    # Export measured: off again.
+    provider.export_days = lambda _days: (20, 12.5)
+    assert provider.supplier_options() == () and provider.tariffs_for(day).markup_import == pytest.approx(with_export)
+    # The user's own choice (none) wins over the automatic one.
+    provider.export_days = lambda _days: (20, 0.0)
+    provider.apply_options({**own, "tariff_supplier": "anwb_energie", "tariff_options": []})
+    assert provider.supplier_options() == () and provider.options_view()["auto"] == []
+
+
 async def test_an_own_bonus_percentage_replaces_the_tables(
     hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
 ) -> None:
