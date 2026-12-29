@@ -223,6 +223,14 @@ def savings_view(entry: ZephyrConfigEntry) -> dict[str, Any]:
             "includes_solar": d["includes_solar"],
             # Priced quarters without a solar value; the solar savings are over the others.
             "solar_quarters_missing": d["solar_quarters_missing"] if d["includes_solar"] else 0,
+            # #886: the fixed contract to compare with; null without one. The difference is incl.
+            # fixed costs: positive = the real contract was cheaper.
+            **{
+                k: d[k]
+                for k in ("cost_compare", "cost_compare_incl_fixed", "fixed_compare", "compare_difference", "compare_quarters_missing")
+            },
+            "fixed": d["fixed"],
+            "cost_incl_fixed": d["cost_incl_fixed"],
         }
 
     days: list[dict[str, Any]] = []
@@ -249,6 +257,7 @@ def savings_view(entry: ZephyrConfigEntry) -> dict[str, Any]:
                 "day": key,
                 "savings_battery": None if saved is None else round(saved, 2),
                 "savings_solar": None if solar_saved is None else round(solar_saved, 2),
+                "compare_difference": None if (diff := day_summary.compare_difference) is None else round(diff, 2),
                 "incomplete": gaps or short,
                 "estimated": bool(totals.get("estimated")),
                 "hourly": totals.get("source") is not None,
@@ -285,6 +294,11 @@ def savings_view(entry: ZephyrConfigEntry) -> dict[str, Any]:
         },
         "days": days,
         "since": since,
+        # #886: whether a fixed contract to compare with is set (the panel shows it only then).
+        "compare": {
+            "on": costs.tariffs.compare_mark is not None,
+            "complete": costs.price_check.get("compare") == costs.tariffs.compare_mark,
+        },
         # OPDRACHT-verbruik-per-apparaat-kosten: use and costs per consumer (absent: no rows yet).
         **({"consumers": consumers} if (consumers := costs.consumer_costs.view(today)) is not None else {}),
         "measured_since": costs.measured_since,
@@ -320,6 +334,7 @@ def _bill(entry: ZephyrConfigEntry, costs: Any, today: Any) -> dict[str, Any]:
         tariffs.fixed_month,
         float(advance) if advance else None,
         _capacity(entry, today),
+        None if (other := tariffs.compare_tariffs()) is None else other.fixed_month,
     )
     # The bonus of a supplier with a yearly cap is settled on the annual bill (core 0.14).
     out["solar_bonus_annual"] = tariffs.bonus_kwh_year is not None

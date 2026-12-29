@@ -1117,6 +1117,31 @@
         "help": "Optional: costs per exported kWh. Empty = 0.",
         "more": "If your supplier charges export costs as a fixed amount per month or per bracket, leave this field empty."
       },
+      "compare_fixed_supply": {
+        "label": "Compare with fixed: supply rate (incl. VAT)",
+        "help": "Optional: per kWh of a fixed contract to compare with. Empty = no comparison.",
+        "more": "Fill in the supply rate of a fixed contract (normal or single rate, without energy tax, as on a tariff sheet). Savings and the energy bill then show what that contract would have cost, and the difference with what you really paid. ZEPHYR prices the fixed contract over your power without the battery: with a fixed price, trading with the battery earns nothing. ZEPHYR adds energy tax, VAT and net metering itself. Dutch tariffs and a dynamic contract only."
+      },
+      "compare_fixed_supply_offpeak": {
+        "label": "Compare with fixed: off-peak rate (incl. VAT)",
+        "help": "Optional: per kWh in off-peak hours. Empty = single rate.",
+        "more": "Off-peak: weekdays 23:00 to 07:00 and the whole weekend."
+      },
+      "compare_fixed_feed_in": {
+        "label": "Compare with fixed: export compensation",
+        "help": "Optional: per exported kWh, as you receive it. Empty = 0.",
+        "more": "With net metering, export is netted against your use; this compensation is for what you export above your use, and from 2027 for all of it."
+      },
+      "compare_fixed_feed_in_cost": {
+        "label": "Compare with fixed: export costs (incl. VAT)",
+        "help": "Optional: costs per exported kWh. Empty = 0.",
+        "more": "From 2027 many fixed contracts charge export costs per kWh."
+      },
+      "compare_fixed_month": {
+        "label": "Compare with fixed: fixed costs per month",
+        "help": "Optional: that contract's fixed costs per month. Empty = the same as yours.",
+        "more": "Grid costs and the energy tax reduction are the same for every contract; fill in the total as for your own fixed costs, with the other contract's standing charge."
+      },
       "min_power_deliver": {
         "label": "Smallest delivering power",
         "help": "Optional, in W: below this the set stops delivering. Empty = the standard of the model.",

@@ -270,3 +270,68 @@ def test_a_fixed_contract_has_costs_without_a_market_price() -> None:
     with_market = evaluate(q(import_kwh=0.25, market=0.30), fixed, Pools())
     assert with_market["market"] == 0.30 and with_market["buy"] == day["buy"]  # the contract, not the market
     assert evaluate(q(import_kwh=0.25, market=None), T, Pools())["cost"] is None  # dynamic without a price: none
+
+
+# --- #886: a fixed contract to compare with --------------------------------------------------------
+
+from zephyr_core.costs import FixedAmounts, compare_quarter  # noqa: E402
+
+FIXED = FixedAmounts(supply=0.20, supply_offpeak=0.15, feed_in=0.05, feed_in_cost=0.01)
+TC = Tariffs(
+    energy_tax=0.09161, vat=21.0, markup_import=0.0165, markup_export=0.0, fixed_month=30.0, compare=FIXED, compare_fixed_month=40.0
+)
+
+
+def test_the_comparison_prices_the_flows_without_the_battery_at_the_fixed_rates() -> None:
+    """Charging from the grid at night is left out (with a fixed price trading earns nothing):
+    the quarter imports only what the house used; a weekday noon is the normal rate."""
+    start = dt.datetime(2027, 3, 3, 11, 0, tzinfo=UTC)  # Wednesday 12:00 local
+    record = evaluate(q(start, import_kwh=1.5, charge_kwh=1.0), TC, Pools(), 31)
+    buy = (0.20 + 0.09161) * 1.21
+    assert record["import_no_battery_kwh"] == pytest.approx(0.5)
+    assert record["cost_compare"] == pytest.approx(0.5 * buy, abs=1e-4)
+    assert record["saldering_compare"] == 0.0  # no net metering in 2027
+    assert record["fixed_compare"] == pytest.approx(40.0 / 31 / 96, abs=1e-5)
+    # Off-peak (the weekend) and export: feed-in minus the export costs incl. VAT.
+    sat = dt.datetime(2027, 3, 6, 11, 0, tzinfo=UTC)
+    out = compare_quarter(sat, 15, 0.2, 1.0, TC, 31)
+    assert out is not None
+    assert out["cost_compare"] == pytest.approx(0.2 * (0.15 + 0.09161) * 1.21 - 1.0 * (0.05 - 0.01 * 1.21), abs=1e-4)
+    # Without a comparison: no fields at all.
+    assert "cost_compare" not in evaluate(q(start, import_kwh=1.0), T, Pools(), 31)
+    assert compare_quarter(sat, 15, 0.2, 1.0, T, 31) is None
+
+
+def test_the_comparison_adds_up_with_net_metering_and_the_difference_includes_fixed_costs() -> None:
+    """2026 with net metering: export is netted against use for the fixed contract too; the yearly
+    correction applies to its part when export exceeds use. The difference is incl. fixed costs,
+    positive = the real contract was cheaper."""
+    day: dict[str, float] = {}
+    start = dt.datetime(2026, 1, 1, 11, 0, tzinfo=UTC)
+    pools = Pools()
+    for i, kw in enumerate(({"import_kwh": 2.0}, {"export_kwh": 3.0})):
+        add_to_day(day, evaluate(q(start + dt.timedelta(minutes=15 * i), **kw), TC, pools, 31))
+    assert day["compare_priced"] == 2 and day["priced"] == 2
+    s = summarize({"2026-01-01": day}, dt.date(2026, 1, 1), dt.date(2026, 12, 31), TC)
+    assert s.compare_complete and s.compare_quarters_missing == 0
+    # 1 kWh more exported than used: that part of the netting is taken back.
+    assert s.saldering_correction_compare == pytest.approx(day["saldering_compare"] / 3, abs=1e-6)
+    assert s.cost_compare == pytest.approx(day["cost_compare"] + day["saldering_compare"] / 3, abs=1e-6)
+    real = s.cost + day["fixed"]  # no battery: no content change
+    assert s.compare_difference == pytest.approx(s.cost_compare + day["fixed_compare"] - real, abs=1e-6)
+    d = s.as_dict()
+    assert d["cost_compare_incl_fixed"] == pytest.approx(round(s.cost_compare + day["fixed_compare"], 2))
+    assert d["compare_quarters_missing"] == 0
+
+
+def test_quarters_without_the_comparison_are_counted_and_left_out_of_the_difference() -> None:
+    day: dict[str, float] = {}
+    pools = Pools()
+    add_to_day(day, evaluate(q(T2027, import_kwh=1.0), T, pools, 31))  # before the comparison was set
+    add_to_day(day, evaluate(q(T2027 + dt.timedelta(minutes=15), import_kwh=1.0), TC, pools, 31))
+    s = summarize({"2027-03-01": day}, dt.date(2027, 3, 1), dt.date(2027, 3, 1), TC)
+    assert not s.compare_complete and s.compare_quarters_missing == 1
+    second = day["cost_with_compare"]
+    assert s.compare_difference == pytest.approx(day["cost_compare"] + day["fixed_compare"] - second - day["fixed_with_compare"], abs=1e-6)
+    empty = summarize({"2027-03-01": {"priced": 1, "cost": 1.0}}, dt.date(2027, 3, 1), dt.date(2027, 3, 1), T)
+    assert empty.cost_compare is None and empty.compare_difference is None and empty.as_dict()["compare_quarters_missing"] == 0

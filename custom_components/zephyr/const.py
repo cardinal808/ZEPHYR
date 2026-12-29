@@ -200,6 +200,12 @@ CONF_TARIFF_FIXED_SUPPLY: Final = "tariff_fixed_supply"
 CONF_TARIFF_FIXED_SUPPLY_OFFPEAK: Final = "tariff_fixed_supply_offpeak"
 CONF_TARIFF_FIXED_FEED_IN: Final = "tariff_fixed_feed_in"
 CONF_TARIFF_FIXED_FEED_IN_COST: Final = "tariff_fixed_feed_in_cost"
+# #886: a fixed contract to compare with on Besparing and the bill (incl. VAT, as on a tariff sheet).
+CONF_COMPARE_FIXED_SUPPLY: Final = "compare_fixed_supply"
+CONF_COMPARE_FIXED_SUPPLY_OFFPEAK: Final = "compare_fixed_supply_offpeak"
+CONF_COMPARE_FIXED_FEED_IN: Final = "compare_fixed_feed_in"
+CONF_COMPARE_FIXED_FEED_IN_COST: Final = "compare_fixed_feed_in_cost"
+CONF_COMPARE_FIXED_MONTH: Final = "compare_fixed_month"
 CONF_TARIFF_OFFPEAK_FROM: Final = "tariff_offpeak_from"
 CONF_TARIFF_OFFPEAK_HOLIDAYS: Final = "tariff_offpeak_holidays"
 """Fixed contract: public holidays off-peak all day too: ``off`` (default), ``holidays_nl`` (the Dutch list)

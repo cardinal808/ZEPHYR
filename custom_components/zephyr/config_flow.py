@@ -39,6 +39,11 @@ from .const import (
     CONF_BATTERY_START,
     CONF_CALIBRATION_DAYS,
     CONF_CAPACITY_OVERRIDE,
+    CONF_COMPARE_FIXED_FEED_IN,
+    CONF_COMPARE_FIXED_FEED_IN_COST,
+    CONF_COMPARE_FIXED_MONTH,
+    CONF_COMPARE_FIXED_SUPPLY,
+    CONF_COMPARE_FIXED_SUPPLY_OFFPEAK,
     CONF_COST_EXPORT_COUNTERS,
     CONF_COST_IMPORT_COUNTERS,
     CONF_CURTAIL_IN_SHADOW,
@@ -826,6 +831,11 @@ class ZephyrOptionsFlow(OptionsFlow):
                     CONF_TARIFF_FIXED_SUPPLY_OFFPEAK,
                     CONF_TARIFF_FIXED_FEED_IN,
                     CONF_TARIFF_FIXED_FEED_IN_COST,
+                    CONF_COMPARE_FIXED_SUPPLY,
+                    CONF_COMPARE_FIXED_SUPPLY_OFFPEAK,
+                    CONF_COMPARE_FIXED_FEED_IN,
+                    CONF_COMPARE_FIXED_FEED_IN_COST,
+                    CONF_COMPARE_FIXED_MONTH,
                     CONF_TARIFF_MARKUP_IMPORT,
                     CONF_TARIFF_MARKUP_EXPORT,
                     CONF_TARIFF_MARKUP_EXPORT_IN_SALDO,
@@ -1030,6 +1040,22 @@ class ZephyrOptionsFlow(OptionsFlow):
                 CONF_TARIFF_FIXED_FEED_IN_COST, description={"suggested_value": options.get(CONF_TARIFF_FIXED_FEED_IN_COST)}
             ): _box(0, 1, "any", "€/kWh"),
             vol.Optional(CONF_TARIFF_FIXED_MONTH, description={"suggested_value": options.get(CONF_TARIFF_FIXED_MONTH)}): _box(
+                -200, 500, 0.01, "€"
+            ),
+            # #886: a fixed contract to compare with (Besparing, the bill).
+            vol.Optional(CONF_COMPARE_FIXED_SUPPLY, description={"suggested_value": options.get(CONF_COMPARE_FIXED_SUPPLY)}): _box(
+                0, 2, "any", "€/kWh"
+            ),
+            vol.Optional(
+                CONF_COMPARE_FIXED_SUPPLY_OFFPEAK, description={"suggested_value": options.get(CONF_COMPARE_FIXED_SUPPLY_OFFPEAK)}
+            ): _box(0, 2, "any", "€/kWh"),
+            vol.Optional(CONF_COMPARE_FIXED_FEED_IN, description={"suggested_value": options.get(CONF_COMPARE_FIXED_FEED_IN)}): _box(
+                -1, 2, "any", "€/kWh"
+            ),
+            vol.Optional(
+                CONF_COMPARE_FIXED_FEED_IN_COST, description={"suggested_value": options.get(CONF_COMPARE_FIXED_FEED_IN_COST)}
+            ): _box(0, 1, "any", "€/kWh"),
+            vol.Optional(CONF_COMPARE_FIXED_MONTH, description={"suggested_value": options.get(CONF_COMPARE_FIXED_MONTH)}): _box(
                 -200, 500, 0.01, "€"
             ),
             vol.Optional(CONF_TARIFF_ADVANCE_MONTH, description={"suggested_value": options.get(CONF_TARIFF_ADVANCE_MONTH)}): _box(

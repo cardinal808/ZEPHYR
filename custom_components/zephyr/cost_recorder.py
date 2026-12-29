@@ -248,6 +248,7 @@ class CostRecorder(FillMixin, PricesMixin, CorrectionsMixin, ReportsMixin, CostR
         self._open(quarter_floor(now))
         self.hass.async_create_background_task(self.async_sets_solar_back(), "zephyr: the sets' solar for stored quarters")
         self.hass.async_create_background_task(self.async_fill_fixed(), "zephyr: costs of quarters without a price, fixed contract")
+        self.hass.async_create_background_task(self.async_fill_compare(), "zephyr: the fixed contract to compare with")
         unsubs: list[Callable[[], None]] = [
             async_track_time_change(self.hass, self._on_boundary, minute=[0, 15, 30, 45], second=0),
             # Once a day: interpolated prices of any age and the last day against EnergyZero.
