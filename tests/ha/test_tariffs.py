@@ -48,6 +48,20 @@ def _publish(aioclient_mock: AiohttpClientMocker, data: dict[str, Any], sha: str
     return digest
 
 
+def _drop(provider: Any, supplier: str, field: str) -> None:
+    """Take ``field`` out of every period of ``supplier`` in the provider's table (core 0.20, table
+    2026-12-29: every Dutch supplier has an amount, at least an indication; the tests of what
+    happens without one need a supplier without it)."""
+    import copy
+
+    data = copy.deepcopy(provider.table.data)
+    for contract in data["suppliers"][supplier]["contracts"].values():
+        for period in contract["periods"]:
+            period.pop(field, None)
+    provider.table = dataclasses.replace(provider.table, data=data)
+    provider._cache.clear()
+
+
 async def _supplier_options(hass: HomeAssistant, entry: Any) -> list[str]:
     result = await hass.config_entries.options.async_init(entry.entry_id)
     key = next(k for k in result["data_schema"].schema if k == "tariff_supplier")
@@ -82,8 +96,9 @@ async def test_supplier_from_table_and_own_override(hass: HomeAssistant, fake_se
 
 
 async def test_missing_export_margin_raises_a_repair(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
-    # Table 2026-12-20: Frank Energie publishes its export margin now; Eneco does not.
     entry = await _setup(hass, fake_sets, freezer, tariff_supplier="eneco")
+    _drop(entry.runtime_data.tariffs, "eneco", "markup_export")
+    entry.runtime_data.tariffs.apply_options({"tariff_supplier": "eneco"})  # type: ignore[union-attr]
     issue = ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_MISSING)
     assert issue is not None and issue.translation_placeholders == {"supplier": "Eneco", "fields": "export margin"}
     entry.runtime_data.tariffs.apply_options({"tariff_supplier": "eneco", "tariff_markup_export": -0.02})  # type: ignore[union-attr]
@@ -183,6 +198,8 @@ async def test_belgian_notices_for_what_the_table_lacks(hass: HomeAssistant, fak
     entry = await _setup(hass, fake_sets, freezer, tariff_supplier="totalenergies", tariff_fixed_month=0.0, **be)
     tariffs = entry.runtime_data.tariffs
     assert tariffs is not None
+    _drop(tariffs, "totalenergies", "certificates_kwh")
+    tariffs.apply_options({"tariff_supplier": "totalenergies", "tariff_fixed_month": 0.0, **be})
     reg = ir.async_get(hass)
     got = tariffs.tariffs_for(dt_util.now().date())
     assert got.country == "BE" and "certificates_kwh" in got.missing
@@ -390,6 +407,7 @@ async def test_own_amount_counts_where_the_table_has_none(hass: HomeAssistant, f
     provider = entry.runtime_data.tariffs
     assert provider is not None
     day = date(2026, 12, 1)
+    _drop(provider, "eneco", "markup_export")
     provider.apply_options({"tariff_supplier": "eneco", "tariff_markup_export": -0.02})
     assert provider.field_info(day)["markup_export"] is None or provider.field_info(day)["markup_export"]["value"] is None
     assert provider.tariffs_for(day).markup_export == pytest.approx(-0.02)
@@ -561,6 +579,7 @@ async def test_an_unpublished_import_margin_keeps_the_supplier_rules(
     freezer.move_to("2027-01-05T11:00:00+00:00")
     provider = entry.runtime_data.tariffs
     assert provider is not None
+    _drop(provider, "budget_thuis", "markup_import")
     provider.apply_options({"tariff_supplier": "budget_thuis"})
     tariffs = provider.tariffs_for(dt_util.now().date())
     assert tariffs.source != "fallback" and "markup_import" in tariffs.missing
@@ -655,27 +674,13 @@ async def test_a_supplier_option_is_turned_on_live(
 
 
 async def test_no_feed_in_option_turns_on_by_itself(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
-    """VERZOEK-zephyr-optie-zonder-teruglevering: an option with id ``zonder_teruglevering`` is on
-    by itself while the user never chose and nothing was exported over 30 days; the user's own
-    choice wins, and with export it stays off."""
-    import copy
-
+    """VERZOEK-zephyr-optie-zonder-teruglevering: ANWB's option ``zonder_teruglevering`` (table of
+    2027) is on by itself while the user never chose and nothing was exported over 30 days; the
+    user's own choice wins, and with export it stays off."""
     entry = await _setup(hass, fake_sets, freezer, tariff_supplier="anwb_energie")
+    freezer.move_to("2027-01-05T11:00:00+00:00")
     provider = entry.runtime_data.tariffs
     assert provider is not None and provider.table is not None
-    data = copy.deepcopy(provider.table.data)
-    period = data["suppliers"]["anwb_energie"]["contracts"]["dynamic"]["periods"][-1]
-    margin = dict(period["markup_import"])
-    period["options"] = {
-        "zonder_teruglevering": {
-            "label": "Zonder teruglevering",
-            "description": "Lagere inkoopkosten voor een aansluiting zonder teruglevering.",
-            "source": "https://example.invalid/anwb",
-            "checked": "2026-12-29",
-            "fields": {"markup_import": {**margin, "value": 0.015}},
-        }
-    }
-    provider.table = dataclasses.replace(provider.table, data=data)
     own = {k: v for k, v in entry.options.items() if k != "tariff_markup_import"}  # the table's margin, not an own one
     provider.apply_options({**own, "tariff_supplier": "anwb_energie"})
     day = dt_util.now().date()

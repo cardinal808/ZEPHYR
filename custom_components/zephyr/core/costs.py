@@ -160,6 +160,8 @@ class Tariffs:
     """Lowest export compensation (market + export margin) per kWh excl. VAT; None: no floor."""
     estimated: tuple[str, ...] = ()
     """Fields whose table value comes from comparison sites, not from the supplier (``markup_export``)."""
+    estimated_open: tuple[str, ...] = ()
+    """Core 0.20: of ``estimated``, the fields where the sites disagree (a proposal to check)."""
     export_vat_known: bool = True
     """Core 0.18: False when neither the table nor the user says whether VAT is paid on export."""
 
@@ -317,6 +319,7 @@ class Tariffs:
         data["saldering_until"] = self.saldering_until.isoformat()
         data["missing"] = list(self.missing)
         data["estimated"] = list(self.estimated)
+        data["estimated_open"] = list(self.estimated_open)
         data["bonus_from"] = None if self.bonus_from is None else self.bonus_from.isoformat()
         data["bonus_hours"] = None if self.bonus_hours is None else [list(h) for h in self.bonus_hours]
         return data

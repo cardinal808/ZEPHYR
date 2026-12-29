@@ -197,6 +197,7 @@ class TariffTable:
             options=tuple(rates.options),
             export_min=rates.export_min,
             estimated=tuple(rates.estimated),
+            estimated_open=tuple(getattr(rates, "estimated_open", ()) or ()),
             export_vat_known=rates.export_vat_known,
         )
 
@@ -247,6 +248,7 @@ class TariffTable:
             grid_area=rates.grid_area,
             export_min=rates.export_min,
             estimated=tuple(rates.estimated),
+            estimated_open=tuple(getattr(rates, "estimated_open", ()) or ()),
         )
 
     def be_missing(self, supplier: str, day: date, user: Mapping[str, float] | None, grid_area: str | None) -> str | None:
@@ -318,6 +320,10 @@ class TariffTable:
                     # Core 0.19: an amount from comparison sites, not published by the supplier.
                     "indicative": bool(tv.get("indicative")),
                     "indicative_sources": list(tv.get("indicative_sources") or []),
+                    # Core 0.20: do the sites agree (a fixed indication) or not (a proposal), and
+                    # what each site says (source, value in the field's unit and VAT base, date).
+                    "indicative_agree": tv.get("indicative_agree") if tv.get("indicative") else None,
+                    "indicative_values": [dict(v) for v in tv.get("indicative_values") or []],
                 }
             )
         return out

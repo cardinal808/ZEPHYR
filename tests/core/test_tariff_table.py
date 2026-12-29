@@ -40,15 +40,21 @@ def test_custom_needs_the_import_margin() -> None:
     assert custom is not None and custom.resolution_minutes == 15 and custom.missing == ()
 
 
-def test_unpublished_export_margin_is_missing_not_blocking() -> None:
+def test_disagreeing_sites_give_a_proposal() -> None:
+    """Core 0.20 (table 2026-12-29): Eneco does not publish its export margin; the comparison sites
+    disagree, so the most recent one is a proposal (``estimated_open``) with every site's amount."""
     table = parse_table(SHIPPED)
-    # Table 2026-12-20: Frank Energie publishes its export margin now; Eneco does not (sites disagree).
     eneco = table.tariffs("eneco", DAY)
-    assert eneco is not None and eneco.markup_export is None and "markup_export" in eneco.missing
-    assert eneco.resolution_minutes == 60
-    start = dt.datetime(2027, 1, 5, 12, tzinfo=dt.UTC)
-    assert eneco.sell(0.10, start)[0] == pytest.approx(0.10)  # outside net metering: the market price
-    assert table.tariffs("eneco", DAY, {"markup_export": -0.02}).missing == ()  # type: ignore[union-attr]
+    assert eneco is not None and eneco.markup_export == pytest.approx(-0.0224) and eneco.missing == ()
+    assert "markup_export" in eneco.estimated and "markup_export" in eneco.estimated_open
+    info = table.field_info("eneco", DAY)["markup_export"]
+    assert info["indicative"] and info["indicative_agree"] is False and len(info["indicative_values"]) >= 2
+    assert all(v.get("source", "").startswith("https://") and v.get("value") is not None for v in info["indicative_values"])
+    own = table.tariffs("eneco", DAY, {"markup_export": -0.02})
+    assert own is not None and own.markup_export == pytest.approx(-0.02)  # the user's own amount wins
+    # Sites agree (Oxxio): an indication, not a proposal.
+    oxxio = table.tariffs("oxxio", DAY)
+    assert oxxio is not None and "markup_export" in oxxio.estimated and "markup_export" not in oxxio.estimated_open
 
 
 def test_field_info_shows_source_and_date() -> None:
