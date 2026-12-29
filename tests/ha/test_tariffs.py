@@ -674,27 +674,13 @@ async def test_a_supplier_option_is_turned_on_live(
 
 
 async def test_no_feed_in_option_turns_on_by_itself(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
-    """VERZOEK-zephyr-optie-zonder-teruglevering: an option with id ``zonder_teruglevering`` is on
-    by itself while the user never chose and nothing was exported over 30 days; the user's own
-    choice wins, and with export it stays off."""
-    import copy
-
+    """VERZOEK-zephyr-optie-zonder-teruglevering: ANWB's option ``zonder_teruglevering`` (table of
+    2027) is on by itself while the user never chose and nothing was exported over 30 days; the
+    user's own choice wins, and with export it stays off."""
     entry = await _setup(hass, fake_sets, freezer, tariff_supplier="anwb_energie")
+    freezer.move_to("2027-01-05T11:00:00+00:00")
     provider = entry.runtime_data.tariffs
     assert provider is not None and provider.table is not None
-    data = copy.deepcopy(provider.table.data)
-    period = data["suppliers"]["anwb_energie"]["contracts"]["dynamic"]["periods"][-1]
-    margin = dict(period["markup_import"])
-    period["options"] = {
-        "zonder_teruglevering": {
-            "label": "Zonder teruglevering",
-            "description": "Lagere inkoopkosten voor een aansluiting zonder teruglevering.",
-            "source": "https://example.invalid/anwb",
-            "checked": "2026-12-29",
-            "fields": {"markup_import": {**margin, "value": 0.015}},
-        }
-    }
-    provider.table = dataclasses.replace(provider.table, data=data)
     own = {k: v for k, v in entry.options.items() if k != "tariff_markup_import"}  # the table's margin, not an own one
     provider.apply_options({**own, "tariff_supplier": "anwb_energie"})
     day = dt_util.now().date()
