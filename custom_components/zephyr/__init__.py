@@ -884,6 +884,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrConfigEntry) -> bo
         entry.async_on_unload(runtime.supplier_ahead.async_start())
     runtime.costs = CostRecorder(hass, entry.entry_id, dict(entry.options), runtime, runtime.tariffs)
     runtime.tariffs.export_since = runtime.costs.export_since  # core 0.14: the solar bonus cap
+    runtime.tariffs.export_days = runtime.costs.export_days  # 29-12: an option for no feed-in
     runtime.tariffs.bonus_since = runtime.costs.bonus_since  # core 0.15: the cap in euros
     from .consumer_store import counted_options
     from .planner_runner import PlanRunner

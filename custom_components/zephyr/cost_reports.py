@@ -514,6 +514,14 @@ class ReportsMixin(CostRecorderBase):
         }
         return {"hours": hours, "days": {d: v for d, v in days.items() if v}}
 
+    def export_days(self, days: int) -> tuple[int, float]:
+        """(days with a total, kWh exported) over the last ``days`` closed days (29-12: does this
+        connection feed in at all?)."""
+        first = (dt_util.now().date() - timedelta(days=days)).isoformat()
+        today = dt_util.now().date().isoformat()
+        recent = [v for day, v in self.days.items() if first <= day < today]
+        return len(recent), sum(float(v.get("export_kwh") or 0.0) for v in recent)
+
     def export_since(self, start: date) -> float:
         """kWh exported (grid meter) from ``start`` through the last closed quarter (core 0.14: the
         solar bonus cap counts all export of the counting year)."""
