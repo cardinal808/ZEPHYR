@@ -431,6 +431,7 @@ own consumer instead of adding one, and to find loads you registered but no long
 | `id` | its id (as `load` / `consumer` elsewhere in this contract) |
 | `name`, `kind` | as in the panel; `kind` as for `register_load` (and `boiler_electric`, `boiler_heatpump`) |
 | `energy_entity`, `power_entity` | its meters, or `null` |
+| `extra_energy`, `extra_power` | more counters and power meters (W/kW) of the same consumer, e.g. a heat pump's backup heater; ZEPHYR adds them to the two above (empty lists when none) |
 | `climate_entity` | the climate entity, when ZEPHYR has one for it; else `null` |
 | `device_id` | the Home Assistant device of its counter (entity registry), or `null` |
 | `registered` | `true` when `register_load` made it (another integration), `false` when the user added it |

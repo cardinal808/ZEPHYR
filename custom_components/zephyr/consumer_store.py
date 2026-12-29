@@ -118,7 +118,13 @@ def item_entities(items: Any) -> list[str]:
     return [
         str(e)
         for i in items
-        for e in (i.get("energy_entity"), *(i.get("energy_entities") or []), i.get("power_entity"), i.get("climate_entity"))
+        for e in (
+            i.get("energy_entity"),
+            *(i.get("energy_entities") or []),
+            i.get("power_entity"),
+            *(i.get("extra_power") or []),
+            i.get("climate_entity"),
+        )
         if e
     ]
 

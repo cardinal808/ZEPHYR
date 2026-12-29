@@ -230,3 +230,23 @@ def test_a_stand_by_is_no_load_to_keep_out_of_the_battery() -> None:
     assert loads.power(1.0) == 0.0
     load.observe_meter(2200.0, 2.0)
     assert loads.power(3.0) == pytest.approx(2200.0)
+
+
+def test_extra_power_meters_add_up_and_the_power_factor_is_not_learned_from_them() -> None:
+    """#888: the main meter plus the extra meters; only extra meters also count; with more counters
+    or meters the power factor of a current meter stays as it is."""
+    from zephyr_core.excluded_load import METER_HOLD, PF_START, ExcludedLoad
+
+    load = ExcludedLoad(combined=True)
+    assert load.measured_power(0.0) is None
+    load.observe_extra("heater", 2400.0, 0.0)
+    assert load.measured_power(1.0) == 2400.0 and load.power_source(1.0) == "power" and load.running(1.0)
+    load.set_meter("current")
+    load.observe_meter(4.0, 1.0)
+    assert load.measured_power(2.0) == pytest.approx(2400.0 + 4.0 * 230.0 * PF_START)
+    load.observe_extra("heater", None, 10.0)
+    assert load.measured_power(10.0 + METER_HOLD + 1) == pytest.approx(4.0 * 230.0 * PF_START)
+    for t, kwh in ((20.0, 1.0), (400.0, 1.5), (800.0, 2.0)):
+        load.observe_counter(kwh, t)
+    assert load.power_factor == PF_START
+    assert load.extra_power(900.0) == {"heater": None}

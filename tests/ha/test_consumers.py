@@ -557,6 +557,8 @@ async def test_other_integrations_can_list_the_large_consumers(
         "kind": "ev",
         "energy_entity": "sensor.ev_kwh",
         "power_entity": None,
+        "extra_energy": [],
+        "extra_power": [],
         "climate_entity": None,
         "device_id": None,
         "registered": False,

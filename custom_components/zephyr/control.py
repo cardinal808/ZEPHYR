@@ -401,9 +401,14 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
                 modes_by_source={a.id: a.excluded_modes for a in g.members if a.climate_entity},
                 max_power=power_limit((a.kind for a in g.members), connection_w),
                 sanity_power=connection_w,
+                combined=bool(g.extra_energy or g.extra_power),
             )
             for g in self.airco_groups
         }
+        self._counter_parts: dict[str, dict[str, float]] = {}
+        """#888: per meter group with more counters the last reading of each counter."""
+        self._counter_sum: dict[str, float] = {}
+        """#888: per meter group with more counters the sum of their steps since the start."""
         self.excluded: ExcludedLoads | None = (
             ExcludedLoads((a.id, group_loads[g.key]) for g in self.airco_groups for a in g.members) if self.aircos else None
         )
@@ -917,6 +922,9 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
                 ("meter", group.power_entity),
                 ("voltage", group.voltage_entity),
                 *((f"climate:{airco_id}", climate) for airco_id, climate in group.climates),
+                # #888: the other counters and power meters of the same consumer.
+                *((f"energy:{e}", e) for e in group.extra_energy),
+                *((f"extra_power:{e}", e) for e in group.extra_power),
             ):
                 if entity:
                     out.setdefault(entity, []).append((group.key, role))
@@ -931,6 +939,10 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
         source = ""
         if role.startswith("climate:"):
             role, source = "climate", role.removeprefix("climate:")
+        elif role.startswith("energy:"):
+            role, source = "energy", role.removeprefix("energy:")
+        elif role.startswith("extra_power:"):
+            role, source = "extra_power", role.removeprefix("extra_power:")
         if self.excluded is None or airco_id not in self.excluded.loads:
             return
         load = self.excluded.loads[airco_id]
@@ -946,7 +958,21 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
                 return
             if state.attributes.get("unit_of_measurement") == UnitOfEnergy.WATT_HOUR:
                 kwh /= 1000
+            group = next((g for g in self.airco_groups if g.key == airco_id), None)
+            if group is not None and group.extra_energy:
+                kwh = self._counters_added(group, source or group.energy_entity, kwh)
             load.observe_counter(kwh, now)
+        elif role == "extra_power":
+            assert source
+            if away:
+                load.observe_extra(source, None, now)
+                return
+            assert state is not None
+            unit = state.attributes.get("unit_of_measurement")
+            if meter_kind(unit, state.attributes.get("device_class")) != "power":
+                load.observe_extra(source, None, now)  # only W or kW add up without a power factor
+                return
+            load.observe_extra(source, meter_value(state.state, unit), now)
         elif role == "climate":
             if away:
                 load.observe_climate(None, None, now, source)
@@ -970,6 +996,16 @@ class ZephyrControl(AcPvMixin, LeftoverMixin, OffgridMixin, LiveHistoryMixin, Me
         elif role == "voltage":
             volts = None if away or state is None else meter_value(state.state, None)
             load.observe_voltage(volts, now)
+
+    def _counters_added(self, group: MeterGroup, entity: str, kwh: float) -> float:
+        """#888: the sum of the steps of all counters of a meter group, as one counter. A counter's
+        first reading and a reset only set its reference."""
+        parts = self._counter_parts.setdefault(group.key, {})
+        previous = parts.get(entity)
+        parts[entity] = kwh
+        if previous is not None and kwh > previous:
+            self._counter_sum[group.key] = self._counter_sum.get(group.key, 0.0) + kwh - previous
+        return self._counter_sum.get(group.key, 0.0)
 
     async def _restore_aircos(self) -> None:
         data = await self._airco_store.async_load() or {}

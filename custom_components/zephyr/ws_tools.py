@@ -157,6 +157,7 @@ KEEP_FIELDS: Final = (
     "not_from_battery",
     "excluded_modes",
     "energy_entities",
+    "extra_power",
     "sets_breaker",
     "irregular",
     "plan_mode",

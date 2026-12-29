@@ -74,8 +74,10 @@ class AircoConfig:
     battery. Empty: always from the battery (still counted and forecast). With a climate entity
     this is the choice itself: ``not_from_battery`` = any mode chosen."""
     extra_energy: tuple[str, ...] = ()
-    """More counters of the same consumer (a heat pump's indoor unit, backup heater), added up for
-    learning its use. The exclusion (B41) uses the first counter only."""
+    """More counters of the same consumer (a heat pump's indoor unit, backup heater), added up: for
+    learning its use, and (#888) for the exclusion (B41) and the kWh taken out of the house profile."""
+    extra_power: tuple[str, ...] = ()
+    """#888: more power meters (W/kW) of the same consumer (a backup heater), added to ``power_entity``."""
     irregular: bool | None = None
     """OPDRACHT-onregelmatige-verbruiker-niet-voorspellen: its use is not learned in the excluded
     profile (it still counts live as not from the battery); the planner knows it only by a
@@ -122,6 +124,7 @@ class AircoConfig:
             "not_from_battery": self.not_from_battery,
             "excluded_modes": list(self.excluded_modes),
             "energy_entities": self.energy_entities,
+            "extra_power": list(self.extra_power),
             "irregular": self.irregular,
             "sets_breaker": breaker_value(self.sets_breaker),
             "by": self.by,
@@ -259,6 +262,10 @@ def aircos_from_options(
         extra = tuple(
             dict.fromkeys(e for e in (extra_raw if isinstance(extra_raw, list) else []) if isinstance(e, str) and e and e != counter)
         )
+        power_raw = item.get("extra_power")
+        extra_power = tuple(
+            dict.fromkeys(e for e in (power_raw if isinstance(power_raw, list) else []) if isinstance(e, str) and e and e != current)
+        )
         out.append(
             AircoConfig(
                 id=ident,
@@ -272,6 +279,7 @@ def aircos_from_options(
                 not_from_battery=not_fed,
                 excluded_modes=modes if kind == AIRCO else (),
                 extra_energy=extra,
+                extra_power=extra_power,
                 # A car or a tap of boiling water does not follow the weather.
                 temperature=bool(item.get("temperature")) and kind not in (EV, QUOOKER, *BOILERS),
                 heating_limit_c=_limit(item.get("heating_limit_c")),
@@ -355,6 +363,10 @@ class MeterGroup:
     power_entity: str | None
     voltage_entity: str | None
     members: tuple[AircoConfig, ...]
+    extra_energy: tuple[str, ...] = ()
+    """#888: the members' other counters, added to ``energy_entity``."""
+    extra_power: tuple[str, ...] = ()
+    """#888: the members' other power meters (W), added to ``power_entity``."""
 
     @property
     def climates(self) -> list[tuple[str, str]]:
@@ -375,7 +387,9 @@ def meter_groups(aircos: list[AircoConfig]) -> list[MeterGroup]:
     for counter, members in by_counter.items():
         power = next((a.power_entity for a in members if a.power_entity), None)
         voltage = next((a.voltage_entity for a in members if a.voltage_entity), None)
-        groups.append(MeterGroup(members[0].id, counter, power, voltage, tuple(members)))
+        extra_energy = tuple(dict.fromkeys(e for a in members for e in a.extra_energy if e != counter))
+        extra_power = tuple(dict.fromkeys(e for a in members for e in a.extra_power if e != power))
+        groups.append(MeterGroup(members[0].id, counter, power, voltage, tuple(members), extra_energy, extra_power))
     return groups
 
 
@@ -553,7 +567,7 @@ def appliance_doubles(
             continue
         device = devices.get(plug)
         for consumer in consumers:
-            entities = {e for e in (consumer.power_entity, *consumer.energy_entities) if e}
+            entities = {e for e in (consumer.power_entity, *consumer.energy_entities, *consumer.extra_power) if e}
             if plug in entities or (device is not None and any(devices.get(e) == device for e in entities)):
                 out[appliance_id] = consumer
                 break
@@ -576,7 +590,16 @@ def consumer_doubles(items: Sequence[Mapping[str, Any]], device_of: Mapping[str,
     devices = device_of or {}
 
     def meters(item: Mapping[str, Any]) -> set[str]:
-        return {str(e) for e in (item.get("energy_entity"), *(item.get("energy_entities") or []), item.get("power_entity")) if e}
+        return {
+            str(e)
+            for e in (
+                item.get("energy_entity"),
+                *(item.get("energy_entities") or []),
+                item.get("power_entity"),
+                *(item.get("extra_power") or []),
+            )
+            if e
+        }
 
     def pair(a: Mapping[str, Any], b: Mapping[str, Any]) -> bool:
         ca, cb = a.get("climate_entity"), b.get("climate_entity")
