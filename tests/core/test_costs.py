@@ -335,3 +335,29 @@ def test_quarters_without_the_comparison_are_counted_and_left_out_of_the_differe
     assert s.compare_difference == pytest.approx(day["cost_compare"] + day["fixed_compare"] - second - day["fixed_with_compare"], abs=1e-6)
     empty = summarize({"2027-03-01": {"priced": 1, "cost": 1.0}}, dt.date(2027, 3, 1), dt.date(2027, 3, 1), T)
     assert empty.cost_compare is None and empty.compare_difference is None and empty.as_dict()["compare_quarters_missing"] == 0
+
+
+def test_the_double_energy_tax_correction_is_counted_apart() -> None:
+    """Core 0.22: grid power that the battery stored and exports again gets the energy tax incl.
+    VAT back when the supplier corrects it; solar through the battery and home use do not. It is
+    an expected refund, not part of the cost."""
+    import dataclasses
+
+    relief = dataclasses.replace(T, battery_tax_relief=True, battery_tax_relief_settlement="monthly")
+    pools = Pools()
+    night = dt.datetime(2027, 3, 3, 1, 0, tzinfo=UTC)
+    day: dict[str, float] = {}
+    add_to_day(day, evaluate(q(night, import_kwh=2.0, charge_kwh=2.0), relief, pools, 31))  # 2 kWh from the grid
+    evening = night + dt.timedelta(hours=17)
+    record = evaluate(q(evening, export_kwh=1.5, discharge_kwh=1.5), relief, pools, 31)
+    rate = relief.energy_tax * relief.vat_factor
+    assert record["tax_relief_kwh"] == pytest.approx(1.5) and record["tax_relief"] == pytest.approx(1.5 * rate, abs=1e-4)
+    add_to_day(day, record)
+    s = summarize({"2027-03-03": day}, dt.date(2027, 3, 3), dt.date(2027, 3, 3), relief)
+    assert s.as_dict()["tax_relief_expected"] == pytest.approx(round(1.5 * rate, 2))
+    assert s.cost == pytest.approx(day["cost"])  # not in the cost
+    # Without the correction nothing; discharged at home (no export) nothing either.
+    assert "tax_relief" not in evaluate(q(evening, export_kwh=1.5, discharge_kwh=1.5), T, Pools(), 31)
+    pools = Pools()
+    evaluate(q(night, import_kwh=2.0, charge_kwh=2.0), relief, pools, 31)
+    assert evaluate(q(evening, import_kwh=0.0, discharge_kwh=1.0), relief, pools, 31)["tax_relief"] == 0.0

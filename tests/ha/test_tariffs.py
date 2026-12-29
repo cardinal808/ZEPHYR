@@ -774,3 +774,24 @@ async def test_a_beta_reads_the_next_channel_and_falls_back_on_stable(
     again.channel = "next"
     assert await REAL_FETCH(again)
     assert again.fetched_channel == "stable" and again.table.updated.isoformat() == "2099-03-01"
+
+
+async def test_the_double_energy_tax_choice_and_the_table(hass: HomeAssistant) -> None:
+    """Core 0.22: automatic follows the table (a correction that needs the supplier's steering is
+    unknown, so not counted); yes and no win."""
+    from datetime import date
+
+    day = date(2027, 2, 1)
+    provider = TariffProvider(hass, "test", {"tariff_supplier": "nextenergy"})
+    await provider.async_start()
+    view = provider.tax_relief_view(day)
+    assert view is not None and view["auto"] is None and view["status"] == "pending" and "supplier_steering" in view["requires"]
+    assert provider.tariffs_for(day).battery_tax_relief is None
+    provider.apply_options({"tariff_supplier": "nextenergy", "tariff_battery_tax_relief": "yes"})
+    rates = provider.tariffs_for(day)
+    assert rates.battery_tax_relief is True and rates.tax_relief_per_kwh() == pytest.approx(rates.energy_tax * rates.vat_factor)
+    assert provider.tax_relief_view(day)["auto"] is None  # the table's own answer stays visible
+    provider.apply_options({"tariff_supplier": "energyzero"})
+    assert provider.tariffs_for(day).battery_tax_relief is True  # linked battery: the table says yes
+    provider.apply_options({"tariff_supplier": "energyzero", "tariff_battery_tax_relief": "no"})
+    assert provider.tariffs_for(day).battery_tax_relief is False

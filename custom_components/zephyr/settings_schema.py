@@ -102,6 +102,7 @@ from .const import (
     CONF_TARGET_GRID_CHARGE,
     CONF_TARGET_GRID_DELIVER,
     CONF_TARIFF_ADVANCE_MONTH,
+    CONF_TARIFF_BATTERY_TAX_RELIEF,
     CONF_TARIFF_CERTIFICATES,
     CONF_TARIFF_CONTRACT_START,
     CONF_TARIFF_COUNTRY,
@@ -390,6 +391,8 @@ FIELDS: Final[tuple[Field, ...]] = (
     Field(CONF_TARIFF_FIXED_MONTH, "tariffs", "number", None, "€", -200, 500, 0.01, optional=True),
     # #886: a fixed contract to compare with (Besparing, the bill); not with a fixed contract itself
     # (``show_if`` filled in by the settings view: every supplier but the fixed contract).
+    # Core 0.22: the supplier corrects the double energy tax on battery export (automatic = the table).
+    Field(CONF_TARIFF_BATTERY_TAX_RELIEF, "tariffs", "select", "auto", options=("auto", "yes", "no")),
     # OPDRACHT-vergelijk-vast-contract-cbs-standaard: the CBS average by default, own amounts or off.
     Field(CONF_COMPARE_FIXED_SOURCE, "tariffs", "select", COMPARE_CBS, options=(COMPARE_CBS, COMPARE_OWN, COMPARE_OFF)),
     Field(CONF_COMPARE_FIXED_SUPPLY, "tariffs", "number", None, "€/kWh", 0, 2, "any", optional=True, show_if=_COMPARE_OWN),

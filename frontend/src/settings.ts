@@ -460,6 +460,8 @@ export const BE_CONTRACT_KEYS = [
 export const NL_ONLY_TARIFF_KEYS = [
   "tariff_markup_export_in_saldo",
   "tariff_fixed_month",
+  // Core 0.22: the double energy tax on battery export (Dutch rules only).
+  "tariff_battery_tax_relief",
   // #886: the fixed contract to compare with (Dutch rules only).
   "compare_fixed_supply",
   "compare_fixed_supply_offpeak",

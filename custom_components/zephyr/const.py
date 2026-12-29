@@ -201,6 +201,8 @@ CONF_TARIFF_FIXED_SUPPLY_OFFPEAK: Final = "tariff_fixed_supply_offpeak"
 CONF_TARIFF_FIXED_FEED_IN: Final = "tariff_fixed_feed_in"
 CONF_TARIFF_FIXED_FEED_IN_COST: Final = "tariff_fixed_feed_in_cost"
 # #886: a fixed contract to compare with on Besparing and the bill (incl. VAT, as on a tariff sheet).
+CONF_TARIFF_BATTERY_TAX_RELIEF: Final = "tariff_battery_tax_relief"
+"""Core 0.22: the supplier corrects the double energy tax on battery export: auto | yes | no."""
 CONF_COMPARE_FIXED_SOURCE: Final = "compare_fixed_source"
 """``cbs`` (the CBS average, default), ``own`` (the amounts below) or ``off``."""
 COMPARE_CBS: Final = "cbs"

@@ -711,7 +711,9 @@
       "caution_light": "Licht (30 %)",
       "caution_careful": "Voorzichtig (60 %)",
       "cbs": "Gemiddeld (CBS)",
-      "own": "Eigen bedragen"
+      "own": "Eigen bedragen",
+      "yes": "Ja",
+      "no": "Nee"
     },
     "fields": {
       "min_soc": {
@@ -1118,6 +1120,11 @@
         "label": "Terugleverkosten (incl. btw)",
         "help": "Optioneel: kosten per teruggeleverde kWh. Leeg = 0.",
         "more": "Rekent je leverancier terugleverkosten als vast bedrag per maand of per staffel, laat dit veld dan leeg."
+      },
+      "tariff_battery_tax_relief": {
+        "label": "Leverancier corrigeert de dubbele energiebelasting",
+        "help": "Automatisch (wat bekend is van je leverancier), ja of nee.",
+        "more": "Vanaf 2027 mogen leveranciers de energiebelasting terugbetalen op netstroom die je batterij laadt en later teruglevert. Bijna altijd met een voorwaarde: de batterij gekoppeld bij de leverancier, of aangestuurd door de leverancier, of een batterij van de leverancier zelf. ZEPHYR stuurt je batterij zelf aan, dus dan krijg je de correctie meestal niet. Kies Ja alleen als je leverancier het voor jou verrekent. ZEPHYR toont de verwachte terugbetaling dan apart bij Besparing; in de kosten per kwartier telt hij niet mee, want je leverancier verrekent achteraf."
       },
       "compare_fixed_source": {
         "label": "Vergelijk met een vast contract",

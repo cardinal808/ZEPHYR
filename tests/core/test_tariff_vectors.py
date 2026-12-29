@@ -28,7 +28,8 @@ def test_vendored_core_passes_the_vectors() -> None:
 def test_zephyr_tariffs_match_the_vectors(vector: dict) -> None:
     table = parse_table(TABLE)
     day = dt.date.fromisoformat(vector["date"])
-    tariffs = table.tariffs(vector["supplier"], day, vector["user_values"], options=vector.get("options") or ())
+    relief = vector["user_values"].get("battery_tax_relief")  # core 0.22: a yes/no, not an amount
+    tariffs = table.tariffs(vector["supplier"], day, vector["user_values"], options=vector.get("options") or (), battery_tax_relief=relief)
     assert tariffs is not None
     # Core 0.19: the fields that are an indication from comparison sites (not the supplier's own).
     assert list(tariffs.estimated) == list(vector.get("estimated") or [])
@@ -54,6 +55,10 @@ def test_zephyr_tariffs_match_the_vectors(vector: dict) -> None:
         sell, part = tariffs.sell(billed, start, expected["daylight"])
         if expected.get("sell_battery") is not None and expected["sell_in_saldo"] is None:
             assert tariffs.sell_battery(billed, start, expected["daylight"]) == pytest.approx(expected["sell_battery"], abs=tol), start
+            if expected.get("sell_battery_grid") is not None:
+                # Core 0.22: grid power out of the battery, with the double energy tax corrected or not.
+                grid = tariffs.sell_battery(billed, start, expected["daylight"]) + tariffs.tax_relief_per_kwh()
+                assert grid == pytest.approx(expected["sell_battery_grid"], abs=tol), start
         within, outside = expected["sell_in_saldo"], expected["sell"]
         if within is not None:
             assert sell == pytest.approx(within, abs=tol), start

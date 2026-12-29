@@ -209,7 +209,7 @@ def settings_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, An
                 item["auto_value"] = table.grid_area_region(area)
             if field.key == CONF_TARIFF_GRID_AREA:
                 item["grid_areas"] = grid_areas
-            if field.key == "compare_fixed_source":
+            if field.key in ("compare_fixed_source", "tariff_battery_tax_relief"):
                 # #886: a comparison with a fixed contract, not when the own contract is fixed.
                 item["show_if"] = {"key": CONF_TARIFF_SUPPLIER, "values": [c["value"] for c in suppliers if c["value"] != TARIFF_FIXED]}
             if field.key == CONF_TARIFF_CONTRACT_START:
@@ -314,6 +314,9 @@ def settings_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, An
         # OPDRACHT-vergelijk-vast-contract-cbs-standaard: the CBS month in use today, for the line
         # below the choice ({month, supply, fixed_month, provisional}; excl. VAT, without energy tax).
         "compare_cbs": provider.compare_cbs(dt_util.now().date()) if provider is not None else None,
+        # Core 0.22: what the table says of the double energy tax for the chosen supplier (the line
+        # under the choice): {auto, status, requires, settlement}; ``auto`` = what *automatic* gives.
+        "battery_tax_relief": _tax_relief(provider),
         "vacation": _vacation(hass, entry),
         "house": runtime.house.view() if runtime.house is not None else [],
         "house_picture": runtime.house.picture_view() if runtime.house is not None else None,
@@ -348,6 +351,10 @@ def _saldering_until(costs: Any) -> str | None:
     else:
         until = next(f.default for f in fields(Tariffs) if f.name == "saldering_until")
     return until.isoformat() if until > today else None
+
+
+def _tax_relief(provider: Any) -> dict[str, Any] | None:
+    return None if provider is None else provider.tax_relief_view(dt_util.now().date())
 
 
 def _vacation(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, Any] | None:

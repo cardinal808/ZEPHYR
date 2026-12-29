@@ -165,6 +165,22 @@ class Tariffs:
     """The export margin is part of the solar bonus: its window and yearly cap, not for battery export."""
     export_month_floor: float | None = None
     """The legal floor of a month's weighted mean export compensation (the bill, not the planner)."""
+    # Core 0.22 (VERZOEK-zephyr-kern-0.22-dubbele-energiebelasting): the supplier corrects the
+    # double energy tax on grid power that the battery stores and exports again.
+    battery_tax_relief: bool | None = None
+    """True: corrected; False: not; None: unknown or it depends on the setup (counted as not)."""
+    battery_tax_relief_status: str | None = None
+    """yes | pending | planned | no (table)."""
+    battery_tax_relief_requires: tuple[str, ...] = ()
+    """battery_link | supplier_steering | supplier_battery."""
+    battery_tax_relief_settlement: str | None = None
+    """monthly | yearly | None: how the supplier pays the correction back afterwards."""
+
+    def tax_relief_per_kwh(self) -> float:
+        """The energy tax incl. VAT the supplier pays back per exported kWh of grid power from the
+        battery (core ``sell_battery_grid``); 0 without the correction."""
+        return self.energy_tax * self.vat_factor if self.battery_tax_relief is True else 0.0
+
     estimated: tuple[str, ...] = ()
     """Fields whose table value comes from comparison sites, not from the supplier (``markup_export``)."""
     estimated_open: tuple[str, ...] = ()
@@ -769,7 +785,7 @@ def compare_quarter(
     }
 
 
-FLOOR_FIELDS: Final = ("export_gross", "export_need", "export_gross_no_battery", "export_need_no_battery")
+FLOOR_FIELDS: Final = ("export_gross", "export_need", "export_gross_no_battery", "export_need_no_battery", "tax_relief", "tax_relief_kwh")
 """Core 0.21: per quarter for the legal monthly floor of the export compensation."""
 
 
@@ -827,7 +843,7 @@ def evaluate(q: QuarterInput, tariffs: Tariffs, pools: Pools, days_in_month: int
     if buy is not None:
         pools.grid_value += (chg - from_solar_charge) * buy
     total = pools.solar_kwh + pools.grid_kwh
-    from_solar = released = lost = 0.0
+    from_solar = released = lost = from_grid = 0.0
     if dis > 0 and total > 0:
         share = pools.solar_kwh / total
         from_solar = min(dis * share, pools.solar_kwh)
@@ -848,6 +864,11 @@ def evaluate(q: QuarterInput, tariffs: Tariffs, pools: Pools, days_in_month: int
             pools.grid_kwh *= scale
             pools.solar_value *= scale
             pools.grid_value *= scale
+
+    # Core 0.22: the battery's export of grid power (what the battery adds to the export, at most
+    # its grid-charged part) and what the supplier pays back for it afterwards.
+    relief_rate = tariffs.tax_relief_per_kwh()
+    relief_kwh = min(max(exp - exp_nb, 0.0), from_grid) if relief_rate else 0.0
 
     cost = cost_nb = cost_ns = sal = sal_nb = via = None
     sun_direct = sun_export = sun_bonus = bonus_value = None
@@ -890,6 +911,7 @@ def evaluate(q: QuarterInput, tariffs: Tariffs, pools: Pools, days_in_month: int
         "import_no_battery_kwh": _r(imp_nb),
         "export_no_battery_kwh": _r(exp_nb),
         **(_month_floor_fields(gross, exp, exp_nb, tariffs) if gross is not None else {}),
+        **({"tax_relief_kwh": _r(relief_kwh), "tax_relief": _r(relief_kwh * relief_rate, 5)} if relief_rate else {}),
         "solar_direct_kwh": _r(direct),
         "solar_via_battery": _r(via, 5),
         "solar_direct_value": _r(sun_direct, 5),
@@ -1193,6 +1215,9 @@ class Summary:
             "cost_incl_fixed": r(None if cost is None else cost + t.get("fixed", 0.0)),
             "saldering_correction": r(self.saldering_correction),
             "month_floor_correction": r(self.month_floor_correction),
+            # Core 0.22: the double energy tax the supplier pays back afterwards (not in ``cost``).
+            "tax_relief_expected": r(t.get("tax_relief")) if "tax_relief" in t else None,
+            "tax_relief_kwh": r(t.get("tax_relief_kwh"), 3) if "tax_relief_kwh" in t else None,
             # #886: the fixed contract to compare with (null without one).
             "cost_compare": r(self.cost_compare),
             "cost_compare_incl_fixed": r(None if self.cost_compare is None else self.cost_compare + t.get("fixed_compare", 0.0)),
