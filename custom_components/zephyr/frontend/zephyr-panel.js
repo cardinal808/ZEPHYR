@@ -2174,10 +2174,10 @@ var st = {
 		offgrid_flash_limit: "The set's flash limit is reached; the socket is not switched. Try again later.",
 		offgrid_not_sent: "The set did not take the command; the socket is not switched.",
 		charge_max_shadow: "ZEPHYR writes nothing in shadow mode.",
-		charge_max_not_supported: "The set cannot be reached, or this model's maximum is not known.",
-		charge_max_too_high: "That is higher than this model can handle.",
-		charge_max_flash_limit: "The set's flash limit is reached; the limit is not changed. Try again later.",
-		charge_max_not_sent: "The set did not take the command; the limit is not changed."
+		charge_max_not_supported: "The set is not reachable, or this model's maximum is not known.",
+		charge_max_too_high: "That is more than this model can take.",
+		charge_max_flash_limit: "The set's flash limit is reached; the limit was not changed. Try again later.",
+		charge_max_not_sent: "The set did not take the command; the limit was not changed."
 	}
 }, ct = {
 	nl: {
@@ -3689,7 +3689,7 @@ function pt(e, t) {
 	return r && ft.has(r) ? F(t, `ws_errors.${r}`, n.translation_placeholders ?? {}) : n.message ?? String(e);
 }
 // src/build.ts
-var mt = "zephyr-build:65ba926fdfa4", ht = mt.slice(13);
+var mt = "zephyr-build:1e1e5f0af815", ht = mt.slice(13);
 function gt(e) {
 	return !!e && ht !== "dev" && e !== ht;
 }

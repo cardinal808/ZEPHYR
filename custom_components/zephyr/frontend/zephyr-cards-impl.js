@@ -2099,10 +2099,10 @@ var et = {
 		offgrid_flash_limit: "The set's flash limit is reached; the socket is not switched. Try again later.",
 		offgrid_not_sent: "The set did not take the command; the socket is not switched.",
 		charge_max_shadow: "ZEPHYR writes nothing in shadow mode.",
-		charge_max_not_supported: "The set cannot be reached, or this model's maximum is not known.",
-		charge_max_too_high: "That is higher than this model can handle.",
-		charge_max_flash_limit: "The set's flash limit is reached; the limit is not changed. Try again later.",
-		charge_max_not_sent: "The set did not take the command; the limit is not changed."
+		charge_max_not_supported: "The set is not reachable, or this model's maximum is not known.",
+		charge_max_too_high: "That is more than this model can take.",
+		charge_max_flash_limit: "The set's flash limit is reached; the limit was not changed. Try again later.",
+		charge_max_not_sent: "The set did not take the command; the limit was not changed."
 	}
 }, tt = {
 	nl: {
