@@ -1,3 +1,0 @@
-### Services that change ZEPHYR need an admin; EpexPredictor only asked when on
-- The services that change the configuration (`register_load`, `unregister_load`, `add_appliance`), drive the battery (`test_command`, `measure_small_power`), write a file (`export_costs`) or change stored data (`repair_day`, `reset_profile`) are now admin services, like the matching websocket commands. Calls without a user, from another integration or an automation, keep working.
-- EpexPredictor's public service is asked only with *Measure EpexPredictor* on or when it is the chosen price forecast; off (the default), ZEPHYR makes no request to it. The list of sources then says it is not asked.

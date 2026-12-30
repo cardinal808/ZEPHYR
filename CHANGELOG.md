@@ -2,6 +2,55 @@
 
 ## Unreleased
 
+### 2026.12.3b1
+#### Why this plan: no "pays most" when a later quarter pays more
+The note at a solar-bonus quarter said *Exporting at 12:00 pays most: € 0.25 (with +10 % solar bonus), more than at 17:15 (€ 0.29)*, also when the later price was higher. The comparison is now shown only when the bonus quarter really pays more; otherwise the note only gives its price and bonus.
+
+#### Services that change ZEPHYR need an admin; EpexPredictor only asked when on
+- The services that change the configuration (`register_load`, `unregister_load`, `add_appliance`), drive the battery (`test_command`, `measure_small_power`), write a file (`export_costs`) or change stored data (`repair_day`, `reset_profile`) are now admin services, like the matching websocket commands. Calls without a user, from another integration or an automation, keep working.
+- EpexPredictor's public service is asked only with *Measure EpexPredictor* on or when it is the chosen price forecast; off (the default), ZEPHYR makes no request to it. The list of sources then says it is not asked.
+
+#### Compare with a fixed contract on Besparing and the bill
+New options under Tariffs: the supply rate (and optionally the off-peak rate, export compensation, export costs and fixed costs per month) of a fixed contract to compare with. ZEPHYR then works out what that contract would have cost and the difference with what you really paid, incl. fixed costs:
+- per quarter in the cost log;
+- per day, week, month and year on Besparing;
+- the expected month and the year on the bill.
+
+The fixed contract is priced over your power without the battery, because with a fixed price trading with the battery earns nothing. Energy tax, VAT and net metering (incl. the yearly correction) are the day's own. The quarters already stored get the comparison once you fill it in. Dutch tariffs and a dynamic contract only. The panel shows it in a next step.
+
+#### A large consumer with more power sensors; its extra counters count for the battery too
+- A large consumer can have more power sensors (W or kW), e.g. a heat pump's backup heater next to the compressor. ZEPHYR adds them to its power sensor. A sensor that is away keeps its last value for 5 minutes, then counts as 0. A sensor of another consumer is refused.
+- The extra kWh counters of a large consumer now also count for what the battery may not feed and for the kWh taken out of the house profile. Before, only the first counter did, so a backup heater ended up in the house profile.
+- `zephyr.get_consumers` lists `extra_energy` and `extra_power`; the Stroom view shows each extra power sensor's power. The panel's consumer editor gets the field in a next step.
+
+#### Compare with a fixed contract: the CBS average by default
+The comparison with a fixed contract now uses, by default, the CBS average supply rate for consumers of each month, from the tariff table. Per quarter the rate of its own month applies; a month without figures yet uses the last one, marked provisional. When a month comes in or becomes final, the quarters are worked out again. The CBS figures have no off-peak rate, no export compensation and no export costs, and your own fixed costs are used.
+
+A new choice *Compare with a fixed contract*: Average (CBS), Own amounts (the fields from before; an installation that filled in a supply rate keeps that) or Off. The supply rate of your own amounts is incl. VAT and without energy tax, as the label now says.
+
+#### Tariff table: betas read their own channel; "update ZEPHYR" only when there is an update
+- Betas read the tariff table of the beta channel (`/v2/next/`), with the newest calculation core, and fall back on the stable channel when it is not reachable. Releases keep reading the stable one, which never asks a newer core than the last stable ZEPHYR. Back from a beta to a release, a stored beta table is not used.
+- The notice *The tariff table asks for a newer ZEPHYR* only appears when Home Assistant offers a newer ZEPHYR to update to. Otherwise ZEPHYR keeps calculating with the last table that fits and only writes a warning in the log, once a day.
+- The diagnostics show the channel and where the table came from.
+
+#### Tariff core 0.21: the Dutch export rules of 2027
+- **Monthly floor (law, from 2027):** the weighted mean export compensation of a calendar month is never below 0. ZEPHYR adds what it lacks to the month on Besparing and the bill. Days and weeks get none, and the planner does not plan on it.
+- **At least 50 % of the supply price per quarter** (Zonneplan, NextEnergy): the export compensation is at least half of market + supply margin when the market price is 0 or more. This also holds for battery export, and the planner uses it.
+- **Zonneplan:** the export margin is part of the solar bonus. It is only paid in daylight and under 7,500 kWh a year, and not for battery export.
+- New tariff table: Budget Thuis without the quarterly floor (the monthly rule now), Tibber without its export compensation from 2027.
+
+#### Consumers: extra power meters in the editor and in Stroom
+- A large consumer gets extra power meters under its power meter: a picker per meter with a button to remove it, and a button for one more. Appliances do not get them.
+- An extra meter that already belongs to another consumer, is not in W or kW, or does not exist gets its own message at the list.
+- In Stroom a consumer with extra power meters shows each meter under its row: its own meter (the total minus the extras) and each extra by name, or "away" when one is gone.
+- A missing extra power meter counts as a missing power meter in the consumer list.
+- The Stroom row of a large consumer carries its power meter (`power_entity`), for the name at its own line.
+
+#### Tariff core 0.22: the double energy tax on battery export
+- New choice under Tariffs: *Supplier corrects the double energy tax* (Automatic, Yes, No). Automatic follows what is known of your supplier. Where the supplier only corrects with its own steering or its own battery, ZEPHYR counts it as not corrected, because ZEPHYR steers the battery itself.
+- When your supplier corrects it, Besparing shows the expected refund per period: the energy tax incl. VAT on grid power that the battery stored and exported again. It is not in the cost per quarter, because the supplier settles afterwards.
+- The planner keeps pricing battery export without the correction, so it never makes a trade that only pays with it.
+
 ### 2026.12.2
 Release of 2026.12.2b1 to 2026.12.2b8.
 
