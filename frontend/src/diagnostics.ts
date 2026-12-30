@@ -280,18 +280,19 @@ export class ZephyrDiagnostics extends LitElement {
       <div class="g2">
         <div class="col">
           ${view?.energy ? this.renderEnergy(view.energy) : nothing}
-          <section class="card" aria-labelledby="wr-title">
-            ${view ? this.renderCounters(view) : html`<div class="skeleton"></div>`}
-          </section>
           ${view?.peaks ? this.renderPeaks(view.peaks) : nothing}
         </div>
         <div class="col">
           ${this.selfUse?.shadow || this.selfUse?.source ? this.safe(() => this.renderSelfUse(this.selfUse!)) : nothing}
           ${this.smallPower && (!this.smallPowerMeasured || this.smallPower.running) ? this.safe(() => this.renderSmallPower(this.smallPower!)) : nothing}
-          ${this.forecast && shownSources(this.forecast).length ? this.safe(() => this.renderForecast(this.forecast!)) : nothing}
           ${this.solarForecast ? this.safe(() => this.renderSolarForecast(this.solarForecast!)) : nothing}
         </div>
       </div>
+      <!-- Wide tables (iPad landscape, 30-12): the full width under the two columns. -->
+      <section class="card fullw" aria-labelledby="wr-title">
+        ${view ? this.renderCounters(view) : html`<div class="skeleton"></div>`}
+      </section>
+      ${this.forecast && shownSources(this.forecast).length ? this.safe(() => this.renderForecast(this.forecast!)) : nothing}
       <h2 class="sec">${this.tr("diag.sec_log")}</h2>
       <section class="card events" aria-labelledby="events-title">
         <div class="head">
@@ -570,7 +571,7 @@ export class ZephyrDiagnostics extends LitElement {
     };
     const choice = v.compare?.choice;
     const offsets = names.filter((n) => v.sources[n].suspect_offset);
-    return html`<section class="card fq" aria-labelledby="fq-title">
+    return html`<section class="card fq fullw" aria-labelledby="fq-title">
       <div class="head">
         <h2 id="fq-title">${this.tr("fq.title")}</h2>
         ${
@@ -3214,6 +3215,11 @@ export class ZephyrDiagnostics extends LitElement {
       .g2 {
         grid-template-columns: minmax(0, 1fr);
       }
+    }
+    /* A table wider than the card scrolls inside it instead of running out on the right. */
+    .card.fullw {
+      min-width: 0;
+      overflow-x: auto;
     }
     @media (max-width: 700px) {
       .card {
