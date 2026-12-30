@@ -37,16 +37,19 @@ ACTIVE_POWER_THRESHOLD: Final = 20.0
 # --- Write rules ------------------------------------------------------------
 
 WRITABLE_PROPERTIES: Final = frozenset(
-    {"acMode", "inputLimit", "outputLimit", "smartMode", "socSet", "minSoc", "gridReverse", "gridOffMode"}
+    {"acMode", "inputLimit", "outputLimit", "smartMode", "socSet", "minSoc", "gridReverse", "gridOffMode", "chargeMaxLimit"}
 )
 """The only properties ZEPHYR ever writes (SPEC-basis §3.2). ``gridOffMode`` (the off-grid socket)
-only on a user's action, alone, and only on (0) or off (2) (OPDRACHT-offgrid-stopcontact)."""
+only on a user's action, alone, and only on (0) or off (2) (OPDRACHT-offgrid-stopcontact).
+``chargeMaxLimit`` (the set's own charge limit) only on a user's action, alone, and at most the
+model's maximum: a set coming from HEMS or another controller keeps that limit otherwise."""
 GRID_OFF_ON: Final = 0
 GRID_OFF_OFF: Final = 2
 
-NEVER_WRITE: Final = frozenset({"gridStandard", "batCalTime", "inverseMaxPower", "chargeMaxLimit", "Fanmode", "Fanspeed", "lampSwitch"})
-"""Installation or manufacturer settings; ZEPHYR must never write these. So a change of
-``chargeMaxLimit`` or ``inverseMaxPower`` always comes from someone else (OPDRACHT-setgrenzen-melding)."""
+NEVER_WRITE: Final = frozenset({"gridStandard", "batCalTime", "inverseMaxPower", "Fanmode", "Fanspeed", "lampSwitch"})
+"""Installation or manufacturer settings; ZEPHYR must never write these. ``inverseMaxPower`` is the
+inverter's limit (in some countries the legal one): a change of it always comes from someone
+else (OPDRACHT-setgrenzen-melding). ``chargeMaxLimit`` only on the user's request (see above)."""
 
 MIN_SOC_RANGE: Final = (5.0, 50.0)
 """Allowed minimum SOC in % (the app does not go below 5 %)."""
@@ -394,6 +397,11 @@ def offgrid_command(on: bool) -> dict[str, int]:
     return {"gridOffMode": GRID_OFF_ON if on else GRID_OFF_OFF}
 
 
+def charge_max_command(watts: int) -> dict[str, int]:
+    """The set's own charge limit, alone (on the user's request; at most the model's maximum)."""
+    return {"chargeMaxLimit": int(watts)}
+
+
 def grid_reverse_command(allow_export: bool) -> dict[str, int]:
     """Allow or block export of surplus solar (does not stop battery export)."""
     value = GridReverse.ALLOWED if allow_export else GridReverse.BLOCKED
@@ -418,6 +426,12 @@ def validate_command(props: Mapping[str, int]) -> None:
         "minSoc": (0, 500),
         "gridReverse": (0, 2),
     }
+    if "chargeMaxLimit" in props:
+        if len(props) != 1:
+            raise ZenSdkError("chargeMaxLimit is written alone")
+        if not 0 <= props["chargeMaxLimit"] <= 10000:
+            raise ZenSdkError("chargeMaxLimit outside 0–10000")
+        return
     if "gridOffMode" in props:
         if len(props) != 1:
             raise ZenSdkError("gridOffMode is written alone")

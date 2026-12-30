@@ -337,6 +337,40 @@ async def ws_sets_offgrid(hass: HomeAssistant, connection: ActiveConnection, msg
     connection.send_result(msg["id"], {})
 
 
+@websocket_command(
+    {
+        vol.Required("type"): "zephyr/sets/charge_max",
+        vol.Required("set_id"): str,
+        # None (or left out): the model's maximum.
+        vol.Optional("w"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=10_000))),
+    }
+)
+@require_admin
+@async_response
+async def ws_sets_charge_max(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """The set's own charge limit (``chargeMaxLimit``) on the user's request: a set that came from
+    HEMS or another controller keeps its old limit otherwise, and ZEPHYR never charges above it."""
+    entry = _entry(hass)
+    control = entry.runtime_data.control if entry is not None else None
+    if control is None:
+        connection.send_error(msg["id"], "not_loaded", "ZEPHYR is not loaded")
+        return
+    why = await control.async_set_charge_max(msg["set_id"], msg.get("w"))
+    if why is not None:
+        connection.send_error(msg["id"], why, CHARGE_MAX_WHY.get(why, why), **_translated(f"charge_max_{why}"))
+        return
+    connection.send_result(msg["id"], {})
+
+
+CHARGE_MAX_WHY: Final = {
+    "shadow": "ZEPHYR writes nothing in shadow mode",
+    "not_supported": "The set is offline or its model's maximum is not known",
+    "too_high": "Above the model's maximum",
+    "flash_limit": "The set's flash limit is reached; the limit is not written",
+    "not_sent": "The set did not take the command",
+}
+
+
 OFFGRID_WHY: Final = {
     "shadow": "ZEPHYR writes nothing in shadow mode",
     "not_supported": "This set has no off-grid socket",

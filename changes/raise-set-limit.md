@@ -1,0 +1,2 @@
+### Raise the set's own charge limit from ZEPHYR
+A set that came from HEMS or another controller keeps its own charge limit (for example 1,200 W), and ZEPHYR never charges above it. ZEPHYR can now change that limit on your request, up to the model's maximum: once, as a separate command, and not in shadow mode. ZEPHYR still never writes it on its own, and never writes the inverter's limit (`inverseMaxPower`, in some countries the legal one). The panel gets a button for it in a next step.

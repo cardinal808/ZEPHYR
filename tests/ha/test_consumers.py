@@ -218,6 +218,11 @@ async def test_a_water_heater_is_planned_as_kwh_per_day(
         {"code": "boiler_short", "load": ident, "name": "Boiler", "need_kwh": 2.5, "planned_kwh": 0.0, "until": "00:00", "power_w": 2000}
     ]
     assert boilers.short_notes({ident: FlexPlan(load=ident, need_kwh=2.5, quarters={dt_util.utcnow(): 2.4})}) == []
+    # Not when it is asked but not planned yet (the next round plans it), nor when it is full.
+    assert boilers.short_notes({}, requests=flexible.requests) == []
+    boilers.full[ident] = boilers._key(ident)
+    assert boilers.short_notes({}) == [] and boilers.short_notes({ident: FlexPlan(load=ident, need_kwh=2.5)}) == []
+    boilers.full.pop(ident)
     reply = await _ws(
         client,
         type="zephyr/consumers/update",

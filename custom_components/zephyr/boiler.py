@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import contextlib
 import statistics
-from collections.abc import Callable
+from collections.abc import Callable, Container
 from datetime import datetime, time, timedelta
 from typing import TYPE_CHECKING, Any, Final
 
@@ -309,16 +309,22 @@ class BoilerPlanner:
 
     # --- the requests ------------------------------------------------------------------------
 
-    def short_notes(self, plans: dict[str, Any], now: datetime | None = None) -> list[dict[str, Any]]:
+    def short_notes(self, plans: dict[str, Any], now: datetime | None = None, requests: Container[str] = ()) -> list[dict[str, Any]]:
         """*Why this plan*: a ``boiler_short`` note per water heater whose planned kWh fall short
-        of what is due by its deadline (too few hours left at its power, or no grid room)."""
+        of what is due by its deadline (too few hours left at its power, or no grid room). None for
+        one found full on its day (nothing more is needed then), nor for a request that is not
+        planned yet (``requests``: the loads asked for; its plan follows in the next round)."""
         now = now or dt_util.utcnow()
         out = []
         for consumer in self.consumers():
+            if self.full_today(consumer.id):
+                continue
             due, deadline = due_left(consumer, self.kwh_day(consumer), self.used_today(consumer.id), now)
             if due < MIN_KWH:
                 continue
             plan = plans.get(consumer.id)
+            if plan is None and consumer.id in requests:
+                continue
             planned = plan.kwh if plan is not None else 0.0
             if due - planned < SHORT_KWH:
                 continue
