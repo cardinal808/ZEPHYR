@@ -585,6 +585,13 @@ export class ZephyrPanel extends LitElement {
     await this.refreshSets();
   };
 
+  /** OPDRACHT-ui-grens-set-verhogen: the set's own charge limit to the model's maximum. */
+  private raiseCharge = async (id: string): Promise<void> => {
+    if (!this.hass) return;
+    await this.hass.callWS({ type: "zephyr/sets/charge_max", set_id: id });
+    await this.refreshSets();
+  };
+
   /** With more sets, their own names are needed outside Accu too (Plan, Diagnose): load them once. */
   private namesLoading = false;
   private async loadSetNames(): Promise<void> {
@@ -1738,6 +1745,8 @@ export class ZephyrPanel extends LitElement {
         ?admin=${this.admin}
         .save=${this.saveSets}
         .setOffgrid=${this.setOffgrid}
+        .raiseCharge=${this.raiseCharge}
+        ?shadow=${this.now ? !this.now.live : false}
         .reload=${() => this.refreshSets()}
         .states=${this.hass?.states}
       ></zephyr-sets>`;
@@ -1754,6 +1763,8 @@ export class ZephyrPanel extends LitElement {
         ?reloading=${this.status === "reloading"}
         .view=${this.settingsView}
         .sets=${this.setsView}
+        .raiseCharge=${this.raiseCharge}
+        ?shadow=${this.now ? !this.now.live : false}
         .version=${this.panel?.config?.version ?? ""}
         .loadForecastSources=${
           this.hass

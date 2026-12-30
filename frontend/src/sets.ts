@@ -3,6 +3,8 @@ import type { PlannerEfficiency, SetMeterView } from "./set-meter";
 import { plannerEtaBasis, plannerEtaParts } from "./set-meter";
 import { element } from "./define";
 import "./set-edit";
+import "./raise-limit";
+import { raisableSets } from "./raise-limit";
 import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
 
@@ -661,6 +663,11 @@ export class ZephyrSets extends LitElement {
     id: string,
     mode: "on" | "off",
   ) => Promise<void>;
+  /** ``zephyr/sets/charge_max`` (OPDRACHT-ui-grens-set-verhogen): the set's own charge limit to the
+   * model's maximum. */
+  @property({ attribute: false }) raiseCharge?: (id: string) => Promise<void>;
+  /** Shadow mode: ZEPHYR writes nothing to the sets. */
+  @property({ type: Boolean }) shadow = false;
   /** HA states, for the sensor lists of the meter in the edit dialog. */
   @property({ attribute: false }) states?: Record<
     string,
@@ -854,6 +861,28 @@ export class ZephyrSets extends LitElement {
     return html`<span class="ph ${p === "?" ? "unk" : p}"
       >${p === "?" ? this.tr("sets.phase_unknown") : p}</span
     >`;
+  }
+
+  /** OPDRACHT-ui-grens-set-verhogen: the set's own charge limit below the model, with a button. */
+  private renderRaise(s: SetInfo): TemplateResult | typeof nothing {
+    const r = raisableSets([s], this.uiLang);
+    if (!r.length || !this.admin) return nothing;
+    return html`<div class="raiseline">
+      <span class="warnl"
+        >${this.tr("sets.raise.line", {
+          w: watts(r[0].from, this.locale),
+          model: watts(r[0].to, this.locale),
+        })}</span
+      >
+      <zephyr-raise-limit
+        short
+        .sets=${r}
+        .uiLang=${this.uiLang}
+        .locale=${this.locale}
+        ?shadow=${this.shadow}
+        .raise=${this.raiseCharge}
+      ></zephyr-raise-limit>
+    </div>`;
   }
 
   /** OPDRACHT-laadmaximum-per-set-leren: "Laadt tot ±550 W (geleerd; grens 1.000 W)". */
@@ -1125,6 +1154,7 @@ export class ZephyrSets extends LitElement {
       </div>
       ${this.renderCalibration(s, true)} ${this.renderBlocked(s)}
       ${this.renderDistBlocked(s)} ${this.renderCeiling(s)}
+      ${this.renderRaise(s)}
       ${
         s.distributor?.learned_start_s
           ? html`<p class="cstart muted">
@@ -1205,7 +1235,7 @@ export class ZephyrSets extends LitElement {
           ></span
         >
       </div>
-      ${this.renderLimits(s)} ${this.renderCeiling(s)}
+      ${this.renderLimits(s)} ${this.renderCeiling(s)} ${this.renderRaise(s)}
       ${
         s.soc === null
           ? html`<p class="text">${this.tr("battery.unknown")}</p>`
@@ -1982,6 +2012,17 @@ export class ZephyrSets extends LitElement {
   }
 
   static override styles = css`
+    .raiseline {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px 10px;
+      margin: 4px 0;
+    }
+    .raiseline zephyr-raise-limit {
+      flex: none;
+    }
     .ceiling {
       font-size: 0.85rem;
       margin-top: 4px;

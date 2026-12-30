@@ -632,7 +632,21 @@
     "eff_set_few": "{set} (set, {n} of 7 days)",
     "eff_set_few_title": "Too little data: the power sensor of this set counted on only {n} of the 7 days. This figure does not count in Together.",
     "eff_together_meter": "{meter} (meter, {n} sets)",
-    "days_explain_meter": "Cycles = delivered ÷ usable capacity ({usable} kWh between the limits). Efficiency: measured at the socket, with the meters of the sets."
+    "days_explain_meter": "Cycles = delivered ÷ usable capacity ({usable} kWh between the limits). Efficiency: measured at the socket, with the meters of the sets.",
+    "raise": {
+      "line": "Set's charge limit: {w} (model: {model})",
+      "short": "Raise",
+      "button_one": "Raise the charge limit of {set} to {w}",
+      "button_many": "Raise the sets' charge limit to the maximum",
+      "title": "Raise the set's charge limit?",
+      "confirm": "ZEPHYR sets the charge limit in the set itself to {w}. It stays there, also when you stop using ZEPHYR.",
+      "confirm_many": "ZEPHYR sets the charge limit in each set itself to the model's maximum. It stays there, also when you stop using ZEPHYR.",
+      "cancel": "Cancel",
+      "go": "Raise",
+      "done": "Charge limit raised: {sets}. ZEPHYR uses the new limit as soon as the set reports it.",
+      "failed": "Did not work for {set}: {why}",
+      "shadow": "ZEPHYR writes nothing in shadow mode; the set's charge limit stays as it is."
+    }
   },
   "settings": {
     "title": "Settings",
@@ -1659,7 +1673,9 @@
         "more": "Your injection price is factor × Belpex + this margin. If your supplier keeps a fee, enter it negative, e.g. −0.012. With a fixed injection price, set the injection factor to 0 and fill in the price here. Empty: the table's value."
       },
       "factor_export_fixed_help": "The factor on Belpex in your injection formula, for example 0.95. Empty: 1.0."
-    }
+    },
+    "raise_own_one": "{set} has its own charge limit of {w}, for example from HEMS or another controller.",
+    "raise_own_many": "One or more sets have their own lower charge limit, for example from HEMS or another controller."
   },
   "airco": {
     "blocked": "{name} {kw} · not from the battery",
@@ -1742,7 +1758,10 @@
       "max_deliver": "deliver {from} → {to}",
       "packs": "{set}: {from} → {to} packs, {kwh_from} → {kwh_to} kWh",
       "excluded_many": "{n} consumers",
-      "set_meter_mismatch": "{set}: meter and set differ for 10 minutes ({w}, {pct} %)"
+      "set_meter_mismatch": "{set}: meter and set differ for 10 minutes ({w}, {pct} %)",
+      "charge_max": "{set}: charge limit {from} → {to} W on your request",
+      "charge_max_not": "{set}: charge limit {to} W not written: {why}",
+      "max_limit_own": "{set}: charge limit {w} W (by you via ZEPHYR)"
     },
     "cause": {
       "standby": "standby",
@@ -1983,7 +2002,14 @@
     "cause_plan_changed_lc": "a later plan",
     "cause_rest_lc": "the rest",
     "causes_how": "How this is computed",
-    "causes_how_text": "Per day ZEPHYR compares the plan of the day before with what happened. Use and sun: what it cost that they differed from the forecast. Execution: the controller did not do what the plan asked. Later plan: a newer plan chose differently. Rest: what remains (prices, rounding). Could save: the same day planned again at night with everything measured; the gap with the real cost. It is an estimate: nobody can plan with perfect knowledge."
+    "causes_how_text": "Per day ZEPHYR compares the plan of the day before with what happened. Use and sun: what it cost that they differed from the forecast. Execution: the controller did not do what the plan asked. Later plan: a newer plan chose differently. Rest: what remains (prices, rounding). Could save: the same day planned again at night with everything measured; the gap with the real cost. It is an estimate: nobody can plan with perfect knowledge.",
+    "charge_max_why": {
+      "shadow": "shadow mode",
+      "not_supported": "set unreachable or maximum unknown",
+      "too_high": "above what the model can handle",
+      "flash_limit": "flash limit reached",
+      "not_sent": "the set did not take the command"
+    }
   },
   "savings": {
     "title": "Savings from the battery",
@@ -3058,6 +3084,11 @@
     "offgrid_shadow": "ZEPHYR writes nothing in shadow mode.",
     "offgrid_not_supported": "This set has no off-grid socket, or cannot be reached.",
     "offgrid_flash_limit": "The set's flash limit is reached; the socket is not switched. Try again later.",
-    "offgrid_not_sent": "The set did not take the command; the socket is not switched."
+    "offgrid_not_sent": "The set did not take the command; the socket is not switched.",
+    "charge_max_shadow": "ZEPHYR writes nothing in shadow mode.",
+    "charge_max_not_supported": "The set cannot be reached, or this model's maximum is not known.",
+    "charge_max_too_high": "That is higher than this model can handle.",
+    "charge_max_flash_limit": "The set's flash limit is reached; the limit is not changed. Try again later.",
+    "charge_max_not_sent": "The set did not take the command; the limit is not changed."
   }
 }

@@ -632,7 +632,21 @@
     "eff_set_few": "{set} (set, {n} van 7 dagen)",
     "eff_set_few_title": "Te weinig gegevens: de vermogenssensor van deze set telde maar {n} van de 7 dagen mee. Dit getal telt niet mee in Samen.",
     "eff_together_meter": "{meter} (meter, {n} sets)",
-    "days_explain_meter": "Cycli = geleverd ÷ bruikbare capaciteit ({usable} kWh tussen de grenzen). Rendement: gemeten aan het stopcontact, met de meters van de sets."
+    "days_explain_meter": "Cycli = geleverd ÷ bruikbare capaciteit ({usable} kWh tussen de grenzen). Rendement: gemeten aan het stopcontact, met de meters van de sets.",
+    "raise": {
+      "line": "Laadgrens van de set: {w} (model: {model})",
+      "short": "Verhogen",
+      "button_one": "Laadgrens van {set} verhogen tot {w}",
+      "button_many": "Laadgrens van de sets verhogen tot het maximum",
+      "title": "Laadgrens van de set verhogen?",
+      "confirm": "ZEPHYR zet de laadgrens in de set zelf op {w}. Die blijft daar staan, ook als je ZEPHYR niet meer gebruikt.",
+      "confirm_many": "ZEPHYR zet de laadgrens in elke set zelf op het maximum van het model. Die blijft daar staan, ook als je ZEPHYR niet meer gebruikt.",
+      "cancel": "Annuleren",
+      "go": "Verhogen",
+      "done": "Laadgrens verhoogd: {sets}. ZEPHYR gebruikt de nieuwe grens zodra de set hem meldt.",
+      "failed": "Niet gelukt bij {set}: {why}",
+      "shadow": "ZEPHYR schrijft niets in de schaduwmodus; de laadgrens van de set blijft zo."
+    }
   },
   "settings": {
     "title": "Instellingen",
@@ -1659,7 +1673,9 @@
         "more": "Je injectieprijs is factor × Belpex + deze opslag. Houdt je leverancier iets in, vul het negatief in, bijvoorbeeld −0,012. Krijg je een vaste injectieprijs, zet dan de factor voor injectie op 0 en vul de prijs hier in. Leeg: de waarde uit de tabel."
       },
       "factor_export_fixed_help": "De factor op Belpex in je injectieformule, bijvoorbeeld 0,95. Leeg: 1,0."
-    }
+    },
+    "raise_own_one": "{set} heeft zelf een laadgrens van {w}, bijvoorbeeld van HEMS of een andere regelaar.",
+    "raise_own_many": "Een of meer sets hebben zelf een lagere laadgrens, bijvoorbeeld van HEMS of een andere regelaar."
   },
   "airco": {
     "blocked": "{name} {kw} · niet uit de accu",
@@ -1742,7 +1758,10 @@
       "max_deliver": "leveren {from} → {to}",
       "packs": "{set}: {from} → {to} packs, {kwh_from} → {kwh_to} kWh",
       "excluded_many": "{n} verbruikers",
-      "set_meter_mismatch": "{set}: meter en set wijken al 10 minuten af ({w}, {pct} %)"
+      "set_meter_mismatch": "{set}: meter en set wijken al 10 minuten af ({w}, {pct} %)",
+      "charge_max": "{set}: laadgrens {from} → {to} W op jouw verzoek",
+      "charge_max_not": "{set}: laadgrens {to} W niet geschreven: {why}",
+      "max_limit_own": "{set}: laadgrens {w} W (door jou via ZEPHYR)"
     },
     "cause": {
       "standby": "stand-by",
@@ -1983,7 +2002,14 @@
     "cause_plan_changed_lc": "een later plan",
     "cause_rest_lc": "de rest",
     "causes_how": "Hoe dit gerekend is",
-    "causes_how_text": "Per dag vergelijkt ZEPHYR het plan van de dag ervoor met wat er gebeurde. Verbruik en zon: wat het kostte dat die anders waren dan voorspeld. Uitvoering: de regelaar deed niet wat het plan vroeg. Later plan: een nieuwer plan koos anders. Rest: wat overblijft (prijzen, afronding). Beter kon: dezelfde dag 's nachts opnieuw gepland met alles wat gemeten is; het verschil met de echte kosten. Het is een benadering: met perfecte kennis kan niemand plannen."
+    "causes_how_text": "Per dag vergelijkt ZEPHYR het plan van de dag ervoor met wat er gebeurde. Verbruik en zon: wat het kostte dat die anders waren dan voorspeld. Uitvoering: de regelaar deed niet wat het plan vroeg. Later plan: een nieuwer plan koos anders. Rest: wat overblijft (prijzen, afronding). Beter kon: dezelfde dag 's nachts opnieuw gepland met alles wat gemeten is; het verschil met de echte kosten. Het is een benadering: met perfecte kennis kan niemand plannen.",
+    "charge_max_why": {
+      "shadow": "schaduwmodus",
+      "not_supported": "set niet bereikbaar of maximum onbekend",
+      "too_high": "hoger dan het model aankan",
+      "flash_limit": "flashlimiet bereikt",
+      "not_sent": "de set nam de opdracht niet aan"
+    }
   },
   "savings": {
     "title": "Besparing door de accu",
@@ -3058,6 +3084,11 @@
     "offgrid_shadow": "ZEPHYR schrijft niets in de schaduwmodus.",
     "offgrid_not_supported": "Deze set heeft geen off-grid-stopcontact, of is niet bereikbaar.",
     "offgrid_flash_limit": "De flashlimiet van de set is bereikt; het stopcontact is niet geschakeld. Probeer het later opnieuw.",
-    "offgrid_not_sent": "De set nam de opdracht niet aan; het stopcontact is niet geschakeld."
+    "offgrid_not_sent": "De set nam de opdracht niet aan; het stopcontact is niet geschakeld.",
+    "charge_max_shadow": "ZEPHYR schrijft niets in de schaduwmodus.",
+    "charge_max_not_supported": "De set is niet bereikbaar, of het maximum van dit model is niet bekend.",
+    "charge_max_too_high": "Dat is hoger dan dit model aankan.",
+    "charge_max_flash_limit": "De flashlimiet van de set is bereikt; de grens is niet aangepast. Probeer het later opnieuw.",
+    "charge_max_not_sent": "De set nam de opdracht niet aan; de grens is niet aangepast."
   }
 }
