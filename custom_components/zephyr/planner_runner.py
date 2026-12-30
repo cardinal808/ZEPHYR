@@ -871,7 +871,7 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         self._note_house_temperature(outcome)
         boilers, flexible = self.runtime.boilers, self.runtime.flexible
         if boilers is not None and flexible is not None:
-            outcome.why_notes.extend(boilers.short_notes(flexible.plans))
+            outcome.why_notes.extend(boilers.short_notes(flexible.plans, requests=flexible.requests))
         if flexible is not None and any(p.fixed and p.quarters for p in flexible.plans.values()):
             # OPDRACHT-externe-laadblokken-zichtbaar-in-plan §2: what the fixed blocks (EVCC …) changed
             # in the battery plan: the same plan once more without them (only when there are some).
