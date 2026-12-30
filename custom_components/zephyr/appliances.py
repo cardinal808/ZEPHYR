@@ -160,7 +160,8 @@ class Appliance:
         if self.time_mode == "cheapest" or (self.time_mode is not None and not self.time):
             return now, now + PARTS_HORIZON
         if self.time_mode == "ready" and self.time:
-            return ready_window(now, self.time_from, self.time)
+            # A *Klaar om* the run can no longer make today counts as passed: the next one.
+            return ready_window(now, self.time_from, self.time, len(self.profile()))
         if self.time_mode == "start" and self.time:
             # A fixed start: ZEPHYR counts with it but chooses nothing (window = the run itself).
             _, start = standard_window(now, "", self.time)  # the next time it is that time

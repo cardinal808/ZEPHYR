@@ -641,11 +641,28 @@ def standard_window(now: datetime, window_from: str | None, window_until: str) -
     return max(start, now), end
 
 
-def ready_window(now: datetime, not_before: str | None, ready: str) -> tuple[datetime, datetime]:
+def ready_window(now: datetime, not_before: str | None, ready: str, minutes: int = 0) -> tuple[datetime, datetime]:
     """OPDRACHT-apparaat-niet-voor-backend: *Klaar om* with *Niet vóór*: from the next ``not_before``
     (or now, when that is later) to the next ``ready`` after it; across midnight allowed (20:00 →
     07:00). Inside a window that opened yesterday evening (03:00 in 20:00–07:00): from now to this
-    morning's ``ready``. Without ``not_before``: from now to the next ``ready`` (as before)."""
+    morning's ``ready``. Without ``not_before``: from now to the next ``ready`` (as before).
+
+    ``minutes``: the length of a run. A ``ready`` the run can no longer make (*Klaar om* 22:30 at
+    21:00 with a run of 2.5 hours) is passed, like a ``ready`` earlier today: the next one counts.
+    Without ``not_before`` the window then starts now, else at the next ``not_before``."""
+    start, end = _ready_window(now, not_before, ready)
+    first = start.replace(second=0, microsecond=0)
+    if first < start:
+        first += timedelta(minutes=1)
+    if first.minute % 15:
+        first += timedelta(minutes=15 - first.minute % 15)
+    if minutes > 0 and first + timedelta(minutes=minutes) > end:
+        next_start, end = _ready_window(end, not_before, ready)
+        start = now if not not_before else next_start
+    return start, end
+
+
+def _ready_window(now: datetime, not_before: str | None, ready: str) -> tuple[datetime, datetime]:
     if not not_before:
         return standard_window(now, "", ready)
 
