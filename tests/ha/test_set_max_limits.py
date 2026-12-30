@@ -76,7 +76,9 @@ async def test_a_change_during_a_restart_is_seen(hass: HomeAssistant, fake_sets:
 
 
 async def test_zephyr_never_writes_the_maximum(hass: HomeAssistant, fake_sets: FakeSets) -> None:
-    assert {"chargeMaxLimit", "inverseMaxPower"} <= NEVER_WRITE
+    """Not on its own: the inverter's limit never, the charge limit only on the user's request
+    (zephyr/sets/charge_max, see test_set_charge_max)."""
+    assert "inverseMaxPower" in NEVER_WRITE
     await _install_with_p1(hass, fake_sets)
     assert not [props for _, props in fake_sets.writes if {"chargeMaxLimit", "inverseMaxPower"} & set(props)]
 

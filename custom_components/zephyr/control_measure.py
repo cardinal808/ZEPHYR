@@ -293,9 +293,10 @@ class MeasureMixin(ControlBase):
             )
         del self.test["reports"][:-200]
 
-    def log_max_limit(self, number: int, details: dict[str, list[int | None]]) -> None:
-        """A set's maximum changed by another system (OPDRACHT-setgrenzen-melding §1): a log line."""
-        self._log_event("max_limit", set=number, **details)
+    def log_max_limit(self, number: int, details: dict[str, list[int | None]], own: bool = False) -> None:
+        """A set's maximum changed by another system (OPDRACHT-setgrenzen-melding §1), or by ZEPHYR
+        on the user's request (``own``): a log line."""
+        self._log_event("max_limit_own" if own else "max_limit", set=number, **details)
 
     def log_packs(self, number: int, details: dict[str, list[Any]]) -> None:
         """A pack added to or removed from a set: a log line with the count and the capacity."""

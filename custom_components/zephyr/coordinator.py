@@ -203,6 +203,9 @@ class SetCoordinator(DataUpdateCoordinator[SetData]):
         self.limit_previous: dict[str, int | None] = {}
         """The values before the last change, per changed limit (``charge``/``deliver``): "was 1000 W"."""
         self._max_zero_shown: bool | None = None
+        self.own_charge_limit: int | None = None
+        """The charge limit ZEPHYR wrote on the user's request, until the set reports it: that
+        change is not someone else's."""
         super().__init__(
             hass,
             LOGGER,
@@ -285,14 +288,20 @@ class SetCoordinator(DataUpdateCoordinator[SetData]):
             details["charge"] = [old[0], new[0]]
         if old[1] != new[1]:
             details["deliver"] = [old[1], new[1]]
-        self.events.append([now, "max_limit", details])
-        self.limit_previous = {kind: values[0] for kind, values in details.items()}
-        self.limit_changed_at = dt_util.utcnow().isoformat(timespec="seconds")
-        LOGGER.info("Set %s: maximum changed by another system: %s", self.number, details)
+        own = set(details) == {"charge"} and self.own_charge_limit is not None and new[0] == self.own_charge_limit
+        self.events.append([now, "max_limit_own" if own else "max_limit", details])
+        if own:
+            # The user's own change through ZEPHYR: no notice of a change by another system.
+            self.own_charge_limit = None
+            LOGGER.info("Set %s: charge limit set to %s W on your request", self.number, new[0])
+        else:
+            self.limit_previous = {kind: values[0] for kind, values in details.items()}
+            self.limit_changed_at = dt_util.utcnow().isoformat(timespec="seconds")
+            LOGGER.info("Set %s: maximum changed by another system: %s", self.number, details)
         runtime = getattr(self.config_entry, "runtime_data", None) if self.config_entry is not None else None
         control = getattr(runtime, "control", None)
         if control is not None:
-            control.log_max_limit(self.number, details)
+            control.log_max_limit(self.number, details, own=own)
         planner = getattr(runtime, "planner", None)
         if planner is not None:
             planner.async_request("settings")  # plan with the new power (§4)
