@@ -1471,14 +1471,21 @@ export class ZephyrPanel extends LitElement {
               aria-expanded=${this.confirmLive ? "true" : "false"}
               ?disabled=${this.controlBusy}
               @click=${() => {
-                if (now.live) return void this.setLive(false);
+                // OPDRACHT-ui-kop-per-ongeluk-schaduw: both ways ask first, so a tap that
+                // meant a tab cannot stop ZEPHYR.
                 this.confirmLive = !this.confirmLive;
-                if (this.confirmLive) void this.loadElsewhere();
+                if (this.confirmLive && !now.live) void this.loadElsewhere();
               }}
             >
               ${liveText}
             </button>
-            ${this.confirmLive && !now.live ? this.renderConfirmLive(now) : nothing}
+            ${
+              this.confirmLive
+                ? now.live
+                  ? this.renderConfirmShadow()
+                  : this.renderConfirmLive(now)
+                : nothing
+            }
             ${
               this.elsewhereAsk
                 ? html`<zephyr-elsewhere-ask
@@ -1652,6 +1659,35 @@ export class ZephyrPanel extends LitElement {
       );
     }
     return out;
+  }
+
+  /** Actief → Schaduw: the same small question as the other way. */
+  private renderConfirmShadow(): TemplateResult {
+    return html`<div
+      class="popover"
+      role="dialog"
+      aria-label=${this.tr("control.shadow_title")}
+    >
+      <strong>${this.tr("control.shadow_title")}</strong>
+      <p>${this.tr("control.shadow_text")}</p>
+      <div class="row">
+        <button
+          type="button"
+          class="ghost"
+          @click=${() => (this.confirmLive = false)}
+        >
+          ${this.tr("control.cancel")}
+        </button>
+        <button
+          type="button"
+          class="primary"
+          ?disabled=${this.controlBusy}
+          @click=${() => void this.setLive(false)}
+        >
+          ${this.tr("control.shadow_start")}
+        </button>
+      </div>
+    </div>`;
   }
 
   private renderConfirmLive(now: Now): TemplateResult {
@@ -4007,6 +4043,40 @@ export class ZephyrPanel extends LitElement {
       @media (max-width: 700px) {
         header {
           padding: 10px 16px;
+          row-gap: 14px;
+        }
+        /* OPDRACHT-ui-kop-per-ongeluk-schaduw: on a phone the mode and Actief get a row of their
+           own above the tabs, 44 px high with room between, so a tap on a tab cannot land on them. */
+        header .brand {
+          order: 1;
+        }
+        header .meta {
+          order: 2;
+          flex: 1 1 100%;
+          gap: 10px 12px;
+          position: relative;
+        }
+        header .meta .livewrap {
+          position: static;
+        }
+        header nav {
+          order: 3;
+          flex: 1 1 100%;
+        }
+        header .meta button.chip,
+        header .meta select.chip {
+          min-height: 44px;
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+        header .meta select.chip {
+          padding-right: 32px;
+        }
+        header .meta .livewrap .popover {
+          right: auto;
+          left: 0;
+          top: 54px;
+          width: min(360px, 100%);
         }
         main {
           padding: 16px;
