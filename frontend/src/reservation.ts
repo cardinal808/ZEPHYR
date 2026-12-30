@@ -140,6 +140,44 @@ export function fromLocalInput(value: string, timeZone: string): number {
   return Math.round(ms / 900_000) * 900_000;
 }
 
+/** "YYYY-MM-DD" plus `days` (calendar days, no clock involved). */
+function addDays(date: string, days: number): string {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
+/** Calendar days from `a` to `b` ("YYYY-MM-DD"). */
+function dayDiff(a: string, b: string): number {
+  const ms = (x: string) => {
+    const [y, m, d] = x.split("-").map(Number);
+    return Date.UTC(y, m - 1, d);
+  };
+  return Math.round((ms(b) - ms(a)) / 86_400_000);
+}
+
+/** OPDRACHT-ui-reservering-en-vakantiedata §1: a new *Van*. Its date moved: *Tot* moves the same
+ * number of days (same clock). Only its time moved: *Tot* stays, unless it would come before *Van*;
+ * then it keeps the duration it had. Local "YYYY-MM-DDTHH:MM" in and out; `days` = how far *Tot*
+ * moved (0 when only the duration rule applied). */
+export function shiftEnd(
+  oldStart: string,
+  newStart: string,
+  end: string,
+  timeZone: string,
+): { end: string; days: number } {
+  if (!oldStart || !newStart || !end) return { end, days: 0 };
+  const days = dayDiff(oldStart.slice(0, 10), newStart.slice(0, 10));
+  let next = days ? `${addDays(end.slice(0, 10), days)}${end.slice(10)}` : end;
+  const from = fromLocalInput(newStart, timeZone);
+  if (fromLocalInput(next, timeZone) <= from) {
+    const span =
+      fromLocalInput(end, timeZone) - fromLocalInput(oldStart, timeZone);
+    next = localInput(from + (span > 0 ? span : 4 * 3600_000), timeZone);
+    return { end: next, days: 0 };
+  }
+  return { end: next, days };
+}
+
 /** Tonight 01:00–05:00 local (tomorrow's 01:00 once it is past 01:00 today). */
 export function defaultWindow(
   nowMs: number,
@@ -247,18 +285,28 @@ export class ZephyrReservation extends LitElement {
   }
 
   protected override willUpdate(): void {
-    if (!this.draft)
-      this.draft = reserveDraft(
-        this.saved,
-        this.hasMeter,
-        this.measuredMaxW,
-        Date.now(),
-        this.timeZone,
-      );
+    if (!this.draft) this.shifted = 0;
+    this.draft = reserveDraft(
+      this.saved,
+      this.hasMeter,
+      this.measuredMaxW,
+      Date.now(),
+      this.timeZone,
+    );
   }
 
   private set(patch: Partial<ReserveDraft>): void {
     if (this.draft) this.draft = { ...this.draft, ...patch };
+  }
+
+  /** How many days *Tot* just moved along with *Van* (a short note under *Tot*). */
+  @state() private shifted = 0;
+
+  private setStart(start: string): void {
+    if (!this.draft) return;
+    const r = shiftEnd(this.draft.start, start, this.draft.end, this.timeZone);
+    this.shifted = r.days;
+    this.set({ start, end: r.end });
   }
 
   private async run(what: "save" | "clear"): Promise<void> {
@@ -424,7 +472,7 @@ export class ZephyrReservation extends LitElement {
             type="datetime-local"
             step="900"
             .value=${d.start}
-            @change=${(e: Event) => this.set({ start: (e.target as HTMLInputElement).value })}
+            @change=${(e: Event) => this.setStart((e.target as HTMLInputElement).value)}
           />
           <label for="rs-to">${this.tr("reserve.to")}</label>
           <input
@@ -432,8 +480,25 @@ export class ZephyrReservation extends LitElement {
             type="datetime-local"
             step="900"
             .value=${d.end}
-            @change=${(e: Event) => this.set({ end: (e.target as HTMLInputElement).value })}
+            @change=${(e: Event) => {
+              this.shifted = 0;
+              this.set({ end: (e.target as HTMLInputElement).value });
+            }}
           />
+          ${
+            this.shifted
+              ? html`<span></span
+                  ><small class="muted shifted" role="status"
+                    >↳
+                    ${this.tr(
+                      Math.abs(this.shifted) === 1
+                        ? "reserve.shifted_one"
+                        : "reserve.shifted",
+                      { n: Math.abs(this.shifted) },
+                    )}</small
+                  >`
+              : nothing
+          }
           <label for="rs-w">${this.tr("reserve.power")}</label>
           <div>
             <input
