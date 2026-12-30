@@ -341,6 +341,9 @@ class TariffTable:
             fixed=amounts,
             offpeak_from=offpeak_from,
             offpeak_days=offpeak_days,
+            # Core 0.23: the legal 50 % holds for a fixed contract too (feed-in at least half the
+            # quarter's supply rate; the export costs come off afterwards).
+            export_min_supply_ratio=_fixed_ratio(self.data, day),
         )
 
     def field_info(self, supplier: str, day: date) -> dict[str, Any]:
@@ -396,3 +399,10 @@ def billed_market(start: datetime, market: float, resolution_minutes: int, looku
     prices = [market if hour + i * QUARTER == start else lookup(hour + i * QUARTER) for i in range(4)]
     known = [p for p in prices if p is not None]
     return sum(known) / len(known) if known else market
+
+
+def _fixed_ratio(table: Mapping[str, Any], day: date) -> float | None:
+    """Core 0.23: the legal floor for a fixed or variable contract on ``day`` (None outside 2027–2029)."""
+    from .vendor.energieprijzen_core.fixed import FixedContract, fixed_rates
+
+    return fixed_rates(dict(table), day, FixedContract(0.0, None, 0.0, 0.0)).export_min_supply_ratio

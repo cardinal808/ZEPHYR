@@ -287,7 +287,7 @@ class Tariffs:
         f = self.fixed
         contract = FixedContract(f.supply, f.supply_offpeak, f.feed_in, f.feed_in_cost)
         missing = ("feed_in",) if f.feed_in is None else ()
-        rates = FixedRates(self.vat / 100, self.energy_tax, saldering, contract, (), missing)
+        rates = FixedRates(self.vat / 100, self.energy_tax, saldering, contract, (), missing, self.export_min_supply_ratio)
         begin = start or _ANY_QUARTER
         point = fixed_price_points([MarketPrice(begin, begin + QUARTER, 0.0)], rates, self.offpeak)[0]
         return point, rates
@@ -320,14 +320,14 @@ class Tariffs:
         sell, _ = self.sell(market, start, daylight)
         if self.bonus_battery or self.fixed is not None:
             return sell
-        value = sell - self.bonus(market, daylight, start)
-        if self.export_min_supply_ratio is not None and market >= 0:
-            # Core 0.21: the legal floor holds for battery export too (as the core's ``sell_battery``).
-            need = self.export_min_supply_ratio * (market + self.markup_import)
-            if self.export_vat:
-                need *= self.vat_factor
-            value = max(value, need)
-        return value
+        # The core's battery price (without the bonus; core 0.23: the legal floor on the gross
+        # compensation, export costs off afterwards) as a difference to the quarter's ``sell``, so
+        # net metering stays as ``sell`` works it out.
+        from .vendor.energieprijzen_core.pricing import sell_battery as core_sell_battery
+
+        point, rates = self._point(market, daylight, False, start)
+        battery = core_sell_battery(point, rates)
+        return sell if battery is None else sell + battery - point.sell
 
     def export_gross(self, market: float, start: datetime, daylight: bool = False) -> float | None:
         """Core 0.21: the gross export compensation per kWh excl. VAT for the legal monthly floor
