@@ -22,7 +22,7 @@ from .const import (
     LOGGER,
 )
 from .control_base import ControlBase
-from .core.zensdk import GRID_OFF_OFF, GRID_OFF_ON, offgrid_command
+from .core.zensdk import GRID_OFF_OFF, GRID_OFF_ON, charge_max_command, offgrid_command
 
 ISSUE_LIVE_OFFLINE: Final = "live_without_offline_set"
 """Live started while a set in use was offline: ZEPHYR steers the others (shown once)."""
@@ -62,6 +62,41 @@ class OffgridMixin(ControlBase):
             {"wanted": GRID_OFF_ON if mode == "on" else GRID_OFF_OFF, "pending": mode, "tries": 0, "failed_at": None, "source": source}
         )
         return None if await self._offgrid_write(key) else "not_sent"
+
+    async def async_set_charge_max(self, key: str, watts: int | None) -> str | None:
+        """The user raises (or lowers) the set's own charge limit (``chargeMaxLimit``); ``watts``
+        None = the model's maximum. None when written or already so, else why not: ``shadow``,
+        ``not_supported`` (offline, or the model's maximum unknown), ``too_high`` (above the
+        model's maximum), ``flash_limit`` or ``not_sent``. Probably a flash write: once, alone."""
+        coordinator = self.runtime.coordinators.get(key)
+        data = coordinator.data if coordinator is not None else None
+        report = data.report if data is not None and data.online else None
+        limits = coordinator.power_limits() if coordinator is not None else None
+        model = (limits or {}).get("charge", {}).get("model")
+        if coordinator is None or report is None or key not in self.writers or not model:
+            return "not_supported"
+        target = int(model if watts is None else watts)
+        number = coordinator.number
+        if target > model:
+            self._log_event("charge_max", set=number, w=target, written=False, why="too_high")
+            return "too_high"
+        if self.shadow:
+            self._log_event("charge_max", set=number, w=target, written=False, why="shadow")
+            return "shadow"
+        if report.charge_max_limit == target:
+            return None
+        if not self.engine.flash_ok(key, time.monotonic()):
+            self._log_event("charge_max", set=number, w=target, written=False, why="flash_limit")
+            return "flash_limit"
+        coordinator.own_charge_limit = target
+        ok = await self._write_now(key, charge_max_command(target), "charge_max", flash=True)
+        self._log_event("charge_max", set=number, w=target, written=ok, was=report.charge_max_limit)
+        LOGGER.info(
+            "Set %s: charge limit %s → %s W on your request%s", number, report.charge_max_limit, target, "" if ok else ", not written"
+        )
+        if not ok:
+            coordinator.own_charge_limit = None
+        return None if ok else "not_sent"
 
     async def _offgrid_write(self, key: str) -> bool:
         state = self.offgrid[key]

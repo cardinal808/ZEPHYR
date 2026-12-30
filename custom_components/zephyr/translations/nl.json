@@ -1263,6 +1263,21 @@
     },
     "offgrid_not_sent": {
       "message": "De set nam de opdracht niet aan; het stopcontact is niet geschakeld."
+    },
+    "charge_max_shadow": {
+      "message": "ZEPHYR schrijft niets in de schaduwmodus."
+    },
+    "charge_max_not_supported": {
+      "message": "De set is niet bereikbaar, of het maximum van dit model is niet bekend."
+    },
+    "charge_max_too_high": {
+      "message": "Dat is hoger dan dit model aankan."
+    },
+    "charge_max_flash_limit": {
+      "message": "De flashlimiet van de set is bereikt; de grens is niet aangepast. Probeer het later opnieuw."
+    },
+    "charge_max_not_sent": {
+      "message": "De set nam de opdracht niet aan; de grens is niet aangepast."
     }
   },
   "services": {
