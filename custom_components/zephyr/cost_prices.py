@@ -14,7 +14,6 @@ from .const import (
     LOGGER,
 )
 from .core.cost_correction import MAX_AGE as MAX_CORRECTION_AGE
-from .core.cost_correction import reevaluate
 from .core.costs import (
     COMPARE_FIELDS,
     QUARTER_SECONDS,
@@ -24,6 +23,7 @@ from .core.costs import (
 from .core.quarter_fill import (
     interpolate,
 )
+from .cost_offloop import async_reevaluate
 from .prices import price_state
 
 if TYPE_CHECKING:
@@ -163,7 +163,9 @@ class PricesMixin(CostRecorderBase):
                     self.prices_replaced.append({"start": start_text, "was": round(float(market), 5), "energyzero": round(ez, 5)})
             if not corrections:
                 continue
-            result = reevaluate(records, corrections, self.tariffs.tariffs_for, _days_in_month, tz, now.isoformat(timespec="seconds"))
+            result = await async_reevaluate(
+                self.hass, records, corrections, self.tariffs.tariffs_for, _days_in_month, tz, now.isoformat(timespec="seconds")
+            )
             if result is None:
                 continue
             for record in records:
@@ -225,7 +227,9 @@ class PricesMixin(CostRecorderBase):
             if not corrections:
                 continue
             first = min(corrections)
-            result = reevaluate(records, corrections, self.tariffs.tariffs_for, _days_in_month, tz, now.isoformat(timespec="seconds"))
+            result = await async_reevaluate(
+                self.hass, records, corrections, self.tariffs.tariffs_for, _days_in_month, tz, now.isoformat(timespec="seconds")
+            )
             if result is None:
                 continue
             for record in records:
