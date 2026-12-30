@@ -3699,7 +3699,7 @@ function pt(e, t) {
 	return r && ft.has(r) ? F(t, `ws_errors.${r}`, n.translation_placeholders ?? {}) : n.message ?? String(e);
 }
 // src/build.ts
-var mt = "zephyr-build:1d7158b15d90", ht = mt.slice(13);
+var mt = "zephyr-build:dc8d0e0d4c11", ht = mt.slice(13);
 function gt(e) {
 	return !!e && ht !== "dev" && e !== ht;
 }
@@ -19999,18 +19999,19 @@ var Lc = 5, Rc = 3, Z = class extends C {
       <div class="g2">
         <div class="col">
           ${e?.energy ? this.renderEnergy(e.energy) : S}
-          <section class="card" aria-labelledby="wr-title">
-            ${e ? this.renderCounters(e) : b`<div class="skeleton"></div>`}
-          </section>
           ${e?.peaks ? this.renderPeaks(e.peaks) : S}
         </div>
         <div class="col">
           ${this.selfUse?.shadow || this.selfUse?.source ? this.safe(() => this.renderSelfUse(this.selfUse)) : S}
           ${this.smallPower && (!this.smallPowerMeasured || this.smallPower.running) ? this.safe(() => this.renderSmallPower(this.smallPower)) : S}
-          ${this.forecast && yc(this.forecast).length ? this.safe(() => this.renderForecast(this.forecast)) : S}
           ${this.solarForecast ? this.safe(() => this.renderSolarForecast(this.solarForecast)) : S}
         </div>
       </div>
+      <!-- Wide tables (iPad landscape, 30-12): the full width under the two columns. -->
+      <section class="card fullw" aria-labelledby="wr-title">
+        ${e ? this.renderCounters(e) : b`<div class="skeleton"></div>`}
+      </section>
+      ${this.forecast && yc(this.forecast).length ? this.safe(() => this.renderForecast(this.forecast)) : S}
       <h2 class="sec">${this.tr("diag.sec_log")}</h2>
       <section class="card events" aria-labelledby="events-title">
         <div class="head">
@@ -20193,7 +20194,7 @@ var Lc = 5, Rc = 3, Z = class extends C {
 			let t = i(e)?.inside_band_raw, n = i(e)?.inside_band_scaled;
 			return t == null ? "–" : n == null ? M(t * 100, this.locale) : `${M(t * 100, this.locale)} → ${M(n * 100, this.locale)}`;
 		}, s = e.compare?.choice, c = t.filter((t) => e.sources[t].suspect_offset);
-		return b`<section class="card fq" aria-labelledby="fq-title">
+		return b`<section class="card fq fullw" aria-labelledby="fq-title">
       <div class="head">
         <h2 id="fq-title">${this.tr("fq.title")}</h2>
         ${n.length > 1 ? b`<div
@@ -22257,6 +22258,11 @@ var Lc = 5, Rc = 3, Z = class extends C {
       .g2 {
         grid-template-columns: minmax(0, 1fr);
       }
+    }
+    /* A table wider than the card scrolls inside it instead of running out on the right. */
+    .card.fullw {
+      min-width: 0;
+      overflow-x: auto;
     }
     @media (max-width: 700px) {
       .card {
