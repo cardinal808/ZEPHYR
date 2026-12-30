@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
+from unittest.mock import patch
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
@@ -133,10 +135,35 @@ async def test_the_cbs_average_by_default_and_again_when_a_month_comes_in(
     tariffs._cache.clear()
     for listener in tariffs.table_listeners:
         listener()
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert costs.price_check["compare"] == tariffs.compare_mark
     assert record["import_no_battery_kwh"] > 0 and record["cost_compare"] > before
 
     # Off: no comparison.
     tariffs.apply_options({**entry.options, "compare_fixed_source": "off"})
     assert tariffs.compare_mark is None and tariffs.tariffs_for(dt_util.now().date()).compare is None
+
+
+async def test_the_comparison_is_worked_out_off_the_event_loop(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """Review: the quarters of a month are worked out in the executor."""
+    import threading
+
+    import custom_components.zephyr.cost_prices as prices
+
+    threads: list[str] = []
+    real = prices._compare_records
+
+    def spy(*args: Any) -> Any:
+        threads.append(threading.current_thread().name)
+        return real(*args)
+
+    entry = await _setup(hass, fake_sets, freezer)
+    await _run(hass, freezer, 10)
+    await _run(hass, freezer, 900)
+    costs = entry.runtime_data.costs
+    entry.runtime_data.tariffs.apply_options({**entry.options, **COMPARE})
+    with patch.object(prices, "_compare_records", spy):
+        assert await costs.async_fill_compare() > 0
+    assert threads and threading.main_thread().name not in threads
