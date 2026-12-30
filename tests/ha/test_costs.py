@@ -684,8 +684,12 @@ async def test_old_interpolated_prices_replaced_by_energyzero(
     }
     aioclient_mock.get(EZ_URL, json=_ez(hours))
     freezer.tick(timedelta(days=4))  # far beyond the 48 hours of the energy corrections
+    before = {r["start"] for r in costs.current}
     check = await costs.async_check_prices(None)
-    assert check["replaced"] >= 2 and check["waiting"] == 0 and not costs.prices_final
+    # The work runs in the executor, so the recorder may add the quarters of the 4 days meanwhile
+    # (interpolated, for the next check): the quarters from before all got a price.
+    assert check["replaced"] >= 2 and not costs.prices_final
+    assert not [r for r in costs.current if r["start"] in before and r.get("price_source") == "interpolated"]
     # OPDRACHT-oude-kwartieren-net 4: the run over the whole log also checks real prices.
     assert check["off"] == 1
 

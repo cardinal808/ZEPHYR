@@ -2102,3 +2102,26 @@ async def test_plan_check_sensor_has_no_measurement_class(hass: HomeAssistant, f
     entry = await _setup(hass, fake_sets, freezer, (9, 0))
     sensor = ZephyrPlanCheckSensor(entry.runtime_data.costs, entry)
     assert sensor.state_class is None
+
+
+async def test_the_plan_and_its_explanation_run_off_the_event_loop(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """Review: ``explain`` can run the full plan again (``_skip_start_cost``), so it runs in the
+    executor like the plan itself, not on the event loop."""
+    import threading
+
+    import custom_components.zephyr.planner_runner as runner
+
+    threads: list[str] = []
+    real = runner.explain
+
+    def spy(*args: Any, **kwargs: Any) -> None:
+        threads.append(threading.current_thread().name)
+        real(*args, **kwargs)
+
+    _set_prices(hass)
+    with patch.object(runner, "explain", spy):
+        await _setup(hass, fake_sets, freezer, (1, 0), price_entity=PRICE)
+        await _tick(hass, freezer, 10)
+    assert threads and threading.main_thread().name not in threads

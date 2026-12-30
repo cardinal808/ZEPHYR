@@ -233,7 +233,7 @@ class CostRecorder(FillMixin, PricesMixin, CorrectionsMixin, ReportsMixin, CostR
         self.fill_version = int(data.get("fill_version") or 0)
         if self.fill_version < FILL_VERSION:
             if self.fill_version < 1:
-                self._repair_history()
+                await self._repair_history()
             if self.fill_version < 3:
                 await self._repair_older_months()
             if self.fill_version < 4:

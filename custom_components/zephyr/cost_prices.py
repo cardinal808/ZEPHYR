@@ -5,8 +5,7 @@ Part of ``CostRecorder`` (cost_recorder.py), split off without a change in behav
 
 from __future__ import annotations
 
-import asyncio
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, tzinfo
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.util import dt as dt_util
@@ -15,7 +14,6 @@ from .const import (
     LOGGER,
 )
 from .core.cost_correction import MAX_AGE as MAX_CORRECTION_AGE
-from .core.cost_correction import reevaluate
 from .core.costs import (
     COMPARE_FIELDS,
     QUARTER_SECONDS,
@@ -25,6 +23,7 @@ from .core.costs import (
 from .core.quarter_fill import (
     interpolate,
 )
+from .cost_offloop import async_reevaluate
 from .prices import price_state
 
 if TYPE_CHECKING:
@@ -164,7 +163,9 @@ class PricesMixin(CostRecorderBase):
                     self.prices_replaced.append({"start": start_text, "was": round(float(market), 5), "energyzero": round(ez, 5)})
             if not corrections:
                 continue
-            result = reevaluate(records, corrections, self.tariffs.tariffs_for, _days_in_month, tz, now.isoformat(timespec="seconds"))
+            result = await async_reevaluate(
+                self.hass, records, corrections, self.tariffs.tariffs_for, _days_in_month, tz, now.isoformat(timespec="seconds")
+            )
             if result is None:
                 continue
             for record in records:
@@ -226,7 +227,9 @@ class PricesMixin(CostRecorderBase):
             if not corrections:
                 continue
             first = min(corrections)
-            result = reevaluate(records, corrections, self.tariffs.tariffs_for, _days_in_month, tz, now.isoformat(timespec="seconds"))
+            result = await async_reevaluate(
+                self.hass, records, corrections, self.tariffs.tariffs_for, _days_in_month, tz, now.isoformat(timespec="seconds")
+            )
             if result is None:
                 continue
             for record in records:
@@ -256,55 +259,49 @@ class PricesMixin(CostRecorderBase):
     async def async_fill_compare(self) -> int:
         """#886: the stored quarters get the fixed contract to compare with (or lose it when it is
         cleared), once per comparison. Only the flows without the battery and the day's tariffs are
-        needed: the pools and the real costs stay as they are. Returns the quarters changed."""
+        needed: the pools and the real costs stay as they are. Per month the day's tariffs are taken
+        here, the quarters are worked out in the executor (review: not on the event loop). Returns
+        the quarters changed."""
         mark = getattr(self.tariffs, "compare_mark", None)
         if self.price_check.get("compare") == mark:
             return 0
         if mark is not None and getattr(self.tariffs, "table", None) is None:
             return 0  # the tariff table is not loaded yet: the next start or change
+        tz = dt_util.get_default_time_zone()
         months = sorted({*self.months, *([self.current_month] if self.current_month else [])})
         changed = 0
         for month in months:
             current = month == self.current_month
-            records = self.current if current else list((await self._month_store(month).async_load() or {}).get("quarters") or [])
-            touched = False
-            for record in records:
-                start_text = record.get("start")
-                if not start_text:
-                    continue
-                start = datetime.fromisoformat(start_text)
-                local = dt_util.as_local(start).date()
-                fields = None
-                if record.get("cost") is not None and mark is not None:
-                    fields = compare_quarter(
-                        start,
-                        float(record.get("minutes") or 15),
-                        float(record.get("import_no_battery_kwh") or 0.0),
-                        float(record.get("export_no_battery_kwh") or 0.0),
-                        self.tariffs.tariffs_for(local),
-                        _days_in_month(local),
-                    )
-                if fields is None:
-                    if any(name in record for name in COMPARE_FIELDS):
-                        for name in COMPARE_FIELDS:
-                            record.pop(name, None)
-                        touched = True
-                        changed += 1
-                elif any(record.get(k) != v for k, v in fields.items()):
-                    record.update(fields)
-                    touched = True
-                    changed += 1
-            if not touched:
+            stored = self.current if current else list((await self._month_store(month).async_load() or {}).get("quarters") or [])
+            records = [dict(r) for r in stored]  # a copy: the recorder may add to the current month meanwhile
+            rates: dict[date, Any] = {}
+            if mark is not None:
+                for record in records:
+                    if record.get("start") and record.get("cost") is not None:
+                        local = datetime.fromisoformat(record["start"]).astimezone(tz).date()
+                        if local not in rates:
+                            rates[local] = self.tariffs.tariffs_for(local)
+            fields, built = await self.hass.async_add_executor_job(_compare_records, records, rates, tz)
+            if not fields:
                 continue
-            built: dict[str, dict[str, Any]] = {}
-            for record in records:
-                add_to_day(built.setdefault(dt_util.as_local(datetime.fromisoformat(record["start"])).date().isoformat(), {}), record)
+            if current:
+                by_start = {r.get("start"): r for r in self.current}
+                for start_text, values in fields.items():
+                    target = by_start.get(start_text)
+                    if target is None:
+                        continue
+                    for name in COMPARE_FIELDS:
+                        target.pop(name, None)
+                    target.update(values)
+                stored = self.current
+            else:
+                stored = records
+            changed += len(fields)
             self.days.update({k: v for k, v in built.items() if self.days.get(k, {}).get("source") is None})
             if current:
-                self._save_month(month, records)
+                self._save_month(month, stored)
             else:
-                await self._month_store(month).async_save({"quarters": records})
-            await asyncio.sleep(0)  # let HA breathe between the months
+                await self._month_store(month).async_save({"quarters": stored})
         self.price_check = {**self.price_check, "compare": mark, "compare_filled": changed}
         self._main.async_delay_save(self._main_data, 30)
         if changed:
@@ -331,3 +328,43 @@ class PricesMixin(CostRecorderBase):
             self._ez_cache[key] = prices
         hour = dt_util.as_utc(start).replace(minute=0)
         return self._ez_cache[key].get(hour)
+
+
+def _compare_records(
+    records: list[dict[str, Any]], rates: dict[date, Any], tz: tzinfo
+) -> tuple[dict[str, dict[str, float]], dict[str, dict[str, Any]]]:
+    """In the executor: the comparison fields of one month's quarters (``rates``: the day's tariffs;
+    a day without one loses the comparison). Changes ``records`` in place and returns, per changed
+    quarter, its new comparison fields ({} = removed), and the month's days built again."""
+    changed: dict[str, dict[str, float]] = {}
+    for record in records:
+        start_text = record.get("start")
+        if not start_text:
+            continue
+        start = datetime.fromisoformat(start_text)
+        local = start.astimezone(tz).date()
+        fields = None
+        tariffs = rates.get(local)
+        if record.get("cost") is not None and tariffs is not None:
+            fields = compare_quarter(
+                start,
+                float(record.get("minutes") or 15),
+                float(record.get("import_no_battery_kwh") or 0.0),
+                float(record.get("export_no_battery_kwh") or 0.0),
+                tariffs,
+                _days_in_month(local),
+            )
+        if fields is None:
+            if any(name in record for name in COMPARE_FIELDS):
+                for name in COMPARE_FIELDS:
+                    record.pop(name, None)
+                changed[start_text] = {}
+        elif any(record.get(k) != v for k, v in fields.items()):
+            record.update(fields)
+            changed[start_text] = fields
+    built: dict[str, dict[str, Any]] = {}
+    if changed:
+        for record in records:
+            if record.get("start"):
+                add_to_day(built.setdefault(datetime.fromisoformat(record["start"]).astimezone(tz).date().isoformat(), {}), record)
+    return changed, built

@@ -17,7 +17,6 @@ from .const import (
     DOMAIN,
     LOGGER,
 )
-from .core.cost_correction import reevaluate
 from .core.cost_repair import ESTIMATE_DAYS, estimate_quarters, hourly_totals, quarters_from_statistics, remove_jumps
 from .core.costs import (
     COUNTER_EPS_KWH,
@@ -41,6 +40,7 @@ from .core.quarter_fill import (
     scale_to,
 )
 from .core.tariff_table import billed_market
+from .cost_offloop import async_reevaluate
 from .prices import price_state
 
 if TYPE_CHECKING:
@@ -141,7 +141,7 @@ class FillMixin(CostRecorderBase):
                     corrections[record["start"]] = {"solar_from_sets": round(kwh, 4)}
                 if not corrections:
                     continue
-                result = reevaluate(records, corrections, self.tariffs.tariffs_for, _days_in_month, tz, now)
+                result = await async_reevaluate(self.hass, records, corrections, self.tariffs.tariffs_for, _days_in_month, tz, now)
                 if result is None:
                     continue
                 first_day = dt_util.as_local(datetime.fromisoformat(min(corrections))).date().isoformat()
@@ -177,7 +177,7 @@ class FillMixin(CostRecorderBase):
                 continue
             store = self._month_store(month)
             quarters = list((await store.async_load() or {}).get("quarters") or [])
-            result = self._repair_history(quarters, current=False)
+            result = await self._repair_history(quarters, current=False)
             if result is not None:
                 await store.async_save({"quarters": quarters})
                 done[month] = result
@@ -197,7 +197,7 @@ class FillMixin(CostRecorderBase):
             else:
                 store = self._month_store(month)
                 quarters = list((await store.async_load() or {}).get("quarters") or [])
-            count = self._fix_counter_jumps(quarters, current)
+            count = await self._fix_counter_jumps(quarters, current)
             if count:
                 done[month] = count
                 if not current:
@@ -206,7 +206,7 @@ class FillMixin(CostRecorderBase):
             self.repaired = {**(self.repaired or {}), "counter_jumps": done}
             LOGGER.warning("Cost log: %d quarters with a counter jump repaired", sum(done.values()))
 
-    def _fix_counter_jumps(self, records: list[dict[str, Any]], current: bool) -> int:
+    async def _fix_counter_jumps(self, records: list[dict[str, Any]], current: bool) -> int:
         """Change ``records`` in place; returns the number of quarters repaired."""
         flows = {"import_kwh": "import", "export_kwh": "export", "solar_ext_kwh": "solar"}
         corrections: dict[str, dict[str, float]] = {}
@@ -227,12 +227,12 @@ class FillMixin(CostRecorderBase):
                     ext_new[record["start"]] = new
         if not corrections:
             return 0
-        self._apply_counter_values(
+        await self._apply_counter_values(
             records, corrections, {start: {"solar_ext_kwh": v} for start, v in ext_new.items()}, current, "counter_jump"
         )
         return len(corrections)
 
-    def _apply_counter_values(
+    async def _apply_counter_values(
         self,
         records: list[dict[str, Any]],
         corrections: Mapping[str, Mapping[str, float]],
@@ -247,7 +247,7 @@ class FillMixin(CostRecorderBase):
         flows = {"import_kwh": "import", "export_kwh": "export", "solar_ext_kwh": "solar"}
         tz = dt_util.get_default_time_zone()
         now = dt_util.utcnow().isoformat(timespec="seconds")
-        result = reevaluate(records, corrections, self.tariffs.tariffs_for, _days_in_month, tz, now)
+        result = await async_reevaluate(self.hass, records, corrections, self.tariffs.tariffs_for, _days_in_month, tz, now)
         if result is None:
             # Quarters from before the inputs were kept (0.8.31): set the energy itself at least.
             names = {key: flow for flow, key in flows.items()}
@@ -353,7 +353,7 @@ class FillMixin(CostRecorderBase):
                     corrections.setdefault(record["start"], {})[keys[flow]] = kwh - old
         values_by_start = {by_start[q]["start"]: v for q, v in new.items()}
         cause = "repair_estimate" if mode == "estimate" else "repair_statistics"
-        self._apply_counter_values(records, corrections, values_by_start, current, cause, days=[day.isoformat()])
+        await self._apply_counter_values(records, corrections, values_by_start, current, cause, days=[day.isoformat()])
         if not current:
             await self._month_store(month).async_save({"quarters": records})
         if "solar" in groups and self.runtime.solar is not None:
@@ -555,7 +555,7 @@ class FillMixin(CostRecorderBase):
         # Only whole quarters: three 5-minute rows of each counter.
         return {q: (round(b["charge"], 4), round(b["discharge"], 4)) for q, b in per.items() if b["n"] >= 3}
 
-    def _repair_history(self, records: list[dict[str, Any]] | None = None, current: bool = True) -> dict[str, Any] | None:
+    async def _repair_history(self, records: list[dict[str, Any]] | None = None, current: bool = True) -> dict[str, Any] | None:
         """Once (eis 5): fill the stored quarters of a month that were incomplete, make the
         quarters missing between them, and evaluate the month again from the first one touched.
         ``records`` (changed in place) defaults to the current month."""
@@ -631,7 +631,9 @@ class FillMixin(CostRecorderBase):
         if not touched:
             return None
         tz = dt_util.get_default_time_zone()
-        result = reevaluate(out, touched, self.tariffs.tariffs_for, _days_in_month, tz, dt_util.utcnow().isoformat(timespec="seconds"))
+        result = await async_reevaluate(
+            self.hass, out, touched, self.tariffs.tariffs_for, _days_in_month, tz, dt_util.utcnow().isoformat(timespec="seconds")
+        )
         if result is None:
             LOGGER.debug("Cost log: history fill not possible (quarters from before 0.8.31)")
             return None

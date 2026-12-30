@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
+from unittest.mock import patch
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
@@ -133,10 +135,79 @@ async def test_the_cbs_average_by_default_and_again_when_a_month_comes_in(
     tariffs._cache.clear()
     for listener in tariffs.table_listeners:
         listener()
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert costs.price_check["compare"] == tariffs.compare_mark
     assert record["import_no_battery_kwh"] > 0 and record["cost_compare"] > before
 
     # Off: no comparison.
     tariffs.apply_options({**entry.options, "compare_fixed_source": "off"})
     assert tariffs.compare_mark is None and tariffs.tariffs_for(dt_util.now().date()).compare is None
+
+
+async def test_the_comparison_is_worked_out_off_the_event_loop(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """Review: the quarters of a month are worked out in the executor."""
+    import threading
+
+    import custom_components.zephyr.cost_prices as prices
+
+    threads: list[str] = []
+    real = prices._compare_records
+
+    def spy(*args: Any) -> Any:
+        threads.append(threading.current_thread().name)
+        return real(*args)
+
+    entry = await _setup(hass, fake_sets, freezer)
+    await _run(hass, freezer, 10)
+    await _run(hass, freezer, 900)
+    costs = entry.runtime_data.costs
+    entry.runtime_data.tariffs.apply_options({**entry.options, **COMPARE})
+    with patch.object(prices, "_compare_records", spy):
+        assert await costs.async_fill_compare() > 0
+    assert threads and threading.main_thread().name not in threads
+
+
+async def test_reevaluating_runs_off_the_event_loop_and_keeps_quarters_added_meanwhile(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """Review: ``reevaluate`` runs in the executor on a copy; a quarter the recorder adds to the
+    current month meanwhile stays."""
+    import threading
+
+    import custom_components.zephyr.cost_offloop as offloop
+
+    entry = await _setup(hass, fake_sets, freezer)
+    await _run(hass, freezer, 10)
+    await _run(hass, freezer, 900)
+    costs = entry.runtime_data.costs
+    records = costs.current
+    first = next(r for r in records if "pools" in r)
+    threads: list[str] = []
+    real = offloop.reevaluate
+
+    def spy(work: list, *args: Any) -> Any:
+        threads.append(threading.current_thread().name)
+        if len(threads) == 1:
+            # The recorder adds one meanwhile (with the pools from before the correction).
+            records.append({**records[-1], "start": "2099-01-01T00:00:00+00:00", "pools": {"solar_kwh": 9.0}})
+        return real(work, *args)
+
+    with patch.object(offloop, "reevaluate", spy):
+        result = await offloop.async_reevaluate(
+            hass,
+            records,
+            {first["start"]: {"market": 0.5}},
+            costs.tariffs.tariffs_for,
+            lambda _d: 31,
+            dt_util.get_default_time_zone(),
+            "now",
+        )
+    # The month in the executor; only the quarter added meanwhile on the loop.
+    assert result is not None and threads[0] != threading.main_thread().name and len(threads) == 2
+    assert next(r for r in records if r["start"] == first["start"])["market"] == 0.5
+    assert records[-1]["start"] == "2099-01-01T00:00:00+00:00"
+    # Worked out again from the corrected pools, which are also the result's.
+    assert records[-1]["pools"] != {"solar_kwh": 9.0}
+    assert result[1][-1][1]["start"] == "2099-01-01T00:00:00+00:00"

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
+import functools
 import time
 from collections import deque
 from collections.abc import Callable, Mapping, Sequence
@@ -856,7 +857,16 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         began = time.perf_counter()
         slots = await self._with_loads(slots, battery, settings, prev_action, now)
         outcome = await self.hass.async_add_executor_job(make_plan, slots, battery, now, settings, prev_action)
-        explain(outcome, settings, dt_util.get_default_time_zone(), indicative=with_forecast and self.price_forecast.mode == MODE_USE)
+        # Review: ``explain`` can run the full plan again (``_skip_start_cost``), so in the executor too.
+        await self.hass.async_add_executor_job(
+            functools.partial(
+                explain,
+                outcome,
+                settings,
+                dt_util.get_default_time_zone(),
+                indicative=with_forecast and self.price_forecast.mode == MODE_USE,
+            )
+        )
         self._note_force_charge(outcome, battery)
         self._note_house_temperature(outcome)
         boilers, flexible = self.runtime.boilers, self.runtime.flexible
