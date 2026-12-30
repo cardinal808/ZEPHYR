@@ -165,6 +165,10 @@ class Tariffs:
     """The export margin is part of the solar bonus: its window and yearly cap, not for battery export."""
     export_month_floor: float | None = None
     """The legal floor of a month's weighted mean export compensation (the bill, not the planner)."""
+    export_month_supply_ratio: float | None = None
+    """Core 0.23: the legal 50 % over a month: the weighted mean compensation is at least ratio ×
+    the weighted mean bare supply price (market + import margin) of the exported kWh. None when
+    the supplier applies it per quarter (``export_min_supply_ratio``)."""
     # Core 0.22 (VERZOEK-zephyr-kern-0.22-dubbele-energiebelasting): the supplier corrects the
     # double energy tax on grid power that the battery stores and exports again.
     battery_tax_relief: bool | None = None
@@ -257,6 +261,7 @@ class Tariffs:
             export_min_supply_ratio=self.export_min_supply_ratio,
             bonus_markup=self.bonus_markup,
             export_month_floor=self.export_month_floor,
+            export_month_supply_ratio=self.export_month_supply_ratio,
         )
 
     def _point(self, market: float, daylight: bool, saldering: bool, start: datetime | None = None) -> tuple[Any, Any]:
@@ -333,7 +338,7 @@ class Tariffs:
         """Core 0.21: the gross export compensation per kWh excl. VAT for the legal monthly floor
         (market + positive margin + bonus, as ``export_month_correction``); None without a floor,
         under net metering or with a fixed contract."""
-        if self.export_month_floor is None or self.fixed is not None or self.country == "BE":
+        if (self.export_month_floor is None and self.export_month_supply_ratio is None) or self.fixed is not None or self.country == "BE":
             return None
         local_day = start.astimezone(_NL).date() if start.tzinfo is not None else start.date()
         if local_day < self.saldering_until:
@@ -785,33 +790,57 @@ def compare_quarter(
     }
 
 
-FLOOR_FIELDS: Final = ("export_gross", "export_need", "export_gross_no_battery", "export_need_no_battery", "tax_relief", "tax_relief_kwh")
+FLOOR_FIELDS: Final = (
+    "export_gross",
+    "export_need",
+    "export_gross_no_battery",
+    "export_need_no_battery",
+    "export_supply_need",
+    "export_supply_need_no_battery",
+    "tax_relief",
+    "tax_relief_kwh",
+)
 """Core 0.21: per quarter for the legal monthly floor of the export compensation."""
 
 
-def _month_floor_fields(gross: float, exp: float, exp_nb: float, tariffs: Tariffs) -> dict[str, float]:
-    floor = float(tariffs.export_month_floor or 0.0)
-    return {
+def _month_floor_fields(gross: float, market: float, exp: float, exp_nb: float, tariffs: Tariffs) -> dict[str, float]:
+    fields = {
         "export_gross": round(exp * gross, 5),
-        "export_need": round(exp * floor, 5),
         "export_gross_no_battery": round(exp_nb * gross, 5),
-        "export_need_no_battery": round(exp_nb * floor, 5),
         "export_floor_vat": tariffs.vat_factor if tariffs.export_vat else 1.0,
     }
+    if tariffs.export_month_floor is not None:
+        floor = float(tariffs.export_month_floor)
+        fields |= {"export_need": round(exp * floor, 5), "export_need_no_battery": round(exp_nb * floor, 5)}
+    if tariffs.export_month_supply_ratio is not None:
+        # Core 0.23: the legal 50 % of the bare supply price (market + import margin), over the month.
+        part = float(tariffs.export_month_supply_ratio) * (market + tariffs.markup_import)
+        # Seven decimals: over a month the rounding of each quarter would add up to cents.
+        fields |= {"export_supply_need": round(exp * part, 7), "export_supply_need_no_battery": round(exp_nb * part, 7)}
+    return fields
 
 
 def month_floor_correction(days: Mapping[str, Mapping[str, Any]], suffix: str = "") -> float:
     """Core 0.21: what the legal monthly floor adds to the export compensation (€, as received),
     per calendar month of ``days``: the shortfall of the weighted mean, as ``export_month_correction``."""
-    months: dict[str, list[float]] = {}
+    months: dict[str, list[Any]] = {}
     for key, day in days.items():
-        if not day.get(f"export_need{suffix}") and not day.get(f"export_gross{suffix}"):
+        need, supply = day.get(f"export_need{suffix}"), day.get(f"export_supply_need{suffix}")
+        if not need and not supply and not day.get(f"export_gross{suffix}"):
             continue
-        m = months.setdefault(key[:7], [0.0, 0.0, 1.0])
-        m[0] += float(day.get(f"export_need{suffix}") or 0.0)
-        m[1] += float(day.get(f"export_gross{suffix}") or 0.0)
-        m[2] = float(day.get("export_floor_vat") or 1.0)
-    return sum(max(need - gross, 0.0) * vat for need, gross, vat in months.values())
+        m = months.setdefault(key[:7], [None, None, 0.0, 1.0])
+        if need is not None:
+            m[0] = (m[0] or 0.0) + float(need)
+        if supply is not None:
+            m[1] = (m[1] or 0.0) + float(supply)
+        m[2] += float(day.get(f"export_gross{suffix}") or 0.0)
+        m[3] = float(day.get("export_floor_vat") or 1.0)
+    total = 0.0
+    for need, supply, gross, vat in months.values():
+        # Core 0.23: the month needs the higher of the floor and the legal 50 % (each summed).
+        wanted = max(v for v in (need, supply) if v is not None) if need is not None or supply is not None else gross
+        total += max(wanted - gross, 0.0) * vat
+    return total
 
 
 def evaluate(q: QuarterInput, tariffs: Tariffs, pools: Pools, days_in_month: int = 30) -> dict[str, Any]:
@@ -910,7 +939,7 @@ def evaluate(q: QuarterInput, tariffs: Tariffs, pools: Pools, days_in_month: int
         "saldering_no_battery": _r(sal_nb, 5),
         "import_no_battery_kwh": _r(imp_nb),
         "export_no_battery_kwh": _r(exp_nb),
-        **(_month_floor_fields(gross, exp, exp_nb, tariffs) if gross is not None else {}),
+        **(_month_floor_fields(gross, billed, exp, exp_nb, tariffs) if gross is not None and billed is not None else {}),
         **({"tax_relief_kwh": _r(relief_kwh), "tax_relief": _r(relief_kwh * relief_rate, 5)} if relief_rate else {}),
         "solar_direct_kwh": _r(direct),
         "solar_via_battery": _r(via, 5),

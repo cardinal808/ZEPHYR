@@ -203,6 +203,7 @@ class TariffTable:
             export_min_supply_ratio=getattr(rates, "export_min_supply_ratio", None),
             bonus_markup=bool(getattr(rates, "bonus_markup", False)),
             export_month_floor=getattr(rates, "export_month_floor", None),
+            export_month_supply_ratio=getattr(rates, "export_month_supply_ratio", None),
             battery_tax_relief=getattr(rates, "battery_tax_relief", None),
             battery_tax_relief_status=getattr(rates, "battery_tax_relief_status", None),
             battery_tax_relief_requires=tuple(getattr(rates, "battery_tax_relief_requires", ()) or ()),
