@@ -23,6 +23,8 @@ import {
 import "./elsewhere";
 import type { ElsewhereView } from "./elsewhere";
 import { element } from "./define";
+import "./raise-limit";
+import { raisableSets } from "./raise-limit";
 import { PLAN72_KEY, plan72On } from "./prices-plan";
 import { DAYPARTS, type AppliancesView } from "./appliances";
 import { looksLikeEntity } from "./stroom";
@@ -809,6 +811,9 @@ export class ZephyrSettings extends LitElement {
   @property({ attribute: false }) openGroup: string | null = null;
   /** The sets, for the block *Sets* in Accu en grenzen (OPDRACHT-ui-sets-naam-fase §2). */
   @property({ attribute: false }) sets?: SetsView;
+  /** ``zephyr/sets/charge_max`` (OPDRACHT-ui-grens-set-verhogen), and shadow mode (no writes). */
+  @property({ attribute: false }) raiseCharge?: (id: string) => Promise<void>;
+  @property({ type: Boolean }) shadow = false;
   /** OPDRACHT-ui-integratie-leest-alleen: block *Ook in andere integraties* under the sets. */
   @property({ attribute: false }) elsewhere?: ElsewhereView;
   @property({ attribute: false }) ackElsewhere?: (
@@ -3303,10 +3308,30 @@ export class ZephyrSettings extends LitElement {
     const v = this.shown(f);
     const own = v !== null && v !== undefined && v !== "";
     const warn = own ? wattWarning(f, Number(v)) : null;
-    if (warn)
+    if (warn) {
+      // A set that keeps its own lower limit (from HEMS or another controller): raise it here.
+      const raise =
+        f.key === "max_charge_power" && warn.key === "settings.auto_above"
+          ? raisableSets(this.sets?.sets ?? [], this.uiLang)
+          : [];
       return html`<span class="warnline" role="note"
-        >${this.tr(warn.key, { w: w(warn.w) })}</span
-      >`;
+          >${this.tr(warn.key, { w: w(warn.w) })}${
+            raise.length
+              ? ` ${this.tr(raise.length === 1 ? "settings.raise_own_one" : "settings.raise_own_many", { set: raise[0].label, w: w(raise[0].from) })}`
+              : ""
+          }</span
+        >${
+          raise.length
+            ? html`<zephyr-raise-limit
+                .sets=${raise}
+                .uiLang=${this.uiLang}
+                .locale=${this.locale}
+                ?shadow=${this.shadow}
+                .raise=${this.raiseCharge}
+              ></zephyr-raise-limit>`
+            : nothing
+        }`;
+    }
     const parts = f.auto_parts ?? [];
     const same = parts.length > 1 && parts.every((p) => p === parts[0]);
     const build =

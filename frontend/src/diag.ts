@@ -19,6 +19,8 @@ export interface DiagEvent {
     | "excluded_off"
     | "flash"
     | "max_limit"
+    | "max_limit_own"
+    | "charge_max"
     | "packs"
     | "set_meter_mismatch";
   code?: string;
@@ -38,6 +40,11 @@ export interface DiagEvent {
   /** max_limit: [old, new] W per direction, null when unchanged (0.8.175). */
   charge?: [number | null, number | null] | null;
   deliver?: [number | null, number | null] | null;
+  /** charge_max (OPDRACHT-ui-grens-set-verhogen): the set's charge limit on the user's request. */
+  w?: number;
+  was?: number | null;
+  written?: boolean;
+  why?: string;
   /** packs: [old, new] pack count and capacity (kWh) of a set. */
   packs?: [number, number];
   kwh?: [number, number];
@@ -265,6 +272,13 @@ export function eventText(
       });
     case "max_limit":
       return maxLimitText(e, lang, locale, names);
+    case "max_limit_own":
+      return t(lang, "diag.event.max_limit_own", {
+        set: setText(e.set, lang, names),
+        w: numberFormat(locale).format(e.charge?.[1] ?? 0),
+      });
+    case "charge_max":
+      return chargeMaxText(e, lang, locale, names);
     case "packs": {
       const kwhFmt = (v: number | undefined) =>
         numberFormat(locale, { maximumFractionDigits: 2 }).format(v ?? 0);
@@ -284,6 +298,29 @@ export function eventText(
     default:
       return t(lang, `diag.event.${e.kind}`);
   }
+}
+
+/** "Set 1: laadgrens 1.200 → 2.400 W op jouw verzoek", or why it was not written. */
+export function chargeMaxText(
+  e: DiagEvent,
+  lang: Lang,
+  locale: string,
+  names: Record<number, string> = {},
+): string {
+  const n = (v: number | null | undefined) =>
+    v == null ? "–" : numberFormat(locale).format(v);
+  const set = setText(e.set, lang, names);
+  if (e.written)
+    return t(lang, "diag.event.charge_max", {
+      set,
+      from: n(e.was),
+      to: n(e.w),
+    });
+  return t(lang, "diag.event.charge_max_not", {
+    set,
+    to: n(e.w),
+    why: t(lang, `diag.charge_max_why.${e.why ?? "not_sent"}`),
+  });
 }
 
 /** "Schuur links: max laden 1000 → 800 W (niet door ZEPHYR)"; at 0 W "laden geblokkeerd". */
@@ -337,6 +374,7 @@ export function eventKind(
     return "live";
   if (e.kind === "excluded_on" || e.kind === "excluded_off") return "airco";
   if (e.kind === "flash") return "write";
+  if (e.kind === "charge_max" || e.kind === "max_limit_own") return "write";
   if (
     e.kind === "second_controller" ||
     e.kind === "max_limit" ||

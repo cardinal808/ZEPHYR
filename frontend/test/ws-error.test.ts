@@ -40,6 +40,12 @@ describe("wsErrorText", () => {
       "offgrid_not_supported",
       "offgrid_flash_limit",
       "offgrid_not_sent",
+      // OPDRACHT-ui-grens-set-verhogen
+      "charge_max_shadow",
+      "charge_max_not_supported",
+      "charge_max_too_high",
+      "charge_max_flash_limit",
+      "charge_max_not_sent",
     ];
     expect(Object.keys(nl.ws_errors).sort()).toEqual([...keys].sort());
     expect(Object.keys(en.ws_errors).sort()).toEqual([...keys].sort());
