@@ -1,4 +1,5 @@
 // ZEPHYR panel (M6, SPEC-ui). UI-1: header, menu and the three cards of *Now* on the Plan screen.
+import { fileName, isIos } from "./download";
 import type { SolarForecastView } from "./solar-forecast";
 import { planOff } from "./plan-off";
 import type { RunInput } from "./plan";
@@ -1147,10 +1148,27 @@ export class ZephyrPanel extends LitElement {
       a.click();
       a.remove();
     };
-    // The signed path itself, not a blob: the Home Assistant app on iOS cannot save a blob
-    // (NSURLErrorDomain -999). The server names the file (Content-Disposition); the panel
-    // ships with the backend that has the zip, so no check for an older one any more.
-    save((await sign("/api/zephyr/diagnostics.zip")).path, "");
+    const zip = (await sign("/api/zephyr/diagnostics.zip")).path;
+    // iOS app: the signed path itself (it cannot save a blob). Android app and browsers: a blob
+    // with the server's name (the Android app saves a signed path as "<untitled>").
+    if (
+      isIos(
+        navigator.userAgent,
+        navigator.platform,
+        navigator.maxTouchPoints ?? 0,
+      )
+    ) {
+      save(zip, "");
+      return;
+    }
+    const r = await fetch(zip);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const url = URL.createObjectURL(await r.blob());
+    save(
+      url,
+      fileName(r.headers.get("Content-Disposition"), "zephyr-diagnostics.zip"),
+    );
+    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
   };
 
   /** The cost log of this month as a CSV download in the browser (not a file on the HA server). */
