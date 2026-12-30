@@ -1675,7 +1675,12 @@
       "factor_export_fixed_help": "The factor on Belpex in your injection formula, for example 0.95. Empty: 1.0."
     },
     "raise_own_one": "{set} has its own charge limit of {w}, for example from HEMS or another controller.",
-    "raise_own_many": "One or more sets have their own lower charge limit, for example from HEMS or another controller."
+    "raise_own_many": "One or more sets have their own lower charge limit, for example from HEMS or another controller.",
+    "vac_cal_next": "Next vacation in the calendar",
+    "vac_cal_now": "Vacation in the calendar, now",
+    "vac_cal_until": "until {until}",
+    "vac_cal_more": "+ {n} later",
+    "vac_cal_none": "No vacation in the calendar in the next 30 days."
   },
   "airco": {
     "blocked": "{name} {kw} · not from the battery",
@@ -2849,7 +2854,9 @@
     "limit_per_set": "per set",
     "limit_per_set_hint": "per set, ±{a} A on the set's phase",
     "limit_now_set": "max. {w} per set",
-    "limit_now_total": "max. {w} for all sets together"
+    "limit_now_total": "max. {w} for all sets together",
+    "shifted_one": "moved along 1 day",
+    "shifted": "moved along {n} days"
   },
   "consumers": {
     "intro": "Everything with its own meter: appliances, air conditioners, the charger, the water heater.",

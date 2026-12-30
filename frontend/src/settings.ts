@@ -276,7 +276,28 @@ export interface VacationView {
   auto: boolean;
   until: string | null;
   started: string | null;
+  /** 27-12: the vacations ahead from the vacation calendar (local ISO pairs), 30 days ahead. */
+  calendar?: [string | null, string | null][];
+  /** One of them is going on now. */
+  calendar_on?: boolean;
   entities?: { switch: string | null; until: string | null };
+}
+
+/** OPDRACHT-ui-reservering-en-vakantiedata §3: the calendar's vacations still to come or going on,
+ * first first; past ones and pairs without a start dropped. */
+export function upcomingVacations(
+  pairs: [string | null, string | null][] | undefined,
+  nowMs: number,
+): { start: string; end: string | null; now: boolean }[] {
+  return (pairs ?? [])
+    .filter((p): p is [string, string | null] => !!p[0])
+    .map(([start, end]) => ({
+      start,
+      end,
+      now: Date.parse(start) <= nowMs,
+    }))
+    .filter((v) => !v.end || Date.parse(v.end) > nowMs)
+    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
 }
 
 /**
@@ -1886,6 +1907,8 @@ export class ZephyrSettings extends LitElement {
           : this.tr("settings.vac_open")
       : this.tr("settings.vac_off");
     const until = this.vacUntil ?? (v.until ? v.until.slice(0, 16) : "");
+    const calField = this.fieldByKey("vacation_calendar");
+    const hasCal = !!(calField && this.shown(calField)) || !!v.calendar?.length;
     return html`<div class=${v.active ? "vac on" : "vac"}>
       <div class="vachead">
         <span class="vacdot" aria-hidden="true"></span>
@@ -1896,6 +1919,7 @@ export class ZephyrSettings extends LitElement {
           <p>${status}</p>
         </div>
       </div>
+      ${hasCal ? this.renderVacCalendar(v, fmt) : nothing}
       ${
         canEdit
           ? html`<div class="vacrow">
@@ -1927,6 +1951,42 @@ export class ZephyrSettings extends LitElement {
                 }
               </div>
               <p class="muted">${this.tr("settings.vac_help")}</p>`
+          : nothing
+      }
+    </div>`;
+  }
+
+  /** The next vacation(s) from the calendar, "+ n later", or that there is none in 30 days. */
+  private renderVacCalendar(
+    v: VacationView,
+    fmt: (iso: string) => string,
+  ): TemplateResult {
+    const list = upcomingVacations(v.calendar, Date.now());
+    if (!list.length)
+      return html`<p class="vaccal muted">
+        ${this.tr("settings.vac_cal_none")}
+      </p>`;
+    const [first, ...rest] = list;
+    const span = (x: { start: string; end: string | null }) =>
+      x.end ? `${fmt(x.start)} – ${fmt(x.end)}` : fmt(x.start);
+    return html`<div class="vaccal">
+      <span class="muted"
+        >${this.tr(first.now ? "settings.vac_cal_now" : "settings.vac_cal_next")}</span
+      >
+      <strong
+        >${
+          first.now && first.end
+            ? this.tr("settings.vac_cal_until", { until: fmt(first.end) })
+            : span(first)
+        }</strong
+      >${
+        rest.length
+          ? html` <span class="muted"
+                >· ${this.tr("settings.vac_cal_more", { n: rest.length })}</span
+              >
+              <ul>
+                ${rest.map((x) => html`<li class="muted">${span(x)}</li>`)}
+              </ul>`
           : nothing
       }
     </div>`;
@@ -4772,6 +4832,22 @@ export class ZephyrSettings extends LitElement {
     }
     .vac.on .vacdot {
       background: var(--z-charge);
+    }
+    .vaccal {
+      margin: 8px 0 4px;
+      padding-top: 8px;
+      border-top: 1px solid var(--z-border);
+      font-variant-numeric: tabular-nums;
+    }
+    .vaccal > span:first-child {
+      display: block;
+      font-size: 12px;
+    }
+    .vaccal ul {
+      margin: 4px 0 0;
+      padding: 0;
+      list-style: none;
+      font-size: 13px;
     }
     .vacrow {
       display: flex;

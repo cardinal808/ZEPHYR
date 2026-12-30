@@ -1675,7 +1675,12 @@
       "factor_export_fixed_help": "De factor op Belpex in je injectieformule, bijvoorbeeld 0,95. Leeg: 1,0."
     },
     "raise_own_one": "{set} heeft zelf een laadgrens van {w}, bijvoorbeeld van HEMS of een andere regelaar.",
-    "raise_own_many": "Een of meer sets hebben zelf een lagere laadgrens, bijvoorbeeld van HEMS of een andere regelaar."
+    "raise_own_many": "Een of meer sets hebben zelf een lagere laadgrens, bijvoorbeeld van HEMS of een andere regelaar.",
+    "vac_cal_next": "Volgende vakantie in de agenda",
+    "vac_cal_now": "Vakantie in de agenda, nu",
+    "vac_cal_until": "tot {until}",
+    "vac_cal_more": "+ {n} later",
+    "vac_cal_none": "Geen vakantie in de agenda in de komende 30 dagen."
   },
   "airco": {
     "blocked": "{name} {kw} · niet uit de accu",
@@ -2849,7 +2854,9 @@
     "limit_per_set": "per set",
     "limit_per_set_hint": "per set, ±{a} A op de fase van de set",
     "limit_now_set": "max. {w} per set",
-    "limit_now_total": "max. {w} voor alle sets samen"
+    "limit_now_total": "max. {w} voor alle sets samen",
+    "shifted_one": "1 dag mee geschoven",
+    "shifted": "{n} dagen mee geschoven"
   },
   "consumers": {
     "intro": "Alles met een eigen meter: apparaten, airco's, de laadpaal, de boiler.",
