@@ -61,6 +61,7 @@ import {
   flexVia,
 } from "./plan";
 import { hassNeedsDraw } from "./hass-draw";
+import { Steady, steadyStyles } from "./steady";
 import { storedPeriod } from "./prices-plan";
 import "./prices-plan";
 import "./sets";
@@ -180,6 +181,8 @@ export class ZephyrPanel extends LitElement {
   @property({ attribute: false }) panel?: PanelInfo;
 
   @state() private now?: Now;
+  /** Room for the widest recent values on the card *Nu*. */
+  private readonly steady = new Steady();
   @state() private status: Status = "loading";
   @state() private view: View = "plan";
   @state() private clockMs = Date.now();
@@ -2786,8 +2789,17 @@ export class ZephyrPanel extends LitElement {
     const battery = nowBattery(now);
     const power =
       battery !== null && Math.abs(battery) >= 10
-        ? ` · ${watts(battery, this.locale).replace(" ", "\u00a0")}`
+        ? watts(battery, this.locale).replace(" ", "\u00a0")
         : "";
+    const title = now.action
+      ? this.tr(`action.${action}`)
+      : this.tr("now.waiting");
+    const showPower = Boolean(now.action && power);
+    const powerRoom = showPower ? this.steady.widest("power", power) : "";
+    const titleRoom = this.steady.widest(
+      "title",
+      showPower ? `${title} · ${power}` : title,
+    );
     // One measurement for all flows; seven fixed rows by source so the card does not jump.
     const rows =
       now.grid_w !== null ? nowRows(nowFlows(now, "computed").paths) : [];
@@ -2798,8 +2810,10 @@ export class ZephyrPanel extends LitElement {
         >${this.tr("now.title")}
       </div>
       <div class="now-top">
-        <div class="big">
-          ${now.action ? this.tr(`action.${action}`) + power : this.tr("now.waiting")}
+        <div class="big steady-title" data-room=${titleRoom}>
+          <span
+            >${title}${showPower ? html` · <span class="steady" data-room=${powerRoom}>${power}</span>` : nothing}</span
+          >
         </div>
         ${now.grid_w !== null ? this.renderP1(now.grid_w, now.live ? null : (now.grid_measured_w ?? null), now.battery_w) : nothing}
       </div>
@@ -2940,26 +2954,35 @@ export class ZephyrPanel extends LitElement {
       measured === null
         ? ""
         : this.tr("now.p1_computed_hint").replace("{measured}", measured);
+    const label = this.tr(`now.p1_${p.kind}`);
+    const measuredText =
+      measured === null
+        ? ""
+        : `${this.tr("now.p1_computed")} · ${
+            batteryW === null
+              ? `${this.tr("now.p1_measured")} ${measured}`
+              : this.tr("now.p1_measured_both", {
+                  grid: measured,
+                  battery: p1Display(batteryW, this.locale).text,
+                })
+          }`;
     return html`<div class="p1 ${p.kind}">
-      <strong>${p.text}</strong>
-      <span>${this.tr(`now.p1_${p.kind}`)}</span>
+      <strong class="steady" data-room=${this.steady.widest("p1", p.text)}
+        >${p.text}</strong
+      >
+      <span class="steady" data-room=${this.steady.widest("p1_label", label)}
+        >${label}</span
+      >
       ${
         measured === null
           ? nothing
           : html`<span
-              class="measured"
+              class="measured steady"
+              data-room=${this.steady.widest("p1_measured", measuredText)}
               tabindex="0"
               title=${hint}
               aria-label=${hint}
-              >${this.tr("now.p1_computed")} ·
-              ${
-                batteryW === null
-                  ? `${this.tr("now.p1_measured")} ${measured}`
-                  : this.tr("now.p1_measured_both", {
-                      grid: measured,
-                      battery: p1Display(batteryW, this.locale).text,
-                    })
-              }</span
+              >${measuredText}</span
             >`
       }
     </div>`;
@@ -3222,6 +3245,7 @@ export class ZephyrPanel extends LitElement {
 
   static override styles = [
     theme,
+    steadyStyles,
     css`
       .appl-sub {
         margin: 4px 0 10px;
@@ -3875,13 +3899,13 @@ export class ZephyrPanel extends LitElement {
         white-space: nowrap;
       }
       .p1 strong {
-        display: block;
+        display: grid;
         font-family: var(--z-font-head);
         font-size: 20px;
         font-variant-numeric: tabular-nums;
       }
       .p1 .measured {
-        display: block;
+        display: grid;
         font-size: 11px;
         color: var(--z-muted);
         cursor: help;

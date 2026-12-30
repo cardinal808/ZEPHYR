@@ -45,6 +45,7 @@ import {
   type NowSource,
 } from "./now";
 import { aircoLine } from "./airco";
+import { Steady, steadyStyles } from "./steady";
 import { actionFill } from "./theme";
 import type { Now, SubscribeEvent } from "./types";
 import { isDark, theme, THEME_EVENT } from "./theme";
@@ -1882,6 +1883,8 @@ export function nowCardRows(
 export class ZephyrNowCardBody extends ZephyrCardBase {
   @property({ attribute: false }) config: NowCardConfig = { type: "" };
   @state() private now?: Now;
+  /** Room for the widest recent values. */
+  private readonly steady = new Steady();
   private unsub?: () => Promise<void> | void;
   private subscribing = false;
 
@@ -1929,13 +1932,23 @@ export class ZephyrNowCardBody extends ZephyrCardBase {
     const battery = nowBattery(n);
     const power =
       battery !== null && Math.abs(battery) >= 10
-        ? ` · ${this.w(Math.abs(battery)).replace(" ", "\u00a0")}`
+        ? this.w(Math.abs(battery)).replace(" ", "\u00a0")
         : "";
+    const title = n.action
+      ? this.tr(`action.${action}`)
+      : this.tr("now.waiting");
+    const showPower = Boolean(n.action && power);
+    const powerRoom = showPower ? this.steady.widest("power", power) : "";
+    const titleRoom = this.steady.widest(
+      "title",
+      showPower ? `${title} · ${power}` : title,
+    );
     const groups =
       n.grid_w !== null
         ? nowCardRows(nowFlows(n, "computed").paths, c.hide_zero === true)
         : [];
     const p1 = n.grid_w !== null ? p1Display(n.grid_w, this.locale) : null;
+    const p1Label = p1 ? this.tr(`now.p1_${p1.kind}`) : "";
     const showNote = c.note !== false;
     const airco = showNote
       ? aircoLine(n.excluded, this.uiLang, this.locale)
@@ -1953,14 +1966,24 @@ export class ZephyrNowCardBody extends ZephyrCardBase {
         >${c.title ?? this.tr("now.title")}
       </div>
       <div class="ntop">
-        <b class="nbig"
-          >${n.action ? this.tr(`action.${action}`) + power : this.tr("now.waiting")}</b
+        <b class="nbig steady-title" data-room=${titleRoom}
+          ><span
+            >${title}${showPower ? html` · <span class="steady" data-room=${powerRoom}>${power}</span>` : nothing}</span
+          ></b
         >
         ${
           p1
             ? html`<div class="p1 ${p1.kind}">
-                <strong>${p1.text}</strong>
-                <span>${this.tr(`now.p1_${p1.kind}`)}</span>
+                <strong
+                  class="steady"
+                  data-room=${this.steady.widest("p1", p1.text)}
+                  >${p1.text}</strong
+                >
+                <span
+                  class="steady"
+                  data-room=${this.steady.widest("p1_label", p1Label)}
+                  >${p1Label}</span
+                >
               </div>`
             : nothing
         }
@@ -2006,6 +2029,7 @@ export class ZephyrNowCardBody extends ZephyrCardBase {
 
   static override styles = [
     ...ZephyrCardBase.styles,
+    steadyStyles,
     css`
       ha-card {
         padding: 14px 16px;
@@ -2045,7 +2069,7 @@ export class ZephyrNowCardBody extends ZephyrCardBase {
         white-space: nowrap;
       }
       .p1 strong {
-        display: block;
+        display: grid;
         font-family: var(--z-font-head);
         font-size: 20px;
         font-variant-numeric: tabular-nums;

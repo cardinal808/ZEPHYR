@@ -9059,8 +9059,44 @@ function ur(e) {
 		minutes: Math.round(o / (Math.abs(n) / 1e3) * 60)
 	};
 }
+var dr = class {
+	constructor() {
+		this.seen = /* @__PURE__ */ new Map();
+	}
+	widest(e, t, n = Date.now()) {
+		let r = t.replace(/\d/g, "0"), i = (this.seen.get(e) ?? []).filter((e) => n - e.at < 12e4 && e.text.length > r.length);
+		return i.push({
+			text: r,
+			at: n
+		}), this.seen.set(e, i), i[0].text;
+	}
+}, fr = y`
+  .steady {
+    display: inline-grid;
+    font-variant-numeric: tabular-nums;
+  }
+  .steady::after {
+    content: attr(data-room);
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+  }
+  .steady-title {
+    display: grid;
+    font-variant-numeric: tabular-nums;
+  }
+  .steady-title > *,
+  .steady-title::after {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+  .steady-title::after {
+    content: attr(data-room);
+    visibility: hidden;
+  }
+`;
 // src/cards.ts
-function dr(e, t, n) {
+function pr(e, t, n) {
 	if (!e.length) return null;
 	let i = r("en-CA", {
 		timeZone: n,
@@ -9070,7 +9106,7 @@ function dr(e, t, n) {
 	}), a = (e) => i.format(e), o = a(t);
 	return e.filter((e) => a(new Date(e.start)) === o && new Date(e.start).getTime() + 9e5 > t.getTime()).reduce((e, t) => e + Math.max(0, t.solar ?? 0) * .25, 0);
 }
-var fr = 6e4, pr = 1e4, Y = class extends A {
+var mr = 6e4, hr = 1e4, Y = class extends A {
 	constructor(...e) {
 		super(...e), this.error = null, this.loadedOnce = !1, this.expanded = !1, this.applyTheme = () => {
 			this.toggleAttribute("dark", Ut(this, this.hass?.themes?.darkMode));
@@ -9317,7 +9353,7 @@ var X = class extends Y {
 		super(...e), this.config = { type: "" }, this.bigPeriod = "both";
 	}
 	get every() {
-		return fr;
+		return mr;
 	}
 	async load() {
 		this.view = await this.hass.callWS({ type: "zephyr/plan" });
@@ -9394,7 +9430,7 @@ var X = class extends Y {
         .locale=${this.locale}
         .timeZone=${this.timeZone}
         .period=${this.bigPeriod}
-        .opts=${mr}
+        .opts=${gr}
         @zephyr-period=${(e) => {
 			e.stopPropagation(), this.bigPeriod = e.detail;
 		}}
@@ -9422,7 +9458,7 @@ var X = class extends Y {
 	}
 };
 B([j({ attribute: !1 })], X.prototype, "config", void 0), B([M()], X.prototype, "view", void 0), B([M()], X.prototype, "period", void 0), B([M()], X.prototype, "bigPeriod", void 0), X = B([m("zephyr-prices-card-body")], X);
-var mr = {
+var gr = {
 	title: "",
 	buttons: !0,
 	lane: !0,
@@ -9435,7 +9471,7 @@ var mr = {
 	sell: !0,
 	height: 220
 };
-function hr(e, t) {
+function _r(e, t) {
 	if (e === null || Math.abs(e) < 5 || t <= 0) return {
 		left: 50,
 		width: 0,
@@ -9452,7 +9488,7 @@ function hr(e, t) {
 		dir: "charge"
 	};
 }
-function gr(e) {
+function vr(e) {
 	let t = e.filter((e) => e.soc != null && (e.capacity_kwh ?? 0) > 0), n = t.reduce((e, t) => e + t.capacity_kwh, 0);
 	return {
 		total: e.reduce((e, t) => e + (t.power_w ?? 0), 0),
@@ -9462,10 +9498,10 @@ function gr(e) {
 		cycles: e.map((e) => e.cycles).filter((e) => e != null)
 	};
 }
-function _r(e) {
+function yr(e) {
 	return Array.from({ length: e }, (e, t) => t + 1);
 }
-function vr(e) {
+function br(e) {
 	let t = e.power_limits, n = t?.charge?.model ?? t?.charge?.reported ?? null, r = t?.deliver?.model ?? t?.deliver?.reported ?? null;
 	return Math.max(n ?? 0, r ?? 0) || 800;
 }
@@ -9474,7 +9510,7 @@ var Z = class extends Y {
 		super(...e), this.config = { type: "" };
 	}
 	get every() {
-		return pr;
+		return hr;
 	}
 	async load() {
 		this.view = await this.hass.callWS({ type: "zephyr/sets" });
@@ -9497,7 +9533,7 @@ var Z = class extends Y {
 		if (!e) return w`<ha-card class="compact"
         >${this.error ? w`<p class="err">${this.error}</p>` : w`<div class="skel"></div>`}</ha-card
       >`;
-		let t = e.sets, n = Tn(e), r = (e) => n[e.number] ?? this.tr("sets.set", { n: e.number }), { total: i, cap: a, packs: o, soc: s, cycles: c } = gr(t);
+		let t = e.sets, n = Tn(e), r = (e) => n[e.number] ?? this.tr("sets.set", { n: e.number }), { total: i, cap: a, packs: o, soc: s, cycles: c } = vr(t);
 		return this.renderCompact(t, r, i, s, a, o, c, (e) => e === null || Math.abs(e) < 5 ? "idle" : e < 0 ? "del" : "chg");
 	}
 	renderCompact(e, t, n, r, i, a, o, s) {
@@ -9529,7 +9565,7 @@ var Z = class extends Y {
         <span>${u}</span>
       </div>
       ${e.map((e) => {
-			let n = hr(e.power_w, vr(e)), r = s(e.power_w);
+			let n = _r(e.power_w, br(e)), r = s(e.power_w);
 			return w`<button type="button" class="cset">
           <span class="cname"
             >${t(e)}
@@ -9548,7 +9584,7 @@ var Z = class extends Y {
           ${c.packs !== !1 && e.packs.length ? w`<span class="chips">
                   ${e.packs.map((t, n) => w`<span class="chip"
                         ><i style=${`background:${f(t.soc)}`}></i
-                        >${this.tr("card.pack", { n: _r(e.packs.length)[n] })}
+                        >${this.tr("card.pack", { n: yr(e.packs.length)[n] })}
                         <b>${Math.round(t.soc)} %</b></span
                       >`)}
                 </span>` : D}
@@ -9633,7 +9669,7 @@ var Z = class extends Y {
             ${e.packs.length ? w`<div class="zxpacks">
                     ${e.packs.map((t, n) => w`<span class="zxpk"
                           ><span class="muted"
-                            >${this.tr("card.pack", { n: _r(e.packs.length)[n] })}</span
+                            >${this.tr("card.pack", { n: yr(e.packs.length)[n] })}</span
                           ><b
                             >${this.pctText(t.soc)}${t.temp == null ? "" : ` · ${this.n(t.temp, 0)} °C`}</b
                           ></span
@@ -9952,7 +9988,7 @@ var Z = class extends Y {
 	}
 };
 B([j({ attribute: !1 })], Z.prototype, "config", void 0), B([M()], Z.prototype, "view", void 0), B([M()], Z.prototype, "plan", void 0), B([M()], Z.prototype, "days", void 0), Z = B([m("zephyr-sets-card-body")], Z);
-function yr(e, t = [
+function xr(e, t = [
 	"expand",
 	"panel",
 	"none"
@@ -9993,7 +10029,7 @@ var Q = class extends A {
 	}
 };
 B([j({ attribute: !1 })], Q.prototype, "hass", void 0), B([j({ attribute: !1 })], Q.prototype, "config", void 0);
-var br = class extends Q {
+var Sr = class extends Q {
 	data(e) {
 		let t = en({
 			...e,
@@ -10061,7 +10097,7 @@ var br = class extends Q {
 					]
 				} }
 			},
-			yr(this.uiLang),
+			xr(this.uiLang),
 			{
 				name: "group_content",
 				type: "expandable",
@@ -10147,8 +10183,8 @@ var br = class extends Q {
 		return N(this.uiLang, `card.opt.${e}`);
 	}
 };
-br = B([m("zephyr-prices-card-editor-body")], br);
-var xr = class extends Q {
+Sr = B([m("zephyr-prices-card-editor-body")], Sr);
+var Cr = class extends Q {
 	data(e) {
 		return {
 			...e,
@@ -10169,20 +10205,20 @@ var xr = class extends Q {
 				name: "packs",
 				selector: { boolean: {} }
 			},
-			yr(this.uiLang)
+			xr(this.uiLang)
 		];
 	}
 	label(e) {
 		return N(this.uiLang, `card.opt.${e}`);
 	}
 };
-xr = B([m("zephyr-sets-card-editor-body")], xr);
+Cr = B([m("zephyr-sets-card-editor-body")], Cr);
 var $ = class extends Y {
 	constructor(...e) {
 		super(...e), this.config = { type: "" }, this.subscribing = !1, this.planAt = 0;
 	}
 	get every() {
-		return pr;
+		return hr;
 	}
 	disconnectedCallback() {
 		super.disconnectedCallback();
@@ -10202,7 +10238,7 @@ var $ = class extends Y {
 		}
 	}
 	async load() {
-		await this.subscribe(), this.sets = await this.hass.callWS({ type: "zephyr/sets" }), Date.now() - this.planAt > fr && (this.planAt = Date.now(), this.plan = await this.hass.callWS({ type: "zephyr/plan" }));
+		await this.subscribe(), this.sets = await this.hass.callWS({ type: "zephyr/sets" }), Date.now() - this.planAt > mr && (this.planAt = Date.now(), this.plan = await this.hass.callWS({ type: "zephyr/plan" }));
 	}
 	w(e) {
 		return `${i(this.locale, { maximumFractionDigits: 0 }).format(Math.abs(Math.round(e)))} W`;
@@ -10225,7 +10261,7 @@ var $ = class extends Y {
 		if (!e) return w`<ha-card
         >${this.error ? w`<p class="err">${this.error}</p>` : w`<div class="skel"></div>`}</ha-card
       >`;
-		let t = cr(e, "computed").paths, n = (t.solar_house ?? 0) + (t.battery_house ?? 0) + (t.grid_house ?? 0), r = e.battery_w ?? 0, a = e.grid_w ?? 0, o = this.plan ? dr(this.plan.quarters ?? [], /* @__PURE__ */ new Date(), this.timeZone) : null, s = ur(e), c = this.sets?.sets ?? [], l = this.sets ? Tn(this.sets) : {}, u = e.plan?.next, d = e.plan?.price_now?.import, f = this.config.next !== !1 && u, p = (e, t, n) => Math.abs(e) < 5 ? "" : e > 0 ? t : n, m = (e) => `${Math.round(e)} %`;
+		let t = cr(e, "computed").paths, n = (t.solar_house ?? 0) + (t.battery_house ?? 0) + (t.grid_house ?? 0), r = e.battery_w ?? 0, a = e.grid_w ?? 0, o = this.plan ? pr(this.plan.quarters ?? [], /* @__PURE__ */ new Date(), this.timeZone) : null, s = ur(e), c = this.sets?.sets ?? [], l = this.sets ? Tn(this.sets) : {}, u = e.plan?.next, d = e.plan?.price_now?.import, f = this.config.next !== !1 && u, p = (e, t, n) => Math.abs(e) < 5 ? "" : e > 0 ? t : n, m = (e) => `${Math.round(e)} %`;
 		return w`<ha-card>
       ${this.config.title ? w`<h2>${this.config.title}</h2>` : D}
       <div class="ogrid">
@@ -10424,7 +10460,7 @@ var $ = class extends Y {
 	}
 };
 B([j({ attribute: !1 })], $.prototype, "config", void 0), B([M()], $.prototype, "now", void 0), B([M()], $.prototype, "sets", void 0), B([M()], $.prototype, "plan", void 0), $ = B([m("zephyr-overview-card-body")], $);
-var Sr = class extends Q {
+var wr = class extends Q {
 	schema() {
 		return [{
 			name: "title",
@@ -10444,17 +10480,17 @@ var Sr = class extends Q {
 		return N(this.uiLang, `card.opt.${e}`);
 	}
 };
-Sr = B([m("zephyr-overview-card-editor-body")], Sr);
-function Cr(e, t) {
+wr = B([m("zephyr-overview-card-editor-body")], wr);
+function Tr(e, t) {
 	let n = ar(e);
 	return t ? n.map((e) => e.filter((e) => e.w >= 1)).filter((e) => e.length) : n;
 }
-var wr = class extends Y {
+var Er = class extends Y {
 	constructor(...e) {
-		super(...e), this.config = { type: "" }, this.subscribing = !1;
+		super(...e), this.config = { type: "" }, this.steady = new dr(), this.subscribing = !1;
 	}
 	get every() {
-		return pr;
+		return hr;
 	}
 	disconnectedCallback() {
 		super.disconnectedCallback();
@@ -10481,7 +10517,7 @@ var wr = class extends Y {
 		if (!e) return w`<ha-card
         >${this.error ? w`<p class="err">${this.error}</p>` : w`<div class="skel"></div>`}</ha-card
       >`;
-		let r = e.action ?? "standby", i = or(e), a = i !== null && Math.abs(i) >= 10 ? ` · ${this.w(Math.abs(i)).replace(" ", "\xA0")}` : "", o = e.grid_w === null ? [] : Cr(cr(e, "computed").paths, t.hide_zero === !0), s = e.grid_w === null ? null : rr(e.grid_w, this.locale), c = t.note !== !1, l = c ? Jn(e.excluded, this.uiLang, this.locale) : null, u = c ? nr(e.reason_code) : "hide";
+		let r = e.action ?? "standby", i = or(e), a = i !== null && Math.abs(i) >= 10 ? this.w(Math.abs(i)).replace(" ", "\xA0") : "", o = e.action ? this.tr(`action.${r}`) : this.tr("now.waiting"), s = !!(e.action && a), c = s ? this.steady.widest("power", a) : "", l = this.steady.widest("title", s ? `${o} · ${a}` : o), u = e.grid_w === null ? [] : Tr(cr(e, "computed").paths, t.hide_zero === !0), d = e.grid_w === null ? null : rr(e.grid_w, this.locale), f = d ? this.tr(`now.p1_${d.kind}`) : "", p = t.note !== !1, m = p ? Jn(e.excluded, this.uiLang, this.locale) : null, h = p ? nr(e.reason_code) : "hide";
 		return w`<ha-card
       class=${n === "none" ? "" : "tap"}
       @click=${(e) => {
@@ -10493,23 +10529,33 @@ var wr = class extends Y {
         >${t.title ?? this.tr("now.title")}
       </div>
       <div class="ntop">
-        <b class="nbig"
-          >${e.action ? this.tr(`action.${r}`) + a : this.tr("now.waiting")}</b
+        <b class="nbig steady-title" data-room=${l}
+          ><span
+            >${o}${s ? w` · <span class="steady" data-room=${c}>${a}</span>` : D}</span
+          ></b
         >
-        ${s ? w`<div class="p1 ${s.kind}">
-                <strong>${s.text}</strong>
-                <span>${this.tr(`now.p1_${s.kind}`)}</span>
+        ${d ? w`<div class="p1 ${d.kind}">
+                <strong
+                  class="steady"
+                  data-room=${this.steady.widest("p1", d.text)}
+                  >${d.text}</strong
+                >
+                <span
+                  class="steady"
+                  data-room=${this.steady.widest("p1_label", f)}
+                  >${f}</span
+                >
               </div>` : D}
       </div>
-      ${o.length ? w`<table class="nowrows">
-              ${o.map((e, t) => w`<tbody class=${t ? "out" : ""}>
+      ${u.length ? w`<table class="nowrows">
+              ${u.map((e, t) => w`<tbody class=${t ? "out" : ""}>
                     ${e.map((e) => this.row(e))}
                   </tbody>`)}
             </table>` : D}
-      ${l ? w`<p class=${l.allowed ? "airco allowed" : "airco"}>
-              ${l.text}${l.detail ? w`<span class="adetail">${l.detail}</span>` : D}
+      ${m ? w`<p class=${m.allowed ? "airco allowed" : "airco"}>
+              ${m.text}${m.detail ? w`<span class="adetail">${m.detail}</span>` : D}
             </p>` : D}
-      ${u !== "hide" && e.reason ? w`<p class=${u === "warn" ? "nownote warn" : "nownote"}>
+      ${h !== "hide" && e.reason ? w`<p class=${h === "warn" ? "nownote warn" : "nownote"}>
               ${e.reason[this.uiLang]}
             </p>` : D}
     </ha-card>`;
@@ -10517,14 +10563,17 @@ var wr = class extends Y {
 	row(e) {
 		return w`<tr class=${e.w >= 1 ? "" : "zero"}>
       <th scope="row">
-        <span class="sw" style="background:${Tr[e.from]}"></span
+        <span class="sw" style="background:${Dr[e.from]}"></span
         >${this.tr(`house.src_${e.from}`)} → ${this.tr(`house.dst_${e.to}`)}
       </th>
       <td>${this.w(e.w)}</td>
     </tr>`;
 	}
 	static {
-		this.styles = [...Y.styles, y`
+		this.styles = [
+			...Y.styles,
+			fr,
+			y`
       ha-card {
         padding: 14px 16px;
       }
@@ -10563,7 +10612,7 @@ var wr = class extends Y {
         white-space: nowrap;
       }
       .p1 strong {
-        display: block;
+        display: grid;
         font-family: var(--z-font-head);
         font-size: 20px;
         font-variant-numeric: tabular-nums;
@@ -10644,15 +10693,16 @@ var wr = class extends Y {
         border-radius: 12px;
         background: var(--z-track);
       }
-    `];
+    `
+		];
 	}
 };
-B([j({ attribute: !1 })], wr.prototype, "config", void 0), B([M()], wr.prototype, "now", void 0), wr = B([m("zephyr-now-card-body")], wr);
-var Tr = {
+B([j({ attribute: !1 })], Er.prototype, "config", void 0), B([M()], Er.prototype, "now", void 0), Er = B([m("zephyr-now-card-body")], Er);
+var Dr = {
 	sun: "var(--z-solar)",
 	grid: "var(--z-import)",
 	batt: "var(--z-deliver)"
-}, Er = class extends Q {
+}, Or = class extends Q {
 	schema() {
 		return [
 			{
@@ -10667,7 +10717,7 @@ var Tr = {
 				name: "note",
 				selector: { boolean: {} }
 			},
-			yr(this.uiLang, ["panel", "none"])
+			xr(this.uiLang, ["panel", "none"])
 		];
 	}
 	data(e) {
@@ -10686,5 +10736,5 @@ var Tr = {
 		return N(this.uiLang, `card.opt.${e}`);
 	}
 };
-Er = B([m("zephyr-now-card-editor-body")], Er);
-export { wr as ZephyrNowCardBody, Er as ZephyrNowCardEditorBody, $ as ZephyrOverviewCardBody, Sr as ZephyrOverviewCardEditorBody, X as ZephyrPricesCardBody, br as ZephyrPricesCardEditorBody, Z as ZephyrSetsCardBody, xr as ZephyrSetsCardEditorBody, Cr as nowCardRows, _r as packNumbers, hr as powerBar, gr as setsSummary, dr as solarRestToday };
+Or = B([m("zephyr-now-card-editor-body")], Or);
+export { Er as ZephyrNowCardBody, Or as ZephyrNowCardEditorBody, $ as ZephyrOverviewCardBody, wr as ZephyrOverviewCardEditorBody, X as ZephyrPricesCardBody, Sr as ZephyrPricesCardEditorBody, Z as ZephyrSetsCardBody, Cr as ZephyrSetsCardEditorBody, Tr as nowCardRows, yr as packNumbers, _r as powerBar, vr as setsSummary, pr as solarRestToday };
