@@ -1710,7 +1710,10 @@
       "test": "Er loopt een schrijftest.",
       "foreign": "{set} wordt nog door een ander systeem gestuurd. Zet dat eerst uit; live sturen kan 5 minuten nadat dat systeem stopte.",
       "elsewhere": "{set} zit ook in {integration}. Haal de set daar weg of zet die integratie uit; daarna kan live. Bij de Zendure-integratie (zendure_ha) kan het ook zo: zet daar Operation op Uit, dan leest die integratie alleen mee."
-    }
+    },
+    "shadow_title": "Naar schaduw?",
+    "shadow_text": "ZEPHYR stopt met sturen; de sets houden hun laatste stand. ZEPHYR blijft wel meten en plannen.",
+    "shadow_start": "Naar schaduw"
   },
   "diag": {
     "title": "Diagnose",
