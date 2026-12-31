@@ -68,3 +68,51 @@ async def test_send_now_drops_everything_waiting(hass: HomeAssistant) -> None:
     client.gate.set()
     assert await writer.send_now(POWER_2)
     assert client.writes == [POWER_1, POWER_2]
+
+
+async def test_send_now_and_the_queue_never_write_at_the_same_time(hass: HomeAssistant) -> None:
+    """Audit: a command queued while ``send_now`` waits for the set lands after it, not beside it."""
+    writer, client, _ = _writer(hass)
+    busy = 0
+    most = 0
+    real = client.write
+
+    async def write(serial: str, props: dict[str, int]) -> None:
+        nonlocal busy, most
+        busy += 1
+        most = max(most, busy)
+        await asyncio.sleep(0.01)
+        await real(serial, props)
+        busy -= 1
+
+    client.write = write  # type: ignore[method-assign]
+    now = hass.async_create_task(writer.send_now(POWER_1))
+    await asyncio.sleep(0)
+    writer.send(POWER_2, ["power"])
+    assert await now
+    await asyncio.sleep(0.05)  # the queue's own write (a background task) after it
+    await hass.async_block_till_done()
+    assert most == 1
+    assert client.writes == [POWER_1, POWER_2]
+
+
+async def test_an_unexpected_write_error_does_not_stop_the_queue(hass: HomeAssistant) -> None:
+    """Audit: an error other than the set's own (a client error, say) ended the queue's task."""
+    writer, client, _ = _writer(hass)
+    real = client.write
+    calls = 0
+
+    async def write(serial: str, props: dict[str, int]) -> None:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise RuntimeError("unexpected")
+        await real(serial, props)
+
+    client.write = write  # type: ignore[method-assign]
+    writer.send(POWER_1, ["power"])
+    await asyncio.sleep(0)
+    writer.send(LIMITS, ["soc_limits"])
+    await hass.async_block_till_done()
+    assert client.writes == [LIMITS]
+    assert len(writer.stats.failed) == 1

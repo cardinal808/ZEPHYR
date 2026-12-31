@@ -23,7 +23,7 @@ from homeassistant.helpers.event import async_call_later
 
 from .const import LOGGER
 from .coordinator import SetCoordinator
-from .core.client import ZendureConnectionError, ZendureError, ZendureTimeout
+from .core.client import ZendureConnectionError, ZendureTimeout
 
 HOUR = 3600.0
 SETTING_KEYS = frozenset({"minSoc", "socSet", "gridReverse"})
@@ -82,6 +82,9 @@ class SetWriter:
         self.coordinator = coordinator
         self.stats = WriteStats()
         self._queue: list[tuple[dict[str, int], list[str]]] = []
+        self._lock = asyncio.Lock()
+        """One write to the set at a time (audit): ``send_now`` and the queue both go through it,
+        so a newer command cannot overtake an older one on the way to the set."""
         self.last_props: dict[str, int] | None = None
         """The last command written successfully, and when (for checks against the reports)."""
         self.last_at: float | None = None
@@ -230,8 +233,9 @@ class SetWriter:
         report = data.report if data is not None else None
         before = (report.input_limit, report.output_limit) if report is not None else None
         try:
-            await self.coordinator.client.write(self.coordinator.serial, props)
-        except (ZendureError, ValueError) as err:
+            async with self._lock:
+                await self.coordinator.client.write(self.coordinator.serial, props)
+        except Exception as err:
             self.stats.failed.append(time.monotonic())
             self.stats.last_error = f"{type(err).__name__}: {err}"
             LOGGER.warning("Write to set %s failed: %s", self.coordinator.number, err)
