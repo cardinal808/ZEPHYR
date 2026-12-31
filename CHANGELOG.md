@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 2026.12.4
+Release of 2026.12.4b1 to 2026.12.4b2.
+
 ### 2026.12.4b2
 #### The last cost corrections and the cost CSV off the event loop
 - Correcting the last 48 hours of the cost log (a gap filled in, a refined quarter, a replaced price) now runs in the executor, like the other re-evaluations; two re-evaluations of the same month never run at the same time.
