@@ -203,6 +203,28 @@ async def test_command_left_running_in_shadow_mode_is_stopped(
     assert len(fake_sets.writes) == 1  # once
 
 
+async def test_a_failed_stop_of_a_left_command_is_tried_again(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """Audit: the set does not take the 0 W → no notice that it stopped, and it is tried again."""
+    entry = await _install_with_p1(hass, fake_sets)
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "live_off_after_restart": True})
+    await hass.async_block_till_done()
+    control = entry.runtime_data.control
+    next(iter(control.writers.values())).last_limits = {"inputLimit": 0, "outputLimit": 760}
+    await _restart(hass, entry)
+    fake_sets.writes.clear()
+    fake_sets.refuse_writes = 1
+    await _run(hass, freezer, 30)
+    await _run(hass, freezer, 45)
+    zero = {"inputLimit": 0, "outputLimit": 0, "smartMode": 1}
+    assert [p for _, p in fake_sets.writes] == [zero, zero]  # refused, then tried again
+    assert len(entry.runtime_data.control.leftover_stopped) == 1  # only the stop that worked
+    assert ir.async_get(hass).async_get_issue(DOMAIN, "leftover_stopped") is not None
+    await _run(hass, freezer, 60)
+    assert len(fake_sets.writes) == 2
+
+
 async def test_fixed_value_that_was_not_zephyrs_own_is_left_alone(
     hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
 ) -> None:

@@ -68,3 +68,12 @@ async def test_send_now_drops_everything_waiting(hass: HomeAssistant) -> None:
     client.gate.set()
     assert await writer.send_now(POWER_2)
     assert client.writes == [POWER_1, POWER_2]
+
+
+async def test_write_counts_older_than_a_day_go_without_the_diagnostics(hass: HomeAssistant) -> None:
+    """Audit: the 24 h counts were only trimmed when the diagnostics were read: a slow leak."""
+    writer, _client, _ = _writer(hass)
+    for at in (0.0, 1.0, 2.0):
+        writer.stats.add(writer.stats.ok, at)
+    writer.stats.add(writer.stats.ok, 2.0 + 24 * 3600)
+    assert list(writer.stats.ok) == [2.0, 2.0 + 24 * 3600]

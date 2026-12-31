@@ -15,7 +15,7 @@ from unittest.mock import patch
 import pytest
 
 from conftest import load_fixture
-from custom_components.zephyr.core.client import ZendureTimeout
+from custom_components.zephyr.core.client import ZendureResponseError, ZendureTimeout
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
@@ -76,6 +76,8 @@ class FakeSets:
         self.writes: list[tuple[str, dict[str, int]]] = []
         self.apply = False
         """The sets carry the written limits out in their next report (M7c tests with several sets)."""
+        self.refuse_writes = 0
+        """The next writes the set refuses (an error answer); counted down per write."""
 
     def add(self, host: str, fixture: str, serial: str | None = None, **props: Any) -> dict[str, Any]:
         data = copy.deepcopy(load_fixture(fixture))
@@ -119,6 +121,9 @@ def fake_sets() -> Generator[FakeSets]:
 
     async def write(client: Any, serial: str, props: dict[str, int]) -> None:
         fake.writes.append((serial, dict(props)))
+        if fake.refuse_writes > 0:
+            fake.refuse_writes -= 1
+            raise ZendureResponseError("simulated refusal")
         if fake.apply:
             for answer in fake.answers.values():
                 if isinstance(answer, dict) and answer.get("sn") == serial:
