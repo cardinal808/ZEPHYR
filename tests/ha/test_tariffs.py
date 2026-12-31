@@ -36,6 +36,18 @@ from .test_costs import _run, _setup
 REAL_FETCH = TariffProvider.async_fetch
 
 
+@pytest.fixture(autouse=True)
+def _a_stable_release() -> Any:
+    """These tests are about a stable release; the manifest on main is a beta after a nightly."""
+    from unittest.mock import patch
+
+    async def stable(_hass: HomeAssistant) -> str:
+        return "2026.12.3"
+
+    with patch("custom_components.zephyr.tariff_provider.async_own_version", stable):
+        yield
+
+
 def _shipped() -> dict[str, Any]:
     return copy.deepcopy(json.loads(SHIPPED.read_text(encoding="utf-8")))
 

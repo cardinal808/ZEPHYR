@@ -82,7 +82,7 @@ class PricesMixin(CostRecorderBase):
             corrections[record["start"]] = {"market": price}
             causes = [c for c in record.get("fill_causes") or [] if c != "price"]
             updates[record["start"]] = {"price_source": source, "fill_causes": causes}
-        if corrections and self._correct(corrections, updates):
+        if corrections and await self._correct(corrections, updates):
             self._summaries.clear()
             assert self.current_month is not None
             self._save_month(self.current_month, self.current)

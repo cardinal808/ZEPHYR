@@ -15,7 +15,7 @@ from .const import (
     LOGGER,
 )
 from .core.cost_correction import MAX_AGE as MAX_CORRECTION_AGE
-from .core.cost_correction import day_delta, gap_shares, reevaluate
+from .core.cost_correction import day_delta, gap_shares
 from .core.costs import (
     refresh_content,
 )
@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     pass
 
 from .cost_const import _days_in_month
+from .cost_offloop import async_reevaluate
 from .cost_recorder_base import CostRecorderBase
 
 
@@ -92,9 +93,9 @@ class CorrectionsMixin(CostRecorderBase):
         self._short_gap_quarters = {q for q in corrections if q not in long_quarters}
         return corrections, filled
 
-    def _correct(self, corrections: dict[str, dict[str, float]], updates: Mapping[str, Mapping[str, Any]]) -> bool:
+    async def _correct(self, corrections: dict[str, dict[str, float]], updates: Mapping[str, Mapping[str, Any]]) -> bool:
         """Evaluate again with ``corrections`` and then set ``updates`` (fields per quarter)."""
-        if not self._apply_corrections(corrections):
+        if not await self._apply_corrections(corrections):
             return False
         for quarter, fields in updates.items():
             stored = self._record_at(datetime.fromisoformat(quarter))
@@ -107,19 +108,21 @@ class CorrectionsMixin(CostRecorderBase):
             day_delta(self.days.setdefault(day, {}), before, stored)
         return True
 
-    def _apply_corrections(self, corrections: dict[str, dict[str, float]]) -> bool:
-        """Evaluate the current month again from the first corrected quarter; update days and pools."""
+    async def _apply_corrections(self, corrections: dict[str, dict[str, float]]) -> bool:
+        """Evaluate the current month again from the first corrected quarter; update days and pools.
+        In the executor (review: no long loops on the event loop), like the other re-evaluations."""
         tz = dt_util.get_default_time_zone()
-        result = reevaluate(
+        short, self._short_gap_quarters = self._short_gap_quarters, set()
+        result = await async_reevaluate(
+            self.hass,
             self.current,
             corrections,
             self.tariffs.tariffs_for,
             _days_in_month,
             tz,
             dt_util.utcnow().isoformat(timespec="seconds"),
-            short=self._short_gap_quarters,
+            short,
         )
-        self._short_gap_quarters = set()
         if result is None:
             LOGGER.debug("Cost log: gap correction not possible (quarters missing or from before 0.8.31): %s", corrections)
             return False
