@@ -61,9 +61,17 @@ class LeftoverMixin(ControlBase):
             self.hass.async_create_task(self._stop_leftover(key, report.input_limit, report.output_limit, watch["reason"]))
 
     async def _stop_leftover(self, key: str, charge: int, deliver: int, reason: str) -> None:
-        await self._write_now(key, power_command(0, include_ac_mode=False), "power")
+        number = self.runtime.coordinators[key].number  # B18: the set's number in the log, not its serial
+        if not await self._write_now(key, power_command(0, include_ac_mode=False), "power"):
+            # Audit: the set did not take the 0 W (offline just after a restart, say). Not
+            # stopped: try again at the next check, and no notice that says it stopped.
+            watch = self._leftover
+            if watch is not None:
+                watch["stopped"].pop(key, None)
+            LOGGER.warning("After the restart set %s still runs its last command in shadow mode; stopping it failed, trying again", number)
+            return
         what = f"charging {charge} W" if charge > 0 else f"delivering {deliver} W"
-        LOGGER.warning("After the restart set %s still ran its last command (%s) in shadow mode: 0 W", key, what)
+        LOGGER.warning("After the restart set %s still ran its last command (%s) in shadow mode: 0 W", number, what)
         self._log_event("leftover_stopped", set=key, charge=charge, deliver=deliver, reason=reason)
         self.leftover_stopped.append(
             {"time": dt_util.utcnow().isoformat(timespec="seconds"), "set": key, "charge": charge, "deliver": deliver, "reason": reason}

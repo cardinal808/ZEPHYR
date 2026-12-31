@@ -205,7 +205,7 @@ class LiveChecksMixin(ControlBase):
             ) and self._uncertain_seen.get(key) != report.timestamp:
                 # Issue #585: the report shows a command that got no answer: the set carried it out.
                 self._uncertain_seen[key] = report.timestamp
-                writer.stats.uncertain_matches.append(now)
+                writer.stats.add(writer.stats.uncertain_matches, now)
                 self._log_event(
                     "uncertain_applied", set=self.runtime.coordinators[key].number, reported=[report.input_limit, report.output_limit]
                 )
@@ -292,7 +292,7 @@ class LiveChecksMixin(ControlBase):
             self._checked_report[key] = report.timestamp
             reverted = writer.last_props.get("smartMode") == 1 and report.smart_mode == 0
             if reverted and not self._reverted.get(key):
-                writer.stats.smartmode_reverted.append(now)
+                writer.stats.add(writer.stats.smartmode_reverted, now)
             self._reverted[key] = reverted
             self._smartmode_issue(key, now)
             if ac_mismatch:
