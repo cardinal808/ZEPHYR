@@ -1,0 +1,2 @@
+### Charging from solar: the window can fill with a meter every 2 seconds
+With a meter that reports every 2 seconds, the 30-second window for a lasting surplus covered at most 28 seconds after pruning, a little below the 29 seconds it asked. Whether it ever started depended on hundredths of a second in the timestamps: a surplus of 2.4 kW could wait 20 minutes. The window now keeps the sample at its start, so it fills once there is data for 30 seconds.

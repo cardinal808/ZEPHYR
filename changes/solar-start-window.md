@@ -1,4 +1,0 @@
-### Charging from solar: a lasting surplus is no longer missed
-- **The main cause:** with a meter that reports every 2 seconds, the 30-second window for a lasting surplus covered at most 28 seconds after pruning, a little below the 29 seconds it asked. Whether it ever started depended on hundredths of a second in the timestamps: a surplus of 2.4 kW could wait 20 minutes. The window now keeps the sample at its start, so it fills once there is data for 30 seconds.
-- Every idle sample counts in the window: a moment without surplus lowers the average instead of starting the window over, and a reset keeps it. It is the average over the window, as the setting says.
-- The diagnostics show when and why the window was emptied (`solar_window_restarts`), and the reason *not yet lasting* says how many seconds of the window have passed.
