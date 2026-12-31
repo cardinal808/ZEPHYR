@@ -250,7 +250,7 @@
     "sell_split": "In de staaf",
     "sell_line": "Als lijn",
     "sell_off": "Uit",
-    "legend_sell_part": "Teruglevering (volle kleur; het lichte deel erboven is het verschil)",
+    "legend_sell_part": "Teruglevering (vaag onderste deel; erboven het verschil)",
     "tip_spread": "Verschil {price}"
   },
   "blocks": {
@@ -1688,7 +1688,7 @@
     "vac_cal_none": "Geen vakantie in de agenda in de komende 30 dagen.",
     "sell_view": {
       "label": "Terugleverprijs in de prijsgrafiek",
-      "help": "Als onderste deel van elke staaf in volle kleur (het lichte deel erboven is het verschil met de inkoopprijs), als lijn, of niet. Geldt voor deze browser; de prijzenkaart heeft een eigen optie."
+      "help": "Als vaag onderste deel van elke staaf (het deel erboven in volle kleur is het verschil met de inkoopprijs), als lijn, of niet. Geldt voor deze browser; de prijzenkaart heeft een eigen optie."
     }
   },
   "airco": {
