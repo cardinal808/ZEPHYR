@@ -117,3 +117,24 @@ describe("plan feedback", () => {
     expect(takeBest("airco_2", { best: null } as FlexLoad, d)).toBeNull();
   });
 });
+
+describe("reservation dialog draft", () => {
+  it("keeps the draft being edited; makes one only when the dialog opens", async () => {
+    const { openDraft, shiftEnd } = await import("../src/reservation");
+    const now = fromLocalInput("2026-12-31T07:00", tz);
+    const fresh = openDraft(undefined, null, false, null, now, tz);
+    expect(fresh.start).toBe("2027-01-01T01:00");
+    // The user picks 2 January and another battery choice: an update must not undo that.
+    const moved = shiftEnd(fresh.start, "2027-01-02T01:00", fresh.end, tz);
+    const edited: ReserveDraft = {
+      ...fresh,
+      start: "2027-01-02T01:00",
+      end: moved.end,
+      battery: "limit",
+    };
+    const kept = openDraft(edited, null, false, null, now, tz);
+    expect(kept).toBe(edited);
+    expect(kept.end).toBe("2027-01-02T05:00");
+    expect(kept.battery).toBe("limit");
+  });
+});
