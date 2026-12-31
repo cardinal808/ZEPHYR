@@ -4891,7 +4891,7 @@ var H = class extends A {
       ${this.embedded ? D : n("var(--z-solar)", "plan.legend_solar")}
       ${this.embedded ? D : n("var(--z-solar-over)", "plan.legend_solar_over")}
       ${this.sellMode() === "split" ? n("color-mix(in srgb, var(--z-bar) 45%, var(--z-card))", "plan.legend_sell_part") : D}
-      ${this.sellMode() === "line" ? n("color-mix(in srgb, var(--z-text) 55%, transparent)", "plan.legend_sell", "sw thin") : D}
+      ${this.sellMode() === "line" ? n("color-mix(in srgb, var(--z-text) 60%, var(--z-card))", "plan.legend_sell", "sw thin") : D}
       ${t ? n("var(--z-red, #d64545)", "plan.legend_negative") : D}
       ${e.some((e) => e.bonus_pct) ? n("var(--z-bonus)", "plan.legend_bonus", "sw thin") : D}
       ${(this.view?.flex ?? []).length ? n("var(--z-flex)", "plan.legend_flex") : D}
@@ -5277,7 +5277,7 @@ var H = class extends A {
       }
       .sline {
         fill: none;
-        stroke: color-mix(in srgb, var(--z-text) 55%, transparent);
+        stroke: color-mix(in srgb, var(--z-text) 60%, var(--z-card));
         stroke-width: 1.5px;
         vector-effect: non-scaling-stroke;
       }

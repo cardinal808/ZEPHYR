@@ -1304,7 +1304,7 @@ export class ZephyrPricesPlan extends LitElement {
       ${this.embedded ? nothing : item("var(--z-solar)", "plan.legend_solar")}
       ${this.embedded ? nothing : item("var(--z-solar-over)", "plan.legend_solar_over")}
       ${this.sellMode() === "split" ? item("color-mix(in srgb, var(--z-bar) 45%, var(--z-card))", "plan.legend_sell_part") : nothing}
-      ${this.sellMode() === "line" ? item("color-mix(in srgb, var(--z-text) 55%, transparent)", "plan.legend_sell", "sw thin") : nothing}
+      ${this.sellMode() === "line" ? item("color-mix(in srgb, var(--z-text) 60%, var(--z-card))", "plan.legend_sell", "sw thin") : nothing}
       ${negative ? item("var(--z-red, #d64545)", "plan.legend_negative") : nothing}
       ${quarters.some((q) => q.bonus_pct) ? item("var(--z-bonus)", "plan.legend_bonus", "sw thin") : nothing}
       ${(this.view?.flex ?? []).length ? item("var(--z-flex)", "plan.legend_flex") : nothing}
@@ -1696,7 +1696,7 @@ export class ZephyrPricesPlan extends LitElement {
       }
       .sline {
         fill: none;
-        stroke: color-mix(in srgb, var(--z-text) 55%, transparent);
+        stroke: color-mix(in srgb, var(--z-text) 60%, var(--z-card));
         stroke-width: 1.5px;
         vector-effect: non-scaling-stroke;
       }

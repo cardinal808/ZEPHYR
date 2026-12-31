@@ -3724,7 +3724,7 @@ function mt(e, t) {
 	return r && pt.has(r) ? I(t, `ws_errors.${r}`, n.translation_placeholders ?? {}) : n.message ?? String(e);
 }
 // src/build.ts
-var ht = "zephyr-build:53e33678708e", gt = ht.slice(13);
+var ht = "zephyr-build:ffbfa26a67b6", gt = ht.slice(13);
 function _t(e) {
 	return !!e && gt !== "dev" && e !== gt;
 }
@@ -5124,7 +5124,7 @@ var B = class extends w {
       ${this.embedded ? C : n("var(--z-solar)", "plan.legend_solar")}
       ${this.embedded ? C : n("var(--z-solar-over)", "plan.legend_solar_over")}
       ${this.sellMode() === "split" ? n("color-mix(in srgb, var(--z-bar) 45%, var(--z-card))", "plan.legend_sell_part") : C}
-      ${this.sellMode() === "line" ? n("color-mix(in srgb, var(--z-text) 55%, transparent)", "plan.legend_sell", "sw thin") : C}
+      ${this.sellMode() === "line" ? n("color-mix(in srgb, var(--z-text) 60%, var(--z-card))", "plan.legend_sell", "sw thin") : C}
       ${t ? n("var(--z-red, #d64545)", "plan.legend_negative") : C}
       ${e.some((e) => e.bonus_pct) ? n("var(--z-bonus)", "plan.legend_bonus", "sw thin") : C}
       ${(this.view?.flex ?? []).length ? n("var(--z-flex)", "plan.legend_flex") : C}
@@ -5510,7 +5510,7 @@ var B = class extends w {
       }
       .sline {
         fill: none;
-        stroke: color-mix(in srgb, var(--z-text) 55%, transparent);
+        stroke: color-mix(in srgb, var(--z-text) 60%, var(--z-card));
         stroke-width: 1.5px;
         vector-effect: non-scaling-stroke;
       }
