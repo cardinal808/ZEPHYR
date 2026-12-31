@@ -58,6 +58,30 @@ import { actionFill } from "./theme";
 import { sellLines } from "./price-hours";
 
 const PERIOD_KEY = "zephyr.period";
+const SELL_KEY = "zephyr.sell_view";
+
+/** How the export price shows in the price chart (mock 31-12): the lower part of each bar
+ * (`split`, default), a light line over the bars (`line`), or not at all. */
+export type SellView = "split" | "line" | "off";
+
+export function storedSellView(): SellView {
+  try {
+    const v = window.localStorage.getItem(SELL_KEY);
+    return v === "line" || v === "off" ? v : "split";
+  } catch {
+    return "split";
+  }
+}
+
+/** The part of a bar that is the export price: from 0 to the export price, capped at the import
+ * price. Null when there is no positive export price under a positive import price to show. */
+export function sellPart(
+  buy: number | null,
+  sell: number | null,
+): { value: number; over: boolean } | null {
+  if (buy === null || sell === null || buy <= 0 || sell <= 0) return null;
+  return { value: Math.min(sell, buy), over: sell >= buy };
+}
 /** Hours as a short number (1, 1,5). */
 const numberText = (v: number, locale: string): string =>
   numberFormat(locale, { maximumFractionDigits: 2 }).format(v);
@@ -105,8 +129,8 @@ export interface CardOpts {
   colors?: "price" | "action" | "mono";
   compact?: boolean;
   height?: number;
-  /** The export price as a line over the bars (the expanded card). */
-  sell?: boolean;
+  /** How the export price shows (mock 31-12); missing = `split`. */
+  sell?: SellView;
 }
 
 /** What the card shows, from its options: `compact` turns labels, axis, summary and legend off,
@@ -171,6 +195,8 @@ export class ZephyrPricesPlan extends LitElement {
   @property({ attribute: false }) opts: CardOpts = {};
   /** Chosen period; the panel keeps it, so the cards below follow it too. */
   @property({ attribute: false }) period: Period = storedPeriod();
+  /** The panel's own choice for the export price (the card takes it from its options). */
+  @state() private sellView: SellView = storedSellView();
   @state() private sel: number | null = null;
   /** The (i) on the chart: what the bars, the dashed line and the band of the forecast mean. */
   @state() private fcInfo = false;
@@ -259,6 +285,46 @@ export class ZephyrPricesPlan extends LitElement {
   }
 
   /** The period buttons, *Alles* only when there is a third day. */
+  private sellMode(): SellView {
+    return this.embedded ? (this.opts.sell ?? "split") : this.sellView;
+  }
+
+  private pickSell(v: SellView): void {
+    this.sellView = v;
+    try {
+      window.localStorage.setItem(SELL_KEY, v);
+    } catch {
+      // private mode: only for this view
+    }
+  }
+
+  /** The panel's choice under the legend: the export price as part of the bar, a line, or off. */
+  private renderSellChoice(): TemplateResult {
+    const opts: [SellView, string][] = [
+      ["split", "plan.sell_split"],
+      ["line", "plan.sell_line"],
+      ["off", "plan.sell_off"],
+    ];
+    return html`<div
+      class="sellpick"
+      role="group"
+      aria-label=${this.tr("plan.sell_view")}
+    >
+      <span class="muted">${this.tr("plan.sell_view")}</span>
+      ${opts.map(
+        ([v, key]) =>
+          html`<button
+            type="button"
+            class=${this.sellView === v ? "on" : ""}
+            aria-pressed=${this.sellView === v ? "true" : "false"}
+            @click=${() => this.pickSell(v)}
+          >
+            ${this.tr(key)}
+          </button>`,
+      )}
+    </div>`;
+  }
+
   private periods(): [Period, string][] {
     return PERIODS.filter(([p]) => p !== "all" || this.hasMoreDays()).map(
       ([p, key]): [Period, string] =>
@@ -353,7 +419,7 @@ export class ZephyrPricesPlan extends LitElement {
       </div>
       ${this.notes(view, tomorrow)}${this.forecastNotes(view, quarters)}
       ${quarters.length ? this.chart(quarters) : html`<p class="empty">${this.tr("plan.no_quarters")}</p>`}
-      ${this.legend(quarters)}
+      ${this.legend(quarters)} ${this.renderSellChoice()}
     </section>`;
   }
 
@@ -834,6 +900,7 @@ export class ZephyrPricesPlan extends LitElement {
       });
     }
     const compact = this.embedded;
+    const sellMode = this.sellMode();
     // The dashboard card's options; the panel shows everything.
     const show = compact
       ? cardShows(this.opts)
@@ -904,10 +971,13 @@ export class ZephyrPricesPlan extends LitElement {
                     ? null
                     : bandColor(priceBand.get(q.start));
             const neg = q.sell !== null && q.sell < 0 ? bar(q.sell, s) : null;
+            const part = sellMode === "split" ? sellPart(q.buy, q.sell) : null;
+            const split = part ? bar(part.value, s) : null;
             return html`<div
                 class=${cls}
                 style="left:${pct(i)};width:${pct(1)};bottom:${b.bottom}%;height:${b.height}%${tint ? `;--bar:${tint}` : ""}"
               ></div>
+              ${split ? html`<div class=${`sbar${q.past ? " past" : ""}${part?.over ? " over" : ""}`} style="left:${pct(i)};width:${pct(1)};bottom:${split.bottom}%;height:${split.height}%${tint ? `;--bar:${tint}` : ""}"></div>` : nothing}
               ${neg ? html`<div class=${`neg${q.past ? " past" : ""}`} style="left:${pct(i)};width:${pct(1)};bottom:${neg.bottom}%;height:${neg.height}%"></div>` : nothing}
               ${q.bonus_pct ? html`<span class=${`bonus${q.past ? " past" : ""}`} style="left:${pct(i)};width:${pct(1)}"></span>` : nothing}
               ${(q.curtail_kwh ?? 0) > 0 ? html`<span class="cut" style="left:${pct(i + 0.5)}" title=${this.tr("plan.curtail_mark")}></span>` : nothing}`;
@@ -918,7 +988,7 @@ export class ZephyrPricesPlan extends LitElement {
             aria-hidden="true"
           >
             ${forecastPaths(quarters, this.forecastSlots(), s).map((f) => svg`<polygon class="fband" points=${f.band}></polygon><polyline class="fline" points=${f.line}></polyline>`)}
-            ${compact && this.opts.sell ? sellLines(quarters, s).map((p) => svg`<polyline class="sline" points=${p}></polyline>`) : nothing}
+            ${sellMode === "line" ? sellLines(quarters, s).map((p) => svg`<polyline class="sline" points=${p}></polyline>`) : nothing}
             ${show.soc ? pastLines.map((p) => svg`<polyline class="halo" points=${p}></polyline><polyline class="soc measured" points=${p}></polyline>`) : nothing}
             ${show.soc && pts ? svg`<polyline class="halo" points=${pts}></polyline><polyline class="soc" points=${pts}></polyline>` : nothing}
           </svg>
@@ -1153,6 +1223,13 @@ export class ZephyrPricesPlan extends LitElement {
                 >${this.tr(q.bonus_pct ? "plan.tip_sell_bonus" : "plan.tip_sell", { price: euro(q.sell as number, this.locale), pct: q.bonus_pct ?? 0 })}</span
               >
               ${
+                q.sell !== null
+                  ? html`<span class="muted"
+                      >${this.tr("plan.tip_spread", { price: euro(q.buy - q.sell, this.locale) })}</span
+                    >`
+                  : nothing
+              }
+              ${
                 (q.curtail_kwh ?? 0) > 0
                   ? html`<span
                       >${this.tr("plan.tip_curtail", { price: euro(q.sell as number, this.locale), kwh: kwh(q.curtail_kwh ?? 0, this.locale, 1) })}</span
@@ -1248,7 +1325,8 @@ export class ZephyrPricesPlan extends LitElement {
       ${quarters.some((q) => q.empty && !q.past) ? item(actionFill("empty"), "plan.legend_empty") : nothing}
       ${this.embedded ? nothing : item("var(--z-solar)", "plan.legend_solar")}
       ${this.embedded ? nothing : item("var(--z-solar-over)", "plan.legend_solar_over")}
-      ${this.embedded && this.opts.sell ? item("var(--z-export)", "plan.legend_sell", "sw thin") : nothing}
+      ${this.sellMode() === "split" ? item("color-mix(in srgb, var(--z-bar) 50%, #000)", "plan.legend_sell_part") : nothing}
+      ${this.sellMode() === "line" ? item("var(--z-text)", "plan.legend_sell", "sw thin") : nothing}
       ${negative ? item("var(--z-red, #d64545)", "plan.legend_negative") : nothing}
       ${quarters.some((q) => q.bonus_pct) ? item("var(--z-bonus)", "plan.legend_bonus", "sw thin") : nothing}
       ${(this.view?.flex ?? []).length ? item("var(--z-flex)", "plan.legend_flex") : nothing}
@@ -1620,9 +1698,47 @@ export class ZephyrPricesPlan extends LitElement {
       .bar.past {
         opacity: 0.4;
       }
+      .sbar {
+        position: absolute;
+        box-sizing: border-box;
+        border-left: 0.5px solid var(--z-card);
+        /* The same colour as its bar, darker: one bar, two parts. Not the export action colour,
+           which the legend already uses for *Terugleveren*. */
+        background: color-mix(in srgb, var(--bar, var(--z-bar)) 50%, #000);
+        pointer-events: none;
+      }
+      .sellpick {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+        margin-top: 8px;
+        font-size: 12px;
+      }
+      .sellpick .muted {
+        margin-right: 4px;
+      }
+      .sellpick button {
+        min-height: 28px;
+        padding: 2px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--z-border);
+        background: transparent;
+        color: var(--z-muted);
+        font: inherit;
+        cursor: pointer;
+      }
+      .sellpick button.on {
+        background: var(--z-text);
+        color: var(--z-card);
+        border-color: var(--z-text);
+      }
+      .sbar.past {
+        opacity: 0.45;
+      }
       .sline {
         fill: none;
-        stroke: var(--z-export);
+        stroke: var(--z-text);
         stroke-width: 2px;
         vector-effect: non-scaling-stroke;
       }

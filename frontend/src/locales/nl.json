@@ -246,7 +246,13 @@
     "own_line_parts": "{name} · {from}–{to} in {n} delen · {kw} kW · {kwh} · ± {cost}",
     "tip_own": "{name}: {kw} kW, door ZEPHYR gepland",
     "legend_own": "Door ZEPHYR gepland",
-    "legend_sell": "Terugleverprijs"
+    "legend_sell": "Terugleverprijs",
+    "sell_view": "Teruglevering",
+    "sell_split": "In de staaf",
+    "sell_line": "Als lijn",
+    "sell_off": "Uit",
+    "legend_sell_part": "Teruglevering (donker deel van de staaf)",
+    "tip_spread": "Verschil {price}"
   },
   "blocks": {
     "title": "Blokken",
@@ -2684,7 +2690,11 @@
       "tap_panel": "Naar het ZEPHYR-paneel",
       "tap_none": "Niets",
       "hide_zero": "Rijen met 0 W verbergen",
-      "note": "Melding onderaan (bijv. airco)"
+      "note": "Melding onderaan (bijv. airco)",
+      "sell": "Terugleverprijs",
+      "sell_split": "In de staaf (onderste deel)",
+      "sell_line": "Als lijn",
+      "sell_off": "Niet tonen"
     },
     "prices_short": "Prijzen",
     "now_short": "nu",
