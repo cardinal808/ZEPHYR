@@ -37,6 +37,23 @@ EVENT_AVOID_CHANGED: Final = "zephyr_avoid_changed"
 """OPDRACHT-zephyr-api-avoid: the blocks to avoid of a load moved (or were cleared)."""
 
 
+BATTERY_CHOICES = frozenset({"free", "no_charge", "hold", "limit"})
+
+
+def _choice(raw: dict[str, Any]) -> dict[str, Any]:
+    """The battery rule of a reservation: what the next one starts with."""
+
+    def number(key: str) -> float | None:
+        value = raw.get(key)
+        return float(value) if isinstance(value, (int, float)) else None
+
+    return {
+        "battery": raw["battery"],
+        "battery_max_charge_w": number("battery_max_charge_w"),
+        "battery_max_charge_w_per_set": number("battery_max_charge_w_per_set"),
+    }
+
+
 class FlexibleManager:
     """The requests for flexible loads and their latest placement."""
 
@@ -64,6 +81,10 @@ class FlexibleManager:
         self.avoid: dict[str, AvoidRequest] = {}
         """OPDRACHT-zephyr-api-avoid: per load the expensive moments it may be off or lower."""
         self.avoid_plans: dict[str, AvoidPlan] = {}
+        self.battery_choice: dict[str, dict[str, Any]] = {}
+        """OPDRACHT-ui-reservering-en-vakantiedata §2: per large consumer the battery rule of its last
+        reservation by hand (``origin: manual``), the default of the next one. Kept after the
+        reservation ends or is removed."""
         self._avoid_fired: dict[str, tuple[Any, ...]] = {}
         """Per load what the last ``zephyr_plan_feedback`` said."""
         """Per load what the last event said (blocks, reachable), so only a change fires one."""
@@ -93,6 +114,9 @@ class FlexibleManager:
             with contextlib.suppress(KeyError, TypeError, ValueError):
                 if load in self.avoid:
                     self.avoid_plans[str(load)] = AvoidPlan(str(load), [AvoidBlock.from_dict(b) for b in raw])
+        for key, raw in (stored.get("battery_choice") or {}).items():
+            if isinstance(raw, dict) and raw.get("battery") in BATTERY_CHOICES:
+                self.battery_choice[str(key)] = _choice(raw)
         for key, raw in (stored.get("watches") or {}).items():
             with contextlib.suppress(TypeError, ValueError, AttributeError):
                 self.watches[str(key)] = ReleaseWatch.from_dict(raw)
@@ -228,6 +252,7 @@ class FlexibleManager:
             "watches": {k: w.as_dict() for k, w in self.watches.items() if k in self.requests},
             "avoid": [r.as_dict() for r in self.avoid.values()],
             "avoid_blocks": {k: [b.as_dict() for b in p.blocks] for k, p in self.avoid_plans.items() if k in self.avoid},
+            "battery_choice": self.battery_choice,
         }
         self.hass.async_create_task(self._store.async_save(data), "zephyr: save flexible loads")
 
@@ -243,6 +268,9 @@ class FlexibleManager:
         self.requests[req.load] = req
         if req.consumer:
             self.linked[req.consumer] = dt_util.utcnow()
+            if req.fixed and req.origin == "manual" and req.battery in BATTERY_CHOICES:
+                # A reservation by hand: its battery rule is the default of the next one.
+                self.battery_choice[req.consumer] = _choice(req.as_dict())
         # Fixed blocks: another planner steers the load, so no target power or run-now entities.
         if new and not req.fixed:
             for listener in list(self._new_load):
@@ -377,4 +405,8 @@ class FlexibleManager:
             loads.setdefault(load, {}).update(
                 {"avoid_blocks": view["blocks"], "avoid_saving_eur": view["saving_eur"], "avoid_request": wish.as_dict()}
             )
-        return {"planned_at": self.planned_at.isoformat() if self.planned_at else None, "loads": loads}
+        return {
+            "planned_at": self.planned_at.isoformat() if self.planned_at else None,
+            "loads": loads,
+            "battery_choice": dict(self.battery_choice),
+        }

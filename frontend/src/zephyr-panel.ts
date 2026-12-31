@@ -79,7 +79,7 @@ import { blockerText, type EventsView } from "./diag";
 import { setLabel, setNames, socBand, socFill } from "./sets";
 import "./reservation";
 import { missingImportMarkup } from "./settings";
-import { type FlexLoad, loadKey } from "./reservation";
+import { type BatteryChoice, type FlexLoad, loadKey } from "./reservation";
 import "./diagnostics";
 import "./savings";
 import "./appliances";
@@ -877,13 +877,20 @@ export class ZephyrPanel extends LitElement {
 
   /** OPDRACHT-ui-reservering: the fixed charging reservations (``get_plan`` → ``flexible.loads``). */
   @state() private flexLoads: Record<string, FlexLoad> = {};
+  /** Per charge point the battery rule of its last reservation by hand. */
+  @state() private batteryChoice: Record<string, BatteryChoice> = {};
   @state() private reserveFor: string | null = null;
 
   private async loadFlexible(): Promise<void> {
     if (!this.hass) return;
     try {
       const r = await this.hass.callWS<{
-        response?: { flexible?: { loads?: Record<string, FlexLoad> } | null };
+        response?: {
+          flexible?: {
+            loads?: Record<string, FlexLoad>;
+            battery_choice?: Record<string, BatteryChoice>;
+          } | null;
+        };
       }>({
         type: "call_service",
         domain: "zephyr",
@@ -892,6 +899,7 @@ export class ZephyrPanel extends LitElement {
         return_response: true,
       });
       this.flexLoads = r.response?.flexible?.loads ?? {};
+      this.batteryChoice = r.response?.flexible?.battery_choice ?? {};
     } catch {
       // An older backend or no plan yet: no reservations to show.
     }
@@ -1096,6 +1104,7 @@ export class ZephyrPanel extends LitElement {
               .hasMeter=${open.hasMeter}
               .measuredMaxW=${open.maxW}
               .saved=${this.flexLoads[loadKey(open.id)] ?? null}
+              .lastChoice=${this.batteryChoice[open.id] ?? null}
               .save=${this.saveReservation}
               .clear=${this.clearReservation}
               @close=${() => (this.reserveFor = null)}

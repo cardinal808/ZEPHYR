@@ -3724,7 +3724,7 @@ function mt(e, t) {
 	return r && pt.has(r) ? I(t, `ws_errors.${r}`, n.translation_placeholders ?? {}) : n.message ?? String(e);
 }
 // src/build.ts
-var ht = "zephyr-build:ffbfa26a67b6", gt = ht.slice(13);
+var ht = "zephyr-build:6c9160581e90", gt = ht.slice(13);
 function _t(e) {
 	return !!e && gt !== "dev" && e !== gt;
 }
@@ -19375,15 +19375,15 @@ function _c(e, t) {
 		end: fc(n + 144e5, t)
 	};
 }
-function vc(e, t, n, r, i, a) {
-	return e ?? yc(t, n, r, i, a);
+function vc(e, t, n, r, i, a, o = null) {
+	return e ?? yc(t, n, r, i, a, o);
 }
-function yc(e, t, n, r, i) {
-	let a = e?.request?.fixed_blocks?.[0];
-	return a ? {
-		start: fc(Date.parse(a.start), i),
-		end: fc(Date.parse(a.end), i),
-		power_w: a.power_w,
+function yc(e, t, n, r, i, a = null) {
+	let o = e?.request?.fixed_blocks?.[0];
+	if (o) return {
+		start: fc(Date.parse(o.start), i),
+		end: fc(Date.parse(o.end), i),
+		power_w: o.power_w,
 		battery: e?.request?.battery ?? "free",
 		...e?.request?.battery_max_charge_w_per_set == null ? e?.request?.battery_max_charge_a == null ? { battery_max_charge_w: e?.request?.battery_max_charge_w ?? 800 } : {
 			battery_max_charge_w: Math.round(e.request.battery_max_charge_a * 230 / 10) * 10,
@@ -19392,9 +19392,20 @@ function yc(e, t, n, r, i) {
 			battery_max_charge_w: e.request.battery_max_charge_w_per_set,
 			limit_per_set: !0
 		}
-	} : {
+	};
+	let s = {
 		..._c(r, i),
-		power_w: n ?? 11e3,
+		power_w: n ?? 11e3
+	};
+	return a && xc.includes(a.battery) ? {
+		...s,
+		battery: a.battery,
+		...a.battery_max_charge_w_per_set == null ? { battery_max_charge_w: a.battery_max_charge_w ?? 800 } : {
+			battery_max_charge_w: a.battery_max_charge_w_per_set,
+			limit_per_set: !0
+		}
+	} : {
+		...s,
 		battery: t ? "free" : "hold",
 		battery_max_charge_w: 800
 	};
@@ -19420,13 +19431,13 @@ var xc = [
 	"limit"
 ], X = class extends w {
 	constructor(...e) {
-		super(...e), this.uiLang = "en", this.locale = "en", this.timeZone = "UTC", this.consumerId = "", this.name = "", this.hasMeter = !1, this.measuredMaxW = null, this.saved = null, this.busy = !1, this.error = null, this.shifted = 0;
+		super(...e), this.uiLang = "en", this.locale = "en", this.timeZone = "UTC", this.consumerId = "", this.name = "", this.hasMeter = !1, this.measuredMaxW = null, this.saved = null, this.lastChoice = null, this.busy = !1, this.error = null, this.shifted = 0;
 	}
 	tr(e, t = {}) {
 		return I(this.uiLang, e, t);
 	}
 	willUpdate() {
-		this.draft ||= (this.shifted = 0, vc(this.draft, this.saved, this.hasMeter, this.measuredMaxW, Date.now(), this.timeZone));
+		this.draft ||= (this.shifted = 0, vc(this.draft, this.saved, this.hasMeter, this.measuredMaxW, Date.now(), this.timeZone, this.lastChoice));
 	}
 	set(e) {
 		this.draft &&= {
@@ -19446,7 +19457,7 @@ var xc = [
 		if (this.draft && !this.busy) {
 			this.busy = !0, this.error = null;
 			try {
-				e === "save" ? await this.save?.(bc(this.consumerId, this.draft, this.timeZone)) : (await this.clear?.(dc(this.consumerId)), this.draft = yc(null, this.hasMeter, this.measuredMaxW, Date.now(), this.timeZone));
+				e === "save" ? await this.save?.(bc(this.consumerId, this.draft, this.timeZone)) : (await this.clear?.(dc(this.consumerId)), this.draft = yc(null, this.hasMeter, this.measuredMaxW, Date.now(), this.timeZone, this.lastChoice));
 			} catch (e) {
 				let t = e;
 				this.error = t.translation_key ? this.tr(`reserve.err_${t.translation_key}`) : t.message ?? String(e);
@@ -19796,7 +19807,7 @@ var xc = [
   `;
 	}
 };
-z([T({ attribute: !1 })], X.prototype, "uiLang", void 0), z([T()], X.prototype, "locale", void 0), z([T()], X.prototype, "timeZone", void 0), z([T({ attribute: !1 })], X.prototype, "consumerId", void 0), z([T({ attribute: !1 })], X.prototype, "name", void 0), z([T({ attribute: !1 })], X.prototype, "hasMeter", void 0), z([T({ attribute: !1 })], X.prototype, "measuredMaxW", void 0), z([T({ attribute: !1 })], X.prototype, "saved", void 0), z([T({ attribute: !1 })], X.prototype, "save", void 0), z([T({ attribute: !1 })], X.prototype, "clear", void 0), z([E()], X.prototype, "draft", void 0), z([E()], X.prototype, "busy", void 0), z([E()], X.prototype, "error", void 0), z([E()], X.prototype, "shifted", void 0), X = z([c("zephyr-reservation")], X);
+z([T({ attribute: !1 })], X.prototype, "uiLang", void 0), z([T()], X.prototype, "locale", void 0), z([T()], X.prototype, "timeZone", void 0), z([T({ attribute: !1 })], X.prototype, "consumerId", void 0), z([T({ attribute: !1 })], X.prototype, "name", void 0), z([T({ attribute: !1 })], X.prototype, "hasMeter", void 0), z([T({ attribute: !1 })], X.prototype, "measuredMaxW", void 0), z([T({ attribute: !1 })], X.prototype, "saved", void 0), z([T({ attribute: !1 })], X.prototype, "lastChoice", void 0), z([T({ attribute: !1 })], X.prototype, "save", void 0), z([T({ attribute: !1 })], X.prototype, "clear", void 0), z([E()], X.prototype, "draft", void 0), z([E()], X.prototype, "busy", void 0), z([E()], X.prototype, "error", void 0), z([E()], X.prototype, "shifted", void 0), X = z([c("zephyr-reservation")], X);
 // src/house-temp.ts
 function Sc(e) {
 	return e.mode === "cool";
@@ -24948,7 +24959,7 @@ var $ = class extends w {
 				}
 				await new Promise((e) => window.setTimeout(e, 1500)), await this.loadSelfUse();
 			}
-		}, this.flexLoads = {}, this.reserveFor = null, this.saveReservation = async (e) => {
+		}, this.flexLoads = {}, this.batteryChoice = {}, this.reserveFor = null, this.saveReservation = async (e) => {
 			this.hass && (await this.hass.callWS({
 				type: "call_service",
 				domain: "zephyr",
@@ -25318,7 +25329,7 @@ var $ = class extends w {
 				service_data: {},
 				return_response: !0
 			});
-			this.flexLoads = e.response?.flexible?.loads ?? {};
+			this.flexLoads = e.response?.flexible?.loads ?? {}, this.batteryChoice = e.response?.flexible?.battery_choice ?? {};
 		} catch {}
 	}
 	evConsumers() {
@@ -25427,6 +25438,7 @@ var $ = class extends w {
               .hasMeter=${t.hasMeter}
               .measuredMaxW=${t.maxW}
               .saved=${this.flexLoads[dc(t.id)] ?? null}
+              .lastChoice=${this.batteryChoice[t.id] ?? null}
               .save=${this.saveReservation}
               .clear=${this.clearReservation}
               @close=${() => this.reserveFor = null}
@@ -27490,7 +27502,7 @@ var $ = class extends w {
 		];
 	}
 };
-z([T({ attribute: !1 })], $.prototype, "hass", void 0), z([T({ type: Boolean })], $.prototype, "narrow", void 0), z([T({ attribute: !1 })], $.prototype, "panel", void 0), z([E()], $.prototype, "now", void 0), z([E()], $.prototype, "status", void 0), z([E()], $.prototype, "view", void 0), z([E()], $.prototype, "clockMs", void 0), z([E()], $.prototype, "planView", void 0), z([E()], $.prototype, "setsView", void 0), z([E()], $.prototype, "selfUse", void 0), z([E()], $.prototype, "smallPower", void 0), z([E()], $.prototype, "solarForecast", void 0), z([E()], $.prototype, "forecastQuality", void 0), z([E()], $.prototype, "batteryDays", void 0), z([E()], $.prototype, "settingsView", void 0), z([E()], $.prototype, "period", void 0), z([E()], $.prototype, "eventsView", void 0), z([E()], $.prototype, "savingsView", void 0), z([E()], $.prototype, "stroomView", void 0), z([E()], $.prototype, "appliancesView", void 0), z([E()], $.prototype, "consumersView", void 0), z([E()], $.prototype, "consumersReloading", void 0), z([E()], $.prototype, "openGroup", void 0), z([E()], $.prototype, "planCheck", void 0), z([E()], $.prototype, "confirmLive", void 0), z([E()], $.prototype, "elsewhereView", void 0), z([E()], $.prototype, "elsewhereAsk", void 0), z([E()], $.prototype, "confirmUpdate", void 0), z([E()], $.prototype, "controlBusy", void 0), z([E()], $.prototype, "controlError", void 0), z([E()], $.prototype, "pendingMode", void 0), z([E()], $.prototype, "flexLoads", void 0), z([E()], $.prototype, "reserveFor", void 0), $ = z([c("zephyr-panel")], $);
+z([T({ attribute: !1 })], $.prototype, "hass", void 0), z([T({ type: Boolean })], $.prototype, "narrow", void 0), z([T({ attribute: !1 })], $.prototype, "panel", void 0), z([E()], $.prototype, "now", void 0), z([E()], $.prototype, "status", void 0), z([E()], $.prototype, "view", void 0), z([E()], $.prototype, "clockMs", void 0), z([E()], $.prototype, "planView", void 0), z([E()], $.prototype, "setsView", void 0), z([E()], $.prototype, "selfUse", void 0), z([E()], $.prototype, "smallPower", void 0), z([E()], $.prototype, "solarForecast", void 0), z([E()], $.prototype, "forecastQuality", void 0), z([E()], $.prototype, "batteryDays", void 0), z([E()], $.prototype, "settingsView", void 0), z([E()], $.prototype, "period", void 0), z([E()], $.prototype, "eventsView", void 0), z([E()], $.prototype, "savingsView", void 0), z([E()], $.prototype, "stroomView", void 0), z([E()], $.prototype, "appliancesView", void 0), z([E()], $.prototype, "consumersView", void 0), z([E()], $.prototype, "consumersReloading", void 0), z([E()], $.prototype, "openGroup", void 0), z([E()], $.prototype, "planCheck", void 0), z([E()], $.prototype, "confirmLive", void 0), z([E()], $.prototype, "elsewhereView", void 0), z([E()], $.prototype, "elsewhereAsk", void 0), z([E()], $.prototype, "confirmUpdate", void 0), z([E()], $.prototype, "controlBusy", void 0), z([E()], $.prototype, "controlError", void 0), z([E()], $.prototype, "pendingMode", void 0), z([E()], $.prototype, "flexLoads", void 0), z([E()], $.prototype, "batteryChoice", void 0), z([E()], $.prototype, "reserveFor", void 0), $ = z([c("zephyr-panel")], $);
 function ml(e, t) {
 	return e ? t ? "ha" : "own" : null;
 }
