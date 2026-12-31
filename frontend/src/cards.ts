@@ -8,7 +8,7 @@ import {
   localeFor,
   numberFormat,
 } from "./format";
-import { cardShows, type CardOpts } from "./prices-plan";
+import { cardShows, type CardOpts, type SellView } from "./prices-plan";
 import { priceHours, priceUntil, type PriceHour } from "./price-hours";
 import { LitElement, css, html, nothing, svg, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
@@ -70,6 +70,8 @@ export interface PricesCardConfig {
   compact?: boolean;
   /** What a click on the card does (mock 28-12); missing = expand. */
   tap?: TapAction;
+  /** The export price in the chart (mock 31-12); missing = part of each bar. */
+  sell?: SellView;
 }
 
 /** A click on the card: a larger view over the dashboard, the ZEPHYR panel, or nothing. */
@@ -484,6 +486,7 @@ export class ZephyrPricesCardBody extends ZephyrCardBase {
           legend: c.legend,
           colors: c.colors,
           compact: c.compact,
+          sell: c.sell,
           height,
         }}
         @zephyr-period=${(e: CustomEvent<Period>) => {
@@ -565,7 +568,7 @@ export class ZephyrPricesCardBody extends ZephyrCardBase {
         .locale=${this.locale}
         .timeZone=${this.timeZone}
         .period=${this.bigPeriod}
-        .opts=${BIG_PRICES_OPTS}
+        .opts=${BIG_PRICES_OPTS[this.config.sell ?? "split"]}
         @zephyr-period=${(e: CustomEvent<Period>) => {
           e.stopPropagation();
           this.bigPeriod = e.detail;
@@ -613,7 +616,7 @@ export class ZephyrPricesCardBody extends ZephyrCardBase {
 
 /** The chart in the larger prices view: everything on, with the export price, a fixed object so
  * the chart does not redraw on every state change. */
-const BIG_PRICES_OPTS: CardOpts = {
+const BIG_BASE: CardOpts = {
   title: "",
   buttons: true,
   lane: true,
@@ -623,8 +626,12 @@ const BIG_PRICES_OPTS: CardOpts = {
   soc: false,
   summary: false,
   legend: true,
-  sell: true,
   height: 220,
+};
+const BIG_PRICES_OPTS: Record<SellView, CardOpts> = {
+  split: { ...BIG_BASE, sell: "split" },
+  line: { ...BIG_BASE, sell: "line" },
+  off: { ...BIG_BASE, sell: "off" },
 };
 
 /** The fill of the power bar: charging to the left (blue), delivering to the right (orange). */
@@ -1422,6 +1429,7 @@ export class ZephyrPricesCardEditorBody extends ZephyrEditorBase<PricesCardConfi
       colors: c.colors ?? "price",
       height: c.height ?? 96,
       tap: c.tap ?? "expand",
+      sell: c.sell ?? "split",
     };
   }
 
@@ -1494,6 +1502,19 @@ export class ZephyrPricesCardEditorBody extends ZephyrEditorBase<PricesCardConfi
                   { value: "price", label: L("card.opt.colors_price") },
                   { value: "action", label: L("card.opt.colors_action") },
                   { value: "mono", label: L("card.opt.colors_mono") },
+                ],
+              },
+            },
+          },
+          {
+            name: "sell",
+            selector: {
+              select: {
+                mode: "dropdown",
+                options: [
+                  { value: "split", label: L("card.opt.sell_split") },
+                  { value: "line", label: L("card.opt.sell_line") },
+                  { value: "off", label: L("card.opt.sell_off") },
                 ],
               },
             },

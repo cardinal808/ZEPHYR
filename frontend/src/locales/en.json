@@ -246,7 +246,13 @@
     "own_line_parts": "{name} · {from}–{to} in {n} parts · {kw} kW · {kwh} · ± {cost}",
     "tip_own": "{name}: {kw} kW, planned by ZEPHYR",
     "legend_own": "Planned by ZEPHYR",
-    "legend_sell": "Export price"
+    "legend_sell": "Export price",
+    "sell_view": "Export",
+    "sell_split": "In the bar",
+    "sell_line": "As a line",
+    "sell_off": "Off",
+    "legend_sell_part": "Export (dark part of the bar)",
+    "tip_spread": "Difference {price}"
   },
   "blocks": {
     "title": "Blocks",
@@ -2684,7 +2690,11 @@
       "tap_panel": "Open the ZEPHYR panel",
       "tap_none": "Nothing",
       "hide_zero": "Hide rows at 0 W",
-      "note": "Note at the bottom (e.g. airco)"
+      "note": "Note at the bottom (e.g. airco)",
+      "sell": "Export price",
+      "sell_split": "In the bar (lower part)",
+      "sell_line": "As a line",
+      "sell_off": "Hide"
     },
     "prices_short": "Prices",
     "now_short": "now",
