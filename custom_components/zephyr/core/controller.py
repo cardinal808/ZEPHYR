@@ -73,6 +73,8 @@ def _round10(value: float) -> int:
     return int(round(value / 10.0) * 10)
 
 
+SPAN_TOLERANCE_S: Final = 0.5
+"""The window of a lasting surplus counts as full this close to its length (timestamps jitter)."""
 SURPLUS_GAP_S: Final = 5.0
 """After a reset the window of a lasting surplus is kept when its last sample is this recent."""
 
@@ -342,12 +344,15 @@ class ZeroMeterController:
         if idle:
             self._surplus.append((inp.now, min(demand, inp.max_charge)))
             self._surplus_seen = inp.now
-            while self._surplus and inp.now - self._surplus[0][0] > s.solar_start_window:
+            # Keep the one sample at or just beyond the start of the window: then the window covers
+            # its full length once there is data for it. 31-12: dropping it left at most 28.x s with a
+            # meter every 2 s (and a little jitter), below the 29 s asked: no start for many minutes.
+            while len(self._surplus) > 1 and inp.now - self._surplus[1][0] >= s.solar_start_window:
                 self._surplus.popleft()
             mean = sum(d for _, d in self._surplus) / len(self._surplus)
             span = inp.now - self._surplus[0][0]
             self.solar_span = span
-            if wanted is Direction.CHARGE and (span < s.solar_start_window - max(inp.p1_interval, 1.0) or mean < s.solar_start_power):
+            if wanted is Direction.CHARGE and (span < s.solar_start_window - SPAN_TOLERANCE_S or mean < s.solar_start_power):
                 self.solar_waiting = mean
                 raw = 0.0
                 wanted = Direction.NONE
