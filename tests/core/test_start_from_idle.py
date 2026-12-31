@@ -74,3 +74,22 @@ def test_a_lasting_surplus_survives_one_sample_without_it_and_a_reset() -> None:
         )
         starts.append(out.setpoint > 0)
     assert not any(starts)
+
+
+def test_a_meter_every_two_seconds_with_jitter_still_starts() -> None:
+    """31-12: with a P1 every 2 s (a few hundredths of a second of jitter) the window was at most
+    28.x s after pruning, below the 29 s asked: a surplus of 2.4 kW waited 20 minutes."""
+    for jitter in (0.0, 0.07, 0.4):
+        controller = ZeroMeterController(Settings().validated())
+        first = None
+        for i in range(120):
+            now = 100.0 + 2 * i + (jitter if i % 2 else 0.0)
+            out = controller.step(
+                ControllerInput(
+                    now=now, grid_power=-2400.0, battery_power=0.0, max_charge=2400, max_deliver=2400, p1_interval=1.0, sample=i
+                )
+            )
+            if out.setpoint > 0:
+                first = 2 * i
+                break
+        assert first is not None and 30 <= first <= 36, (jitter, first)
