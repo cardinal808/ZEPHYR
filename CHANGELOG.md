@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### 2026.12.4b2
+#### The last cost corrections and the cost CSV off the event loop
+- Correcting the last 48 hours of the cost log (a gap filled in, a refined quarter, a replaced price) now runs in the executor, like the other re-evaluations; two re-evaluations of the same month never run at the same time.
+- The cost log as CSV (*Download cost log*) is made in the executor: a period of months is thousands of rows.
+- Tests: the tariff tests no longer depend on the version in the manifest (after a nightly it is a beta, which reads the other channel).
+
 ### 2026.12.4b1
 #### The plan's explanation and the fixed-contract comparison run off the event loop
 - The explanation of the plan (*Why this plan*) can work out the plan once more, so it now runs in the executor like the plan itself. On slower hardware such as a Raspberry Pi, Home Assistant no longer stalls while it runs.
