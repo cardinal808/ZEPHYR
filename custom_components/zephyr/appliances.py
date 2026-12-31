@@ -70,6 +70,7 @@ from .core.appliances import (
     learned_profile,
     merge_runs,
     not_before_for,
+    off_minutes_for,
     parts_from_window,
     quarter_energy,
     ready_window,
@@ -232,7 +233,7 @@ class Appliance:
             return None
         if self.above_since is not None and (now - self.above_since).total_seconds() >= CONFIRM_S:
             self.confirmed = True
-        if self.confirmed and self.below_since is not None and (now - self.below_since).total_seconds() > OFF_S:
+        if self.confirmed and self.below_since is not None and (now - self.below_since).total_seconds() > off_minutes_for(self.kind) * 60:
             self.confirmed = False
         return self.confirmed
 
@@ -280,8 +281,8 @@ class Appliance:
 
 
 MAX_WAITING: Final = 5
-PLAN_LOG: Final = 10
-"""Choices kept for the diagnostics (in memory)."""
+PLAN_LOG: Final = 50
+"""Choices kept for the diagnostics (in memory): enough for a night of moves (§3; 10 lost them)."""
 """Runs of one appliance that may wait in the plan (``plan_appliance`` allows 5 at once)."""
 
 
@@ -695,10 +696,17 @@ class ApplianceManager:
         ``binary_sensor.zephyr_<appliance>_start``). The start is fixed from then on, so the plan
         does not move it any more; switching the appliance on is left to an automation."""
         due = due_starts(self.planned, now)
+        signalled = False
         for run in due:
             appliance = self.appliances.get(run.appliance)
             if appliance is None or run.start is None:
                 continue
+            if self.busy_until(run.appliance, now, skip=run) is not None:
+                # OPDRACHT-zephyr-api-appliance-plan-stability §1: a run told to start, or the
+                # appliance itself, is still running: no second "start now" for the same appliance.
+                LOGGER.info("Not starting %s yet: its previous run is still going", appliance.name)
+                continue
+            signalled = True
             run.signalled_at = now
             run.fixed_start = run.start
             minutes = int(run.details.get("minutes") or len(appliance.profile()))
@@ -714,7 +722,24 @@ class ApplianceManager:
                 },
             )
             LOGGER.info("Start %s now (planned start %s)", appliance.name, dt_util.as_local(run.start).strftime("%H:%M"))
-        return bool(due)
+        return signalled
+
+    def busy_until(self, appliance_id: str, now: datetime, skip: PlannedRun | None = None) -> datetime | None:
+        """Until when this appliance is taken (§1): the expected end of a run ZEPHYR told to start,
+        and while its plug shows a run, at least the time it takes to see that run end. None: free."""
+        appliance = self.appliances.get(appliance_id)
+        if appliance is None:
+            return None
+        minutes = len(appliance.profile())
+        ends = [
+            p.start + timedelta(minutes=minutes)
+            for p in self.planned
+            if p is not skip and p.appliance == appliance_id and p.signalled_at is not None and p.start is not None
+        ]
+        if appliance.running_at(now):
+            ends.append(now + timedelta(minutes=off_minutes_for(appliance.kind)))
+        end = max(ends, default=None)
+        return end if end is not None and end > now else None
 
     def starting(self, appliance_id: str, now: datetime | None = None) -> PlannedRun | None:
         return starting(self.planned, appliance_id, now or dt_util.utcnow())
@@ -809,6 +834,11 @@ class ApplianceManager:
             start = max(start, not_before_for(dt_util.as_local(done_before), appliance.time_from))
         start = start_after or start
         end = done_before or end
+        # Not while the appliance is still busy with a run (§1): its new run waits for the end.
+        busy = self.busy_until(appliance_id, dt_util.utcnow())
+        if busy is not None and fixed_start is None and start < busy:
+            start = busy
+            end = max(end, busy + timedelta(minutes=len(appliance.profile())))
         if fixed_start is not None:
             end = max(end, fixed_start + timedelta(minutes=len(appliance.profile())))
         after = None
@@ -983,9 +1013,21 @@ class ApplianceManager:
                     "cost_now": run.details.get("cost_now"),
                     "cheapest_start": run.details.get("cheapest_start"),
                     "cheapest_cost": run.details.get("cheapest_cost"),
+                    "moved_from": run.details.get("moved_from"),
+                    "moved_from_cost": run.details.get("moved_from_cost"),
                     "judged": [[t.isoformat(), c] for t, c in run.judged],
                 }
             )
+            if run.details.get("moved_from"):
+                # §3: a move of the best start with both costs, also in the log.
+                LOGGER.info(
+                    "Best start of %s moved from %s (€ %.3f) to %s (€ %.3f)",
+                    appliance.name if appliance is not None else run.appliance,
+                    dt_util.as_local(dt_util.parse_datetime(run.details["moved_from"]) or run.best_start).strftime("%H:%M"),
+                    run.details.get("moved_from_cost") or 0.0,
+                    dt_util.as_local(run.best_start).strftime("%H:%M"),
+                    run.details.get("cost") or 0.0,
+                )
         live = {id(r) for r in self.planned}
         self._logged = {k: v for k, v in self._logged.items() if k in live}
 

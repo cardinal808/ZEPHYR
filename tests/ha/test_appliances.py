@@ -444,6 +444,40 @@ async def test_start_now_at_the_planned_time(hass: HomeAssistant, fake_sets: Fak
     assert hass.states.get(start_now).state == "off"
 
 
+async def test_no_second_start_while_the_first_run_still_goes(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """OPDRACHT-zephyr-api-appliance-plan-stability §1: after "start now" a new run of the same
+    dishwasher (planned again by a caller) waits for the end of the first; no second start
+    while the first one is still going (before: a second start at 02:00, the first ran until 02:37)."""
+    _set_prices(hass)
+    hass.states.async_set(PLUG, "0", {"unit_of_measurement": "W", "device_class": "power"})
+    entry = await _setup(hass, fake_sets, freezer, (9, 0), price_entity=PRICE)
+    await _add(hass, entry, "Vaatwasser", "dishwasher", power_entity=PLUG, window_from="08:00:00", window_until="20:00:00")
+    entry = hass.config_entries.async_get_entry(entry.entry_id)
+    manager = entry.runtime_data.appliances
+    events: list[Any] = []
+    hass.bus.async_listen("zephyr_appliance_start", events.append)
+    fixed = (dt_util.now() + timedelta(minutes=5)).replace(second=0, microsecond=0)
+    await hass.services.async_call("zephyr", "plan_appliance", {"appliance": "vaatwasser", "fixed_start": fixed}, blocking=True)
+    await _tick(hass, freezer, 6 * 60, step=60)
+    assert len(events) == 1
+    hass.states.async_set(PLUG, "2100", {"unit_of_measurement": "W", "device_class": "power"})
+    await _tick(hass, freezer, 3 * 60, step=60)
+    # Planned again (as Control did at 01:58), with a start right now.
+    now = dt_util.now().replace(second=0, microsecond=0)
+    await hass.services.async_call(
+        "zephyr", "plan_appliance", {"appliance": "vaatwasser", "fixed_start": now + timedelta(minutes=1)}, blocking=True
+    )
+    await _tick(hass, freezer, 5 * 60, step=60)
+    assert len(events) == 1  # the first run is still going: no second start
+    assert manager.busy_until(manager.by_name("Vaatwasser").id, dt_util.utcnow()) is not None
+    # A new run without a fixed start waits for the end of the first one.
+    await hass.services.async_call("zephyr", "plan_appliance", {"appliance": "vaatwasser"}, blocking=True)
+    waiting = [r for r in manager.planned if r.signalled_at is None and r.fixed_start is None]
+    assert waiting and all(r.window_start >= dt_util.utcnow() for r in waiting)
+
+
 def test_the_blueprint_is_valid() -> None:
     from pathlib import Path
 

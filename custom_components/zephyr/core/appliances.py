@@ -46,6 +46,20 @@ RUN_ON_W: Final = {DISHWASHER: 25.0, WASHER: 25.0, DRYER_CONDENSER: 25.0, DRYER_
 """A run of these kinds draws more than this (OPDRACHT-apparaat-uitgestelde-start): a washing
 machine waiting for a delayed start draws 5–8 W (display, clock), above base + 5 W. *Other*
 keeps base + 5 W."""
+OFF_MINUTES: Final = {DISHWASHER: 60.0}
+"""How long a run stays below the threshold before it ended (default 5 min). A dishwasher dries
+for 40 minutes and more below 25 W after its last heating: with 5 min a run ended halfway, was
+split in two (83 + 27 min) and planned again while it was still drying."""
+
+
+PULSE_MINUTES: Final = 5.0
+"""During a long pause, an on-period shorter than this is a pulse of something else on the plug."""
+
+
+def off_minutes_for(kind: str | None) -> float:
+    return OFF_MINUTES.get(kind or "", 5.0)
+
+
 CONFIRM_S: Final = 60.0
 """Above the threshold this long (or once at ``HEATING_W``) before an appliance counts as running."""
 WAIT_MIN_W: Final = 2.0
@@ -175,8 +189,11 @@ def merge_runs(runs: Iterable[Run], kind: str | None = None) -> list[Run]:
     The merged run takes the earliest start and the latest end; per minute the higher power of
     the two (they measured the same plug), and the energy at least that of each."""
     out: list[Run] = []
+    # A dishwasher's drying pause: a run that starts within its off time after the last one is the
+    # same run (runs split before this rule are joined again).
+    gap = timedelta(minutes=OFF_MINUTES[kind]) if kind in OFF_MINUTES else timedelta(0)
     for run in sorted(runs, key=lambda r: r.start):
-        if not out or run.start >= out[-1].end:
+        if not out or run.start >= out[-1].end + gap:
             out.append(run)
             continue
         first = out[-1]
@@ -237,7 +254,7 @@ def detect_runs(
     *,
     on_w: float | None = None,
     min_minutes: float = 10.0,
-    off_minutes: float = 5.0,
+    off_minutes: float | None = None,
     kind: str | None = None,
     window_start: datetime | None = None,
 ) -> list[Run]:
@@ -252,6 +269,8 @@ def detect_runs(
     ordered = sorted(samples)
     if not ordered:
         return runs
+    if off_minutes is None:
+        off_minutes = off_minutes_for(kind)
     if on_w is None:
         on_w = run_threshold(kind, base_power(ordered))
     start: datetime | None = None
@@ -265,13 +284,29 @@ def detect_runs(
         if (end - start).total_seconds() / 60 >= min_minutes:
             runs.append(_run([p for p in points if p[0] < end], start, end))
 
+    # With a long off time (a dishwasher drying) a short pulse during the pause (a boiling-water
+    # tap on the same plug heating up for a minute) does not keep the run going: only an on-period
+    # of PULSE_MINUTES or more continues it.
+    pulse = PULSE_MINUTES if off_minutes > 5.0 else 0.0
+    back_since: datetime | None = None
+    pulse_points: list[tuple[datetime, float]] = []
     for when, watts in ordered:
+        if back_since is not None and (watts <= on_w or (when - back_since).total_seconds() / 60 >= pulse):
+            if watts > on_w or (when - back_since).total_seconds() / 60 >= pulse:
+                off_since = None  # a real on-period after the pause: the same run goes on
+                points.extend(pulse_points)
+            back_since, pulse_points = None, []
         if watts > on_w:
             if start is not None and off_since is not None and (when - off_since).total_seconds() / 60 > off_minutes:
                 close(off_since)
                 start = None
             if start is None:
                 start, points = when, []
+                off_since = None
+            elif off_since is not None and pulse > 0:
+                back_since = back_since or when
+                pulse_points.append((when, watts))
+                continue
             off_since = None
         elif start is not None and off_since is None:
             off_since = when
@@ -538,6 +573,35 @@ def _search(options: Sequence[datetime], judge: Callable[[datetime], float], ran
     return chosen
 
 
+MOVE_MIN_EUR: Final = 0.02
+MOVE_MIN_SHARE: Final = 0.05
+"""A start already chosen moves only for a saving of at least this (or this share of the run's cost):
+the plan of an appliance does not jump back and forth for a cent (also not to "now" on a tie)."""
+NEAR_MINUTES: Final = 30
+NEAR_MIN_EUR: Final = 0.05
+NEAR_MIN_SHARE: Final = 0.10
+"""Within ``NEAR_MINUTES`` of the chosen start: only for a large saving."""
+
+
+def _keep_previous(
+    previous: datetime | None,
+    best: tuple[float, datetime],
+    options: Sequence[datetime],
+    judge: Callable[[datetime], float],
+    before: float,
+    now: datetime,
+) -> tuple[float, datetime] | None:
+    """OPDRACHT-zephyr-api-appliance-plan-stability §4: the start chosen last time, when moving away
+    from it saves too little. None: take ``best``."""
+    if previous is None or previous == best[1] or previous not in options:
+        return None
+    cost = judge(previous)
+    run_cost = abs(cost - before)
+    near = previous - now <= timedelta(minutes=NEAR_MINUTES)
+    need = max(NEAR_MIN_EUR, NEAR_MIN_SHARE * run_cost) if near else max(MOVE_MIN_EUR, MOVE_MIN_SHARE * run_cost)
+    return (cost, previous) if cost - best[0] < need else None
+
+
 def _choose(judged: Mapping[datetime, float], first: datetime) -> tuple[float, datetime]:
     """The start to plan: the earliest (``first``, "now") unless a later one saves CHEAPER_BY;
     then the earliest start within TIE of the cheapest (OPDRACHT-apparaat-start-trap: compared
@@ -598,6 +662,13 @@ def place_runs(
         first_cost = judge(options[0])
         cheapest = min(sorted(judged), key=lambda t: judged[t])
         best = _choose(judged, options[0])
+        previous = run.best_start
+        kept = _keep_previous(previous, best, options, judge, before, now)
+        moved_from = None
+        if kept is not None:
+            best = kept
+        elif previous is not None and previous != best[1] and previous in options:
+            moved_from = previous
         run.best_start = best[1]
         run.judged = tuple((t, round(judged[t] - before, 4)) for t in sorted(judged))
         run.details = {
@@ -610,6 +681,10 @@ def place_runs(
             "cheapest_start": cheapest.isoformat(),
             "cheapest_cost": round(judged[cheapest] - before, 4),
         }
+        if moved_from is not None:
+            # §3: why it moved: the start it had and what that would cost now.
+            run.details["moved_from"] = moved_from.isoformat()
+            run.details["moved_from_cost"] = round(judge(moved_from) - before, 4)
         for quarter, kwh in quarter_energy(profile, best[1]).items():
             extra[quarter] = extra.get(quarter, 0.0) + kwh
         placed = best[0]
