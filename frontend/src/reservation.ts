@@ -74,6 +74,14 @@ export function takeBest(
   };
 }
 
+/** The battery rule of the last reservation by hand for this charge point (kept by ZEPHYR,
+ * ``battery_choice`` in ``get_plan``): the default of a new one. */
+export interface BatteryChoice {
+  battery: ReserveBattery;
+  battery_max_charge_w?: number | null;
+  battery_max_charge_w_per_set?: number | null;
+}
+
 export interface ReserveDraft {
   start: string;
   end: string;
@@ -204,9 +212,11 @@ export function openDraft(
   measuredMaxW: number | null,
   nowMs: number,
   timeZone: string,
+  last: BatteryChoice | null = null,
 ): ReserveDraft {
   return (
-    current ?? reserveDraft(saved, hasMeter, measuredMaxW, nowMs, timeZone)
+    current ??
+    reserveDraft(saved, hasMeter, measuredMaxW, nowMs, timeZone, last)
   );
 }
 
@@ -217,6 +227,7 @@ export function reserveDraft(
   measuredMaxW: number | null,
   nowMs: number,
   timeZone: string,
+  last: BatteryChoice | null = null,
 ): ReserveDraft {
   const block = saved?.request?.fixed_blocks?.[0];
   if (block)
@@ -241,9 +252,24 @@ export function reserveDraft(
               battery_max_charge_w: saved?.request?.battery_max_charge_w ?? 800,
             }),
     };
-  return {
+  const window = {
     ...defaultWindow(nowMs, timeZone),
     power_w: measuredMaxW ?? DEFAULT_POWER_W,
+  };
+  // The choice of the last reservation by hand (OPDRACHT-ui-reservering-en-vakantiedata §2).
+  if (last && BATTERY.includes(last.battery))
+    return {
+      ...window,
+      battery: last.battery,
+      ...(last.battery_max_charge_w_per_set != null
+        ? {
+            battery_max_charge_w: last.battery_max_charge_w_per_set,
+            limit_per_set: true,
+          }
+        : { battery_max_charge_w: last.battery_max_charge_w ?? 800 }),
+    };
+  return {
+    ...window,
     battery: hasMeter ? "free" : "hold",
     battery_max_charge_w: 800,
   };
@@ -283,6 +309,8 @@ export class ZephyrReservation extends LitElement {
   @property({ attribute: false }) hasMeter = false;
   @property({ attribute: false }) measuredMaxW: number | null = null;
   @property({ attribute: false }) saved: FlexLoad | null = null;
+  /** The battery rule of the last reservation by hand: the default of a new one. */
+  @property({ attribute: false }) lastChoice: BatteryChoice | null = null;
   @property({ attribute: false }) save?: (
     data: Record<string, unknown>,
   ) => Promise<void>;
@@ -310,6 +338,7 @@ export class ZephyrReservation extends LitElement {
       this.measuredMaxW,
       Date.now(),
       this.timeZone,
+      this.lastChoice,
     );
   }
 
@@ -344,6 +373,7 @@ export class ZephyrReservation extends LitElement {
           this.measuredMaxW,
           Date.now(),
           this.timeZone,
+          this.lastChoice,
         );
       }
     } catch (err) {

@@ -138,3 +138,47 @@ describe("reservation dialog draft", () => {
     expect(kept.battery).toBe("limit");
   });
 });
+
+describe("battery choice of the last reservation", () => {
+  it("starts a new reservation with it; without one, the default", async () => {
+    const { reserveDraft } = await import("../src/reservation");
+    const now = fromLocalInput("2026-12-31T07:00", tz);
+    expect(reserveDraft(null, false, null, now, tz).battery).toBe("hold");
+    const limit = reserveDraft(null, false, null, now, tz, {
+      battery: "limit",
+      battery_max_charge_w: 1200,
+    });
+    expect(limit).toMatchObject({
+      battery: "limit",
+      battery_max_charge_w: 1200,
+    });
+    expect(limit.limit_per_set).toBeUndefined();
+    expect(
+      reserveDraft(null, true, null, now, tz, {
+        battery: "limit",
+        battery_max_charge_w: 2400,
+        battery_max_charge_w_per_set: 800,
+      }),
+    ).toMatchObject({
+      battery: "limit",
+      battery_max_charge_w: 800,
+      limit_per_set: true,
+    });
+    // A saved reservation shows its own rule, not the last choice.
+    const saved: FlexLoad = {
+      request: {
+        fixed_blocks: [
+          {
+            start: "2027-01-01T00:00:00Z",
+            end: "2027-01-01T04:00:00Z",
+            power_w: 3700,
+          },
+        ],
+        battery: "no_charge",
+      },
+    };
+    expect(
+      reserveDraft(saved, false, null, now, tz, { battery: "limit" }).battery,
+    ).toBe("no_charge");
+  });
+});
