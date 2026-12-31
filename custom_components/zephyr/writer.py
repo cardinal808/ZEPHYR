@@ -43,6 +43,11 @@ def _is_setting(props: Mapping[str, int]) -> bool:
     return not SETTING_KEYS.isdisjoint(props)
 
 
+def _prune(events: deque[float], now: float) -> None:
+    while events and now - events[0] > 24 * HOUR:
+        events.popleft()
+
+
 @dataclass(slots=True)
 class WriteStats:
     ok: deque[float] = field(default_factory=deque)
@@ -57,10 +62,15 @@ class WriteStats:
     """Times the set fell back to ``smartMode`` 0 while ZEPHYR's last command was in RAM
     (PLAN-M4b §2.7): once per fall-back, not per report until ZEPHYR wrote again."""
 
+    def add(self, events: deque[float], at: float) -> None:
+        """Record an event and drop those older than a day: the counts cover 24 h, and without
+        this the lists only shrank when the diagnostics were opened (audit: a slow memory leak)."""
+        events.append(at)
+        _prune(events, at)
+
     def snapshot(self, now: float) -> dict[str, object]:
         for events in (self.ok, self.failed, self.smartmode_reverted, self.timeouts, self.uncertain_matches):
-            while events and now - events[0] > 24 * HOUR:
-                events.popleft()
+            _prune(events, now)
         return {
             "ok_24h": len(self.ok),
             "failed_24h": len(self.failed),
@@ -235,15 +245,15 @@ class SetWriter:
         try:
             async with self._lock:
                 await self.coordinator.client.write(self.coordinator.serial, props)
-        except Exception as err:
-            self.stats.failed.append(time.monotonic())
+        except Exception as err:  # audit: any failure is a failed write, never the end of the queue
+            self.stats.add(self.stats.failed, time.monotonic())
             self.stats.last_error = f"{type(err).__name__}: {err}"
             LOGGER.warning("Write to set %s failed: %s", self.coordinator.number, err)
             if isinstance(err, UNCERTAIN_ERRORS) and "inputLimit" in props and "outputLimit" in props:
                 # Issue #585: no answer is not "not done". Keep it as ZEPHYR's own (uncertain) and
                 # send it once more; a retry that gets no answer either is not repeated.
                 at = time.monotonic()
-                self.stats.timeouts.append(at)
+                self.stats.add(self.stats.timeouts, at)
                 self.uncertain.append((at, props["inputLimit"], props["outputLimit"]))
                 kept = {u[0] for u in self.uncertain}
                 self._uncertain_props = {t: p for t, p in self._uncertain_props.items() if t in kept}
@@ -252,7 +262,7 @@ class SetWriter:
                     self._schedule_retry(props)
             ok = False
         else:
-            self.stats.ok.append(time.monotonic())
+            self.stats.add(self.stats.ok, time.monotonic())
             self.stats.last_error = None
             self.last_props = props
             self.last_at = time.monotonic()

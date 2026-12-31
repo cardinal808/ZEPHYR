@@ -116,3 +116,12 @@ async def test_an_unexpected_write_error_does_not_stop_the_queue(hass: HomeAssis
     await hass.async_block_till_done()
     assert client.writes == [LIMITS]
     assert len(writer.stats.failed) == 1
+
+
+async def test_write_counts_older_than_a_day_go_without_the_diagnostics(hass: HomeAssistant) -> None:
+    """Audit: the 24 h counts were only trimmed when the diagnostics were read: a slow leak."""
+    writer, _client, _ = _writer(hass)
+    for at in (0.0, 1.0, 2.0):
+        writer.stats.add(writer.stats.ok, at)
+    writer.stats.add(writer.stats.ok, 2.0 + 24 * 3600)
+    assert list(writer.stats.ok) == [2.0, 2.0 + 24 * 3600]
