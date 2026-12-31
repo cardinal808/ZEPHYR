@@ -937,6 +937,7 @@ export class ZephyrPricesPlan extends LitElement {
           ${quarters.map((q, i) => {
             if (q.buy === null) return nothing;
             const b = bar(q.buy, s);
+            const part = sellMode === "split" ? sellPart(q.buy, q.sell) : null;
             const cls = `bar${q.past ? " past" : ""}${q.indicative ? " ind" : ""}${i === now ? " cur" : ""}${i === focus ? " focus" : ""}`;
             const tint =
               i === now || i === focus
@@ -949,7 +950,6 @@ export class ZephyrPricesPlan extends LitElement {
                     ? null
                     : bandColor(priceBand.get(q.start));
             const neg = q.sell !== null && q.sell < 0 ? bar(q.sell, s) : null;
-            const part = sellMode === "split" ? sellPart(q.buy, q.sell) : null;
             const split = part ? bar(part.value, s) : null;
             return html`<div
                 class=${cls}
@@ -1303,8 +1303,8 @@ export class ZephyrPricesPlan extends LitElement {
       ${quarters.some((q) => q.empty && !q.past) ? item(actionFill("empty"), "plan.legend_empty") : nothing}
       ${this.embedded ? nothing : item("var(--z-solar)", "plan.legend_solar")}
       ${this.embedded ? nothing : item("var(--z-solar-over)", "plan.legend_solar_over")}
-      ${this.sellMode() === "split" ? item("color-mix(in srgb, var(--z-bar) 50%, #000)", "plan.legend_sell_part") : nothing}
-      ${this.sellMode() === "line" ? item("var(--z-text)", "plan.legend_sell", "sw thin") : nothing}
+      ${this.sellMode() === "split" ? item("color-mix(in srgb, var(--z-bar) 45%, var(--z-card))", "plan.legend_sell_part") : nothing}
+      ${this.sellMode() === "line" ? item("color-mix(in srgb, var(--z-text) 60%, var(--z-card))", "plan.legend_sell", "sw thin") : nothing}
       ${negative ? item("var(--z-red, #d64545)", "plan.legend_negative") : nothing}
       ${quarters.some((q) => q.bonus_pct) ? item("var(--z-bonus)", "plan.legend_bonus", "sw thin") : nothing}
       ${(this.view?.flex ?? []).length ? item("var(--z-flex)", "plan.legend_flex") : nothing}
@@ -1670,8 +1670,11 @@ export class ZephyrPricesPlan extends LitElement {
       .bar {
         position: absolute;
         box-sizing: border-box;
-        border-left: 0.5px solid var(--z-card);
+        /* A see-through gap, not one in --z-card: on a dashboard the card's own background differs
+           and the gaps showed as black lines (31-12). */
+        border-left: 0.5px solid transparent;
         background: var(--bar, var(--z-bar));
+        background-clip: padding-box;
       }
       .bar.past {
         opacity: 0.4;
@@ -1679,16 +1682,22 @@ export class ZephyrPricesPlan extends LitElement {
       .sbar {
         position: absolute;
         box-sizing: border-box;
-        border-left: 0.5px solid var(--z-card);
-        /* The same colour as its bar, darker: one bar, two parts. Not the export action colour,
-           which the legend already uses for *Terugleveren*. */
-        background: color-mix(in srgb, var(--bar, var(--z-bar)) 50%, #000);
+        border-left: 0.5px solid transparent;
+        /* The export part lighter, towards the background; the part above it (the difference to the
+           import price) keeps the bar's full colour. Not the export action colour, which the
+           legend already uses for *Terugleveren*. */
+        background: color-mix(
+          in srgb,
+          var(--bar, var(--z-bar)) 45%,
+          var(--z-card)
+        );
+        background-clip: padding-box;
         pointer-events: none;
       }
       .sline {
         fill: none;
-        stroke: var(--z-text);
-        stroke-width: 2px;
+        stroke: color-mix(in srgb, var(--z-text) 60%, var(--z-card));
+        stroke-width: 1.5px;
         vector-effect: non-scaling-stroke;
       }
       .fline {

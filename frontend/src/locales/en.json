@@ -250,7 +250,7 @@
     "sell_split": "In the bar",
     "sell_line": "As a line",
     "sell_off": "Off",
-    "legend_sell_part": "Export (dark part of the bar)",
+    "legend_sell_part": "Export (faint lower part; the difference above it)",
     "tip_spread": "Difference {price}"
   },
   "blocks": {
@@ -1688,7 +1688,7 @@
     "vac_cal_none": "No vacation in the calendar in the next 30 days.",
     "sell_view": {
       "label": "Export price in the price chart",
-      "help": "As the dark lower part of each bar (the light part above is the gap to the import price), as a line, or not. Applies to this browser; the prices card has its own option."
+      "help": "As the faint lower part of each bar (the full-colour part above is the gap to the import price), as a line, or not. Applies to this browser; the prices card has its own option."
     }
   },
   "airco": {
