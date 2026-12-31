@@ -25,7 +25,6 @@ describe("export price in the price chart", () => {
   it("has the texts in both languages", () => {
     for (const l of [nl, en]) {
       for (const k of [
-        "sell_view",
         "sell_split",
         "sell_line",
         "sell_off",
@@ -33,6 +32,9 @@ describe("export price in the price chart", () => {
         "legend_sell_part",
       ])
         expect((l.plan as Record<string, string>)[k]).toBeTruthy();
+      expect(
+        (l.settings.sell_view as Record<string, string>).label,
+      ).toBeTruthy();
       for (const k of ["sell", "sell_split", "sell_line", "sell_off"])
         expect((l.card.opt as Record<string, string>)[k]).toBeTruthy();
     }
