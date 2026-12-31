@@ -94,6 +94,16 @@ def is_prerelease(version: str) -> bool:
     return re.search(r"\d(a|b|rc|dev)\d*$", version.strip().lower()) is not None
 
 
+async def async_own_version(hass: HomeAssistant) -> str:
+    """This ZEPHYR's version from its manifest ("" when unknown)."""
+    try:
+        from homeassistant.loader import async_get_integration
+
+        return str((await async_get_integration(hass, DOMAIN)).version or "")
+    except Exception:
+        return ""
+
+
 def channel_urls(channel: str) -> list[tuple[str, str, str]]:
     """The (channel, meta URL, table URL) to try, in order: a beta reads ``next`` and then stable."""
     stable = (CHANNEL_STABLE, META_URL, TABLE_URL)
@@ -424,12 +434,7 @@ class TariffProvider:
 
     async def async_start(self) -> Callable[[], None]:
         self._shipped = await self.hass.async_add_executor_job(load_shipped)
-        try:
-            from homeassistant.loader import async_get_integration
-
-            self.version = str((await async_get_integration(self.hass, DOMAIN)).version or "")
-        except Exception:
-            self.version = ""
+        self.version = await async_own_version(self.hass)
         self.channel = CHANNEL_NEXT if is_prerelease(self.version) else CHANNEL_STABLE
         await self._old_store.async_remove()  # the format-1 table of before P4
         try:

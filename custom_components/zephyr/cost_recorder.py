@@ -640,7 +640,7 @@ class CostRecorder(FillMixin, PricesMixin, CorrectionsMixin, ReportsMixin, CostR
             for key, kwh in extra.items():
                 target[key] = target.get(key, 0.0) + kwh
         if c.corrections:
-            self._correct(c.corrections, updates)
+            await self._correct(c.corrections, updates)
         self._summaries.clear()
         if self._self_use_day != local_start.date():
             self.hass.async_create_task(self.async_estimate_self_use(), "zephyr: own use from the energy balance")

@@ -361,7 +361,9 @@ async def ws_costs_csv(hass: HomeAssistant, connection: ActiveConnection, msg: d
         connection.send_error(msg["id"], "invalid_format", "start is after end")
         return
     records = await costs.async_records(start, end)
+    # In the executor: a period of months is thousands of rows (review: no long loops on the loop).
+    text = await hass.async_add_executor_job(to_csv, records)
     connection.send_result(
         msg["id"],
-        {"filename": f"zephyr_costs_{start.isoformat()}_{end.isoformat()}.csv", "rows": len(records), "csv": to_csv(records)},
+        {"filename": f"zephyr_costs_{start.isoformat()}_{end.isoformat()}.csv", "rows": len(records), "csv": text},
     )

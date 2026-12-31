@@ -9,6 +9,7 @@ quarter by quarter on the loop.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable, Mapping
 from datetime import date, datetime, tzinfo
 from typing import Any
@@ -17,6 +18,8 @@ from homeassistant.core import HomeAssistant
 
 from .core.cost_correction import reevaluate
 from .core.costs import Pools, Tariffs
+
+_LOCK_KEY = "zephyr_reevaluate_lock"
 
 
 async def async_reevaluate(
@@ -30,7 +33,24 @@ async def async_reevaluate(
     short: frozenset[str] | set[str] = frozenset(),
 ) -> tuple[Pools, list[tuple[dict[str, Any], dict[str, Any]]]] | None:
     """``reevaluate`` in the executor; ``records`` is changed as ``reevaluate`` would (on the loop).
-    Quarters added to ``records`` while it ran are worked out again from the corrected pools."""
+    Quarters added to ``records`` while it ran are worked out again from the corrected pools.
+    One at a time: two re-evaluations of the same month (a quarter's gap correction and a price
+    check) must not work on the same list at once."""
+    lock: asyncio.Lock = hass.data.setdefault(_LOCK_KEY, asyncio.Lock())
+    async with lock:
+        return await _reevaluate(hass, records, corrections, tariffs_for, days_in_month, tz, corrected_at, short)
+
+
+async def _reevaluate(
+    hass: HomeAssistant,
+    records: list[dict[str, Any]],
+    corrections: Mapping[str, Mapping[str, float]],
+    tariffs_for: Callable[[date], Tariffs],
+    days_in_month: Callable[[date], int],
+    tz: tzinfo,
+    corrected_at: str,
+    short: frozenset[str] | set[str],
+) -> tuple[Pools, list[tuple[dict[str, Any], dict[str, Any]]]] | None:
     first = next((i for i, r in enumerate(records) if r.get("start") in corrections), None)
     if first is None:
         return None

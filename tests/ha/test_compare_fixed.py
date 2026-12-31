@@ -211,3 +211,73 @@ async def test_reevaluating_runs_off_the_event_loop_and_keeps_quarters_added_mea
     # Worked out again from the corrected pools, which are also the result's.
     assert records[-1]["pools"] != {"solar_kwh": 9.0}
     assert result[1][-1][1]["start"] == "2099-01-01T00:00:00+00:00"
+
+
+async def test_gap_corrections_run_off_the_event_loop_one_at_a_time(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """Review: the correction of the last 48 hours (a gap, a refined quarter, a replaced price)
+    runs in the executor too, and two re-evaluations never work on the month at the same time."""
+    import asyncio
+    import threading
+
+    import custom_components.zephyr.cost_offloop as offloop
+
+    entry = await _setup(hass, fake_sets, freezer)
+    await _run(hass, freezer, 10)
+    await _run(hass, freezer, 900)
+    costs = entry.runtime_data.costs
+    first = next(r for r in costs.current if "pools" in r)
+    threads: list[str] = []
+    running = 0
+    overlap = False
+    real = offloop.reevaluate
+
+    def spy(*args: Any) -> Any:
+        nonlocal running, overlap
+        running += 1
+        overlap = overlap or running > 1
+        threads.append(threading.current_thread().name)
+        try:
+            import time
+
+            time.sleep(0.05)
+            return real(*args)
+        finally:
+            running -= 1
+
+    with patch.object(offloop, "reevaluate", spy):
+        done = await asyncio.gather(
+            costs._apply_corrections({first["start"]: {"market": 0.5}}),
+            costs._apply_corrections({first["start"]: {"market": 0.6}}),
+        )
+    assert done == [True, True]
+    assert threads and all(t != threading.main_thread().name for t in threads)
+    assert not overlap
+    assert next(r for r in costs.current if r["start"] == first["start"])["market"] == 0.6
+
+
+async def test_the_cost_csv_is_made_off_the_event_loop(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory, hass_ws_client: Any
+) -> None:
+    """Review: a CSV over months is thousands of rows: made in the executor."""
+    import threading
+
+    import custom_components.zephyr.core.costs as core_costs
+
+    client = await hass_ws_client(hass)
+    await _setup(hass, fake_sets, freezer)
+    await _run(hass, freezer, 10)
+    await _run(hass, freezer, 900)
+    threads: list[str] = []
+    real = core_costs.to_csv
+
+    def spy(records: Any) -> str:
+        threads.append(threading.current_thread().name)
+        return real(records)
+
+    with patch.object(core_costs, "to_csv", spy):
+        await client.send_json_auto_id({"type": "zephyr/costs/csv"})
+        msg = await client.receive_json()
+    assert msg["success"] and msg["result"]["csv"].startswith("start")
+    assert threads and threads[0] != threading.main_thread().name
