@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "core_version": "0.23.0",
+  "core_version": "0.24.0",
   "tolerance": 1e-06,
   "daylight": {
     "rule": "local time from start hour up to end hour; consumers use their own daylight. Suppliers with solar_bonus_window monthly_hours use the fixed hours from the table, not this rule",
@@ -111284,10 +111284,10 @@
           "daylight": true,
           "market": -0.038,
           "buy": 0.0815242,
-          "sell": -0.038,
+          "sell": -0.01032231,
           "sell_in_saldo": null,
-          "sell_battery": -0.038,
-          "sell_battery_grid": -0.038,
+          "sell_battery": -0.01032231,
+          "sell_battery_grid": -0.01032231,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -111296,7 +111296,7 @@
             "vat": 0.01414883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.02767769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -111307,10 +111307,10 @@
           "daylight": true,
           "market": -0.038,
           "buy": 0.0815242,
-          "sell": -0.038,
+          "sell": -0.01032231,
           "sell_in_saldo": null,
-          "sell_battery": -0.038,
-          "sell_battery_grid": -0.038,
+          "sell_battery": -0.01032231,
+          "sell_battery_grid": -0.01032231,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -111319,7 +111319,7 @@
             "vat": 0.01414883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.02767769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -111330,10 +111330,10 @@
           "daylight": true,
           "market": -0.038,
           "buy": 0.0815242,
-          "sell": -0.038,
+          "sell": -0.01032231,
           "sell_in_saldo": null,
-          "sell_battery": -0.038,
-          "sell_battery_grid": -0.038,
+          "sell_battery": -0.01032231,
+          "sell_battery_grid": -0.01032231,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -111342,7 +111342,7 @@
             "vat": 0.01414883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.02767769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -111353,10 +111353,10 @@
           "daylight": true,
           "market": -0.038,
           "buy": 0.0815242,
-          "sell": -0.038,
+          "sell": -0.01032231,
           "sell_in_saldo": null,
-          "sell_battery": -0.038,
-          "sell_battery_grid": -0.038,
+          "sell_battery": -0.01032231,
+          "sell_battery_grid": -0.01032231,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -111365,7 +111365,7 @@
             "vat": 0.01414883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.02767769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -111376,10 +111376,10 @@
           "daylight": true,
           "market": -0.0305,
           "buy": 0.0905992,
-          "sell": -0.0305,
+          "sell": -0.00657231,
           "sell_in_saldo": null,
-          "sell_battery": -0.0305,
-          "sell_battery_grid": -0.0305,
+          "sell_battery": -0.00657231,
+          "sell_battery_grid": -0.00657231,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -111388,7 +111388,7 @@
             "vat": 0.01572383
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.02392769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -111399,10 +111399,10 @@
           "daylight": true,
           "market": -0.0305,
           "buy": 0.0905992,
-          "sell": -0.0305,
+          "sell": -0.00657231,
           "sell_in_saldo": null,
-          "sell_battery": -0.0305,
-          "sell_battery_grid": -0.0305,
+          "sell_battery": -0.00657231,
+          "sell_battery_grid": -0.00657231,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -111411,7 +111411,7 @@
             "vat": 0.01572383
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.02392769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -111422,10 +111422,10 @@
           "daylight": true,
           "market": -0.0305,
           "buy": 0.0905992,
-          "sell": -0.0305,
+          "sell": -0.00657231,
           "sell_in_saldo": null,
-          "sell_battery": -0.0305,
-          "sell_battery_grid": -0.0305,
+          "sell_battery": -0.00657231,
+          "sell_battery_grid": -0.00657231,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -111434,7 +111434,7 @@
             "vat": 0.01572383
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.02392769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -111445,10 +111445,10 @@
           "daylight": true,
           "market": -0.0305,
           "buy": 0.0905992,
-          "sell": -0.0305,
+          "sell": -0.00657231,
           "sell_in_saldo": null,
-          "sell_battery": -0.0305,
-          "sell_battery_grid": -0.0305,
+          "sell_battery": -0.00657231,
+          "sell_battery_grid": -0.00657231,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -111457,7 +111457,7 @@
             "vat": 0.01572383
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.02392769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -111468,10 +111468,10 @@
           "daylight": true,
           "market": -0.031625,
           "buy": 0.08923795,
-          "sell": -0.031625,
+          "sell": -0.00713481,
           "sell_in_saldo": null,
-          "sell_battery": -0.031625,
-          "sell_battery_grid": -0.031625,
+          "sell_battery": -0.00713481,
+          "sell_battery_grid": -0.00713481,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -111480,7 +111480,7 @@
             "vat": 0.01548758
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.02449019,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -111491,10 +111491,10 @@
           "daylight": true,
           "market": -0.031625,
           "buy": 0.08923795,
-          "sell": -0.031625,
+          "sell": -0.00713481,
           "sell_in_saldo": null,
-          "sell_battery": -0.031625,
-          "sell_battery_grid": -0.031625,
+          "sell_battery": -0.00713481,
+          "sell_battery_grid": -0.00713481,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -111503,7 +111503,7 @@
             "vat": 0.01548758
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.02449019,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -111514,10 +111514,10 @@
           "daylight": true,
           "market": -0.031625,
           "buy": 0.08923795,
-          "sell": -0.031625,
+          "sell": -0.00713481,
           "sell_in_saldo": null,
-          "sell_battery": -0.031625,
-          "sell_battery_grid": -0.031625,
+          "sell_battery": -0.00713481,
+          "sell_battery_grid": -0.00713481,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -111526,7 +111526,7 @@
             "vat": 0.01548758
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.02449019,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -111537,10 +111537,10 @@
           "daylight": true,
           "market": -0.031625,
           "buy": 0.08923795,
-          "sell": -0.031625,
+          "sell": -0.00713481,
           "sell_in_saldo": null,
-          "sell_battery": -0.031625,
-          "sell_battery_grid": -0.031625,
+          "sell_battery": -0.00713481,
+          "sell_battery_grid": -0.00713481,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -111549,7 +111549,7 @@
             "vat": 0.01548758
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.02449019,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -196766,10 +196766,10 @@
           "daylight": true,
           "market": -0.038,
           "buy": 0.0847242,
-          "sell": -0.0598,
+          "sell": -0.0308,
           "sell_in_saldo": null,
-          "sell_battery": -0.0598,
-          "sell_battery_grid": -0.0598,
+          "sell_battery": -0.0308,
+          "sell_battery_grid": -0.0308,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -196778,7 +196778,7 @@
             "vat": 0.0147042
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.0072,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -196789,10 +196789,10 @@
           "daylight": true,
           "market": -0.038,
           "buy": 0.0847242,
-          "sell": -0.0598,
+          "sell": -0.0308,
           "sell_in_saldo": null,
-          "sell_battery": -0.0598,
-          "sell_battery_grid": -0.0598,
+          "sell_battery": -0.0308,
+          "sell_battery_grid": -0.0308,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -196801,7 +196801,7 @@
             "vat": 0.0147042
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.0072,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -196812,10 +196812,10 @@
           "daylight": true,
           "market": -0.038,
           "buy": 0.0847242,
-          "sell": -0.0598,
+          "sell": -0.0308,
           "sell_in_saldo": null,
-          "sell_battery": -0.0598,
-          "sell_battery_grid": -0.0598,
+          "sell_battery": -0.0308,
+          "sell_battery_grid": -0.0308,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -196824,7 +196824,7 @@
             "vat": 0.0147042
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.0072,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -196835,10 +196835,10 @@
           "daylight": true,
           "market": -0.038,
           "buy": 0.0847242,
-          "sell": -0.0598,
+          "sell": -0.0308,
           "sell_in_saldo": null,
-          "sell_battery": -0.0598,
-          "sell_battery_grid": -0.0598,
+          "sell_battery": -0.0308,
+          "sell_battery_grid": -0.0308,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -196847,7 +196847,7 @@
             "vat": 0.0147042
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.0072,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -196858,10 +196858,10 @@
           "daylight": true,
           "market": -0.0305,
           "buy": 0.0937992,
-          "sell": -0.0523,
+          "sell": -0.02705,
           "sell_in_saldo": null,
-          "sell_battery": -0.0523,
-          "sell_battery_grid": -0.0523,
+          "sell_battery": -0.02705,
+          "sell_battery_grid": -0.02705,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -196870,7 +196870,7 @@
             "vat": 0.0162792
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.00345,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -196881,10 +196881,10 @@
           "daylight": true,
           "market": -0.0305,
           "buy": 0.0937992,
-          "sell": -0.0523,
+          "sell": -0.02705,
           "sell_in_saldo": null,
-          "sell_battery": -0.0523,
-          "sell_battery_grid": -0.0523,
+          "sell_battery": -0.02705,
+          "sell_battery_grid": -0.02705,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -196893,7 +196893,7 @@
             "vat": 0.0162792
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.00345,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -196904,10 +196904,10 @@
           "daylight": true,
           "market": -0.0305,
           "buy": 0.0937992,
-          "sell": -0.0523,
+          "sell": -0.02705,
           "sell_in_saldo": null,
-          "sell_battery": -0.0523,
-          "sell_battery_grid": -0.0523,
+          "sell_battery": -0.02705,
+          "sell_battery_grid": -0.02705,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -196916,7 +196916,7 @@
             "vat": 0.0162792
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.00345,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -196927,10 +196927,10 @@
           "daylight": true,
           "market": -0.0305,
           "buy": 0.0937992,
-          "sell": -0.0523,
+          "sell": -0.02705,
           "sell_in_saldo": null,
-          "sell_battery": -0.0523,
-          "sell_battery_grid": -0.0523,
+          "sell_battery": -0.02705,
+          "sell_battery_grid": -0.02705,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -196939,7 +196939,7 @@
             "vat": 0.0162792
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.00345,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -196950,10 +196950,10 @@
           "daylight": true,
           "market": -0.031625,
           "buy": 0.09243795,
-          "sell": -0.053425,
+          "sell": -0.0276125,
           "sell_in_saldo": null,
-          "sell_battery": -0.053425,
-          "sell_battery_grid": -0.053425,
+          "sell_battery": -0.0276125,
+          "sell_battery_grid": -0.0276125,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -196962,7 +196962,7 @@
             "vat": 0.01604295
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.0040125,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -196973,10 +196973,10 @@
           "daylight": true,
           "market": -0.031625,
           "buy": 0.09243795,
-          "sell": -0.053425,
+          "sell": -0.0276125,
           "sell_in_saldo": null,
-          "sell_battery": -0.053425,
-          "sell_battery_grid": -0.053425,
+          "sell_battery": -0.0276125,
+          "sell_battery_grid": -0.0276125,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -196985,7 +196985,7 @@
             "vat": 0.01604295
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.0040125,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -196996,10 +196996,10 @@
           "daylight": true,
           "market": -0.031625,
           "buy": 0.09243795,
-          "sell": -0.053425,
+          "sell": -0.0276125,
           "sell_in_saldo": null,
-          "sell_battery": -0.053425,
-          "sell_battery_grid": -0.053425,
+          "sell_battery": -0.0276125,
+          "sell_battery_grid": -0.0276125,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -197008,7 +197008,7 @@
             "vat": 0.01604295
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.0040125,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -197019,10 +197019,10 @@
           "daylight": true,
           "market": -0.031625,
           "buy": 0.09243795,
-          "sell": -0.053425,
+          "sell": -0.0276125,
           "sell_in_saldo": null,
-          "sell_battery": -0.053425,
-          "sell_battery_grid": -0.053425,
+          "sell_battery": -0.0276125,
+          "sell_battery_grid": -0.0276125,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -197031,7 +197031,7 @@
             "vat": 0.01604295
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.0040125,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -199469,10 +199469,10 @@
           "daylight": true,
           "market": -0.038,
           "buy": 0.0847242,
-          "sell": -0.0598,
+          "sell": -0.0308,
           "sell_in_saldo": null,
-          "sell_battery": -0.0598,
-          "sell_battery_grid": -0.0598,
+          "sell_battery": -0.0308,
+          "sell_battery_grid": -0.0308,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -199481,7 +199481,7 @@
             "vat": 0.0147042
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.0072,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -199492,10 +199492,10 @@
           "daylight": true,
           "market": -0.038,
           "buy": 0.0847242,
-          "sell": -0.0598,
+          "sell": -0.0308,
           "sell_in_saldo": null,
-          "sell_battery": -0.0598,
-          "sell_battery_grid": -0.0598,
+          "sell_battery": -0.0308,
+          "sell_battery_grid": -0.0308,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -199504,7 +199504,7 @@
             "vat": 0.0147042
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.0072,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -199515,10 +199515,10 @@
           "daylight": true,
           "market": -0.038,
           "buy": 0.0847242,
-          "sell": -0.0598,
+          "sell": -0.0308,
           "sell_in_saldo": null,
-          "sell_battery": -0.0598,
-          "sell_battery_grid": -0.0598,
+          "sell_battery": -0.0308,
+          "sell_battery_grid": -0.0308,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -199527,7 +199527,7 @@
             "vat": 0.0147042
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.0072,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -199538,10 +199538,10 @@
           "daylight": true,
           "market": -0.038,
           "buy": 0.0847242,
-          "sell": -0.0598,
+          "sell": -0.0308,
           "sell_in_saldo": null,
-          "sell_battery": -0.0598,
-          "sell_battery_grid": -0.0598,
+          "sell_battery": -0.0308,
+          "sell_battery_grid": -0.0308,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -199550,7 +199550,7 @@
             "vat": 0.0147042
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.0072,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -199561,10 +199561,10 @@
           "daylight": true,
           "market": -0.0305,
           "buy": 0.0937992,
-          "sell": -0.0523,
+          "sell": -0.02705,
           "sell_in_saldo": null,
-          "sell_battery": -0.0523,
-          "sell_battery_grid": -0.0523,
+          "sell_battery": -0.02705,
+          "sell_battery_grid": -0.02705,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -199573,7 +199573,7 @@
             "vat": 0.0162792
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.00345,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -199584,10 +199584,10 @@
           "daylight": true,
           "market": -0.0305,
           "buy": 0.0937992,
-          "sell": -0.0523,
+          "sell": -0.02705,
           "sell_in_saldo": null,
-          "sell_battery": -0.0523,
-          "sell_battery_grid": -0.0523,
+          "sell_battery": -0.02705,
+          "sell_battery_grid": -0.02705,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -199596,7 +199596,7 @@
             "vat": 0.0162792
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.00345,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -199607,10 +199607,10 @@
           "daylight": true,
           "market": -0.0305,
           "buy": 0.0937992,
-          "sell": -0.0523,
+          "sell": -0.02705,
           "sell_in_saldo": null,
-          "sell_battery": -0.0523,
-          "sell_battery_grid": -0.0523,
+          "sell_battery": -0.02705,
+          "sell_battery_grid": -0.02705,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -199619,7 +199619,7 @@
             "vat": 0.0162792
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.00345,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -199630,10 +199630,10 @@
           "daylight": true,
           "market": -0.0305,
           "buy": 0.0937992,
-          "sell": -0.0523,
+          "sell": -0.02705,
           "sell_in_saldo": null,
-          "sell_battery": -0.0523,
-          "sell_battery_grid": -0.0523,
+          "sell_battery": -0.02705,
+          "sell_battery_grid": -0.02705,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -199642,7 +199642,7 @@
             "vat": 0.0162792
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.00345,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -199653,10 +199653,10 @@
           "daylight": true,
           "market": -0.031625,
           "buy": 0.09243795,
-          "sell": -0.053425,
+          "sell": -0.0276125,
           "sell_in_saldo": null,
-          "sell_battery": -0.053425,
-          "sell_battery_grid": -0.053425,
+          "sell_battery": -0.0276125,
+          "sell_battery_grid": -0.0276125,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -199665,7 +199665,7 @@
             "vat": 0.01604295
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.0040125,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -199676,10 +199676,10 @@
           "daylight": true,
           "market": -0.031625,
           "buy": 0.09243795,
-          "sell": -0.053425,
+          "sell": -0.0276125,
           "sell_in_saldo": null,
-          "sell_battery": -0.053425,
-          "sell_battery_grid": -0.053425,
+          "sell_battery": -0.0276125,
+          "sell_battery_grid": -0.0276125,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -199688,7 +199688,7 @@
             "vat": 0.01604295
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.0040125,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -199699,10 +199699,10 @@
           "daylight": true,
           "market": -0.031625,
           "buy": 0.09243795,
-          "sell": -0.053425,
+          "sell": -0.0276125,
           "sell_in_saldo": null,
-          "sell_battery": -0.053425,
-          "sell_battery_grid": -0.053425,
+          "sell_battery": -0.0276125,
+          "sell_battery_grid": -0.0276125,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -199711,7 +199711,7 @@
             "vat": 0.01604295
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.0040125,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -199722,10 +199722,10 @@
           "daylight": true,
           "market": -0.031625,
           "buy": 0.09243795,
-          "sell": -0.053425,
+          "sell": -0.0276125,
           "sell_in_saldo": null,
-          "sell_battery": -0.053425,
-          "sell_battery_grid": -0.053425,
+          "sell_battery": -0.0276125,
+          "sell_battery_grid": -0.0276125,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -199734,7 +199734,7 @@
             "vat": 0.01604295
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.0040125,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -202172,10 +202172,10 @@
           "daylight": true,
           "market": -0.038,
           "buy": 0.0847242,
-          "sell": -0.0598,
+          "sell": -0.0308,
           "sell_in_saldo": null,
-          "sell_battery": -0.0598,
-          "sell_battery_grid": -0.0598,
+          "sell_battery": -0.0308,
+          "sell_battery_grid": -0.0308,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -202184,7 +202184,7 @@
             "vat": 0.0147042
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.0072,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -202195,10 +202195,10 @@
           "daylight": true,
           "market": -0.038,
           "buy": 0.0847242,
-          "sell": -0.0598,
+          "sell": -0.0308,
           "sell_in_saldo": null,
-          "sell_battery": -0.0598,
-          "sell_battery_grid": -0.0598,
+          "sell_battery": -0.0308,
+          "sell_battery_grid": -0.0308,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -202207,7 +202207,7 @@
             "vat": 0.0147042
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.0072,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -202218,10 +202218,10 @@
           "daylight": true,
           "market": -0.038,
           "buy": 0.0847242,
-          "sell": -0.0598,
+          "sell": -0.0308,
           "sell_in_saldo": null,
-          "sell_battery": -0.0598,
-          "sell_battery_grid": -0.0598,
+          "sell_battery": -0.0308,
+          "sell_battery_grid": -0.0308,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -202230,7 +202230,7 @@
             "vat": 0.0147042
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.0072,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -202241,10 +202241,10 @@
           "daylight": true,
           "market": -0.038,
           "buy": 0.0847242,
-          "sell": -0.0598,
+          "sell": -0.0308,
           "sell_in_saldo": null,
-          "sell_battery": -0.0598,
-          "sell_battery_grid": -0.0598,
+          "sell_battery": -0.0308,
+          "sell_battery_grid": -0.0308,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -202253,7 +202253,7 @@
             "vat": 0.0147042
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.0072,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -202264,10 +202264,10 @@
           "daylight": true,
           "market": -0.0305,
           "buy": 0.0937992,
-          "sell": -0.0523,
+          "sell": -0.02705,
           "sell_in_saldo": null,
-          "sell_battery": -0.0523,
-          "sell_battery_grid": -0.0523,
+          "sell_battery": -0.02705,
+          "sell_battery_grid": -0.02705,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -202276,7 +202276,7 @@
             "vat": 0.0162792
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.00345,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -202287,10 +202287,10 @@
           "daylight": true,
           "market": -0.0305,
           "buy": 0.0937992,
-          "sell": -0.0523,
+          "sell": -0.02705,
           "sell_in_saldo": null,
-          "sell_battery": -0.0523,
-          "sell_battery_grid": -0.0523,
+          "sell_battery": -0.02705,
+          "sell_battery_grid": -0.02705,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -202299,7 +202299,7 @@
             "vat": 0.0162792
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.00345,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -202310,10 +202310,10 @@
           "daylight": true,
           "market": -0.0305,
           "buy": 0.0937992,
-          "sell": -0.0523,
+          "sell": -0.02705,
           "sell_in_saldo": null,
-          "sell_battery": -0.0523,
-          "sell_battery_grid": -0.0523,
+          "sell_battery": -0.02705,
+          "sell_battery_grid": -0.02705,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -202322,7 +202322,7 @@
             "vat": 0.0162792
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.00345,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -202333,10 +202333,10 @@
           "daylight": true,
           "market": -0.0305,
           "buy": 0.0937992,
-          "sell": -0.0523,
+          "sell": -0.02705,
           "sell_in_saldo": null,
-          "sell_battery": -0.0523,
-          "sell_battery_grid": -0.0523,
+          "sell_battery": -0.02705,
+          "sell_battery_grid": -0.02705,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -202345,7 +202345,7 @@
             "vat": 0.0162792
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.00345,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -202356,10 +202356,10 @@
           "daylight": true,
           "market": -0.031625,
           "buy": 0.09243795,
-          "sell": -0.053425,
+          "sell": -0.0276125,
           "sell_in_saldo": null,
-          "sell_battery": -0.053425,
-          "sell_battery_grid": -0.053425,
+          "sell_battery": -0.0276125,
+          "sell_battery_grid": -0.0276125,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -202368,7 +202368,7 @@
             "vat": 0.01604295
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.0040125,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -202379,10 +202379,10 @@
           "daylight": true,
           "market": -0.031625,
           "buy": 0.09243795,
-          "sell": -0.053425,
+          "sell": -0.0276125,
           "sell_in_saldo": null,
-          "sell_battery": -0.053425,
-          "sell_battery_grid": -0.053425,
+          "sell_battery": -0.0276125,
+          "sell_battery_grid": -0.0276125,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -202391,7 +202391,7 @@
             "vat": 0.01604295
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.0040125,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -202402,10 +202402,10 @@
           "daylight": true,
           "market": -0.031625,
           "buy": 0.09243795,
-          "sell": -0.053425,
+          "sell": -0.0276125,
           "sell_in_saldo": null,
-          "sell_battery": -0.053425,
-          "sell_battery_grid": -0.053425,
+          "sell_battery": -0.0276125,
+          "sell_battery_grid": -0.0276125,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -202414,7 +202414,7 @@
             "vat": 0.01604295
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.0040125,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -202425,10 +202425,10 @@
           "daylight": true,
           "market": -0.031625,
           "buy": 0.09243795,
-          "sell": -0.053425,
+          "sell": -0.0276125,
           "sell_in_saldo": null,
-          "sell_battery": -0.053425,
-          "sell_battery_grid": -0.053425,
+          "sell_battery": -0.0276125,
+          "sell_battery_grid": -0.0276125,
           "buy_parts": {
             "markup": 0.02,
             "energy_tax": 0.08802,
@@ -202437,7 +202437,7 @@
             "vat": 0.01604295
           },
           "sell_parts": {
-            "markup": -0.0218,
+            "markup": 0.0040125,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -214842,10 +214842,10 @@
           "daylight": false,
           "market": -0.01,
           "buy": 0.1154042,
-          "sell": -0.01,
+          "sell": 0.00367769,
           "sell_in_saldo": null,
-          "sell_battery": -0.01,
-          "sell_battery_grid": -0.01,
+          "sell_battery": 0.00367769,
+          "sell_battery_grid": 0.00367769,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -214854,7 +214854,7 @@
             "vat": 0.02002883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.01367769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -214865,10 +214865,10 @@
           "daylight": false,
           "market": -0.01,
           "buy": 0.1154042,
-          "sell": -0.01,
+          "sell": 0.00367769,
           "sell_in_saldo": null,
-          "sell_battery": -0.01,
-          "sell_battery_grid": -0.01,
+          "sell_battery": 0.00367769,
+          "sell_battery_grid": 0.00367769,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -214877,7 +214877,7 @@
             "vat": 0.02002883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.01367769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -214888,10 +214888,10 @@
           "daylight": false,
           "market": -0.01,
           "buy": 0.1154042,
-          "sell": -0.01,
+          "sell": 0.00367769,
           "sell_in_saldo": null,
-          "sell_battery": -0.01,
-          "sell_battery_grid": -0.01,
+          "sell_battery": 0.00367769,
+          "sell_battery_grid": 0.00367769,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -214900,7 +214900,7 @@
             "vat": 0.02002883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.01367769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -214911,10 +214911,10 @@
           "daylight": false,
           "market": -0.01,
           "buy": 0.1154042,
-          "sell": -0.01,
+          "sell": 0.00367769,
           "sell_in_saldo": null,
-          "sell_battery": -0.01,
-          "sell_battery_grid": -0.01,
+          "sell_battery": 0.00367769,
+          "sell_battery_grid": 0.00367769,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -214923,7 +214923,7 @@
             "vat": 0.02002883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.01367769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -215118,10 +215118,10 @@
           "daylight": false,
           "market": -0.03,
           "buy": 0.0912042,
-          "sell": -0.03,
+          "sell": -0.00632231,
           "sell_in_saldo": null,
-          "sell_battery": -0.03,
-          "sell_battery_grid": -0.03,
+          "sell_battery": -0.00632231,
+          "sell_battery_grid": -0.00632231,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -215130,7 +215130,7 @@
             "vat": 0.01582883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.02367769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -215141,10 +215141,10 @@
           "daylight": false,
           "market": -0.03,
           "buy": 0.0912042,
-          "sell": -0.03,
+          "sell": -0.00632231,
           "sell_in_saldo": null,
-          "sell_battery": -0.03,
-          "sell_battery_grid": -0.03,
+          "sell_battery": -0.00632231,
+          "sell_battery_grid": -0.00632231,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -215153,7 +215153,7 @@
             "vat": 0.01582883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.02367769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -215164,10 +215164,10 @@
           "daylight": false,
           "market": -0.03,
           "buy": 0.0912042,
-          "sell": -0.03,
+          "sell": -0.00632231,
           "sell_in_saldo": null,
-          "sell_battery": -0.03,
-          "sell_battery_grid": -0.03,
+          "sell_battery": -0.00632231,
+          "sell_battery_grid": -0.00632231,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -215176,7 +215176,7 @@
             "vat": 0.01582883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.02367769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -215187,10 +215187,10 @@
           "daylight": false,
           "market": -0.03,
           "buy": 0.0912042,
-          "sell": -0.03,
+          "sell": -0.00632231,
           "sell_in_saldo": null,
-          "sell_battery": -0.03,
-          "sell_battery_grid": -0.03,
+          "sell_battery": -0.00632231,
+          "sell_battery_grid": -0.00632231,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -215199,7 +215199,7 @@
             "vat": 0.01582883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.02367769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -215394,10 +215394,10 @@
           "daylight": true,
           "market": -0.01,
           "buy": 0.1154042,
-          "sell": -0.01,
+          "sell": 0.00367769,
           "sell_in_saldo": null,
-          "sell_battery": -0.01,
-          "sell_battery_grid": -0.01,
+          "sell_battery": 0.00367769,
+          "sell_battery_grid": 0.00367769,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -215406,7 +215406,7 @@
             "vat": 0.02002883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.01367769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -215417,10 +215417,10 @@
           "daylight": true,
           "market": -0.01,
           "buy": 0.1154042,
-          "sell": -0.01,
+          "sell": 0.00367769,
           "sell_in_saldo": null,
-          "sell_battery": -0.01,
-          "sell_battery_grid": -0.01,
+          "sell_battery": 0.00367769,
+          "sell_battery_grid": 0.00367769,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -215429,7 +215429,7 @@
             "vat": 0.02002883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.01367769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -215440,10 +215440,10 @@
           "daylight": true,
           "market": -0.01,
           "buy": 0.1154042,
-          "sell": -0.01,
+          "sell": 0.00367769,
           "sell_in_saldo": null,
-          "sell_battery": -0.01,
-          "sell_battery_grid": -0.01,
+          "sell_battery": 0.00367769,
+          "sell_battery_grid": 0.00367769,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -215452,7 +215452,7 @@
             "vat": 0.02002883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.01367769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -215463,10 +215463,10 @@
           "daylight": true,
           "market": -0.01,
           "buy": 0.1154042,
-          "sell": -0.01,
+          "sell": 0.00367769,
           "sell_in_saldo": null,
-          "sell_battery": -0.01,
-          "sell_battery_grid": -0.01,
+          "sell_battery": 0.00367769,
+          "sell_battery_grid": 0.00367769,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -215475,7 +215475,7 @@
             "vat": 0.02002883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.01367769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -215670,10 +215670,10 @@
           "daylight": true,
           "market": -0.03,
           "buy": 0.0912042,
-          "sell": -0.03,
+          "sell": -0.00632231,
           "sell_in_saldo": null,
-          "sell_battery": -0.03,
-          "sell_battery_grid": -0.03,
+          "sell_battery": -0.00632231,
+          "sell_battery_grid": -0.00632231,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -215682,7 +215682,7 @@
             "vat": 0.01582883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.02367769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -215693,10 +215693,10 @@
           "daylight": true,
           "market": -0.03,
           "buy": 0.0912042,
-          "sell": -0.03,
+          "sell": -0.00632231,
           "sell_in_saldo": null,
-          "sell_battery": -0.03,
-          "sell_battery_grid": -0.03,
+          "sell_battery": -0.00632231,
+          "sell_battery_grid": -0.00632231,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -215705,7 +215705,7 @@
             "vat": 0.01582883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.02367769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -215716,10 +215716,10 @@
           "daylight": true,
           "market": -0.03,
           "buy": 0.0912042,
-          "sell": -0.03,
+          "sell": -0.00632231,
           "sell_in_saldo": null,
-          "sell_battery": -0.03,
-          "sell_battery_grid": -0.03,
+          "sell_battery": -0.00632231,
+          "sell_battery_grid": -0.00632231,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -215728,7 +215728,7 @@
             "vat": 0.01582883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.02367769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -215739,10 +215739,10 @@
           "daylight": true,
           "market": -0.03,
           "buy": 0.0912042,
-          "sell": -0.03,
+          "sell": -0.00632231,
           "sell_in_saldo": null,
-          "sell_battery": -0.03,
-          "sell_battery_grid": -0.03,
+          "sell_battery": -0.00632231,
+          "sell_battery_grid": -0.00632231,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -215751,7 +215751,7 @@
             "vat": 0.01582883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.02367769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -215946,10 +215946,10 @@
           "daylight": true,
           "market": -0.01,
           "buy": 0.1154042,
-          "sell": -0.01,
+          "sell": 0.00367769,
           "sell_in_saldo": null,
-          "sell_battery": -0.01,
-          "sell_battery_grid": -0.01,
+          "sell_battery": 0.00367769,
+          "sell_battery_grid": 0.00367769,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -215958,7 +215958,7 @@
             "vat": 0.02002883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.01367769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -215969,10 +215969,10 @@
           "daylight": true,
           "market": -0.01,
           "buy": 0.1154042,
-          "sell": -0.01,
+          "sell": 0.00367769,
           "sell_in_saldo": null,
-          "sell_battery": -0.01,
-          "sell_battery_grid": -0.01,
+          "sell_battery": 0.00367769,
+          "sell_battery_grid": 0.00367769,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -215981,7 +215981,7 @@
             "vat": 0.02002883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.01367769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -215992,10 +215992,10 @@
           "daylight": true,
           "market": -0.01,
           "buy": 0.1154042,
-          "sell": -0.01,
+          "sell": 0.00367769,
           "sell_in_saldo": null,
-          "sell_battery": -0.01,
-          "sell_battery_grid": -0.01,
+          "sell_battery": 0.00367769,
+          "sell_battery_grid": 0.00367769,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -216004,7 +216004,7 @@
             "vat": 0.02002883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.01367769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -216015,10 +216015,10 @@
           "daylight": true,
           "market": -0.01,
           "buy": 0.1154042,
-          "sell": -0.01,
+          "sell": 0.00367769,
           "sell_in_saldo": null,
-          "sell_battery": -0.01,
-          "sell_battery_grid": -0.01,
+          "sell_battery": 0.00367769,
+          "sell_battery_grid": 0.00367769,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -216027,7 +216027,7 @@
             "vat": 0.02002883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.01367769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -216222,10 +216222,10 @@
           "daylight": false,
           "market": -0.03,
           "buy": 0.0912042,
-          "sell": -0.03,
+          "sell": -0.00632231,
           "sell_in_saldo": null,
-          "sell_battery": -0.03,
-          "sell_battery_grid": -0.03,
+          "sell_battery": -0.00632231,
+          "sell_battery_grid": -0.00632231,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -216234,7 +216234,7 @@
             "vat": 0.01582883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.02367769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -216245,10 +216245,10 @@
           "daylight": false,
           "market": -0.03,
           "buy": 0.0912042,
-          "sell": -0.03,
+          "sell": -0.00632231,
           "sell_in_saldo": null,
-          "sell_battery": -0.03,
-          "sell_battery_grid": -0.03,
+          "sell_battery": -0.00632231,
+          "sell_battery_grid": -0.00632231,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -216257,7 +216257,7 @@
             "vat": 0.01582883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.02367769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -216268,10 +216268,10 @@
           "daylight": false,
           "market": -0.03,
           "buy": 0.0912042,
-          "sell": -0.03,
+          "sell": -0.00632231,
           "sell_in_saldo": null,
-          "sell_battery": -0.03,
-          "sell_battery_grid": -0.03,
+          "sell_battery": -0.00632231,
+          "sell_battery_grid": -0.00632231,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -216280,7 +216280,7 @@
             "vat": 0.01582883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.02367769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -216291,10 +216291,10 @@
           "daylight": false,
           "market": -0.03,
           "buy": 0.0912042,
-          "sell": -0.03,
+          "sell": -0.00632231,
           "sell_in_saldo": null,
-          "sell_battery": -0.03,
-          "sell_battery_grid": -0.03,
+          "sell_battery": -0.00632231,
+          "sell_battery_grid": -0.00632231,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -216303,7 +216303,7 @@
             "vat": 0.01582883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.02367769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -216498,10 +216498,10 @@
           "daylight": false,
           "market": -0.01,
           "buy": 0.1154042,
-          "sell": -0.01,
+          "sell": 0.00367769,
           "sell_in_saldo": null,
-          "sell_battery": -0.01,
-          "sell_battery_grid": -0.01,
+          "sell_battery": 0.00367769,
+          "sell_battery_grid": 0.00367769,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -216510,7 +216510,7 @@
             "vat": 0.02002883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.01367769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -216521,10 +216521,10 @@
           "daylight": false,
           "market": -0.01,
           "buy": 0.1154042,
-          "sell": -0.01,
+          "sell": 0.00367769,
           "sell_in_saldo": null,
-          "sell_battery": -0.01,
-          "sell_battery_grid": -0.01,
+          "sell_battery": 0.00367769,
+          "sell_battery_grid": 0.00367769,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -216533,7 +216533,7 @@
             "vat": 0.02002883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.01367769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -216544,10 +216544,10 @@
           "daylight": false,
           "market": -0.01,
           "buy": 0.1154042,
-          "sell": -0.01,
+          "sell": 0.00367769,
           "sell_in_saldo": null,
-          "sell_battery": -0.01,
-          "sell_battery_grid": -0.01,
+          "sell_battery": 0.00367769,
+          "sell_battery_grid": 0.00367769,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -216556,7 +216556,7 @@
             "vat": 0.02002883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.01367769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -216567,10 +216567,10 @@
           "daylight": false,
           "market": -0.01,
           "buy": 0.1154042,
-          "sell": -0.01,
+          "sell": 0.00367769,
           "sell_in_saldo": null,
-          "sell_battery": -0.01,
-          "sell_battery_grid": -0.01,
+          "sell_battery": 0.00367769,
+          "sell_battery_grid": 0.00367769,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -216579,7 +216579,7 @@
             "vat": 0.02002883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.01367769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -216774,10 +216774,10 @@
           "daylight": false,
           "market": -0.03,
           "buy": 0.0912042,
-          "sell": -0.03,
+          "sell": -0.00632231,
           "sell_in_saldo": null,
-          "sell_battery": -0.03,
-          "sell_battery_grid": -0.03,
+          "sell_battery": -0.00632231,
+          "sell_battery_grid": -0.00632231,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -216786,7 +216786,7 @@
             "vat": 0.01582883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.02367769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -216797,10 +216797,10 @@
           "daylight": false,
           "market": -0.03,
           "buy": 0.0912042,
-          "sell": -0.03,
+          "sell": -0.00632231,
           "sell_in_saldo": null,
-          "sell_battery": -0.03,
-          "sell_battery_grid": -0.03,
+          "sell_battery": -0.00632231,
+          "sell_battery_grid": -0.00632231,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -216809,7 +216809,7 @@
             "vat": 0.01582883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.02367769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -216820,10 +216820,10 @@
           "daylight": false,
           "market": -0.03,
           "buy": 0.0912042,
-          "sell": -0.03,
+          "sell": -0.00632231,
           "sell_in_saldo": null,
-          "sell_battery": -0.03,
-          "sell_battery_grid": -0.03,
+          "sell_battery": -0.00632231,
+          "sell_battery_grid": -0.00632231,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -216832,7 +216832,7 @@
             "vat": 0.01582883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.02367769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0
@@ -216843,10 +216843,10 @@
           "daylight": false,
           "market": -0.03,
           "buy": 0.0912042,
-          "sell": -0.03,
+          "sell": -0.00632231,
           "sell_in_saldo": null,
-          "sell_battery": -0.03,
-          "sell_battery_grid": -0.03,
+          "sell_battery": -0.00632231,
+          "sell_battery_grid": -0.00632231,
           "buy_parts": {
             "markup": 0.01735537,
             "energy_tax": 0.08802,
@@ -216855,7 +216855,7 @@
             "vat": 0.01582883
           },
           "sell_parts": {
-            "markup": 0.0,
+            "markup": 0.02367769,
             "energy_tax": 0.0,
             "vat": 0.0,
             "bonus": 0.0

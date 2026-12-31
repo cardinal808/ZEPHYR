@@ -201,6 +201,7 @@ class TariffTable:
             options=tuple(rates.options),
             export_min=rates.export_min,
             export_min_supply_ratio=getattr(rates, "export_min_supply_ratio", None),
+            export_min_supply_skip_negative=bool(getattr(rates, "export_min_supply_skip_negative", False)),
             bonus_markup=bool(getattr(rates, "bonus_markup", False)),
             export_month_floor=getattr(rates, "export_month_floor", None),
             export_month_supply_ratio=getattr(rates, "export_month_supply_ratio", None),
