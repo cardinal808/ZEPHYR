@@ -60,14 +60,17 @@ def test_a_lasting_surplus_survives_one_sample_without_it_and_a_reset() -> None:
         setpoints.append(out.setpoint)
     first = next(i for i, sp in enumerate(setpoints) if sp > 0)
     assert first <= 40  # 30 s and the confirmation, not never
-    assert controller.surplus_restarts and controller.surplus_restarts[-1][1] == "reset_kept"
-    # A pause of 10 s without a surplus does start it over, and says why.
-    idle = _live_idle()
-    for second in range(40):
-        grid = 40.0 if 10 <= second < 20 else -600.0
-        idle.step(
+    assert any(cause == "reset_kept" for _, cause, _ in controller.surplus_restarts)
+    # A house that imports for a moment lowers the mean instead of starting the window over:
+    # 6 s of 400 W surplus and 4 s of 300 W import is no lasting surplus (mean ~120 W).
+    busy = _live_idle()
+    starts = []
+    for second in range(90):
+        grid = 300.0 if second % 10 >= 6 else -430.0
+        out = busy.step(
             ControllerInput(
-                now=100.0 + second, grid_power=grid, battery_power=0.0, max_charge=2400, max_deliver=2400, p1_interval=1.0, sample=second
+                now=100.0 + second, grid_power=grid, battery_power=0.0, max_charge=2400, max_deliver=0, p1_interval=1.0, sample=second
             )
         )
-    assert any(cause == "no_surplus" for _, cause, _ in idle.surplus_restarts)
+        starts.append(out.setpoint > 0)
+    assert not any(starts)

@@ -74,7 +74,7 @@ def _round10(value: float) -> int:
 
 
 SURPLUS_GAP_S: Final = 5.0
-"""A pause of a charging demand longer than this starts the window of a lasting surplus over."""
+"""After a reset the window of a lasting surplus is kept when its last sample is this recent."""
 
 
 class ZeroMeterController:
@@ -109,11 +109,11 @@ class ZeroMeterController:
         """Last time the setpoint was not 0 (for ``reverse_window``)."""
         self._surplus: deque[tuple[float, float]] = deque()
         self._surplus_seen = -1e9
-        """When the last sample asked to charge from solar (the window survives a short gap)."""
+        """When the window of a lasting surplus last got a sample."""
         self.solar_span = 0.0
         """Seconds the solar surplus window covers now (diagnostics)."""
         self.surplus_restarts: deque[tuple[float, str, int]] = deque(maxlen=50)
-        """(time, cause, W): why the window of a lasting surplus started over (diagnostics, 31-12)."""
+        """(time, cause, W): why the window of a lasting surplus was emptied (diagnostics, 31-12)."""
         """(time, charge demand) while idle: the start needs a lasting surplus (OPDRACHT-zonneladen §1.2.1)."""
         self._charge_on_at = -1e9
         self._import_since: float | None = None
@@ -335,31 +335,25 @@ class ZeroMeterController:
         # must reach solar_start_power. A cloudy day's 100-200 W no longer starts and stops the set.
         self.solar_waiting = None
         # Not when the set already charges (another controller started it, shadow): that is no start.
-        if self.setpoint == 0 and wanted is Direction.CHARGE and s.solar_start_power > 0 and battery < s.min_for(1):
-            self._surplus.append((inp.now, demand_limited))
+        # 31-12: every idle sample counts in the window, also one without a surplus (it lowers the
+        # mean). Before, such a sample started the window over: with a house that switches loads
+        # for a moment, a surplus of 300–1300 W waited minutes (once 7.5) without charging.
+        idle = self.setpoint == 0 and s.solar_start_power > 0 and battery < s.min_for(1) and inp.max_charge >= s.min_for(1)
+        if idle:
+            self._surplus.append((inp.now, min(demand, inp.max_charge)))
             self._surplus_seen = inp.now
             while self._surplus and inp.now - self._surplus[0][0] > s.solar_start_window:
                 self._surplus.popleft()
             mean = sum(d for _, d in self._surplus) / len(self._surplus)
             span = inp.now - self._surplus[0][0]
             self.solar_span = span
-            if span < s.solar_start_window - max(inp.p1_interval, 1.0) or mean < s.solar_start_power:
+            if wanted is Direction.CHARGE and (span < s.solar_start_window - max(inp.p1_interval, 1.0) or mean < s.solar_start_power):
                 self.solar_waiting = mean
                 raw = 0.0
                 wanted = Direction.NONE
-        elif self.setpoint == 0 and self._surplus and inp.now - self._surplus_seen > SURPLUS_GAP_S:
-            # One sample without a charging demand (a load for a moment, a meter value lagging) does
-            # not start the window over; a gap of SURPLUS_GAP_S does (31-12: it started over and over).
-            cause = (
-                "battery_running"
-                if battery >= s.min_for(1)
-                else "no_charge_room"
-                if inp.max_charge < s.min_for(1)
-                else "no_surplus"
-                if wanted is not Direction.CHARGE
-                else "other"
-            )
-            self.surplus_restarts.append((inp.now, cause, round(demand_limited)))
+        elif self._surplus:
+            cause = "active" if self.setpoint != 0 else "battery_running" if battery >= s.min_for(1) else "no_charge_room"
+            self.surplus_restarts.append((inp.now, cause, round(demand)))
             self._surplus.clear()
             self.solar_span = 0.0
 
