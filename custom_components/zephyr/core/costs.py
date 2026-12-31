@@ -160,7 +160,12 @@ class Tariffs:
     """Lowest export compensation (market + export margin) per kWh excl. VAT; None: no floor."""
     # Core 0.21 (VERZOEK-tarieven-zonneplan-2027): Dutch export rules from 2027.
     export_min_supply_ratio: float | None = None
-    """Per quarter at least ratio × (market + import margin) when the market is ≥ 0 (Zonneplan, NextEnergy)."""
+    """Per quarter (or hour) at least ratio × (market + import margin), only where the supplier
+    says so (Zonneplan, NextEnergy). Core 0.24: also at a negative market price (the floor can be
+    negative), unless ``export_min_supply_skip_negative``."""
+    export_min_supply_skip_negative: bool = False
+    """Core 0.24: a negative market price gives a negative compensation in that quarter, no floor
+    (Zonneplan)."""
     bonus_markup: bool = False
     """The export margin is part of the solar bonus: its window and yearly cap, not for battery export."""
     export_month_floor: float | None = None
@@ -259,6 +264,7 @@ class Tariffs:
             bonus_vat=self.bonus_vat,
             export_min=self.export_min,
             export_min_supply_ratio=self.export_min_supply_ratio,
+            export_min_supply_skip_negative=self.export_min_supply_skip_negative,
             bonus_markup=self.bonus_markup,
             export_month_floor=self.export_month_floor,
             export_month_supply_ratio=self.export_month_supply_ratio,
