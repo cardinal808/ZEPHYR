@@ -2236,7 +2236,10 @@ class ZephyrEngine:
                 return 0, why
         if out.demand > 0 and self.controller.solar_waiting is not None:
             # A surplus that is too small or not lasting yet (§1.2.1): say so, under H too.
-            return 0, Reason(ReasonCode.CHARGING_SOLAR_SKIPPED, {"surplus": round(self.controller.solar_waiting)})
+            return 0, Reason(
+                ReasonCode.CHARGING_SOLAR_SKIPPED,
+                {"surplus": round(self.controller.solar_waiting), "span": round(self.controller.solar_span)},
+            )
         if blocked and self._price_block is not None:
             # Idle under H (or a price block): say why the plan holds, also while the controller
             # waits for the set to reach 0 W. Before, the reason flipped each second between

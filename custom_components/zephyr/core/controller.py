@@ -15,6 +15,7 @@ from __future__ import annotations
 from collections import deque
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Final
 
 from .settings import Settings
 
@@ -72,6 +73,10 @@ def _round10(value: float) -> int:
     return int(round(value / 10.0) * 10)
 
 
+SURPLUS_GAP_S: Final = 5.0
+"""A pause of a charging demand longer than this starts the window of a lasting surplus over."""
+
+
 class ZeroMeterController:
     """Stateful zero-meter controller for the total of all sets."""
 
@@ -103,6 +108,12 @@ class ZeroMeterController:
         self._active_at = -1e9
         """Last time the setpoint was not 0 (for ``reverse_window``)."""
         self._surplus: deque[tuple[float, float]] = deque()
+        self._surplus_seen = -1e9
+        """When the last sample asked to charge from solar (the window survives a short gap)."""
+        self.solar_span = 0.0
+        """Seconds the solar surplus window covers now (diagnostics)."""
+        self.surplus_restarts: deque[tuple[float, str, int]] = deque(maxlen=50)
+        """(time, cause, W): why the window of a lasting surplus started over (diagnostics, 31-12)."""
         """(time, charge demand) while idle: the start needs a lasting surplus (OPDRACHT-zonneladen §1.2.1)."""
         self._charge_on_at = -1e9
         self._import_since: float | None = None
@@ -154,7 +165,13 @@ class ZeroMeterController:
         self._deviation_since = None
         self._last_demand = 0.0
         self._active_at = -1e9
-        self._surplus.clear()
+        # The window of a lasting surplus is a measurement, not a setpoint: it survives a reset
+        # (31-12: a surplus of 300–1300 W for 7.5 min without a start); it is pruned by time.
+        if self._surplus and now - self._surplus_seen > SURPLUS_GAP_S:
+            self._surplus.clear()
+            self.solar_span = 0.0
+        elif self._surplus and (not self.surplus_restarts or self.surplus_restarts[-1][1] != "reset_kept"):
+            self.surplus_restarts.append((now, "reset_kept", 0))
         self._charge_on_at = -1e9
         self._import_since = None
         self.solar_waiting = None
@@ -320,16 +337,31 @@ class ZeroMeterController:
         # Not when the set already charges (another controller started it, shadow): that is no start.
         if self.setpoint == 0 and wanted is Direction.CHARGE and s.solar_start_power > 0 and battery < s.min_for(1):
             self._surplus.append((inp.now, demand_limited))
+            self._surplus_seen = inp.now
             while self._surplus and inp.now - self._surplus[0][0] > s.solar_start_window:
                 self._surplus.popleft()
             mean = sum(d for _, d in self._surplus) / len(self._surplus)
             span = inp.now - self._surplus[0][0]
+            self.solar_span = span
             if span < s.solar_start_window - max(inp.p1_interval, 1.0) or mean < s.solar_start_power:
                 self.solar_waiting = mean
                 raw = 0.0
                 wanted = Direction.NONE
-        elif self.setpoint == 0:
+        elif self.setpoint == 0 and self._surplus and inp.now - self._surplus_seen > SURPLUS_GAP_S:
+            # One sample without a charging demand (a load for a moment, a meter value lagging) does
+            # not start the window over; a gap of SURPLUS_GAP_S does (31-12: it started over and over).
+            cause = (
+                "battery_running"
+                if battery >= s.min_for(1)
+                else "no_charge_room"
+                if inp.max_charge < s.min_for(1)
+                else "no_surplus"
+                if wanted is not Direction.CHARGE
+                else "other"
+            )
+            self.surplus_restarts.append((inp.now, cause, round(demand_limited)))
             self._surplus.clear()
+            self.solar_span = 0.0
 
         if small or wanted is Direction.NONE:
             self._start_count = 0
