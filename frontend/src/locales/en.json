@@ -247,7 +247,6 @@
     "tip_own": "{name}: {kw} kW, planned by ZEPHYR",
     "legend_own": "Planned by ZEPHYR",
     "legend_sell": "Export price",
-    "sell_view": "Export",
     "sell_split": "In the bar",
     "sell_line": "As a line",
     "sell_off": "Off",
@@ -1686,7 +1685,11 @@
     "vac_cal_now": "Vacation in the calendar, now",
     "vac_cal_until": "until {until}",
     "vac_cal_more": "+ {n} later",
-    "vac_cal_none": "No vacation in the calendar in the next 30 days."
+    "vac_cal_none": "No vacation in the calendar in the next 30 days.",
+    "sell_view": {
+      "label": "Export price in the price chart",
+      "help": "As the dark lower part of each bar (the light part above is the gap to the import price), as a line, or not. Applies to this browser; the prices card has its own option."
+    }
   },
   "airco": {
     "blocked": "{name} {kw} · not from the battery",

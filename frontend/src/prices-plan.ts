@@ -73,6 +73,22 @@ export function storedSellView(): SellView {
   }
 }
 
+/** The panel's choice, read once and kept here, so a render reads no storage. Set from
+ * Settings → Planner → Plan (per browser, like the theme and the 72 hours view). */
+let sellViewNow: SellView | null = null;
+export function sellView(): SellView {
+  sellViewNow ??= storedSellView();
+  return sellViewNow;
+}
+export function setSellView(v: SellView): void {
+  sellViewNow = v;
+  try {
+    window.localStorage.setItem(SELL_KEY, v);
+  } catch {
+    // private mode: only until the page reloads
+  }
+}
+
 /** The part of a bar that is the export price: from 0 to the export price, capped at the import
  * price. Null when there is no positive export price under a positive import price to show. */
 export function sellPart(
@@ -195,8 +211,6 @@ export class ZephyrPricesPlan extends LitElement {
   @property({ attribute: false }) opts: CardOpts = {};
   /** Chosen period; the panel keeps it, so the cards below follow it too. */
   @property({ attribute: false }) period: Period = storedPeriod();
-  /** The panel's own choice for the export price (the card takes it from its options). */
-  @state() private sellView: SellView = storedSellView();
   @state() private sel: number | null = null;
   /** The (i) on the chart: what the bars, the dashed line and the band of the forecast mean. */
   @state() private fcInfo = false;
@@ -286,43 +300,7 @@ export class ZephyrPricesPlan extends LitElement {
 
   /** The period buttons, *Alles* only when there is a third day. */
   private sellMode(): SellView {
-    return this.embedded ? (this.opts.sell ?? "split") : this.sellView;
-  }
-
-  private pickSell(v: SellView): void {
-    this.sellView = v;
-    try {
-      window.localStorage.setItem(SELL_KEY, v);
-    } catch {
-      // private mode: only for this view
-    }
-  }
-
-  /** The panel's choice under the legend: the export price as part of the bar, a line, or off. */
-  private renderSellChoice(): TemplateResult {
-    const opts: [SellView, string][] = [
-      ["split", "plan.sell_split"],
-      ["line", "plan.sell_line"],
-      ["off", "plan.sell_off"],
-    ];
-    return html`<div
-      class="sellpick"
-      role="group"
-      aria-label=${this.tr("plan.sell_view")}
-    >
-      <span class="muted">${this.tr("plan.sell_view")}</span>
-      ${opts.map(
-        ([v, key]) =>
-          html`<button
-            type="button"
-            class=${this.sellView === v ? "on" : ""}
-            aria-pressed=${this.sellView === v ? "true" : "false"}
-            @click=${() => this.pickSell(v)}
-          >
-            ${this.tr(key)}
-          </button>`,
-      )}
-    </div>`;
+    return this.embedded ? (this.opts.sell ?? "split") : sellView();
   }
 
   private periods(): [Period, string][] {
@@ -419,7 +397,7 @@ export class ZephyrPricesPlan extends LitElement {
       </div>
       ${this.notes(view, tomorrow)}${this.forecastNotes(view, quarters)}
       ${quarters.length ? this.chart(quarters) : html`<p class="empty">${this.tr("plan.no_quarters")}</p>`}
-      ${this.legend(quarters)} ${this.renderSellChoice()}
+      ${this.legend(quarters)}
     </section>`;
   }
 
@@ -1706,35 +1684,6 @@ export class ZephyrPricesPlan extends LitElement {
            which the legend already uses for *Terugleveren*. */
         background: color-mix(in srgb, var(--bar, var(--z-bar)) 50%, #000);
         pointer-events: none;
-      }
-      .sellpick {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 4px;
-        margin-top: 8px;
-        font-size: 12px;
-      }
-      .sellpick .muted {
-        margin-right: 4px;
-      }
-      .sellpick button {
-        min-height: 28px;
-        padding: 2px 10px;
-        border-radius: 999px;
-        border: 1px solid var(--z-border);
-        background: transparent;
-        color: var(--z-muted);
-        font: inherit;
-        cursor: pointer;
-      }
-      .sellpick button.on {
-        background: var(--z-text);
-        color: var(--z-card);
-        border-color: var(--z-text);
-      }
-      .sbar.past {
-        opacity: 0.45;
       }
       .sline {
         fill: none;

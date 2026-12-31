@@ -25,7 +25,13 @@ import type { ElsewhereView } from "./elsewhere";
 import { element } from "./define";
 import "./raise-limit";
 import { raisableSets } from "./raise-limit";
-import { PLAN72_KEY, plan72On } from "./prices-plan";
+import {
+  PLAN72_KEY,
+  plan72On,
+  sellView,
+  setSellView,
+  type SellView,
+} from "./prices-plan";
 import { DAYPARTS, type AppliancesView } from "./appliances";
 import { looksLikeEntity } from "./stroom";
 import { setThemeChoice, themeChoice, type ThemeChoice } from "./theme";
@@ -1221,7 +1227,7 @@ export class ZephyrSettings extends LitElement {
         <ul>
           ${this.renderFields(this.sectionFields(current))}
           ${current.key === "general" && this.firstSection(current) ? this.renderTheme() : nothing}
-          ${current.key === "planner" && [null, "plan"].includes(this.activeSection(current)) ? this.renderPlan72() : nothing}
+          ${current.key === "planner" && [null, "plan"].includes(this.activeSection(current)) ? html`${this.renderPlan72()}${this.renderSellView()}` : nothing}
         </ul>
         ${
           // OPDRACHT-ui-verbruikers-een-lijst §Menu: the house picture lives under *General*.
@@ -1284,6 +1290,7 @@ export class ZephyrSettings extends LitElement {
   @state() private experimental = experimentalOn();
   @state() private theme: ThemeChoice = themeChoice();
   @state() private plan72 = plan72On();
+  @state() private sellChoice: SellView = sellView();
 
   private setPlan72(on: boolean): void {
     this.plan72 = on;
@@ -1371,6 +1378,39 @@ export class ZephyrSettings extends LitElement {
         >
           <span></span>
         </button>
+      </div>
+    </li>`;
+  }
+
+  /** The export price in the price chart (mock 31-12): in the bar, as a line or off. Per browser,
+   * at once, like the 72 hours view; the prices card has its own option. */
+  private renderSellView(): TemplateResult {
+    return html`<li>
+      <div class="text">
+        <div class="labelrow">
+          <label id="sellview-label"
+            >${this.tr("settings.sell_view.label")}</label
+          >
+        </div>
+        <span class="help">${this.tr("settings.sell_view.help")}</span>
+      </div>
+      <div class="control">
+        <span class="seg" role="group" aria-labelledby="sellview-label">
+          ${(["split", "line", "off"] as const).map(
+            (v) =>
+              html`<button
+                type="button"
+                class=${this.sellChoice === v ? "on" : ""}
+                aria-pressed=${this.sellChoice === v ? "true" : "false"}
+                @click=${() => {
+                  setSellView(v);
+                  this.sellChoice = v;
+                }}
+              >
+                ${this.tr(`plan.sell_${v}`)}
+              </button>`,
+          )}
+        </span>
       </div>
     </li>`;
   }
