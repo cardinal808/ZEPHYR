@@ -335,3 +335,54 @@ def test_a_filled_in_run_keeps_the_shape_of_its_kind() -> None:
     assert only_minutes is not None and len(only_minutes) == 60
     assert profile_kwh(only_minutes) == pytest.approx(profile_kwh(default_profile("washer")))
     assert filled_profile("washer", None, None) is None
+
+
+def test_a_dishwasher_that_dries_long_is_one_run() -> None:
+    """OPDRACHT-zephyr-api-appliance-plan-stability §2: a dishwasher drying 40 minutes and more below
+    the threshold, with a last part above it, was two runs (83 + 27 min). Now one run, also when
+    split runs from before are merged again."""
+    dishwasher = [(15, 2100.0), (30, 60.0), (15, 2000.0), (25, 60.0), (45, 5.0), (27, 40.0), (70, 0.0)]
+    runs = [r for r in detect_runs(_series(dishwasher), kind=DISHWASHER) if r.counted]
+    assert len(runs) == 1
+    assert runs[0].minutes == 15 + 30 + 15 + 25 + 45 + 27
+    # Not yet ended 30 minutes after the last part: the run is still going.
+    assert detect_runs(_series([*dishwasher[:-1], (30, 0.0)]), kind=DISHWASHER) == []
+    # A washing machine keeps ending after 5 minutes.
+    wash = [(20, 2000.0), (30, 300.0), (20, 0.0), (15, 400.0), (10, 0.0)]
+    assert len(detect_runs(_series(wash), kind=WASHER)) == 2
+    from zephyr_core.appliances import merge_runs
+
+    first = Run(T0, 83, 0.49, tuple([400.0] * 83))
+    second = Run(T0 + timedelta(minutes=83 + 40), 27, 0.33, tuple([40.0] * 27))
+    merged = merge_runs([first, second], DISHWASHER)
+    assert len(merged) == 1 and merged[0].minutes == 83 + 40 + 27
+    assert merged[0].kwh == pytest.approx(83 * 400 / 60000 + 27 * 40 / 60000)
+    assert len(merge_runs([first, second], WASHER)) == 2
+
+
+def test_a_chosen_start_moves_only_for_a_real_saving() -> None:
+    """§4: the start chosen last time stays unless another saves at least € 0.02 or 5 %, and close
+    to it at least € 0.05 or 10 %; no jump to "now" on a near tie (00:45 instead of 01:45)."""
+    from zephyr_core.appliances import _keep_previous
+
+    profile = {"Vaatwasser": default_profile(DISHWASHER)}
+    # A tie: "now" would win (the earliest), but the start chosen before stays.
+    run = PlannedRun("Vaatwasser", T0, T0 + timedelta(hours=10))
+    run.best_start = T0 + timedelta(hours=3)
+    place_runs([run], profile, T0, lambda extra: 1.0)
+    assert run.best_start == T0 + timedelta(hours=3) and "moved_from" not in run.details
+    # A real saving moves it, and says from where and what that start costs now.
+    run.best_start = T0 + timedelta(hours=1)  # 09:00, outside the cheap hours
+    place_runs([run], profile, T0, _cost)
+    assert run.best_start is not None and 12 <= run.best_start.hour < 15
+    assert run.details["moved_from"] == (T0 + timedelta(hours=1)).isoformat()
+    assert run.details["moved_from_cost"] > run.details["cost"]
+    # The thresholds: € 0.02 or 5 %; within 30 minutes € 0.05 or 10 %.
+    options = [T0 + timedelta(minutes=15 * i) for i in range(40)]
+    costs = {t: 1.0 for t in options}
+    later, soon = T0 + timedelta(hours=2), T0 + timedelta(minutes=15)
+    costs[later] = 1.0
+    best = (0.975, T0 + timedelta(hours=5))
+    assert _keep_previous(later, best, options, costs.__getitem__, 0.0, T0) is not None  # saves 2.5 ct < 5 %
+    assert _keep_previous(later, (0.90, best[1]), options, costs.__getitem__, 0.0, T0) is None
+    assert _keep_previous(soon, (0.93, best[1]), options, costs.__getitem__, 0.0, T0) is not None  # 7 ct < 10 %
