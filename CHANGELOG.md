@@ -2,6 +2,55 @@
 
 ## Unreleased
 
+### 2026.12.4b1
+#### The plan's explanation and the fixed-contract comparison run off the event loop
+- The explanation of the plan (*Why this plan*) can work out the plan once more, so it now runs in the executor like the plan itself. On slower hardware such as a Raspberry Pi, Home Assistant no longer stalls while it runs.
+- Filling in the comparison with a fixed contract over the stored quarters also runs in the executor, a month at a time.
+- Working out stored quarters again (after a price check, the fixed contract, filling the sets' solar, a counter jump or a repaired day) also runs in the executor. Quarters the cost log adds meanwhile are worked out again afterwards.
+
+#### Water heater: no "only fits 0.0 kWh" note when it is full
+*Why this plan* said that only 0.0 kWh of the water heater's day fit before its ready time when the water heater had been found full that day, or when its request was not planned yet. A full water heater needs nothing more until its next day, so the note is gone then.
+
+#### Raise the set's own charge limit from ZEPHYR
+A set that came from HEMS or another controller keeps its own charge limit (for example 1,200 W), and ZEPHYR never charges above it. ZEPHYR can now change that limit on your request, up to the model's maximum: once, as a separate command, and not in shadow mode. ZEPHYR still never writes it on its own, and never writes the inverter's limit (`inverseMaxPower`, in some countries the legal one). The panel gets a button for it in a next step.
+
+#### Tariff core 0.23: the legal 50 % for every Dutch contract
+- **Minimum 50 % of the bare supply price (law, 2027–2029, every Dutch contract):** per quarter the export compensation is at least 50 % × (market price + supply margin), excl. energy tax and VAT, when the market price is 0 or more. This also holds for battery export and for fixed and variable contracts. Before, only Zonneplan and NextEnergy had it.
+- **Export costs come on top:** the minimums (per quarter and per month) apply to the compensation itself. Export costs are deducted afterwards, so the net export price can still be negative, also over a whole month.
+- **Monthly floor (law, from 2027):** the weighted mean export compensation of a calendar month, before export costs, is never below 0. ZEPHYR adds what it lacks to the month on Besparing and the bill. Days and weeks get none, and the planner does not plan on it.
+
+#### Sets: raise a set's own charge limit from the panel
+- Under Max. charge power (total), when it is higher than the sets allow, the panel names the set that keeps its own lower charge limit and offers a button to raise it to the model's maximum, after a confirmation.
+- On the Battery tab a set below its model's maximum shows its own charge limit with the same button.
+- The result shows under the button; a refusal says why (shadow mode, set unreachable, too high, flash limit, not taken).
+- The log names a raise on your request, and the set's new limit as yours, not as another system's.
+
+#### Tariff core 0.23: the legal 50 % is tested over the month
+- **Per calendar month, not per quarter:** the legal minimum of 50 % of the bare supply price (market + supply margin, excl. energy tax and VAT) now holds for the weighted mean of a month's export, as the law is applied. ZEPHYR adds what a month lacks on Besparing and the bill, as with the monthly floor. Days and weeks get none, and the planner does not plan on it.
+- **Per quarter only when the supplier says so** (NextEnergy: every hour at least 50 %): then the planner keeps using it, also for battery export.
+- Export costs still come off afterwards, so the net export price can stay negative.
+
+#### Reservation end follows its start, and the vacations from the calendar
+- In a reservation, changing the date of From moves To the same number of days, so the duration stays; a short note says how far it moved. A new time of From leaves To alone, unless To would come before From; then To keeps the duration.
+- Settings → Vacation with a calendar shows the next vacation from it (or the one going on, with its end), the ones after it, or that there is none in the next 30 days.
+
+#### Header: ask before going to shadow, and room on a phone
+- Switching from Active to Shadow now asks first, like the other way: ZEPHYR stops controlling, the sets keep their last setting.
+- On a narrow screen the mode and Active get a row of their own above the tabs, 44 px high with room between, so a tap on a tab cannot land on them.
+
+#### Diagnostics: the write actions and the price forecast at full width
+- On a wide screen, such as an iPad in landscape, the cards Write actions and Price forecast sit under the two columns of Measure at full width, so their tables fit.
+- On a narrow screen a table wider than its card scrolls inside the card instead of running out on the right.
+
+#### Now card no longer jumps when the power swings
+- *Now* on the Plan tab, and the dashboard card *ZEPHYR now*: with a load that cycles, such as a hob, the power went over and under 1,000 W and the card grew and shrank every few seconds. It now makes room for a longer value at once, and gives that room back only after two minutes without one.
+
+#### Appliances: a *Ready by* time the run can no longer make moves to the next day
+Planned with *Ready by* 22:30 when a run of 2.5 hours could no longer end by then, ZEPHYR started it as soon as possible: at 22:30 if planned just before, so it ended around 1:00. That time now counts as passed, like a *Ready by* earlier in the day: ZEPHYR plans the cheapest start before tomorrow's 22:30 (with *Not before*, in tomorrow's window).
+
+#### Diagnostics download works again in the Android app
+Since the fix for the iOS app, *Download diagnostics* in the Home Assistant app on Android offered a file called *<untitled>*. On Android and in browsers the panel now saves the zip with its own name again; the iOS app keeps the direct download.
+
 ### 2026.12.3
 Release of 2026.12.3b1.
 

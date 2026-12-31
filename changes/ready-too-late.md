@@ -1,2 +1,0 @@
-### Appliances: a *Ready by* time the run can no longer make moves to the next day
-Planned with *Ready by* 22:30 when a run of 2.5 hours could no longer end by then, ZEPHYR started it as soon as possible: at 22:30 if planned just before, so it ended around 1:00. That time now counts as passed, like a *Ready by* earlier in the day: ZEPHYR plans the cheapest start before tomorrow's 22:30 (with *Not before*, in tomorrow's window).

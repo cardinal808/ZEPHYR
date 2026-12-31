@@ -1,4 +1,0 @@
-### Tariff core 0.23: the legal 50 % for every Dutch contract
-- **Minimum 50 % of the bare supply price (law, 2027–2029, every Dutch contract):** per quarter the export compensation is at least 50 % × (market price + supply margin), excl. energy tax and VAT, when the market price is 0 or more. This also holds for battery export and for fixed and variable contracts. Before, only Zonneplan and NextEnergy had it.
-- **Export costs come on top:** the minimums (per quarter and per month) apply to the compensation itself. Export costs are deducted afterwards, so the net export price can still be negative, also over a whole month.
-- **Monthly floor (law, from 2027):** the weighted mean export compensation of a calendar month, before export costs, is never below 0. ZEPHYR adds what it lacks to the month on Besparing and the bill. Days and weeks get none, and the planner does not plan on it.
