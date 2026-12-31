@@ -196,6 +196,20 @@ export function defaultWindow(
   };
 }
 
+/** The draft the dialog shows: the one being edited, else a new one ({@link reserveDraft}). */
+export function openDraft(
+  current: ReserveDraft | undefined,
+  saved: FlexLoad | null,
+  hasMeter: boolean,
+  measuredMaxW: number | null,
+  nowMs: number,
+  timeZone: string,
+): ReserveDraft {
+  return (
+    current ?? reserveDraft(saved, hasMeter, measuredMaxW, nowMs, timeZone)
+  );
+}
+
 /** The draft: from a saved reservation, else the defaults (hold without a meter on the charge point). */
 export function reserveDraft(
   saved: FlexLoad | null | undefined,
@@ -285,8 +299,12 @@ export class ZephyrReservation extends LitElement {
   }
 
   protected override willUpdate(): void {
-    if (!this.draft) this.shifted = 0;
-    this.draft = reserveDraft(
+    // Only when the dialog opens: every change (From, To, the battery) is an update too, and
+    // making the draft again then threw the change away.
+    if (this.draft) return;
+    this.shifted = 0;
+    this.draft = openDraft(
+      this.draft,
       this.saved,
       this.hasMeter,
       this.measuredMaxW,
