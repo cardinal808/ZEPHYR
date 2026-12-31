@@ -41,3 +41,36 @@ def test_surplus_above_the_minimum_starts_with_the_surplus_after_confirmation() 
 def test_import_starts_delivering_from_the_p1_alone() -> None:
     setpoints = _run(_live_idle(), grid=300, reported=-150, seconds=10)
     assert -310 <= min(setpoints) <= -250
+
+
+def test_a_lasting_surplus_survives_one_sample_without_it_and_a_reset() -> None:
+    """31-12: a surplus of 300–1300 W for 7.5 minutes never started charging: the 30-second window
+    started over each time one sample asked nothing (or the engine reset the controller). Now one
+    such sample, or a reset, keeps the window; a real pause of more than 5 s starts it over."""
+    controller = _live_idle()
+    setpoints: list[int] = []
+    for second in range(60):
+        now = 100.0 + second
+        grid = 40.0 if second % 12 == 6 else -600.0  # one sample in twelve: no surplus
+        if second == 20:
+            controller.reset(now)
+        out = controller.step(
+            ControllerInput(now=now, grid_power=grid, battery_power=0.0, max_charge=2400, max_deliver=2400, p1_interval=1.0, sample=second)
+        )
+        setpoints.append(out.setpoint)
+    first = next(i for i, sp in enumerate(setpoints) if sp > 0)
+    assert first <= 40  # 30 s and the confirmation, not never
+    assert any(cause == "reset_kept" for _, cause, _ in controller.surplus_restarts)
+    # A house that imports for a moment lowers the mean instead of starting the window over:
+    # 6 s of 400 W surplus and 4 s of 300 W import is no lasting surplus (mean ~120 W).
+    busy = _live_idle()
+    starts = []
+    for second in range(90):
+        grid = 300.0 if second % 10 >= 6 else -430.0
+        out = busy.step(
+            ControllerInput(
+                now=100.0 + second, grid_power=grid, battery_power=0.0, max_charge=2400, max_deliver=0, p1_interval=1.0, sample=second
+            )
+        )
+        starts.append(out.setpoint > 0)
+    assert not any(starts)

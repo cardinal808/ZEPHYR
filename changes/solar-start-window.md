@@ -1,0 +1,3 @@
+### Charging from solar: a lasting surplus is no longer missed
+- The 30-second window that waits for a lasting solar surplus started over whenever one sample asked nothing (a load for a moment) or ZEPHYR's controller was reset. With a surplus of 300–1,300 W the battery could wait minutes before charging. Now every idle sample counts in the window, a moment without surplus only lowers the average, and a reset keeps the window. It is the average over the window, as the setting says.
+- The diagnostics show when and why the window was emptied (`solar_window_restarts`), and the reason *not yet lasting* says how many seconds of the window have passed.

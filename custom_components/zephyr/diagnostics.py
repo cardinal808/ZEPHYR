@@ -300,6 +300,10 @@ async def _diagnostics(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[st
                 {k: v for k, v in n.items() if k != "at"} | {"s_ago": round(control.engine._now - n["at"])}
                 for n in control.engine.bypass_nudges
             ],
+            # 31-12: why the window of a lasting solar surplus started over (s ago, cause, W).
+            "solar_window_restarts": [
+                [round(control.engine._now - t), cause, w] for t, cause, w in control.engine.controller.surplus_restarts
+            ],
             # 26-12: each recharge below the minimum: start (why it did not wait), wait (why), stop.
             "recharge_log": [
                 {k: v for k, v in n.items() if k != "at"} | {"s_ago": round(control.engine._now - n["at"])}
