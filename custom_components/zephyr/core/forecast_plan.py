@@ -818,6 +818,8 @@ def with_appliances(
     return out
 
 
+TRIAL_TAIL: Final = timedelta(hours=12)
+"""Candidate starts are judged on the horizon up to this long after the last run's window."""
 TRIAL_STEPS: Final = 20
 """Coarser energy grid for judging candidate starts (speed); the final plan uses the full grid."""
 
@@ -841,6 +843,11 @@ def plan_appliances(
     plans = 0
     battery = bat.battery()
     trial = replace(settings, steps=min(settings.steps, TRIAL_STEPS))
+    full = slots
+    # 31-12: judge on the horizon up to TRIAL_TAIL after the last window, not on all of it (317
+    # quarters with the extended plans): a start far later does not change which start is best.
+    tail = max(r.window_end for r in runs) + TRIAL_TAIL
+    slots = [s for s in full if s.start < tail] or list(full)
     end = slots[-1].start + QUARTER
 
     # The plan has no value for energy left in the battery at its end; without one, running a
@@ -867,7 +874,7 @@ def plan_appliances(
         return sum(kwh * margin.get(start, slots[-1].buy) for start, kwh in extra.items())
 
     extra = place_runs(runs, profiles, now, cost, rank)
-    solar_shares(slots, runs, profiles)
+    solar_shares(full, runs, profiles)
     if stats is not None:
         stats.update(plans=plans, seconds=round(time.process_time() - began, 3), runs=len(runs))
     return extra

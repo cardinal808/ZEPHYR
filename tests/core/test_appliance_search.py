@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import math
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import pytest
 
@@ -80,3 +81,28 @@ def test_a_replan_keeps_the_starts_until_prices_or_the_wish_change() -> None:
     pricier = [replace(s, buy=s.buy + 0.05) if i == 60 else s for i, s in enumerate(moved)]
     cache.plan(pricier, replace(bat, soc=48.0), later, PlannerSettings(), _runs(), PROFILES)
     assert cache.reused == 1 and cache.misses == 3  # a changed price: judged again
+
+
+def test_a_long_horizon_is_judged_only_up_to_after_the_window(monkeypatch: pytest.MonkeyPatch) -> None:
+    """31-12: on a HA Green with a horizon of 317 quarters a dishwasher took 23 full plans of 3 s.
+    Now fewer plans, each only up to 12 hours after the window, and the start as good."""
+    import zephyr_core.forecast_plan as forecast_plan
+
+    slots = []
+    for i in range(317):
+        buy = 0.28 + 0.08 * math.sin(i / 7.0) + 0.03 * math.cos(i / 2.3)
+        slots.append(HorizonSlot(T0 + i * QUARTER, buy - 0.12, buy, buy - 0.1, 0.12, 0.0, i >= 192))
+    bat = BatteryInput(capacity_kwh=11.0, soc=40.0, min_soc=10.0, max_soc=95.0, charge_kw=2.4, deliver_kw=2.4)
+    lengths: list[int] = []
+    real = forecast_plan.plan
+
+    def spy(horizon: Any, *args: Any, **kwargs: Any) -> Any:
+        lengths.append(len(horizon))
+        return real(horizon, *args, **kwargs)
+
+    monkeypatch.setattr(forecast_plan, "plan", spy)
+    runs, stats = [PlannedRun("dishwasher", T0, T0 + timedelta(hours=24))], {}
+    plan_appliances(slots, bat, T0, PlannerSettings(), runs, {"dishwasher": default_profile("dishwasher")}, stats=stats)
+    assert stats["plans"] <= 16
+    assert max(lengths) == 36 * 4  # the window (24 h) and 12 h after it, not 317 quarters
+    assert runs[0].best_start is not None

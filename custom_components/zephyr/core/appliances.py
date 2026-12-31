@@ -538,15 +538,17 @@ CostFn = Callable[[Mapping[datetime, float]], float]
 RankFn = Callable[[Mapping[datetime, float]], float]
 """A quick estimate of the same cost (no full plan), only to choose which starts to judge."""
 
-FULL_SEARCH: Final = 12
+FULL_SEARCH: Final = 8
 """Up to this many starts every start is judged with the whole plan; above it a coarse search."""
-COARSE_STEP: Final = 8
-"""The coarse search judges every 8th start (two hours) ..."""
-RANKED: Final = 6
-"""... plus the 6 starts the quick estimate finds cheapest ..."""
-REFINE: Final = 2
-"""... and then every quarter up to 2 quarters around the best one (OPDRACHT-zephyr-api-plan-snelheid:
-in tests as good as judging every start, with less than a third of the full plans)."""
+COARSE_STEP: Final = 16
+"""The coarse search judges every 16th start (four hours) ..."""
+COARSE_STEP_ALONE: Final = 8
+"""Every 8th start (two hours) when there is no quick estimate to add the cheapest ones."""
+RANKED: Final = 4
+"""... plus the 4 starts the quick estimate finds cheapest ..."""
+REFINE: Final = 1
+"""... and then the quarter on each side of the best one. 31-12: on a HA Green with 3 sets and a
+horizon of 317 quarters each full plan took 3 s and a dishwasher 23 of them (68 s); now ~12."""
 
 
 def _search(options: Sequence[datetime], judge: Callable[[datetime], float], rank: Callable[[datetime], float] | None) -> list[datetime]:
@@ -556,7 +558,8 @@ def _search(options: Sequence[datetime], judge: Callable[[datetime], float], ran
     the quarters around the best of those."""
     if len(options) <= FULL_SEARCH:
         return list(options)
-    chosen = list(options[::COARSE_STEP])
+    # Without the quick estimate the coarse grid alone must find the valleys: every two hours.
+    chosen = list(options[:: COARSE_STEP if rank is not None else COARSE_STEP_ALONE])
     if options[-1] not in chosen:
         chosen.append(options[-1])
     if rank is not None:
