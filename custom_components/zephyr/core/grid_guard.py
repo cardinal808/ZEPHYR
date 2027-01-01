@@ -196,6 +196,12 @@ class GridGuard:
             room = by_import if room is None else min(room, by_import)
         return None if room is None else max(0.0, room - MARGIN_W)
 
+    def restart_over(self, until: float) -> None:
+        """Charging was lowered just now: no cut for the time above the limit before ``until``, so
+        the meter can show the lowering first (1-1-2027). A real overload is cut after that."""
+        if self._over_since is not None:
+            self._over_since = max(self._over_since, until - OVER_FOR)
+
     def release(self, wanted_w: float) -> None:
         """Lift the cap once it reached what is wanted anyway."""
         if self.cap is not None and self.cap >= wanted_w:

@@ -534,6 +534,11 @@ class FuseGroup:
         }
 
 
+METER_LAG_S: Final = 8.0
+"""s the P1 may lag the sets' report (seen: 3–7 s): the window of the grid room's dead band, and
+how long the grid guard's own cut waits after a lowering."""
+
+
 def fuse_groups(views: Sequence[SetView], group_fuse: float | None, margin: float) -> list[FuseGroup]:
     """The circuits the sets share (OPDRACHT-groepszekering-per-fase).
 
@@ -661,6 +666,10 @@ class ZephyrEngine:
         """House load (P1 − battery) per meter sample, last ``KEEP_AWAKE_WINDOW`` s."""
         self._delivered_at: float | None = None
         self._set_caps: dict[str, float] = {}
+        self._charging_seen: deque[tuple[float, float]] = deque(maxlen=64)
+        """(time, W the sets reported charging) for the grid room: the meter lags the sets' report."""
+        self._room_last: tuple[float, float] | None = None
+        """(time, W) the grid room allowed last: held within the dead band (``_guard_grid``)."""
         """Per set: W it may charge from the grid now, from the cap of its phase (§7.3)."""
         self._sets: dict[str, _SetState] = {}
         self.bypass_nudges: list[dict[str, Any]] = []
@@ -1306,6 +1315,8 @@ class ZephyrEngine:
         self._set_caps = {}
         if total <= 0 or (reason.code not in (ReasonCode.PLAN_CHARGE, ReasonCode.FAST_CHARGE) and not fixed):
             guard.reset()
+            self._charging_seen.clear()
+            self._room_last = None
             return total, reason
         by_phase = self._phase_groups(usable, phases)
         if by_phase is not None:
@@ -1315,7 +1326,27 @@ class ZephyrEngine:
         guard.release(float(total))
         # 28-12: never more than the room the rest of the house leaves (a charge point on the same
         # connection): starting at full power went over the limit, was cut and paused, every 2 min.
-        room = guard.charge_room(phases, self._p1_measured, charging)
+        # 1-1-2027: the meter lags the sets' report. A set follows a lower setpoint faster than the P1
+        # shows it; with the new report against the old meter reading the room came out twice as
+        # small (a kettle of 2 kW for 10 s: 2910 → 1140 W, right, then → 0 W and the pause of 2
+        # minutes). With the highest charging of the last seconds only, a lasting load made charging
+        # swing once the meter had caught up. So a dead band: the room with the most the sets charged
+        # in ``METER_LAG_S`` (the most it can be) and with the least (what is sure). Lower only when
+        # even the first is too small, raise only to the second, else hold. After a lowering the
+        # guard's own cut (5 s above the limit) waits until the meter can show it.
+        seen = self._charging_seen
+        seen.append((now, charging))
+        while seen and now - seen[0][0] > METER_LAG_S:
+            seen.popleft()
+        room = guard.charge_room(phases, self._p1_measured, max(w for _, w in seen))
+        if room is not None:
+            sure = guard.charge_room(phases, self._p1_measured, min(w for _, w in seen)) or 0.0
+            last = self._room_last if self._room_last is not None and now - self._room_last[0] <= METER_LAG_S else None
+            held = min(room, max(sure, last[1] if last is not None else sure))
+            if last is not None and held < last[1]:
+                guard.restart_over(now + METER_LAG_S)
+            self._room_last = (now, min(held, float(total)))
+            room = held
         if room is not None:
             cap = room if cap is None else min(cap, room)
         if cap is None or total <= cap:
