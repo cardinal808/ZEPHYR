@@ -218,6 +218,10 @@ export interface SettingField {
     source?: string | null;
     checked?: string | null;
     verified?: boolean;
+    /** Core 0.19: an indication from comparison sites (an own amount replaces it). */
+    indicative?: boolean;
+    /** Core 0.25: the amount differs per customer, the table has the one for new customers (an own amount counts). */
+    per_customer?: boolean;
   } | null;
   status?: SourceStatus | null;
   show_if?: { key: string; values: string[] } | null;
@@ -750,6 +754,27 @@ export interface SettingsView {
   can_edit: boolean;
 }
 
+/**
+ * Does the table's amount count over an own amount (so entering one means Eigen tarieven)? Only
+ * when the table has an amount that is neither an indication (core 0.19) nor an amount per
+ * customer (core 0.25); for those an own amount counts with the supplier from the table.
+ */
+export function tableAmountWins(
+  table:
+    | { value: number | null; indicative?: boolean; per_customer?: boolean }
+    | null
+    | undefined,
+): boolean {
+  return (
+    table !== null &&
+    table !== undefined &&
+    table.value !== null &&
+    table.value !== undefined &&
+    !table.indicative &&
+    !table.per_customer
+  );
+}
+
 /** Number with as many decimals as the step allows (at most 5), in the user's notation. */
 export function formatNumber(
   value: number,
@@ -949,15 +974,18 @@ export class ZephyrSettings extends LitElement {
     return s !== "own" && s !== "fixed";
   }
 
-  /** The table knows this amount for the chosen supplier: then it counts, not an own amount. */
+  /**
+   * The table knows this amount for the chosen supplier: then it counts, not an own amount. Not for
+   * an indication (core 0.19) or an amount per customer (core 0.25): there an own amount counts with
+   * the supplier, so entering one keeps the supplier (1-1-2027: it switched to Eigen tarieven).
+   */
   private tableKnows(f: SettingField): boolean {
     return (
       Boolean(this.view?.tariffs_own_kept) &&
       f.tariff &&
       this.tableSupplier() &&
       this.supplier() === this.view?.supplier &&
-      f.table?.value !== null &&
-      f.table?.value !== undefined
+      tableAmountWins(f.table)
     );
   }
 

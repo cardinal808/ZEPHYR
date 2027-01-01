@@ -3735,7 +3735,7 @@ function ht(e, t) {
 	return r && mt.has(r) ? I(t, `ws_errors.${r}`, n.translation_placeholders ?? {}) : n.message ?? String(e);
 }
 // src/build.ts
-var gt = "zephyr-build:f9532bcd0c07", _t = gt.slice(13);
+var gt = "zephyr-build:7266556855a5", _t = gt.slice(13);
 function vt(e) {
 	return !!e && _t !== "dev" && e !== _t;
 }
@@ -15473,22 +15473,25 @@ var ks = "exp_payback", As = ["battery_purchase_eur", "battery_start_date"];
 function js(e, t) {
 	return !As.includes(e) || t === !0;
 }
+function Ms(e) {
+	return e != null && e.value !== null && e.value !== void 0 && !e.indicative && !e.per_customer;
+}
 function J(e, t, n) {
 	return D(n, {
 		minimumFractionDigits: 0,
 		maximumFractionDigits: typeof t == "number" && t < 1 ? Math.min(5, Math.max(0, Math.ceil(-Math.log10(t) - 1e-9))) : t === "any" ? 5 : 0
 	}).format(e);
 }
-function Ms(e, t) {
+function Ns(e, t) {
 	return e.tariff && (t == null || t === "") && e.in_use !== void 0 && e.in_use !== null ? e.in_use : t;
 }
-function Ns(e, t) {
+function Ps(e, t) {
 	return !!(e.tariff && e.table) && (t == null || t === "") && e.in_use !== void 0 && e.in_use !== null;
 }
-var Ps = /* @__PURE__ */ new Set(["min_power_deliver", "min_power_charge"]);
-function Fs(e, t) {
+var Fs = /* @__PURE__ */ new Set(["min_power_deliver", "min_power_charge"]);
+function Is(e, t) {
 	if (!Number.isFinite(t)) return null;
-	if (Ps.has(e.key)) {
+	if (Fs.has(e.key)) {
 		let n = e.model_floor;
 		return typeof n == "number" && t < n ? {
 			key: "settings.min_below_floor",
@@ -15536,7 +15539,7 @@ var Y = class extends C {
 		return e !== "own" && e !== "fixed";
 	}
 	tableKnows(e) {
-		return !!this.view?.tariffs_own_kept && e.tariff && this.tableSupplier() && this.supplier() === this.view?.supplier && e.table?.value !== null && e.table?.value !== void 0;
+		return !!this.view?.tariffs_own_kept && e.tariff && this.tableSupplier() && this.supplier() === this.view?.supplier && Ms(e.table);
 	}
 	shownTariff(e) {
 		return this.tableKnows(e) && !(e.key in this.draft) ? null : this.shown(e);
@@ -17026,7 +17029,7 @@ var Y = class extends C {
       >`;
 		}
 		if (e.unit !== "W") return S;
-		let n = (e) => `${J(e, 1, this.locale)} W`, r = this.shown(e), i = r != null && r !== "", a = i ? Fs(e, Number(r)) : null;
+		let n = (e) => `${J(e, 1, this.locale)} W`, r = this.shown(e), i = r != null && r !== "", a = i ? Is(e, Number(r)) : null;
 		if (a) {
 			let t = e.key === "max_charge_power" && a.key === "settings.auto_above" ? ir(this.sets?.sets ?? [], this.uiLang) : [];
 			return b`<span class="warnline" role="note"
@@ -17129,12 +17132,12 @@ var Y = class extends C {
 	}
 	tariffSource(e) {
 		if (!e.tariff || !e.table || this.supplier() !== this.view?.supplier) return S;
-		let t = e.table, n = !Ns(e, this.shownTariff(e)) && e.in_use !== null, r = this.fieldByKey("tariff_supplier")?.choices?.find((e) => e.value === this.view?.supplier)?.label ?? this.view?.supplier ?? "";
+		let t = e.table, n = !Ps(e, this.shownTariff(e)) && e.in_use !== null, r = this.fieldByKey("tariff_supplier")?.choices?.find((e) => e.value === this.view?.supplier)?.label ?? this.view?.supplier ?? "";
 		if (t.value === null && (e.in_use === null || e.in_use === void 0)) return b`<span class="src"
           >${this.tr("settings.table_unpublished", { supplier: r })}</span
         >
         <span class="warnline" role="note"
-          >${this.tr(Is(e.key), { supplier: r })}</span
+          >${this.tr(Ls(e.key), { supplier: r })}</span
         >`;
 		let i = [];
 		return i.push(this.tr(n ? "settings.table_own" : "settings.table_from")), t.source && i.push(this.tr("settings.table_source", { source: t.source })), t.checked && i.push(this.tr("settings.table_checked", { date: E(this.locale, { dateStyle: "short" }).format(/* @__PURE__ */ new Date(`${t.checked.slice(0, 10)}T12:00:00`)) })), t.value !== null && (n || t.incl_vat) && i.push(this.tr(t.incl_vat ? "settings.table_published" : "settings.table_value", { value: this.display(e, t.value) })), b`<span class=${n ? "src" : "src tab"}
@@ -17202,7 +17205,7 @@ var Y = class extends C {
           >` : S}${t.length ? b`<span class=${a}>${t.join(" · ")}</span>` : S}`;
 	}
 	control(e, t) {
-		let n = !this.editable || this.busy || e.active === !1 && e.tariff, r = Ms(e, this.shownTariff(e));
+		let n = !this.editable || this.busy || e.active === !1 && e.tariff, r = Ns(e, this.shownTariff(e));
 		switch (e.kind) {
 			case "bool": return b`<button
           id=${t}
@@ -19093,89 +19096,89 @@ var Y = class extends C {
 	}
 };
 z([w({ attribute: !1 })], Y.prototype, "solarForecast", void 0), z([w({ attribute: !1 })], Y.prototype, "view", void 0), z([w()], Y.prototype, "version", void 0), z([w({ attribute: !1 })], Y.prototype, "uiLang", void 0), z([w()], Y.prototype, "locale", void 0), z([w({ attribute: !1 })], Y.prototype, "friendlyName", void 0), z([w({ attribute: !1 })], Y.prototype, "states", void 0), z([w({ attribute: !1 })], Y.prototype, "platforms", void 0), z([w({ attribute: !1 })], Y.prototype, "save", void 0), z([T()], Y.prototype, "group", void 0), z([w({ attribute: !1 })], Y.prototype, "openGroup", void 0), z([w({ attribute: !1 })], Y.prototype, "sets", void 0), z([w({ attribute: !1 })], Y.prototype, "raiseCharge", void 0), z([w({ type: Boolean })], Y.prototype, "shadow", void 0), z([w({ attribute: !1 })], Y.prototype, "elsewhere", void 0), z([w({ attribute: !1 })], Y.prototype, "ackElsewhere", void 0), z([w({ type: Boolean })], Y.prototype, "live", void 0), z([w({ attribute: !1 })], Y.prototype, "saveSets", void 0), z([w({ attribute: !1 })], Y.prototype, "reloadSets", void 0), z([w({ attribute: !1 })], Y.prototype, "loadPriceSources", void 0), z([T()], Y.prototype, "sources", void 0), z([w({ attribute: !1 })], Y.prototype, "loadForecastSources", void 0), z([T()], Y.prototype, "fcSources", void 0), z([T()], Y.prototype, "fcOpen", void 0), z([T()], Y.prototype, "otherSource", void 0), z([T()], Y.prototype, "sourcesOpen", void 0), z([T()], Y.prototype, "sourcePicked", void 0), z([T()], Y.prototype, "editingSet", void 0), z([T()], Y.prototype, "tip", void 0), z([T()], Y.prototype, "sectionOf", void 0), z([T()], Y.prototype, "draft", void 0), z([T()], Y.prototype, "switchedFrom", void 0), z([T()], Y.prototype, "errors", void 0), z([T()], Y.prototype, "busy", void 0), z([T()], Y.prototype, "saved", void 0), z([T()], Y.prototype, "restarting", void 0), z([w({ type: Boolean })], Y.prototype, "reloading", void 0), z([T()], Y.prototype, "experimental", void 0), z([T()], Y.prototype, "theme", void 0), z([T()], Y.prototype, "plan72", void 0), z([T()], Y.prototype, "sellChoice", void 0), z([w({ attribute: !1 })], Y.prototype, "houseCall", void 0), z([w({ attribute: !1 })], Y.prototype, "sign", void 0), z([w({ attribute: !1 })], Y.prototype, "reload", void 0), z([w()], Y.prototype, "base", void 0), z([w({ attribute: !1 })], Y.prototype, "saveHouse", void 0), z([T()], Y.prototype, "houseDraft", void 0), z([w({ attribute: !1 })], Y.prototype, "appliances", void 0), z([w({ attribute: !1 })], Y.prototype, "consumers", void 0), z([w({ attribute: !1 })], Y.prototype, "consumersChanged", void 0), z([w({ type: Boolean })], Y.prototype, "consumersReloading", void 0), z([w({ attribute: !1 })], Y.prototype, "removeAppliance", void 0), z([T()], Y.prototype, "nameEditing", void 0), z([T()], Y.prototype, "confirmRemove", void 0), z([w({ attribute: !1 })], Y.prototype, "saveAppliances", void 0), z([w({ attribute: !1 })], Y.prototype, "setVacation", void 0), z([T()], Y.prototype, "vacUntil", void 0), z([T()], Y.prototype, "invDraft", void 0), z([T()], Y.prototype, "invBusy", void 0), z([T()], Y.prototype, "invErrors", void 0), z([T()], Y.prototype, "invNote", void 0), z([T()], Y.prototype, "optionBusy", void 0), z([T()], Y.prototype, "optionError", void 0), z([T()], Y.prototype, "domainErrors", void 0), z([T()], Y.prototype, "pickFor", void 0), z([T()], Y.prototype, "pickQuery", void 0), z([T()], Y.prototype, "pickIndex", void 0), Y = z([c("zephyr-settings")], Y);
-function Is(e) {
+function Ls(e) {
 	return e === "tariff_markup_import" ? "settings.table_missing_import" : e === "tariff_markup_export" || e === "tariff_markup_export_in_saldo" ? "settings.table_missing_export" : e === "tariff_certificates_kwh" ? "settings.table_missing_certificates" : "settings.table_missing_other";
 }
-function Ls(e) {
+function Rs(e) {
 	let t = (e?.groups ?? []).flatMap((e) => e.fields), n = t.find((e) => e.key === "tariff_markup_import");
 	return !n?.table || n.table.value !== null || n.in_use !== null && n.in_use !== void 0 ? null : t.find((e) => e.key === "tariff_supplier")?.choices?.find((t) => t.value === e?.supplier)?.label ?? e?.supplier ?? "";
 }
 // src/diag.ts
-var Rs = [
+var zs = [
 	"start",
 	"stop",
 	"direction",
 	"standby",
 	"set"
 ];
-function zs(e) {
+function Bs(e) {
 	return !!e.relay_mismatch && (e.set_switches ?? 0) >= 100;
 }
-function Bs(e) {
-	return [...Rs.map((t) => e.relay_by_cause[t] ?? null), e.set_switches ?? null];
-}
 function Vs(e) {
+	return [...zs.map((t) => e.relay_by_cause[t] ?? null), e.set_switches ?? null];
+}
+function Hs(e) {
 	return e.power_switches ?? null;
 }
-var Hs = [
+var Us = [
 	"charged",
 	"discharged",
 	"solar"
 ];
-function Us(e) {
+function Ws(e) {
 	let t = 0, n = 0;
-	for (let r of Hs) t += e.estimated[r] ?? 0, n += e.kwh[r] ?? 0;
+	for (let r of Us) t += e.estimated[r] ?? 0, n += e.kwh[r] ?? 0;
 	return {
 		kwh: t,
 		share: n > 0 ? t / n : null
 	};
 }
-function Ws(e) {
+function Gs(e) {
 	return e.sets.flatMap((e, t) => e.gaps.map((n) => ({
 		...n,
 		set: e.set ?? t + 1
 	}))).sort((e, t) => t.end.localeCompare(e.end));
 }
-function Gs(e, t) {
+function Ks(e, t) {
 	let n = e.find((e) => e.day === t) ?? null, r = e.filter((e) => e.day !== t), i = r.length ? r : e;
 	return {
 		today: n,
 		mean: i.length ? i.reduce((e, t) => e + t.kwh, 0) / i.length : null
 	};
 }
-function Ks(e, t, n = {}) {
+function qs(e, t, n = {}) {
 	return e == null || e === "" ? I(t, "sets.set", { n: "?" }) : n[Number(e)] ?? I(t, "sets.set", { n: e });
 }
-function qs(e, t, n, r = {}) {
+function Js(e, t, n, r = {}) {
 	let i = (e) => j(e, n);
 	switch (e.kind) {
 		case "reason": return e.text?.[t] ?? I(t, "diag.event.reason_code", { code: e.code ?? "?" });
 		case "mode": return I(t, "diag.event.mode", { mode: I(t, `mode.${e.mode ?? ""}`) });
 		case "test": return I(t, "diag.event.test", { power: D(n).format(e.power ?? 0) });
 		case "excluded_on": return I(t, "diag.event.excluded_on", {
-			name: Xs(e, t),
+			name: Zs(e, t),
 			kw: i(e.power ?? 0)
 		});
-		case "excluded_off": return I(t, "diag.event.excluded_off", { name: Xs(e, t) });
+		case "excluded_off": return I(t, "diag.event.excluded_off", { name: Zs(e, t) });
 		case "set_meter_mismatch": return I(t, "diag.event.set_meter_mismatch", {
-			set: Ks(e.set, t, r),
+			set: qs(e.set, t, r),
 			w: ot(e.diff_w ?? 0, n),
 			pct: e.diff_pct ?? 0
 		});
 		case "flash": return I(t, "diag.event.flash", {
-			set: Ks(e.set, t, r),
+			set: qs(e.set, t, r),
 			cause: I(t, `diag.cause.${e.cause ?? ""}`)
 		});
-		case "max_limit": return Ys(e, t, n, r);
+		case "max_limit": return Xs(e, t, n, r);
 		case "max_limit_own": return I(t, "diag.event.max_limit_own", {
-			set: Ks(e.set, t, r),
+			set: qs(e.set, t, r),
 			w: D(n).format(e.charge?.[1] ?? 0)
 		});
-		case "charge_max": return Js(e, t, n, r);
+		case "charge_max": return Ys(e, t, n, r);
 		case "packs": {
 			let i = (e) => D(n, { maximumFractionDigits: 2 }).format(e ?? 0);
 			return I(t, "diag.event.packs", {
-				set: Ks(e.set, t, r),
+				set: qs(e.set, t, r),
 				from: String(e.packs?.[0] ?? "–"),
 				to: String(e.packs?.[1] ?? "–"),
 				kwh_from: i(e.kwh?.[0]),
@@ -19183,14 +19186,14 @@ function qs(e, t, n, r = {}) {
 			});
 		}
 		case "smartmode_reverted": return I(t, "diag.event.smartmode_reverted", {
-			set: Ks(e.set, t, r),
+			set: qs(e.set, t, r),
 			count: String(e.count ?? 0)
 		});
 		default: return I(t, `diag.event.${e.kind}`);
 	}
 }
-function Js(e, t, n, r = {}) {
-	let i = (e) => e == null ? "–" : D(n).format(e), a = Ks(e.set, t, r);
+function Ys(e, t, n, r = {}) {
+	let i = (e) => e == null ? "–" : D(n).format(e), a = qs(e.set, t, r);
 	return e.written ? I(t, "diag.event.charge_max", {
 		set: a,
 		from: i(e.was),
@@ -19201,7 +19204,7 @@ function Js(e, t, n, r = {}) {
 		why: I(t, `diag.charge_max_why.${e.why ?? "not_sent"}`)
 	});
 }
-function Ys(e, t, n, r = {}) {
+function Xs(e, t, n, r = {}) {
 	let i = (e) => e === null ? "–" : D(n).format(e), a = ["charge", "deliver"].filter((t) => e[t]).map((n) => {
 		let [r, a] = e[n];
 		return I(t, `diag.event.max_${n}`, {
@@ -19210,18 +19213,18 @@ function Ys(e, t, n, r = {}) {
 		});
 	});
 	return I(t, e.charge?.[1] === 0 || e.deliver?.[1] === 0 ? "diag.event.max_limit_blocked" : "diag.event.max_limit", {
-		set: Ks(e.set, t, r),
+		set: qs(e.set, t, r),
 		parts: a.join(", ")
 	});
 }
-function Xs(e, t) {
+function Zs(e, t) {
 	let n = e.by ?? [];
 	return n.length > 1 ? I(t, "diag.event.excluded_many", { n: n.length }) : yt(n[0]?.[1] ?? "airco", t);
 }
-function Zs(e) {
+function Qs(e) {
 	return e.kind === "mode" ? "mode" : e.kind === "live" || e.kind === "shadow" || e.kind === "test" || e.kind === "test_end" ? "live" : e.kind === "excluded_on" || e.kind === "excluded_off" ? "airco" : e.kind === "flash" || e.kind === "charge_max" || e.kind === "max_limit_own" ? "write" : e.kind === "second_controller" || e.kind === "max_limit" || e.kind === "packs" || e.kind === "smartmode_reverted" ? "warning" : "control";
 }
-var Qs = [
+var $s = [
 	[/^no P1 sensor chosen$/, "no_p1"],
 	[/^P1 is not reporting$/, "p1_silent"],
 	[/^no sets$/, "no_sets"],
@@ -19232,18 +19235,18 @@ var Qs = [
 	[/^set (\d+) is controlled by another system$/, "foreign"],
 	[/^set (\d+) is also in (\S+)$/, "elsewhere"]
 ];
-function $s(e, t, n = {}) {
-	for (let [r, i] of Qs) {
+function ec(e, t, n = {}) {
+	for (let [r, i] of $s) {
 		let a = r.exec(e);
 		if (a) return I(t, `control.blocker.${i}`, {
-			set: a[1] ? Ks(a[1], t, n) : "",
+			set: a[1] ? qs(a[1], t, n) : "",
 			ago: a[2] ?? "",
 			integration: a[2] ?? ""
 		});
 	}
 	return e;
 }
-function ec(e) {
+function tc(e) {
 	let t = e.house.reduce((e, t) => e + t, 0), n = e.airco.reduce((e, t) => e + t, 0), r = Math.max(0, ...e.house.map((t, n) => t + (e.airco[n] ?? 0)));
 	return {
 		total: t,
@@ -19252,38 +19255,38 @@ function ec(e) {
 		learned: e.counts.filter((t) => t >= e.min_count).length
 	};
 }
-var tc = [
+var nc = [
 	"charge",
 	"hold",
 	"hold_export",
 	"deliver",
 	"export"
-], nc = {
+], rc = {
 	L: "charge",
 	H: "hold",
 	H0: "hold_export",
 	N: "deliver",
 	X: "export"
 };
-function rc(e, t) {
-	let n = Object.keys(nc).find((e) => nc[e] === t);
+function ic(e, t) {
+	let n = Object.keys(rc).find((e) => rc[e] === t);
 	return e.actions?.[t] ?? (n ? e.actions?.[n] : void 0);
 }
-function ic(e) {
+function ac(e) {
 	let [t, n] = e.split("→");
-	return [nc[t] ?? t, nc[n ?? ""] ?? n ?? ""];
+	return [rc[t] ?? t, rc[n ?? ""] ?? n ?? ""];
 }
-var ac = [
+var oc = [
 	"load",
 	"solar",
 	"execution",
 	"plan_changed",
 	"rest"
 ];
-function oc(e) {
+function sc(e) {
 	if (!e) return null;
 	let t = null;
-	for (let n of ac) {
+	for (let n of oc) {
 		let r = e[n] ?? 0;
 		n !== "rest" && r > .005 && (!t || r > t.eur) && (t = {
 			cause: n,
@@ -19292,20 +19295,20 @@ function oc(e) {
 	}
 	return t;
 }
-function sc(e) {
+function cc(e) {
 	return Math.abs(e.expected) < .05 ? null : (e.actual - e.expected) / Math.abs(e.expected);
 }
 // src/reservation.ts
-function cc(e) {
+function lc(e) {
 	return e?.length ? {
 		start: e[0].start,
 		end: e[e.length - 1].end
 	} : null;
 }
-function lc(e, t, n) {
+function uc(e, t, n) {
 	let r = t.best?.blocks;
 	return r?.length ? {
-		load: fc(e),
+		load: pc(e),
 		consumer: e,
 		origin: "manual",
 		fixed_blocks: r.map((e) => ({
@@ -19314,13 +19317,13 @@ function lc(e, t, n) {
 			power_w: e.power_w
 		})),
 		battery: n.battery,
-		...uc(n)
+		...dc(n)
 	} : null;
 }
-function uc(e) {
+function dc(e) {
 	return e.battery === "limit" ? e.limit_per_set ? { battery_max_charge_w_per_set: Math.round(e.battery_max_charge_w) } : { battery_max_charge_w: Math.round(e.battery_max_charge_w) } : {};
 }
-function dc(e) {
+function fc(e) {
 	return !e || e.battery !== "limit" ? null : e.battery_max_charge_w_per_set == null ? e.battery_max_charge_a == null ? e.battery_max_charge_w == null ? null : {
 		w: e.battery_max_charge_w,
 		perSet: !1
@@ -19332,10 +19335,10 @@ function dc(e) {
 		perSet: !0
 	};
 }
-function fc(e) {
+function pc(e) {
 	return `reservering_${e}`;
 }
-function pc(e, t) {
+function mc(e, t) {
 	let n = E("en-CA", {
 		timeZone: t,
 		year: "numeric",
@@ -19347,30 +19350,30 @@ function pc(e, t) {
 	}).formatToParts(new Date(e)), r = (e) => n.find((t) => t.type === e)?.value ?? "00";
 	return `${r("year")}-${r("month")}-${r("day")}T${r("hour")}:${r("minute")}`;
 }
-function mc(e, t) {
-	let n = Date.parse(`${e}:00Z`), r = n - (Date.parse(`${pc(n, t)}:00Z`) - n);
+function hc(e, t) {
+	let n = Date.parse(`${e}:00Z`), r = n - (Date.parse(`${mc(n, t)}:00Z`) - n);
 	return Math.round(r / 9e5) * 9e5;
 }
-function hc(e, t) {
+function gc(e, t) {
 	let [n, r, i] = e.split("-").map(Number);
 	return new Date(Date.UTC(n, r - 1, i + t)).toISOString().slice(0, 10);
 }
-function gc(e, t) {
+function _c(e, t) {
 	let n = (e) => {
 		let [t, n, r] = e.split("-").map(Number);
 		return Date.UTC(t, n - 1, r);
 	};
 	return Math.round((n(t) - n(e)) / 864e5);
 }
-function _c(e, t, n, r) {
+function vc(e, t, n, r) {
 	if (!e || !t || !n) return {
 		end: n,
 		days: 0
 	};
-	let i = gc(e.slice(0, 10), t.slice(0, 10)), a = i ? `${hc(n.slice(0, 10), i)}${n.slice(10)}` : n, o = mc(t, r);
-	if (mc(a, r) <= o) {
-		let t = mc(n, r) - mc(e, r);
-		return a = pc(o + (t > 0 ? t : 144e5), r), {
+	let i = _c(e.slice(0, 10), t.slice(0, 10)), a = i ? `${gc(n.slice(0, 10), i)}${n.slice(10)}` : n, o = hc(t, r);
+	if (hc(a, r) <= o) {
+		let t = hc(n, r) - hc(e, r);
+		return a = mc(o + (t > 0 ? t : 144e5), r), {
 			end: a,
 			days: 0
 		};
@@ -19380,21 +19383,21 @@ function _c(e, t, n, r) {
 		days: i
 	};
 }
-function vc(e, t) {
-	let n = mc(`${pc(e, t).slice(0, 10)}T01:00`, t);
-	return n <= e && (n = mc(`${pc(n + 936e5, t).slice(0, 10)}T01:00`, t)), {
-		start: pc(n, t),
-		end: pc(n + 144e5, t)
+function yc(e, t) {
+	let n = hc(`${mc(e, t).slice(0, 10)}T01:00`, t);
+	return n <= e && (n = hc(`${mc(n + 936e5, t).slice(0, 10)}T01:00`, t)), {
+		start: mc(n, t),
+		end: mc(n + 144e5, t)
 	};
 }
-function yc(e, t, n, r, i, a, o = null) {
-	return e ?? bc(t, n, r, i, a, o);
+function bc(e, t, n, r, i, a, o = null) {
+	return e ?? xc(t, n, r, i, a, o);
 }
-function bc(e, t, n, r, i, a = null) {
+function xc(e, t, n, r, i, a = null) {
 	let o = e?.request?.fixed_blocks?.[0];
 	if (o) return {
-		start: pc(Date.parse(o.start), i),
-		end: pc(Date.parse(o.end), i),
+		start: mc(Date.parse(o.start), i),
+		end: mc(Date.parse(o.end), i),
 		power_w: o.power_w,
 		battery: e?.request?.battery ?? "free",
 		...e?.request?.battery_max_charge_w_per_set == null ? e?.request?.battery_max_charge_a == null ? { battery_max_charge_w: e?.request?.battery_max_charge_w ?? 800 } : {
@@ -19406,10 +19409,10 @@ function bc(e, t, n, r, i, a = null) {
 		}
 	};
 	let s = {
-		...vc(r, i),
+		...yc(r, i),
 		power_w: n ?? 11e3
 	};
-	return a && Sc.includes(a.battery) ? {
+	return a && Cc.includes(a.battery) ? {
 		...s,
 		battery: a.battery,
 		...a.battery_max_charge_w_per_set == null ? { battery_max_charge_w: a.battery_max_charge_w ?? 800 } : {
@@ -19422,21 +19425,21 @@ function bc(e, t, n, r, i, a = null) {
 		battery_max_charge_w: 800
 	};
 }
-function xc(e, t, n) {
+function Sc(e, t, n) {
 	return {
-		load: fc(e),
+		load: pc(e),
 		consumer: e,
 		origin: "manual",
 		fixed_blocks: [{
-			start: new Date(mc(t.start, n)).toISOString(),
-			end: new Date(mc(t.end, n)).toISOString(),
+			start: new Date(hc(t.start, n)).toISOString(),
+			end: new Date(hc(t.end, n)).toISOString(),
 			power_w: Math.round(t.power_w)
 		}],
 		battery: t.battery,
-		...uc(t)
+		...dc(t)
 	};
 }
-var Sc = [
+var Cc = [
 	"free",
 	"no_charge",
 	"hold",
@@ -19449,7 +19452,7 @@ var Sc = [
 		return I(this.uiLang, e, t);
 	}
 	willUpdate() {
-		this.draft ||= (this.shifted = 0, yc(this.draft, this.saved, this.hasMeter, this.measuredMaxW, Date.now(), this.timeZone, this.lastChoice));
+		this.draft ||= (this.shifted = 0, bc(this.draft, this.saved, this.hasMeter, this.measuredMaxW, Date.now(), this.timeZone, this.lastChoice));
 	}
 	set(e) {
 		this.draft &&= {
@@ -19459,7 +19462,7 @@ var Sc = [
 	}
 	setStart(e) {
 		if (!this.draft) return;
-		let t = _c(this.draft.start, e, this.draft.end, this.timeZone);
+		let t = vc(this.draft.start, e, this.draft.end, this.timeZone);
 		this.shifted = t.days, this.set({
 			start: e,
 			end: t.end
@@ -19469,7 +19472,7 @@ var Sc = [
 		if (this.draft && !this.busy) {
 			this.busy = !0, this.error = null;
 			try {
-				e === "save" ? await this.save?.(xc(this.consumerId, this.draft, this.timeZone)) : (await this.clear?.(fc(this.consumerId)), this.draft = bc(null, this.hasMeter, this.measuredMaxW, Date.now(), this.timeZone, this.lastChoice));
+				e === "save" ? await this.save?.(Sc(this.consumerId, this.draft, this.timeZone)) : (await this.clear?.(pc(this.consumerId)), this.draft = xc(null, this.hasMeter, this.measuredMaxW, Date.now(), this.timeZone, this.lastChoice));
 			} catch (e) {
 				let t = e;
 				this.error = t.translation_key ? this.tr(`reserve.err_${t.translation_key}`) : t.message ?? String(e);
@@ -19479,11 +19482,11 @@ var Sc = [
 		}
 	}
 	batteryText(e) {
-		let t = dc(e.request);
+		let t = fc(e.request);
 		return t ? this.tr(t.perSet ? "reserve.limit_now_set" : "reserve.limit_now_total", { w: `${D(this.locale).format(t.w)} W` }) : this.tr(`reserve.battery_${e.battery ?? "free"}`);
 	}
 	renderFeedback(e, t) {
-		let n = (e) => P(e, this.locale, this.timeZone), r = cc(e.request?.fixed_blocks ?? e.blocks), i = e.best && cc(e.best.blocks);
+		let n = (e) => P(e, this.locale, this.timeZone), r = lc(e.request?.fixed_blocks ?? e.blocks), i = e.best && lc(e.best.blocks);
 		return b`<div class="res">
       ${r ? this.tr("reserve.planned", {
 			from: n(r.start),
@@ -19521,16 +19524,16 @@ var Sc = [
 	}
 	async take() {
 		if (!this.saved || !this.draft || this.busy) return;
-		let e = lc(this.consumerId, this.saved, this.draft);
+		let e = uc(this.consumerId, this.saved, this.draft);
 		if (e) {
 			this.busy = !0, this.error = null;
 			try {
 				await this.save?.(e);
-				let t = this.saved?.best?.blocks, n = cc(t);
+				let t = this.saved?.best?.blocks, n = lc(t);
 				n && (this.draft = {
 					...this.draft,
-					start: pc(Date.parse(n.start), this.timeZone),
-					end: pc(Date.parse(n.end), this.timeZone)
+					start: mc(Date.parse(n.start), this.timeZone),
+					end: mc(Date.parse(n.end), this.timeZone)
 				});
 			} catch (e) {
 				this.error = e.message ?? String(e);
@@ -19615,7 +19618,7 @@ var Sc = [
               role="group"
               aria-label=${this.tr("reserve.battery")}
             >
-              ${Sc.map((t) => b`<button
+              ${Cc.map((t) => b`<button
                     type="button"
                     class=${e.battery === t ? "on" : ""}
                     aria-pressed=${e.battery === t ? "true" : "false"}
@@ -19821,11 +19824,11 @@ var Sc = [
 };
 z([w({ attribute: !1 })], X.prototype, "uiLang", void 0), z([w()], X.prototype, "locale", void 0), z([w()], X.prototype, "timeZone", void 0), z([w({ attribute: !1 })], X.prototype, "consumerId", void 0), z([w({ attribute: !1 })], X.prototype, "name", void 0), z([w({ attribute: !1 })], X.prototype, "hasMeter", void 0), z([w({ attribute: !1 })], X.prototype, "measuredMaxW", void 0), z([w({ attribute: !1 })], X.prototype, "saved", void 0), z([w({ attribute: !1 })], X.prototype, "lastChoice", void 0), z([w({ attribute: !1 })], X.prototype, "save", void 0), z([w({ attribute: !1 })], X.prototype, "clear", void 0), z([T()], X.prototype, "draft", void 0), z([T()], X.prototype, "busy", void 0), z([T()], X.prototype, "error", void 0), z([T()], X.prototype, "shifted", void 0), X = z([c("zephyr-reservation")], X);
 // src/house-temp.ts
-function Cc(e) {
+function wc(e) {
 	return e.mode === "cool";
 }
-function wc(e) {
-	let t = new Set(e.fit?.removed ?? []), n = Cc(e);
+function Tc(e) {
+	let t = new Set(e.fit?.removed ?? []), n = wc(e);
 	return e.points.map(([e, r, i, a, o]) => ({
 		date: e,
 		kind: r === "weekend" ? "weekend" : "workday",
@@ -19834,15 +19837,15 @@ function wc(e) {
 		removed: t.has(e)
 	}));
 }
-function Tc(e) {
+function Ec(e) {
 	let t = e.fit;
-	return t ? (Cc(e) ? t.kwh_per_cooling_degree_day : t.kwh_per_degree_day) ?? null : null;
+	return t ? (wc(e) ? t.kwh_per_cooling_degree_day : t.kwh_per_degree_day) ?? null : null;
 }
-function Ec(e, t, n) {
-	let r = Tc(e), i = e.fit?.base_kwh?.[t];
+function Dc(e, t, n) {
+	let r = Ec(e), i = e.fit?.base_kwh?.[t];
 	return r == null || i == null ? null : i + r * n;
 }
-function Dc(e) {
+function Oc(e) {
 	return e.tomorrow_kwh == null ? e.today_kwh == null ? null : {
 		day: "today",
 		kwh: e.today_kwh
@@ -19852,7 +19855,7 @@ function Dc(e) {
 	};
 }
 // src/forecast-quality.ts
-var Oc = [
+var kc = [
 	{
 		key: "rank_corr",
 		better: "high"
@@ -19878,40 +19881,40 @@ var Oc = [
 		better: "low"
 	}
 ];
-function kc(e) {
+function Ac(e) {
 	let t = /* @__PURE__ */ new Set();
 	for (let n of Object.values(e.sources)) for (let e of Object.keys(n.quality)) t.add(e);
 	return [...t].filter((e) => Number(e) >= 1).sort((e, t) => Number(e) - Number(t));
 }
-function Ac(e, t) {
+function jc(e, t) {
 	let n = Object.entries(e).filter((e) => e[1] != null);
 	if (n.length < 2) return null;
 	let r = ([, e]) => t === "high" ? -e : t === "abs_low" ? Math.abs(e) : e;
 	return n.sort((e, t) => r(e) - r(t)), r(n[0]) === r(n[1]) ? null : n[0][0];
 }
-function jc(e) {
+function Mc(e) {
 	return Object.keys(e.sources).filter((t) => e.sources[t].runs > 0).sort((e, t) => e === "jeroen" ? -1 : t === "jeroen" ? 1 : e.localeCompare(t));
 }
 // src/self-use.ts
-var Mc = 30;
-function Nc(e) {
-	return e.phase_left_s + (e.phase === "standby" ? e.minutes * 60 + Mc : 0);
-}
+var Nc = 30;
 function Pc(e) {
+	return e.phase_left_s + (e.phase === "standby" ? e.minutes * 60 + Nc : 0);
+}
+function Fc(e) {
 	let t = e.minutes * 60, n = Math.min(1, Math.max(0, 1 - e.phase_left_s / t));
 	return (+(e.phase === "awake") + n) / 2;
 }
-function Fc(e) {
+function Ic(e) {
 	return Math.max(+(e > 0), Math.ceil(e / 60));
 }
-function Ic(e) {
+function Lc(e) {
 	let t = (e, t) => e !== null && t !== null && Math.abs(e - t) > 5;
 	return t(e.standby_w, e.standby_packs_w) || t(e.awake_w, e.awake_packs_w);
 }
-function Lc(e) {
+function Rc(e) {
 	return e * 24 / 1e3;
 }
-function Rc(e) {
+function zc(e) {
 	return e ? !e.complete && e.stopped ? {
 		result: null,
 		attempt: e
@@ -19923,7 +19926,7 @@ function Rc(e) {
 		attempt: null
 	};
 }
-function zc(e) {
+function Bc(e) {
 	return `selfuse.stop.${e && [
 		"live",
 		"mode",
@@ -19933,22 +19936,22 @@ function zc(e) {
 		"restart"
 	].includes(e) ? e : "other"}`;
 }
-function Bc(e, t, n = {}, r = "Set") {
+function Vc(e, t, n = {}, r = "Set") {
 	let i = {};
 	return e.forEach((e, a) => {
 		let o = t[e] ?? a + 1;
 		i[e] = n[o] ?? `${r} ${o}`;
 	}), i;
 }
-function Vc(e, t) {
+function Hc(e, t) {
 	return !!e?.source || !!e?.shadow && t !== !0;
 }
 // src/small-power.ts
-function Hc(e) {
+function Uc(e) {
 	let t = Math.max(0, Math.round(e));
 	return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
 }
-function Uc(e, t) {
+function Wc(e, t) {
 	let n = Math.max(0, e.remaining_s - t), r = e.step_remaining_s === void 0 ? null : Math.max(0, e.step_remaining_s - t), i = r !== null && e.step_s && !e.pause ? Math.min(1, 1 - r / e.step_s) : 0;
 	return {
 		stepLeft: r,
@@ -19956,7 +19959,7 @@ function Uc(e, t) {
 		progress: Math.min(1, (e.step - 1 + i) / e.of)
 	};
 }
-function Wc(e) {
+function Gc(e) {
 	if (e.ac_w === null) return null;
 	if (e.not_started?.length) return !1;
 	let t = Math.abs(e.asked_w), n = (e, n) => {
@@ -19966,20 +19969,20 @@ function Wc(e) {
 	};
 	return e.sets?.length ? e.sets.every((e) => n(e.ac_w, e.stdev_w)) : n(e.ac_w, e.stdev_w);
 }
-var Gc = [
+var Kc = [
 	"1-30",
 	"30-60",
 	"60-100",
 	"100-150"
-], Kc = {
+], qc = {
 	fault: "set_error",
 	low_load: "low_use"
-}, qc = {
+}, Jc = {
 	fault: "set_error",
 	load_jump: "jump",
 	user: "stop"
 };
-function Jc(e) {
+function Yc(e) {
 	if (!e || typeof e != "object") return;
 	let t = (e) => Array.isArray(e) ? e.filter((e) => !!e && typeof e == "object").map((e) => {
 		let t = String(e.code ?? ""), n = [
@@ -19989,7 +19992,7 @@ function Jc(e) {
 			e.solar_w
 		].find((e) => typeof e == "number");
 		return {
-			code: Kc[t] ?? t,
+			code: qc[t] ?? t,
 			value: n ?? null
 		};
 	}) : [], n = e.running, r = n && typeof n == "object" ? {
@@ -20006,7 +20009,7 @@ function Jc(e) {
 		start: e.started ?? "",
 		end: e.finished ?? null,
 		status: e.status === "done" ? "done" : "aborted",
-		reason: e.reason ? qc[e.reason] ?? e.reason : null,
+		reason: e.reason ? Jc[e.reason] ?? e.reason : null,
 		soc_start: e.soc_start ?? null,
 		steps: (Array.isArray(e.steps) ? e.steps : []).map((e) => ({
 			asked_w: Number(e.power) || 0,
@@ -20061,7 +20064,7 @@ function Jc(e) {
 		};
 		for (let [e, r] of Object.entries(t)) {
 			let [t, i] = e.split(" ");
-			t !== "deliver" && t !== "charge" || !Gc.includes(i) || n[t].push({
+			t !== "deliver" && t !== "charge" || !Kc.includes(i) || n[t].push({
 				band: i,
 				samples: r.n,
 				within: r.within / r.n,
@@ -20082,7 +20085,7 @@ function Jc(e) {
 	};
 }
 // src/diagnostics.ts
-var Yc = 5, Xc = 3, Z = class extends C {
+var Xc = 5, Zc = 3, Z = class extends C {
 	constructor(...e) {
 		super(...e), this.uiLang = "en", this.locale = "en", this.timeZone = "UTC", this.fqDay = "1", this.peakInfo = !1, this.runsOpen = /* @__PURE__ */ new Set(), this.kindTip = null, this.allGapsOpen = !1, this.allExecOpen = !1, this.admin = !1, this.setNumbers = {}, this.setNames = {}, this.readOnlySets = [], this.smallPowerMeasured = !1, this.spBusy = !1, this.spReadAt = 0, this.spNow = 0, this.selfBusy = !1, this.selfError = null, this.busy = null, this.note = null, this.dayKind = "workday", this.metric = "load";
 	}
@@ -20177,7 +20180,7 @@ var Yc = 5, Xc = 3, Z = class extends C {
       <section class="card fullw" aria-labelledby="wr-title">
         ${e ? this.renderCounters(e) : b`<div class="skeleton"></div>`}
       </section>
-      ${this.forecast && jc(this.forecast).length ? this.safe(() => this.renderForecast(this.forecast)) : S}
+      ${this.forecast && Mc(this.forecast).length ? this.safe(() => this.renderForecast(this.forecast)) : S}
       <h2 class="sec">${this.tr("diag.sec_log")}</h2>
       <section class="card events" aria-labelledby="events-title">
         <div class="head">
@@ -20356,7 +20359,7 @@ var Yc = 5, Xc = 3, Z = class extends C {
     </details>`;
 	}
 	renderForecast(e) {
-		let t = jc(e), n = kc(e), r = n.includes(this.fqDay) ? this.fqDay : n[0] ?? "1", i = (t) => e.sources[t].quality[r], a = (e, t) => e === "rank_corr" ? O(t, this.locale, 2) : e === "cheap_hit" || e === "dear_hit" ? N(t * 100, this.locale) : e === "level_bias" ? `${t > 0 ? "+" : ""}${A(t, this.locale)}` : `€ ${O(t, this.locale, 3)}`, o = (e) => {
+		let t = Mc(e), n = Ac(e), r = n.includes(this.fqDay) ? this.fqDay : n[0] ?? "1", i = (t) => e.sources[t].quality[r], a = (e, t) => e === "rank_corr" ? O(t, this.locale, 2) : e === "cheap_hit" || e === "dear_hit" ? N(t * 100, this.locale) : e === "level_bias" ? `${t > 0 ? "+" : ""}${A(t, this.locale)}` : `€ ${O(t, this.locale, 3)}`, o = (e) => {
 			let t = i(e)?.inside_band_raw, n = i(e)?.inside_band_scaled;
 			return t == null ? "–" : n == null ? N(t * 100, this.locale) : `${N(t * 100, this.locale)} → ${N(n * 100, this.locale)}`;
 		}, s = e.compare?.choice, c = t.filter((t) => e.sources[t].suspect_offset);
@@ -20387,10 +20390,10 @@ var Yc = 5, Xc = 3, Z = class extends C {
           </tr>
         </thead>
         <tbody>
-          ${Oc.map((e) => {
+          ${kc.map((e) => {
 			let n = Object.fromEntries(t.map((t) => [t, i(t)?.[e.key]]));
 			if (t.every((e) => n[e] == null)) return S;
-			let r = Ac(n, e.better);
+			let r = jc(n, e.better);
 			return b`<tr>
               <td>${this.tr(`fq.${e.key}`)}</td>
               ${t.map((t) => b`<td class=${r === t ? "best" : ""}>
@@ -20455,7 +20458,7 @@ var Yc = 5, Xc = 3, Z = class extends C {
 		return b`<section class="card smallp" aria-labelledby="sp-title">
       <h2 id="sp-title">${this.tr("sp.title")}</h2>
       ${r ? (() => {
-			let e = Uc(r, (this.spNow - this.spReadAt) / 1e3);
+			let e = Wc(r, (this.spNow - this.spReadAt) / 1e3);
 			return b`<div class="surow spread">
                   <span>
                     <b>${this.tr("sp.step", {
@@ -20464,8 +20467,8 @@ var Yc = 5, Xc = 3, Z = class extends C {
 			})}</b>
                     ·
                     ${r.pause ? this.tr("sp.pause_short") : this.spAsked(r.asked_w)}
-                    ${e.stepLeft === null ? S : b` · <b class="spclock">${this.tr("sp.left_step", { t: Hc(e.stepLeft) })}</b>`}
-                    · ${this.tr("sp.left_total", { t: Hc(e.totalLeft) })}
+                    ${e.stepLeft === null ? S : b` · <b class="spclock">${this.tr("sp.left_step", { t: Uc(e.stepLeft) })}</b>`}
+                    · ${this.tr("sp.left_total", { t: Uc(e.totalLeft) })}
                   </span>
                   ${this.admin ? b`<button
                           type="button"
@@ -20538,7 +20541,7 @@ var Yc = 5, Xc = 3, Z = class extends C {
               </thead>
               <tbody>
                 ${e.steps.map((e) => {
-			let n = Wc(e), r = e.sets?.length ? e.sets.map((e) => t(e.ac_w)).join(" · ") : null;
+			let n = Gc(e), r = e.sets?.length ? e.sets.map((e) => t(e.ac_w)).join(" · ") : null;
 			return b`<tr>
                     <th scope="row">${this.spAsked(e.asked_w)}</th>
                     <td>
@@ -20578,7 +20581,7 @@ var Yc = 5, Xc = 3, Z = class extends C {
 				pct: Math.round(r.within * 100)
 			})}
           </td>` : b`<td class="muted">–</td>`;
-		}, n = Gc.filter((t) => ["deliver", "charge"].some((n) => e.passive[n].some((e) => e.band === t && e.samples > 0)));
+		}, n = Kc.filter((t) => ["deliver", "charge"].some((n) => e.passive[n].some((e) => e.band === t && e.samples > 0)));
 		return b`<h3>${this.tr("sp.passive")}</h3>
       <p class="muted small">${this.tr("sp.passive_intro")}</p>
       <table class="sptable">
@@ -20610,7 +20613,7 @@ var Yc = 5, Xc = 3, Z = class extends C {
 		}
 	}
 	renderSelfUse(e) {
-		let t = e.running, { result: n, attempt: r } = Rc(e.last);
+		let t = e.running, { result: n, attempt: r } = zc(e.last);
 		return b`<section class="card selfuse" aria-labelledby="su-title">
       <h2 id="su-title">${this.tr("selfuse.title")}</h2>
       ${this.renderSelfUseUsed(e)}
@@ -20619,7 +20622,7 @@ var Yc = 5, Xc = 3, Z = class extends C {
       ${n ? this.renderSelfUseResult(n) : S}
       ${r ? b`<p class="note">
               ${this.tr("selfuse.attempt", {
-			reason: this.tr(zc(r.stopped)),
+			reason: this.tr(Bc(r.stopped)),
 			when: this.when(r.finished ?? r.started)
 		})}
               ${n ? this.tr("selfuse.attempt_kept") : ""}
@@ -20665,7 +20668,7 @@ var Yc = 5, Xc = 3, Z = class extends C {
 		return `${F(e, this.locale, this.timeZone)}, ${P(e, this.locale, this.timeZone)}`;
 	}
 	duration(e) {
-		let t = Fc(e), n = Math.floor(t / 60);
+		let t = Ic(e), n = Math.floor(t / 60);
 		return n ? this.tr("selfuse.hm", {
 			h: n,
 			m: t % 60
@@ -20682,7 +20685,7 @@ var Yc = 5, Xc = 3, Z = class extends C {
         <span>
           ${this.tr("selfuse.left", {
 			phase: this.duration(e.phase_left_s),
-			total: this.duration(Nc(e))
+			total: this.duration(Pc(e))
 		})}
         </span>
         ${this.admin ? b`<button
@@ -20699,16 +20702,16 @@ var Yc = 5, Xc = 3, Z = class extends C {
         role="progressbar"
         aria-valuemin="0"
         aria-valuemax="100"
-        aria-valuenow=${Math.round(Pc(e) * 100)}
+        aria-valuenow=${Math.round(Fc(e) * 100)}
       >
-        <i style=${`width:${(Pc(e) * 100).toFixed(1)}%`}></i>
+        <i style=${`width:${(Fc(e) * 100).toFixed(1)}%`}></i>
       </div>
       <p class="muted small">
         ${this.tr("selfuse.started", { time: P(e.started, this.locale, this.timeZone) })}
       </p>`;
 	}
 	renderSelfUseResult(e) {
-		let t = Object.keys(e.sets), n = Bc(t, this.setNumbers, this.setNames, this.tr("sets.set", { n: "" }).trim()), r = (e) => e === null ? "–" : `${O(Math.round(e), this.locale, 0)} W`, i = (e) => e === null ? "–" : `${O(e, this.locale, 1)} W`, a = this.when(e.finished ?? e.started);
+		let t = Object.keys(e.sets), n = Vc(t, this.setNumbers, this.setNames, this.tr("sets.set", { n: "" }).trim()), r = (e) => e === null ? "–" : `${O(Math.round(e), this.locale, 0)} W`, i = (e) => e === null ? "–" : `${O(e, this.locale, 1)} W`, a = this.when(e.finished ?? e.started);
 		return b`${t.map((o) => {
 			let s = e.sets[o];
 			return b`<div class="suset">
@@ -20725,7 +20728,7 @@ var Yc = 5, Xc = 3, Z = class extends C {
                   <span class="x"
                     >${this.tr("selfuse.extra", { w: r(s.extra_awake_w) })}</span
                   >
-                  ${this.tr("selfuse.per_day", { kwh: O(Lc(s.extra_awake_w), this.locale, 1) })}`}
+                  ${this.tr("selfuse.per_day", { kwh: O(Rc(s.extra_awake_w), this.locale, 1) })}`}
         </p>
         <p class="muted small">
           ${this.tr("selfuse.packs", {
@@ -20733,7 +20736,7 @@ var Yc = 5, Xc = 3, Z = class extends C {
 				a: i(s.awake_packs_w)
 			})}
         </p>
-        ${Ic(s) ? b`<p class="warnl">${this.tr("selfuse.diverge")}</p>` : S}
+        ${Lc(s) ? b`<p class="warnl">${this.tr("selfuse.diverge")}</p>` : S}
       </div>`;
 		})}`;
 	}
@@ -20790,7 +20793,7 @@ var Yc = 5, Xc = 3, Z = class extends C {
                   >
                     ${this.tr("diag.power_switches")}
                   </th>` : S}
-            ${Rs.map((e) => b`<th scope="col" title=${this.tr(`diag.cause_${e}_tip`)}>
+            ${zs.map((e) => b`<th scope="col" title=${this.tr(`diag.cause_${e}_tip`)}>
                   ${this.tr(`diag.cause_${e}`)}
                 </th>`)}
             ${i ? b`<th
@@ -20812,29 +20815,29 @@ var Yc = 5, Xc = 3, Z = class extends C {
                     ${F(e.day + "T12:00:00", this.locale, this.timeZone)}
                   </th>
                   ${i ? b`<td
-                          class=${zs(e) ? "bad strong" : "strong"}
+                          class=${Bs(e) ? "bad strong" : "strong"}
                           title=${e.power_switches == null ? S : this.tr("diag.power_switches_day_tip", {
 			charge: e.power_switches_by_dir?.to_charge ?? 0,
 			deliver: e.power_switches_by_dir?.to_deliver ?? 0,
 			own: e.power_switches_commanded ?? 0
 		})}
                         >
-                          ${n(Vs(e))}${zs(e) ? b` <span title=${this.tr("diag.relay_mismatch", { n: 100 })}>!</span>` : S}
+                          ${n(Hs(e))}${Bs(e) ? b` <span title=${this.tr("diag.relay_mismatch", { n: 100 })}>!</span>` : S}
                         </td>` : S}
-                  ${Bs(e).slice(0, -1).map((e) => b`<td>${n(e)}</td>`)}
+                  ${Vs(e).slice(0, -1).map((e) => b`<td>${n(e)}</td>`)}
                   ${i ? b`<td>${n(e.status_switches)}</td>
-                          <td>${n(e.relay_full_idle)}</td>` : b`<td class=${zs(e) ? "bad" : ""}>
-                          ${n(Bs(e).at(-1))}${zs(e) ? b` <span title=${this.tr("diag.relay_mismatch", { n: 100 })}>!</span>` : S}
+                          <td>${n(e.relay_full_idle)}</td>` : b`<td class=${Bs(e) ? "bad" : ""}>
+                          ${n(Vs(e).at(-1))}${Bs(e) ? b` <span title=${this.tr("diag.relay_mismatch", { n: 100 })}>!</span>` : S}
                         </td>`}
                 </tr>`)}
         </tbody>
       </table>
-      ${t.some(zs) ? b`<p class="warnl small">
+      ${t.some(Bs) ? b`<p class="warnl small">
               ${this.tr("diag.relay_mismatch", { n: 100 })}
             </p>` : S}`;
 	}
 	renderPeaks(e) {
-		let t = E("en-CA", { timeZone: this.timeZone }).format(/* @__PURE__ */ new Date()), n = Gs(e, t), r = Math.max(.05, ...e.map((e) => e.kwh)), i = (e) => M(e, this.locale, 2);
+		let t = E("en-CA", { timeZone: this.timeZone }).format(/* @__PURE__ */ new Date()), n = Ks(e, t), r = Math.max(.05, ...e.map((e) => e.kwh)), i = (e) => M(e, this.locale, 2);
 		return b`<section class="card" aria-labelledby="pk-title">
       <div class="head">
         <h2 id="pk-title">${this.tr("diag.peaks_title")}</h2>
@@ -21004,7 +21007,7 @@ var Yc = 5, Xc = 3, Z = class extends C {
 			hour: "2-digit",
 			minute: "2-digit",
 			timeZone: this.timeZone
-		}).format(new Date(e)), r = (e) => e < 120 ? `${Math.round(e)} s` : e < 7200 ? `${Math.round(e / 60)} min` : `${D(this.locale, { maximumFractionDigits: 1 }).format(e / 3600)} h`, i = Ws(e), a = this.allGapsOpen ? i : i.slice(0, Yc), o = e.sets.length > 1;
+		}).format(new Date(e)), r = (e) => e < 120 ? `${Math.round(e)} s` : e < 7200 ? `${Math.round(e / 60)} min` : `${D(this.locale, { maximumFractionDigits: 1 }).format(e / 3600)} h`, i = Gs(e), a = this.allGapsOpen ? i : i.slice(0, Xc), o = e.sets.length > 1;
 		return b`<section class="card" aria-labelledby="en-title">
       <div>
         <h2 id="en-title">${this.tr("diag.energy_title")}</h2>
@@ -21014,19 +21017,19 @@ var Yc = 5, Xc = 3, Z = class extends C {
         <thead>
           <tr>
             <th scope="col">${this.tr("diag.set")}</th>
-            ${Hs.map((e) => b`<th scope="col">${this.tr(`diag.energy_${e}`)}</th>`)}
+            ${Us.map((e) => b`<th scope="col">${this.tr(`diag.energy_${e}`)}</th>`)}
             <th scope="col">${this.tr("diag.energy_estimated")}</th>
             <th scope="col">${this.tr("diag.energy_failed")}</th>
           </tr>
         </thead>
         <tbody>
           ${e.sets.map((e, r) => {
-			let i = Us(e);
+			let i = Ws(e);
 			return b`<tr>
                 <th scope="row">
                   ${this.setNames[e.set ?? r + 1] ?? e.set ?? r + 1}
                 </th>
-                ${Hs.map((n) => b`<td>${t(e.kwh[n])}</td>`)}
+                ${Us.map((n) => b`<td>${t(e.kwh[n])}</td>`)}
                 <td>
                   ${t(i.kwh)}${i.share !== null && i.kwh > 0 ? b` <span class="muted">(${N(i.share * 100, this.locale)})</span>` : S}
                 </td>
@@ -21040,7 +21043,7 @@ var Yc = 5, Xc = 3, Z = class extends C {
 		})}
           ${o ? b`<tr class="total">
                   <th scope="row">${this.tr("diag.energy_total")}</th>
-                  ${Hs.map((n) => b`<td>${t(e.totals[n])}</td>`)}
+                  ${Us.map((n) => b`<td>${t(e.totals[n])}</td>`)}
                   <td></td>
                   <td></td>
                 </tr>` : S}
@@ -21051,7 +21054,7 @@ var Yc = 5, Xc = 3, Z = class extends C {
                 ${a.map((e) => b`<li>
                       <span class="when"
                         >${n(e.start)} ·
-                        ${r(e.seconds)}${o ? b` · ${Ks(e.set, this.uiLang, this.setNames)}` : S}</span
+                        ${r(e.seconds)}${o ? b` · ${qs(e.set, this.uiLang, this.setNames)}` : S}</span
                       >
                       <span
                         >${this.tr(`diag.energy_m_${[
@@ -21061,11 +21064,11 @@ var Yc = 5, Xc = 3, Z = class extends C {
 		].includes(e.method) ? e.method : "none"}`)}${e.restart ? ` · ${this.tr("diag.energy_restart")}` : ""}</span
                       >
                       <span class="muted"
-                        >${Object.entries(e.kwh).filter(([e]) => Hs.includes(e)).map(([e, n]) => `${this.tr(`diag.energy_${e}`).toLowerCase()} ${t(n)} kWh`).join(" · ") || this.tr("diag.energy_nothing")}</span
+                        >${Object.entries(e.kwh).filter(([e]) => Us.includes(e)).map(([e, n]) => `${this.tr(`diag.energy_${e}`).toLowerCase()} ${t(n)} kWh`).join(" · ") || this.tr("diag.energy_nothing")}</span
                       >
                     </li>`)}
               </ul>
-              ${i.length > Yc ? b`<button
+              ${i.length > Xc ? b`<button
                       type="button"
                       class="linkish"
                       aria-expanded=${this.allGapsOpen ? "true" : "false"}
@@ -21081,11 +21084,11 @@ var Yc = 5, Xc = 3, Z = class extends C {
 			minimumFractionDigits: 2,
 			maximumFractionDigits: 2
 		}).format(Math.abs(e))}`, n = e.days.filter((e) => e.causes).slice(-14), r = Math.max(.2, ...n.flatMap((e) => {
-			let t = ac.map((t) => e.causes?.[t] ?? 0);
+			let t = oc.map((t) => e.causes?.[t] ?? 0);
 			return [t.filter((e) => e > 0).reduce((e, t) => e + t, 0), -t.filter((e) => e < 0).reduce((e, t) => e + t, 0)];
-		})), i = e.summary, a = ac.reduce((e, t) => e + (i.causes?.[t] ?? 0), 0), o = oc(i.causes), s = (e) => {
+		})), i = e.summary, a = oc.reduce((e, t) => e + (i.causes?.[t] ?? 0), 0), o = sc(i.causes), s = (e) => {
 			let n = 0, i = 0;
-			return ac.map((a) => {
+			return oc.map((a) => {
 				let o = e[a] ?? 0;
 				if (Math.abs(o) < .005) return S;
 				let s = Math.abs(o) / r * 50, c = o > 0 ? 50 + n : 50 - i - s;
@@ -21125,7 +21128,7 @@ var Yc = 5, Xc = 3, Z = class extends C {
         <span class="num">${this.tr("diag.causes_regret")}</span>
       </div>
       ${n.map((e) => {
-			let n = ac.reduce((t, n) => t + (e.causes?.[n] ?? 0), 0);
+			let n = oc.reduce((t, n) => t + (e.causes?.[n] ?? 0), 0);
 			return b`<div class="crow">
           <span class="small">${this.checkDay(e.date)}</span>
           <span class="cbar"><i class="zero"></i>${s(e.causes ?? {})}</span>
@@ -21139,7 +21142,7 @@ var Yc = 5, Xc = 3, Z = class extends C {
         </div>`;
 		})}
       <div class="clegend small">
-        ${ac.map((e) => b`<span><i class="sw ${e}"></i>${this.tr(`diag.cause_${e}`)}</span>`)}
+        ${oc.map((e) => b`<span><i class="sw ${e}"></i>${this.tr(`diag.cause_${e}`)}</span>`)}
       </div>
       <details class="suparts">
         <summary>${this.tr("diag.causes_how")}</summary>
@@ -21183,7 +21186,7 @@ var Yc = 5, Xc = 3, Z = class extends C {
                   ${t.map((t) => {
 			let r = e.summary[t];
 			if (!r) return S;
-			let i = sc(r);
+			let i = cc(r);
 			return b`<tr
                       class=${t === this.metric ? "on" : ""}
                       @click=${() => this.metric = t}
@@ -21327,7 +21330,7 @@ var Yc = 5, Xc = 3, Z = class extends C {
 	renderExecution(e, t) {
 		let n = e.days.filter((e) => e.actions || e.plan_changed).slice(-7).reverse();
 		if (!n.length) return S;
-		let r = this.allExecOpen ? n : n.slice(0, Xc), i = (e) => e >= 90 ? this.tr("diag.exec_min", { n: Math.round(e / 60) }) : `${Math.round(e)} s`, a = (e) => {
+		let r = this.allExecOpen ? n : n.slice(0, Zc), i = (e) => e >= 90 ? this.tr("diag.exec_min", { n: Math.round(e / 60) }) : `${Math.round(e)} s`, a = (e) => {
 			let t = `diag.exec_why.${e}`, n = this.tr(t);
 			return n === t ? e : n;
 		};
@@ -21339,8 +21342,8 @@ var Yc = 5, Xc = 3, Z = class extends C {
                       title=${this.tr("diag.exec_twin_tip")}
                       >${this.tr("diag.exec_twin")}</span
                     >` : S}
-              ${tc.map((t) => {
-			let n = rc(e, t);
+              ${nc.map((t) => {
+			let n = ic(e, t);
 			if (!n) return S;
 			let r = Object.entries(n.why).slice(0, 3).map(([e, t]) => `${a(e)} ${i(t)}`).join(", ");
 			return b`<span class="erow"
@@ -21354,7 +21357,7 @@ var Yc = 5, Xc = 3, Z = class extends C {
               ${e.plan_changed ? b`<span class="erow muted"
                       >${this.tr("diag.exec_changed", { n: e.plan_changed.quarters })}${(() => {
 			let t = Object.entries(e.plan_changed.how).slice(0, 3).map(([e, t]) => {
-				let [n, r] = ic(e), i = (e) => {
+				let [n, r] = ac(e), i = (e) => {
 					let t = `action.${e}`, n = this.tr(t);
 					return n === t ? e : n;
 				};
@@ -21371,7 +21374,7 @@ var Yc = 5, Xc = 3, Z = class extends C {
                     >` : S}
             </li>`)}
       </ul>
-      ${n.length > Xc ? b`<button
+      ${n.length > Zc ? b`<button
               type="button"
               class="linkish"
               aria-expanded=${this.allExecOpen ? "true" : "false"}
@@ -21384,11 +21387,11 @@ var Yc = 5, Xc = 3, Z = class extends C {
 		let t = (e, t = 1) => D(this.locale, {
 			minimumFractionDigits: t,
 			maximumFractionDigits: t
-		}).format(e), n = wc(e), r = e.fit, i = Cc(e), a = n.map((e) => e.x), o = n.map((e) => e.kwh), s = Math.max(1, ...a) * 1.05, c = ["workday", "weekend"].flatMap((t) => [0, s].map((n) => Ec(e, t, n) ?? 0)), l = Math.max(1, ...o, ...c) * 1.1, u = (e) => 40 + e / s * 470, d = (e) => 190 - e / l * 180, f = (e) => e > 40 ? 10 : e > 16 ? 5 : e > 8 ? 2 : 1, p = [];
+		}).format(e), n = Tc(e), r = e.fit, i = wc(e), a = n.map((e) => e.x), o = n.map((e) => e.kwh), s = Math.max(1, ...a) * 1.05, c = ["workday", "weekend"].flatMap((t) => [0, s].map((n) => Dc(e, t, n) ?? 0)), l = Math.max(1, ...o, ...c) * 1.1, u = (e) => 40 + e / s * 470, d = (e) => 190 - e / l * 180, f = (e) => e > 40 ? 10 : e > 16 ? 5 : e > 8 ? 2 : 1, p = [];
 		for (let e = 0; e <= s; e += f(s)) p.push(e);
 		let m = l > 60 ? 20 : l > 30 ? 10 : 5, h = [];
 		for (let e = 0; e <= l; e += m) h.push(e);
-		let g = Tc(e), _ = Dc(e), ee = r?.active ? this.tr("diag.ht_active", { a: t(g ?? 0, 1) }) + (_ ? ` ${this.tr(_.kwh >= 0 ? `diag.ht_more_${_.day}` : `diag.ht_less_${_.day}`, { kwh: t(Math.abs(_.kwh), 1) })}` : "") : r?.reason === "too_little_spread" ? this.tr("diag.ht_spread") : r?.reason === "no_slope" || r?.reason === "weak" ? this.tr("diag.ht_no_slope") : this.tr("diag.ht_days", {
+		let g = Ec(e), _ = Oc(e), ee = r?.active ? this.tr("diag.ht_active", { a: t(g ?? 0, 1) }) + (_ ? ` ${this.tr(_.kwh >= 0 ? `diag.ht_more_${_.day}` : `diag.ht_less_${_.day}`, { kwh: t(Math.abs(_.kwh), 1) })}` : "") : r?.reason === "too_little_spread" ? this.tr("diag.ht_spread") : r?.reason === "no_slope" || r?.reason === "weak" ? this.tr("diag.ht_no_slope") : this.tr("diag.ht_days", {
 			n: r?.days ?? n.length,
 			of: r?.needed_days ?? 10
 		});
@@ -21416,7 +21419,7 @@ var Yc = 5, Xc = 3, Z = class extends C {
                   kWh
                 </text>
                 ${["workday", "weekend"].map((t) => {
-			let n = Ec(e, t, 0), i = Ec(e, t, s);
+			let n = Dc(e, t, 0), i = Dc(e, t, s);
 			return n == null || i == null ? S : x`<line class=${`fit ${t}${r?.active ? "" : " off"}`} x1=${u(0)} x2=${u(s)} y1=${d(n)} y2=${d(i)}></line>`;
 		})}
                 ${n.map((e) => x`<circle class=${`pt ${e.kind}${e.removed ? " removed" : ""}`} cx=${u(e.x)} cy=${d(e.kwh)} r="4">
@@ -21446,7 +21449,7 @@ var Yc = 5, Xc = 3, Z = class extends C {
     </section>`;
 	}
 	renderProfile(e) {
-		let t = e[this.dayKind], n = ec(t), r = (e, t = 1) => D(this.locale, {
+		let t = e[this.dayKind], n = tc(t), r = (e, t = 1) => D(this.locale, {
 			minimumFractionDigits: t,
 			maximumFractionDigits: t
 		}).format(e), i = t.airco.some((e) => e > 0) || e.workday.airco.some((e) => e > 0);
@@ -21538,12 +21541,12 @@ var Yc = 5, Xc = 3, Z = class extends C {
 		let t = (/* @__PURE__ */ new Date()).toISOString();
 		return b`<ol>
       ${e.events.map((e) => {
-			let n = Zs(e), r = ct(e.time, t, this.timeZone) ? P(e.time, this.locale, this.timeZone) : `${F(e.time, this.locale, this.timeZone)} ${P(e.time, this.locale, this.timeZone)}`;
+			let n = Qs(e), r = ct(e.time, t, this.timeZone) ? P(e.time, this.locale, this.timeZone) : `${F(e.time, this.locale, this.timeZone)} ${P(e.time, this.locale, this.timeZone)}`;
 			return b`<li>
           <time datetime=${e.time}>${r}</time>
           <span class="kind k-${n}">${this.tr(`diag.kind.${n}`)}</span>
           <span class="text"
-            >${qs(e, this.uiLang, this.locale, this.setNames)}</span
+            >${Js(e, this.uiLang, this.locale, this.setNames)}</span
           >
         </li>`;
 		})}
@@ -22631,10 +22634,10 @@ var Yc = 5, Xc = 3, Z = class extends C {
 };
 z([w({ attribute: !1 })], Z.prototype, "view", void 0), z([w({ attribute: !1 })], Z.prototype, "houseTemp", void 0), z([w({ attribute: !1 })], Z.prototype, "uiLang", void 0), z([w()], Z.prototype, "locale", void 0), z([w()], Z.prototype, "timeZone", void 0), z([w({ attribute: !1 })], Z.prototype, "appliances", void 0), z([w({ attribute: !1 })], Z.prototype, "elsewhere", void 0), z([w({ attribute: !1 })], Z.prototype, "largeItems", void 0), z([w({ attribute: !1 })], Z.prototype, "forecast", void 0), z([w({ attribute: !1 })], Z.prototype, "solarForecast", void 0), z([w({ attribute: !1 })], Z.prototype, "planForecast", void 0), z([T()], Z.prototype, "fqDay", void 0), z([T()], Z.prototype, "peakInfo", void 0), z([T()], Z.prototype, "runsOpen", void 0), z([T()], Z.prototype, "kindTip", void 0), z([T()], Z.prototype, "allGapsOpen", void 0), z([T()], Z.prototype, "allExecOpen", void 0), z([w({ type: Boolean })], Z.prototype, "admin", void 0), z([w({ attribute: !1 })], Z.prototype, "download", void 0), z([w({ attribute: !1 })], Z.prototype, "exportCosts", void 0), z([w({ attribute: !1 })], Z.prototype, "refresh", void 0), z([w({ attribute: !1 })], Z.prototype, "planCheck", void 0), z([w({ attribute: !1 })], Z.prototype, "selfUse", void 0), z([w({ attribute: !1 })], Z.prototype, "setNumbers", void 0), z([w({ attribute: !1 })], Z.prototype, "setNames", void 0), z([w({ attribute: !1 })], Z.prototype, "readOnlySets", void 0), z([w({ attribute: !1 })], Z.prototype, "selfUseAct", void 0), z([w({ attribute: !1 })], Z.prototype, "smallPower", void 0), z([w({ attribute: !1 })], Z.prototype, "smallPowerMeasured", void 0), z([w({ attribute: !1 })], Z.prototype, "smallPowerAct", void 0), z([T()], Z.prototype, "spBusy", void 0), z([T()], Z.prototype, "spNow", void 0), z([T()], Z.prototype, "selfBusy", void 0), z([T()], Z.prototype, "selfError", void 0), z([T()], Z.prototype, "busy", void 0), z([T()], Z.prototype, "note", void 0), z([T()], Z.prototype, "dayKind", void 0), z([T()], Z.prototype, "metric", void 0), Z = z([c("zephyr-diagnostics")], Z);
 // src/bill.ts
-function Zc(e) {
+function Qc(e) {
 	return e.fixed_month === null ? "no_fixed" : e.expected === null ? "early" : "full";
 }
-function Qc(e) {
+function $c(e) {
 	if (e.expected === null || e.expected <= 0) return null;
 	let t = [
 		Math.max(e.cost_so_far ?? 0, 0),
@@ -22647,21 +22650,21 @@ function Qc(e) {
 		fixed: t[2] / n
 	};
 }
-function $c(e) {
+function el(e) {
 	return e.advance_month === null || e.expected === null ? null : e.advance_month - e.expected;
 }
-function el(e) {
+function tl(e) {
 	return e.expected === null || e.expected_no_battery === null ? null : e.expected_no_battery - e.expected;
 }
-function tl(e) {
+function nl(e) {
 	return Math.round(e);
 }
 // src/savings.ts
-var nl;
-function rl(e, t) {
+var rl;
+function il(e, t) {
 	return e.basis === "export" ? "savings.pb_basis_export" : e.no_net_metering && t ? "savings.pb_basis_measured_nnm" : "savings.pb_basis_measured";
 }
-function il(e) {
+function al(e) {
 	let t = e.rows.reduce((e, t) => e + t.kwh, 0) + (e.rest?.kwh ?? 0), n = e.rows.reduce((e, t) => e + t.cost, 0) + (e.rest?.cost ?? 0), r = Math.max(1e-4, ...e.rows.map((e) => e.cost));
 	return {
 		rows: [...e.rows].sort((e, t) => t.cost - e.cost || t.kwh - e.kwh).map((e) => ({
@@ -22674,35 +22677,35 @@ function il(e) {
 		}
 	};
 }
-var al = (e) => e <= 0 ? 0 : Math.ceil(e * 2) / 2;
-function ol(e) {
+var ol = (e) => e <= 0 ? 0 : Math.ceil(e * 2) / 2;
+function sl(e) {
 	return e.estimated_quarters == null && e.missing_quarters == null ? null : {
 		est: e.estimated_quarters ?? 0,
 		miss: e.missing_quarters ?? 0
 	};
 }
-function sl(e) {
+function cl(e) {
 	if (e.savings_battery === null) return !1;
-	let t = ol(e);
+	let t = sl(e);
 	return t ? t.est + t.miss >= 4 : e.incomplete;
 }
-function cl(e, t = !1) {
+function ll(e, t = !1) {
 	let n = e.map((e) => t ? Math.max(e.savings_solar ?? 0, 0) + Math.max(e.savings_battery ?? 0, 0) : e.savings_battery ?? 0), r = e.map((e) => t ? Math.min(e.savings_battery ?? 0, 0) : e.savings_battery ?? 0), i = [...n, ...r], a = i.map(Math.abs).filter((e) => e > 0).sort((e, t) => e - t), o = a.length ? a[Math.floor(a.length * .75)] : .5, s = Math.max(.5, o * 2), c = Math.min(s, Math.max(0, ...i)), l = Math.max(-s, Math.min(0, ...i));
 	return {
-		top: Math.max(.5, al(c)),
-		bottom: -al(-l)
+		top: Math.max(.5, ol(c)),
+		bottom: -ol(-l)
 	};
 }
 var Q = class extends C {
 	static {
-		nl = this;
+		rl = this;
 	}
 	constructor(...e) {
 		super(...e), this.solarFromSets = !1, this.uiLang = "en", this.locale = "en", this.timeZone = "UTC", this.admin = !1, this.period = "today", this.pbYear = null, this.usePeriod = "today", this.repairForm = {
 			date: "",
 			counters: "solar",
 			mode: "statistics"
-		}, this.repairOther = !1, this.repairAsk = !1, this.repairBusy = !1, this.repairResult = null, this.form = nl.storedForm(), this.busy = !1, this.result = null, this.batteryOnly = !1, this.dayPick = null, this.billYear = !1;
+		}, this.repairOther = !1, this.repairAsk = !1, this.repairBusy = !1, this.repairResult = null, this.form = rl.storedForm(), this.busy = !1, this.result = null, this.batteryOnly = !1, this.dayPick = null, this.billYear = !1;
 	}
 	tr(e, t = {}) {
 		return I(this.uiLang, e, t);
@@ -22812,7 +22815,7 @@ var Q = class extends C {
       <div class="head">
         <h2 id="sv-pb">${this.tr("savings.pb_title")}</h2>
         <span class="muted"
-          >${this.tr(rl(e, this.view?.saldering_until ?? null))}</span
+          >${this.tr(il(e, this.view?.saldering_until ?? null))}</span
         >
       </div>
       <div class="pbgrid">
@@ -22957,7 +22960,7 @@ var Q = class extends C {
 			"year"
 		].filter((t) => e.periods[t]), n = e.periods[this.usePeriod] ?? e.periods.today;
 		if (!n) return b``;
-		let r = il(n), i = (e) => M(e, this.locale);
+		let r = al(n), i = (e) => M(e, this.locale);
 		return b`<section class="card use" aria-labelledby="sv-use">
       <div class="head">
         <h2 id="sv-use">${this.tr("savings.use_title")}</h2>
@@ -23019,7 +23022,7 @@ var Q = class extends C {
     </section>`;
 	}
 	approx(e) {
-		return `≈ ${k(tl(e), this.locale).replace(/[,.]00(?=\D*$)/, "")}`;
+		return `≈ ${k(nl(e), this.locale).replace(/[,.]00(?=\D*$)/, "")}`;
 	}
 	openTariffs() {
 		this.openGroup("tariffs");
@@ -23061,7 +23064,7 @@ var Q = class extends C {
     </section>`;
 	}
 	renderBillMonth(e, t) {
-		let n = Zc(e), r = Qc(e), i = el(e), a = $c(e), o = (e) => e === null ? "–" : k(e, this.locale), s = b`<div class="bleft">
+		let n = Qc(e), r = $c(e), i = tl(e), a = el(e), o = (e) => e === null ? "–" : k(e, this.locale), s = b`<div class="bleft">
       ${n === "no_fixed" ? b`<div class="bask" role="status">
               <p>${this.tr("bill.ask_fixed")}</p>
               ${this.admin ? b`<button
@@ -23133,7 +23136,7 @@ var Q = class extends C {
               </p>` : b`<p class="bterm">
                 ${this.tr(Math.round(a) >= 0 ? "bill.advance_lower" : "bill.advance_higher", {
 			advance: k(e.advance_month, this.locale).replace(/[,.]00(?=\D*$)/, ""),
-			diff: k(Math.abs(tl(a)), this.locale).replace(/[,.]00(?=\D*$)/, "")
+			diff: k(Math.abs(nl(a)), this.locale).replace(/[,.]00(?=\D*$)/, "")
 		})}
               </p>`}
     </div>`, c = e.month + "-01", l = E(this.locale, {
@@ -23661,7 +23664,7 @@ var Q = class extends C {
 	}
 	renderDays(e) {
 		if (!e.length) return b`<p class="muted">${this.tr("savings.no_data")}</p>`;
-		let t = !this.batteryOnly && e.some((e) => e.savings_solar != null), { top: n, bottom: r } = cl(e, t), i = n - r, a = n / i * 100, o = (e) => E(this.locale, {
+		let t = !this.batteryOnly && e.some((e) => e.savings_solar != null), { top: n, bottom: r } = ll(e, t), i = n - r, a = n / i * 100, o = (e) => E(this.locale, {
 			weekday: "short",
 			day: "numeric",
 			month: "short",
@@ -23673,10 +23676,10 @@ var Q = class extends C {
             @change=${(e) => this.batteryOnly = e.target.checked}
           />
           ${this.tr("savings.battery_only")}
-        </label>` : S, l = this.dayPick == null ? void 0 : e[this.dayPick], u = sl, d = e.flatMap((e, t) => e.hourly ? [t] : []), f = (t) => t / e.length * 100;
+        </label>` : S, l = this.dayPick == null ? void 0 : e[this.dayPick], u = cl, d = e.flatMap((e, t) => e.hourly ? [t] : []), f = (t) => t / e.length * 100;
 		return b`<div class="dhead">
         <p class="readout" aria-live="polite">${l ? (() => {
-			let e = l.savings_battery, n = t ? l.savings_solar ?? 0 : 0, r = ol(l), i = [
+			let e = l.savings_battery, n = t ? l.savings_solar ?? 0 : 0, r = sl(l), i = [
 				r ? r.est ? this.tr("savings.day_est_q", { t: this.quarterTime(r.est) }) : "" : l.estimated ? this.tr("savings.day_estimated") : "",
 				r ? r.miss ? this.tr("savings.day_miss_q", { t: this.quarterTime(r.miss) }) : "" : l.incomplete ? this.tr("savings.day_incomplete") : "",
 				l.hourly ? this.tr("savings.day_hourly") : ""
@@ -24824,9 +24827,9 @@ var Q = class extends C {
   `;
 	}
 };
-z([w({ attribute: !1 })], Q.prototype, "view", void 0), z([w({ attribute: !1 })], Q.prototype, "solarFromSets", void 0), z([w({ attribute: !1 })], Q.prototype, "uiLang", void 0), z([w()], Q.prototype, "locale", void 0), z([w()], Q.prototype, "timeZone", void 0), z([w({ type: Boolean })], Q.prototype, "admin", void 0), z([w({ attribute: !1 })], Q.prototype, "states", void 0), z([w({ attribute: !1 })], Q.prototype, "backfill", void 0), z([w({ attribute: !1 })], Q.prototype, "confirmDay", void 0), z([w({ attribute: !1 })], Q.prototype, "repair", void 0), z([T()], Q.prototype, "period", void 0), z([T()], Q.prototype, "pbYear", void 0), z([T()], Q.prototype, "usePeriod", void 0), z([T()], Q.prototype, "repairForm", void 0), z([T()], Q.prototype, "repairOther", void 0), z([T()], Q.prototype, "repairAsk", void 0), z([T()], Q.prototype, "repairBusy", void 0), z([T()], Q.prototype, "repairResult", void 0), z([T()], Q.prototype, "form", void 0), z([T()], Q.prototype, "busy", void 0), z([T()], Q.prototype, "result", void 0), z([T()], Q.prototype, "batteryOnly", void 0), z([T()], Q.prototype, "dayPick", void 0), z([T()], Q.prototype, "billYear", void 0), Q = nl = z([c("zephyr-savings")], Q);
+z([w({ attribute: !1 })], Q.prototype, "view", void 0), z([w({ attribute: !1 })], Q.prototype, "solarFromSets", void 0), z([w({ attribute: !1 })], Q.prototype, "uiLang", void 0), z([w()], Q.prototype, "locale", void 0), z([w()], Q.prototype, "timeZone", void 0), z([w({ type: Boolean })], Q.prototype, "admin", void 0), z([w({ attribute: !1 })], Q.prototype, "states", void 0), z([w({ attribute: !1 })], Q.prototype, "backfill", void 0), z([w({ attribute: !1 })], Q.prototype, "confirmDay", void 0), z([w({ attribute: !1 })], Q.prototype, "repair", void 0), z([T()], Q.prototype, "period", void 0), z([T()], Q.prototype, "pbYear", void 0), z([T()], Q.prototype, "usePeriod", void 0), z([T()], Q.prototype, "repairForm", void 0), z([T()], Q.prototype, "repairOther", void 0), z([T()], Q.prototype, "repairAsk", void 0), z([T()], Q.prototype, "repairBusy", void 0), z([T()], Q.prototype, "repairResult", void 0), z([T()], Q.prototype, "form", void 0), z([T()], Q.prototype, "busy", void 0), z([T()], Q.prototype, "result", void 0), z([T()], Q.prototype, "batteryOnly", void 0), z([T()], Q.prototype, "dayPick", void 0), z([T()], Q.prototype, "billYear", void 0), Q = rl = z([c("zephyr-savings")], Q);
 // src/zephyr-panel.ts
-var ll = [], ul = "/zephyr_static", dl = [
+var ul = [], dl = "/zephyr_static", fl = [
 	[
 		"Inter",
 		400,
@@ -24848,17 +24851,17 @@ var ll = [], ul = "/zephyr_static", dl = [
 		"space-grotesk-latin-700-normal.woff2"
 	]
 ];
-function fl(e) {
+function pl(e) {
 	let t = "zephyr-fonts";
 	if (document.getElementById(t)) return;
 	let n = document.createElement("style");
-	n.id = t, n.textContent = dl.map(([t, n, r]) => `@font-face{font-family:"${t}";font-style:normal;font-weight:${n};font-display:swap;src:url("${e}/fonts/${r}") format("woff2");}`).join("\n"), document.head.appendChild(n);
+	n.id = t, n.textContent = fl.map(([t, n, r]) => `@font-face{font-family:"${t}";font-style:normal;font-weight:${n};font-display:swap;src:url("${e}/fonts/${r}") format("woff2");}`).join("\n"), document.head.appendChild(n);
 }
-var pl = ["testing"];
-function ml(e) {
+var ml = ["testing"];
+function hl(e) {
 	return e?.groups.flatMap((e) => e.fields).find((e) => e.key === "min_power_deliver")?.auto_source === "model";
 }
-function hl(e) {
+function gl(e) {
 	return e <= 0 ? "next.at" : e === 1 ? "next.tomorrow" : "next.on_day";
 }
 var $ = class extends C {
@@ -24947,7 +24950,7 @@ var $ = class extends C {
 			});
 			return t.ok && await this.loadSavings(), t.ok;
 		}, this.settingsAsked = !1, this.smallPowerAct = async (e) => {
-			this.hass && (this.smallPower = Jc(await this.hass.callWS({ type: `zephyr/measure_small_power/${e.kind}` })), this.smallPower?.running && await this.loadSmallPower());
+			this.hass && (this.smallPower = Yc(await this.hass.callWS({ type: `zephyr/measure_small_power/${e.kind}` })), this.smallPower?.running && await this.loadSmallPower());
 		}, this.selfUseAct = async (e) => {
 			if (this.hass) {
 				if (e.kind === "standby") {
@@ -25093,7 +25096,7 @@ var $ = class extends C {
 		};
 	}
 	get base() {
-		return this.panel?.config?.static ?? ul;
+		return this.panel?.config?.static ?? dl;
 	}
 	get uiLang() {
 		let e = this.now?.ui_language;
@@ -25109,7 +25112,7 @@ var $ = class extends C {
 		return I(this.uiLang, e, t);
 	}
 	connectedCallback() {
-		super.connectedCallback(), window.addEventListener(Sn, this.applyTheme), fl(this.base), this.clockTimer = window.setInterval(() => this.clockMs = Date.now(), 3e4), this.planTimer = window.setInterval(() => void this.loadPlan(!0), 3e5), this.hass && this.subscribe();
+		super.connectedCallback(), window.addEventListener(Sn, this.applyTheme), pl(this.base), this.clockTimer = window.setInterval(() => this.clockMs = Date.now(), 3e4), this.planTimer = window.setInterval(() => void this.loadPlan(!0), 3e5), this.hass && this.subscribe();
 	}
 	disconnectedCallback() {
 		super.disconnectedCallback(), window.removeEventListener(Sn, this.applyTheme), window.clearInterval(this.clockTimer), window.clearInterval(this.planTimer), window.clearInterval(this.setsTimer), window.clearTimeout(this.retryTimer), this.watch(void 0), this.stop();
@@ -25197,12 +25200,12 @@ var $ = class extends C {
 		return this.clockMs - this.clockMs % 6e4;
 	}
 	runInputs() {
-		if (i("runs")) return ll;
+		if (i("runs")) return ul;
 		let e = this.appliancesView;
 		return e === this.runsFor || (this.runsFor = e, this.runsCache = this.buildRunInputs(e)), this.runsCache;
 	}
 	buildRunInputs(e) {
-		if (!e) return ll;
+		if (!e) return ul;
 		let t = new Map(e.appliances.map((e) => [e.id, e]));
 		return e.planned.flatMap((e) => {
 			let n = e.fixed_start ?? e.best_start, r = t.get(e.appliance);
@@ -25267,7 +25270,7 @@ var $ = class extends C {
 				let e = await this.hass.callWS({ type: "zephyr/settings/get" });
 				this.settingsView = {
 					...e,
-					groups: e.groups.filter((e) => !pl.includes(e.key))
+					groups: e.groups.filter((e) => !ml.includes(e.key))
 				};
 			} catch {}
 			if (this.view === "settings") try {
@@ -25299,7 +25302,7 @@ var $ = class extends C {
 	async loadSmallPower() {
 		if (this.hass) {
 			try {
-				this.smallPower = Jc(await this.hass.callWS({ type: "zephyr/small_power" }));
+				this.smallPower = Yc(await this.hass.callWS({ type: "zephyr/small_power" }));
 			} catch {
 				this.smallPower = void 0;
 			}
@@ -25428,7 +25431,7 @@ var $ = class extends C {
 		let t = e.find((e) => e.id === this.reserveFor);
 		return b`<div class="reserve-row">
       ${e.map((e) => {
-			let t = this.flexLoads[fc(e.id)]?.request?.fixed_blocks?.[0];
+			let t = this.flexLoads[pc(e.id)]?.request?.fixed_blocks?.[0];
 			return b`<button
           type="button"
           class=${t ? "rtile on" : "rtile"}
@@ -25441,7 +25444,7 @@ var $ = class extends C {
 				to: P(t.end, this.locale, this.timeZone)
 			}) : this.tr("reserve.tile_add")}</span
           >
-          ${t ? this.tileFeedback(this.flexLoads[fc(e.id)]) : S}
+          ${t ? this.tileFeedback(this.flexLoads[pc(e.id)]) : S}
         </button>`;
 		})}
       ${t ? b`<zephyr-reservation
@@ -25452,7 +25455,7 @@ var $ = class extends C {
               .name=${t.name}
               .hasMeter=${t.hasMeter}
               .measuredMaxW=${t.maxW}
-              .saved=${this.flexLoads[fc(t.id)] ?? null}
+              .saved=${this.flexLoads[pc(t.id)] ?? null}
               .lastChoice=${this.batteryChoice[t.id] ?? null}
               .save=${this.saveReservation}
               .clear=${this.clearReservation}
@@ -25506,7 +25509,7 @@ var $ = class extends C {
     `;
 	}
 	renderMenuButton() {
-		let e = gl(this.narrow, !!customElements.get("ha-menu-button"));
+		let e = _l(this.narrow, !!customElements.get("ha-menu-button"));
 		return e ? e === "ha" ? b`<ha-menu-button
         .hass=${this.hass}
         .narrow=${this.narrow}
@@ -25680,7 +25683,7 @@ var $ = class extends C {
                     ${this.tr("elsewhere.confirm", { name: Di(a) })}
                   </button>` : S}
         </li>`)) : r.push(b`<li>
-            ${$s(i, this.uiLang, ur(this.setsView))}
+            ${ec(i, this.uiLang, ur(this.setsView))}
           </li>`);
 		}
 		return r;
@@ -25879,14 +25882,14 @@ var $ = class extends C {
         .planForecast=${this.planView?.price_forecast}
         .appliances=${this.appliancesView}
         .largeItems=${this.now?.excluded?.items}
-        .selfUse=${Vc(this.selfUse, this.now?.live) ? this.selfUse : void 0}
+        .selfUse=${Hc(this.selfUse, this.now?.live) ? this.selfUse : void 0}
         .setNumbers=${Object.fromEntries((this.setsView?.sets ?? []).map((e) => [e.id, e.number]))}
         .setNames=${ur(this.setsView)}
         .elsewhere=${this.elsewhereView}
         .readOnlySets=${(this.setsView?.sets ?? []).filter((e) => e.read_only_elsewhere).map((e) => lr(e, this.uiLang))}
         .selfUseAct=${this.selfUseAct}
         .smallPower=${this.smallPower}
-        .smallPowerMeasured=${ml(this.settingsView)}
+        .smallPowerMeasured=${hl(this.settingsView)}
         .houseTemp=${this.settingsView?.house_temperature ?? null}
         .forecast=${this.forecastQuality}
         .solarForecast=${this.solarForecast}
@@ -25966,7 +25969,7 @@ var $ = class extends C {
         ?narrow=${this.narrow}
         .period=${this.period}
         .runs=${this.runInputs()}
-        .missingMarkup=${Ls(this.settingsView)}
+        .missingMarkup=${Rs(this.settingsView)}
         .breakerNames=${this.breakerNames()}
         @zephyr-period=${(e) => this.period = e.detail}
         @zephyr-force-charge=${(e) => void this.forceCharge(e.detail)}
@@ -26625,7 +26628,7 @@ var $ = class extends C {
 		let a = st(r.start, this.clockMs), o = a <= 0 ? this.tr("next.now") : this.tr("next.in", { time: a >= 60 ? this.tr("next.hours", {
 			h: Math.floor(a / 60),
 			m: a % 60
-		}) : this.tr("next.minutes", { m: a }) }), s = P(r.start, this.locale, this.timeZone), c = this.tr(`action.${r.action}`), l = hl(dn(r.start, this.clockMs, this.timeZone)), u = l === "next.on_day" ? this.tr("next.on_day", {
+		}) : this.tr("next.minutes", { m: a }) }), s = P(r.start, this.locale, this.timeZone), c = this.tr(`action.${r.action}`), l = gl(dn(r.start, this.clockMs, this.timeZone)), u = l === "next.on_day" ? this.tr("next.on_day", {
 			day: E(this.locale, {
 				weekday: "short",
 				timeZone: this.timeZone
@@ -27522,7 +27525,7 @@ var $ = class extends C {
 	}
 };
 z([w({ attribute: !1 })], $.prototype, "hass", void 0), z([w({ type: Boolean })], $.prototype, "narrow", void 0), z([w({ attribute: !1 })], $.prototype, "panel", void 0), z([T()], $.prototype, "now", void 0), z([T()], $.prototype, "status", void 0), z([T()], $.prototype, "view", void 0), z([T()], $.prototype, "clockMs", void 0), z([T()], $.prototype, "planView", void 0), z([T()], $.prototype, "setsView", void 0), z([T()], $.prototype, "selfUse", void 0), z([T()], $.prototype, "smallPower", void 0), z([T()], $.prototype, "solarForecast", void 0), z([T()], $.prototype, "forecastQuality", void 0), z([T()], $.prototype, "batteryDays", void 0), z([T()], $.prototype, "settingsView", void 0), z([T()], $.prototype, "period", void 0), z([T()], $.prototype, "eventsView", void 0), z([T()], $.prototype, "savingsView", void 0), z([T()], $.prototype, "stroomView", void 0), z([T()], $.prototype, "appliancesView", void 0), z([T()], $.prototype, "consumersView", void 0), z([T()], $.prototype, "consumersReloading", void 0), z([T()], $.prototype, "openGroup", void 0), z([T()], $.prototype, "planCheck", void 0), z([T()], $.prototype, "confirmLive", void 0), z([T()], $.prototype, "elsewhereView", void 0), z([T()], $.prototype, "elsewhereAsk", void 0), z([T()], $.prototype, "confirmUpdate", void 0), z([T()], $.prototype, "controlBusy", void 0), z([T()], $.prototype, "controlError", void 0), z([T()], $.prototype, "pendingMode", void 0), z([T()], $.prototype, "flexLoads", void 0), z([T()], $.prototype, "batteryChoice", void 0), z([T()], $.prototype, "reserveFor", void 0), $ = z([c("zephyr-panel")], $);
-function gl(e, t) {
+function _l(e, t) {
 	return e ? t ? "ha" : "own" : null;
 }
-export { $ as ZephyrPanel, gl as menuButton, hl as nextHeadlineKey, ml as smallPowerMeasured };
+export { $ as ZephyrPanel, _l as menuButton, gl as nextHeadlineKey, hl as smallPowerMeasured };

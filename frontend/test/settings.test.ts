@@ -4,6 +4,7 @@ import {
   controlValue,
   fromTable,
   formatNumber,
+  tableAmountWins,
   groupSections,
   gridDirection,
   isGridGuardKey,
@@ -234,5 +235,19 @@ describe("grid guard fields (only with more than one set, 1-12)", () => {
       "max_grid_import",
     ])
       expect(isGridGuardKey(k)).toBe(false);
+  });
+});
+
+describe("tableAmountWins", () => {
+  it("an own amount over a table amount means own tariffs", () => {
+    expect(tableAmountWins({ value: 0.021 })).toBe(true);
+  });
+  it("an amount per customer or an indication keeps the supplier", () => {
+    expect(tableAmountWins({ value: 0.021, per_customer: true })).toBe(false);
+    expect(tableAmountWins({ value: -0.02, indicative: true })).toBe(false);
+  });
+  it("nothing in the table: an own amount just fills it", () => {
+    expect(tableAmountWins({ value: null })).toBe(false);
+    expect(tableAmountWins(null)).toBe(false);
   });
 });
