@@ -277,7 +277,11 @@
     "title_all": "Blocks, all days",
     "what_sun": "Sun covers the house",
     "sun_export": "surplus to the grid · export avg. {price}",
-    "sun_hold": "the battery has nothing to deliver"
+    "sun_hold": "the battery has nothing to deliver",
+    "day_today": "Today",
+    "day_tomorrow": "Tomorrow",
+    "day_yesterday": "Yesterday",
+    "until": "until {when}"
   },
   "why": {
     "title": "Why this plan",

@@ -61,6 +61,8 @@ import {
   type FlexBlock,
   flexBattery,
   flexVia,
+  blockGroups,
+  daysLater,
 } from "./plan";
 import { hassNeedsDraw } from "./hass-draw";
 import { Steady, steadyStyles } from "./steady";
@@ -2258,41 +2260,93 @@ export class ZephyrPanel extends LitElement {
       ${
         blocks.length
           ? html`<ul class="blocks">
-              ${blocks.map((b) => {
-                const sun = this.sunCovers(b, view);
-                return html`<li>
-                  <span class="when">${this.range(b)}</span>
-                  <span
-                    class="swatch"
-                    style="background:${actionFill(b.action)}"
-                  ></span>
-                  <span class="what"
-                    >${sun ? this.tr("blocks.what_sun") : this.tr(`blocks.what_${b.action}`)}${b.indicative ? html` <em>(${this.tr("blocks.indicative")})</em>` : nothing}</span
-                  >
-                  <span class="detail"
-                    >${
-                      sun
-                        ? this.sunDetail(b, sun)
-                        : this.tr(`blocks.${b.action}`, {
-                            kwh: kwh(b.kwh, this.locale),
-                            price: euroKwh(b.price, this.locale),
-                          })
-                    }${
-                      (b.solar_kwh ?? 0) >= SOLAR_LINE_KWH
-                        ? html`<span class="sun"
-                            >${this.tr("blocks.solar", { kwh: kwh(b.solar_kwh ?? 0, this.locale) })}</span
-                          >`
-                        : nothing
-                    }</span
-                  >
-                </li>`;
-              })}
+              ${this.blockDayGroups(blocks).map(
+                (g) =>
+                  html`${
+                    g.heading
+                      ? html`<li class="day" role="presentation">
+                          ${g.heading}
+                        </li>`
+                      : nothing
+                  }${g.blocks.map((b) => {
+                    const sun = this.sunCovers(b, view);
+                    return html`<li>
+                      ${this.renderWhen(b)}
+                      <span
+                        class="swatch"
+                        style="background:${actionFill(b.action)}"
+                      ></span>
+                      <span class="what"
+                        >${sun ? this.tr("blocks.what_sun") : this.tr(`blocks.what_${b.action}`)}${b.indicative ? html` <em>(${this.tr("blocks.indicative")})</em>` : nothing}</span
+                      >
+                      <span class="detail"
+                        >${
+                          sun
+                            ? this.sunDetail(b, sun)
+                            : this.tr(`blocks.${b.action}`, {
+                                kwh: kwh(b.kwh, this.locale),
+                                price: euroKwh(b.price, this.locale),
+                              })
+                        }${
+                          (b.solar_kwh ?? 0) >= SOLAR_LINE_KWH
+                            ? html`<span class="sun"
+                                >${this.tr("blocks.solar", { kwh: kwh(b.solar_kwh ?? 0, this.locale) })}</span
+                              >`
+                            : nothing
+                        }</span
+                      >
+                    </li>`;
+                  })}`,
+              )}
             </ul>`
           : html`<p class="text">
               ${this.tr(this.period === "tomorrow" ? "blocks.none_tomorrow" : "blocks.none")}
             </p>`
       }
     </article>`;
+  }
+
+  /** #936: the blocks per start day, with a quiet heading (Vandaag, Morgen, za 3 jan) unless the
+   * card title already says the one day shown. */
+  private blockDayGroups(
+    blocks: PlanBlock[],
+  ): { heading: string | null; blocks: PlanBlock[] }[] {
+    const groups = blockGroups(blocks, this.clockMs, this.timeZone);
+    const implied =
+      groups.length === 1 &&
+      ((this.period === "today" && groups[0].offset === 0) ||
+        (this.period === "tomorrow" && groups[0].offset === 1));
+    return groups.map((g) => ({
+      heading: implied ? null : this.dayHeading(g.offset, g.start),
+      blocks: g.blocks,
+    }));
+  }
+
+  private dayHeading(offset: number, iso: string): string {
+    if (offset === 0) return this.tr("blocks.day_today");
+    if (offset === 1) return this.tr("blocks.day_tomorrow");
+    if (offset === -1) return this.tr("blocks.day_yesterday");
+    return dateFormat(this.locale, {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      timeZone: this.timeZone,
+    }).format(new Date(iso));
+  }
+
+  /** "23:45–06:15 ⁺¹": the times, and a small +n when the block ends on a later day. */
+  private renderWhen(b: PlanBlock): TemplateResult {
+    const from = clock(b.start, this.locale, this.timeZone);
+    const to = clock(b.end, this.locale, this.timeZone);
+    const later = daysLater(b.start, b.end, this.timeZone);
+    if (!later) return html`<span class="when">${from}–${to}</span>`;
+    const endIso = new Date(new Date(b.end).getTime() - 1).toISOString();
+    const full = this.tr("blocks.until", {
+      when: `${this.dayWord(dayOffset(endIso, this.clockMs, this.timeZone), endIso)}${to}`.trim(),
+    });
+    return html`<span class="when" title=${full} aria-label=${`${from} ${full}`}
+      >${from}–${to}<sup class="plus" aria-hidden="true">+${later}</sup></span
+    >`;
   }
 
   /** A hold block in which the sun covers the house (OPDRACHT-ui-label-zon-dekt-huis); else null. */
@@ -3740,13 +3794,39 @@ export class ZephyrPanel extends LitElement {
         font-size: 14px;
         line-height: 1.5;
       }
+      /* #936: one grid for the whole list, so the time column has one width for every row. */
+      .blocks {
+        display: grid;
+        grid-template-columns: max-content 4px 1fr auto;
+        column-gap: 12px;
+      }
       .blocks li {
         display: grid;
-        grid-template-columns: minmax(110px, auto) 4px 1fr auto;
+        grid-column: 1 / -1;
+        grid-template-columns: subgrid;
         align-items: center;
-        gap: 12px;
         padding: 10px 0;
         border-top: 1px solid var(--z-border);
+      }
+      .blocks li.day {
+        display: block;
+        padding: 12px 0 4px;
+        border-top: 0;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--z-muted);
+      }
+      .blocks li.day + li {
+        border-top: 0;
+      }
+      .blocks .plus {
+        margin-left: 2px;
+        font-size: 10px;
+        font-weight: 600;
+        color: var(--z-muted);
+        cursor: help;
       }
       .blocks .when {
         font-weight: 600;
@@ -3759,6 +3839,12 @@ export class ZephyrPanel extends LitElement {
         border-radius: 2px;
       }
       @media (max-width: 700px) {
+        .blocks {
+          display: block;
+        }
+        .blocks li.day {
+          display: block;
+        }
         .blocks li {
           grid-template-columns: 4px 1fr auto;
           grid-template-areas: "sw when when" "sw what detail";

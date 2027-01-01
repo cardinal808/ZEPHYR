@@ -913,7 +913,11 @@ var et = {
 		title_all: "Blocks, all days",
 		what_sun: "Sun covers the house",
 		sun_export: "surplus to the grid · export avg. {price}",
-		sun_hold: "the battery has nothing to deliver"
+		sun_hold: "the battery has nothing to deliver",
+		day_today: "Today",
+		day_tomorrow: "Tomorrow",
+		day_yesterday: "Yesterday",
+		until: "until {when}"
 	},
 	why: {
 		title: "Why this plan",
@@ -2408,7 +2412,11 @@ var et = {
 			title_all: "Blokken, alle dagen",
 			what_sun: "Zon dekt het huis",
 			sun_export: "overschot naar het net · teruglevering gem. {price}",
-			sun_hold: "de accu hoeft niets te leveren"
+			sun_hold: "de accu hoeft niets te leveren",
+			day_today: "Vandaag",
+			day_tomorrow: "Morgen",
+			day_yesterday: "Gisteren",
+			until: "tot {when}"
 		},
 		why: {
 			title: "Waarom dit plan",
