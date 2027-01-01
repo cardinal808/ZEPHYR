@@ -765,6 +765,14 @@
     "set_not_applying": {
       "title": "Set {number} voert het commando niet uit",
       "description": "Set {number} nam het commando van ZEPHYR aan, maar veranderde niets, ook niet nadat ZEPHYR het opnieuw stuurde. Dit is geen tweede regelaar: ZEPHYR blijft sturen. Met meer sets laat ZEPHYR deze set even rusten en nemen de andere het over.\n\nGebeurt dit vaker, kijk dan of de set bereikbaar is en niet in een eigen stand staat (de Zendure-app, een update). Deze melding verdwijnt zodra de set een commando weer uitvoert."
+    },
+    "tariff_per_customer_markup_import": {
+      "title": "{supplier}: vul je eigen inkoopvergoeding in",
+      "description": "{supplier} rekent per klant een andere inkoopvergoeding, afhankelijk van het moment waarop je klant werd. ZEPHYR gebruikt nu het bedrag voor nieuwe klanten (€ {amount} per kWh zonder btw). Vul je eigen bedrag in onder Instellingen → Tarieven → Inkoopvergoeding; dat staat in de app of op je factuur van {supplier}. Tot die tijd rekent ZEPHYR door met het bedrag voor nieuwe klanten. De melding verdwijnt zodra je het hebt ingevuld."
+    },
+    "tariff_per_customer_markup_export": {
+      "title": "{supplier}: vul je eigen opslag teruglevering in",
+      "description": "{supplier} kan per klant een andere vergoeding op teruglevering rekenen (bijvoorbeeld bij een ouder contract). ZEPHYR gebruikt nu het bedrag voor nieuwe klanten (€ {amount} per kWh zonder btw). Vul je eigen bedrag in onder Instellingen → Tarieven → Opslag teruglevering; dat staat in de app of op je factuur van {supplier}. Tot die tijd rekent ZEPHYR door met het bedrag voor nieuwe klanten. De melding verdwijnt zodra je het hebt ingevuld."
     }
   },
   "options": {

@@ -311,6 +311,9 @@ def settings_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, An
         "tariffs_missing": list(in_use.get("missing") or []),
         # Core 0.19: fields in use that are an indication from comparison sites (VERZOEK-zephyr-kern-0.19).
         "tariffs_estimated": list(in_use.get("estimated") or []),
+        # Core 0.25: fields whose amount differs per customer, not filled in yet (the table has the
+        # amount for new customers): a hint at the field (VERZOEK-zephyr-kern-0.25 §3).
+        "tariffs_per_customer": list(in_use.get("per_customer") or []),
         # OPDRACHT-vergelijk-vast-contract-cbs-standaard: the CBS month in use today, for the line
         # below the choice ({month, supply, fixed_month, provisional}; excl. VAT, without energy tax).
         "compare_cbs": provider.compare_cbs(dt_util.now().date()) if provider is not None else None,

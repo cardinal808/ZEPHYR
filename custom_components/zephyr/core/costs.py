@@ -194,6 +194,9 @@ class Tariffs:
     """Fields whose table value comes from comparison sites, not from the supplier (``markup_export``)."""
     estimated_open: tuple[str, ...] = ()
     """Core 0.20: of ``estimated``, the fields where the sites disagree (a proposal to check)."""
+    per_customer: tuple[str, ...] = ()
+    """Core 0.25: fields whose amount differs per customer; the table gives the amount for new
+    customers. Empty once the user filled the field in."""
     export_vat_known: bool = True
     """Core 0.18: False when neither the table nor the user says whether VAT is paid on export."""
     compare: FixedAmounts | None = None
@@ -393,6 +396,7 @@ class Tariffs:
         data["missing"] = list(self.missing)
         data["estimated"] = list(self.estimated)
         data["estimated_open"] = list(self.estimated_open)
+        data["per_customer"] = list(self.per_customer)
         data["bonus_from"] = None if self.bonus_from is None else self.bonus_from.isoformat()
         data["bonus_hours"] = None if self.bonus_hours is None else [list(h) for h in self.bonus_hours]
         return data
