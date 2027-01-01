@@ -1424,7 +1424,7 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
         costs = self.runtime.costs
         if costs is None:
             return None
-        record = costs._record_at(moment)
+        record = costs._record_looking_back(moment)  # also last month: on the 1st the quality lost its days
         if record is None or record.get("price_source") not in (None, "nordpool"):
             return None
         market = record.get("market")

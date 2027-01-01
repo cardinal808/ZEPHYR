@@ -152,6 +152,9 @@ class CostRecorder(FillMixin, PricesMixin, CorrectionsMixin, ReportsMixin, CostR
         self.months: list[str] = []
         self.current: list[dict[str, Any]] = []
         self.current_month: str | None = None
+        self.previous: list[dict[str, Any]] = []
+        """The month before ``current_month`` (read only): for lookups that look back a few days,
+        which on the first days of a month would otherwise find nothing (1-1-2027)."""
         self.open_start: datetime | None = None
         self.open_market: float | None = None
         self.last_closed: datetime | None = None
@@ -283,6 +286,11 @@ class CostRecorder(FillMixin, PricesMixin, CorrectionsMixin, ReportsMixin, CostR
         if month == self.current_month:
             return
         stored = await self._month_store(month).async_load() or {}
+        before = _months_back(month, 1)
+        if self.current_month == before:
+            self.previous = self.current  # the month that just ended, as it is in memory
+        else:
+            self.previous = list((await self._month_store(before).async_load() or {}).get("quarters") or [])
         self.current = list(stored.get("quarters") or [])
         self.current_month = month
         if month not in self.months:

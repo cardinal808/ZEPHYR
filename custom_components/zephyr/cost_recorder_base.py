@@ -67,6 +67,9 @@ class CostRecorderBase:
     def _record_at(self, start: datetime) -> dict[str, Any] | None:
         raise NotImplementedError
 
+    def _record_looking_back(self, start: datetime) -> dict[str, Any] | None:
+        raise NotImplementedError
+
     def _save_month(self, month: str, quarters: list[dict[str, Any]]) -> None:
         raise NotImplementedError
 
@@ -79,6 +82,7 @@ class CostRecorderBase:
     counter_resets: deque[dict[str, Any]]
     counters: dict[str, list[Any]]
     current: list[dict[str, Any]]
+    previous: list[dict[str, Any]]
     current_month: str | None
     days: dict[str, dict[str, Any]]
     entry_id: str

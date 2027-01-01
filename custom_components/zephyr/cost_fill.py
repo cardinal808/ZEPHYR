@@ -799,7 +799,7 @@ class FillMixin(CostRecorderBase):
         def lookup(t: datetime) -> float | None:
             price = market_price(state, t) if state is not None else None
             if price is None:
-                record = self._record_at(t)
+                record = self._record_looking_back(t)
                 price = None if record is None else record.get("market")
             return price
 
@@ -807,22 +807,21 @@ class FillMixin(CostRecorderBase):
 
     def _record_at(self, start: datetime) -> dict[str, Any] | None:
         """The stored quarter that starts at ``start`` (current month, searched from the end)."""
-        key = dt_util.as_utc(start).isoformat()
-        low, high = 0, len(self.current)
-        while low < high:  # the quarters are in time order
-            mid = (low + high) // 2
-            if str(self.current[mid].get("start", "")) < key:
-                low = mid + 1
-            else:
-                high = mid
-        if low < len(self.current) and self.current[low].get("start") == key:
-            found: dict[str, Any] = self.current[low]
-            return found
-        return None
+        return _find_quarter(self.current, dt_util.as_utc(start).isoformat())
+
+    def _record_looking_back(self, start: datetime) -> dict[str, Any] | None:
+        """As ``_record_at``, and else in the month before: for lookups that only read (the forecast
+        quality, the 7-day guess, the prices). 1-1-2027: with the current month only, they found just
+        a few quarters on the first days of a month. Never for a quarter that gets changed: the month
+        before is not evaluated again (audit 4.5)."""
+        found = self._record_at(start)
+        if found is None and self.previous:
+            found = _find_quarter(self.previous, dt_util.as_utc(start).isoformat())
+        return found
 
     def _history(self, start: datetime, flow: str) -> float | None:
         """Mean of a flow at the same time of day over the last 7 days (guess without neighbours)."""
-        records = [self._record_at(start - timedelta(days=d)) for d in range(1, 8)]
+        records = [self._record_looking_back(start - timedelta(days=d)) for d in range(1, 8)]
         return history_mean([r for r in records if r is not None], flow)
 
     def _refine_previous(self, record: Mapping[str, Any]) -> tuple[dict[str, dict[str, float]], dict[str, dict[str, Any]]]:
@@ -862,3 +861,17 @@ class FillMixin(CostRecorderBase):
             return {}, {}
         fields.update({"fill_kwh": fill_kwh, "fill": methods})
         return {prev["start"]: out}, {prev["start"]: fields}
+
+
+def _find_quarter(quarters: list[dict[str, Any]], key: str) -> dict[str, Any] | None:
+    """The quarter with ``start`` == ``key`` in a time-ordered list (binary search)."""
+    low, high = 0, len(quarters)
+    while low < high:
+        mid = (low + high) // 2
+        if str(quarters[mid].get("start", "")) < key:
+            low = mid + 1
+        else:
+            high = mid
+    if low < len(quarters) and quarters[low].get("start") == key:
+        return quarters[low]
+    return None
