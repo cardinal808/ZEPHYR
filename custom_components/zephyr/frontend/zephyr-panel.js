@@ -2140,7 +2140,8 @@ var ct = {
 			energy: "Energy counter",
 			voltage: "Voltage",
 			climate: "Climate entity",
-			switch: "Switch"
+			switch: "Switch",
+			duration: "Duration sensor"
 		},
 		meter: "Meter",
 		not_counted: "Not counted: {name} measures the same.",
@@ -2171,7 +2172,9 @@ var ct = {
 			in_use: "This sensor already belongs to another consumer.",
 			not_power: "Choose a sensor in W or kW.",
 			not_found: "This sensor does not exist in Home Assistant (any more)."
-		}
+		},
+		duration_entity: "Duration from entity",
+		duration_entity_hint: "Optional. A sensor with the chosen program's duration, or the time it will be done (e.g. from Home Connect). ZEPHYR reads it when you plan, so choose the program first. Without a value: what ZEPHYR learned."
 	},
 	elsewhere: {
 		title: "Also in other integrations",
@@ -3639,7 +3642,8 @@ var ct = {
 				energy: "Energieteller",
 				voltage: "Spanning",
 				climate: "Klimaatentiteit",
-				switch: "Schakelaar"
+				switch: "Schakelaar",
+				duration: "Duursensor"
 			},
 			meter: "Meter",
 			not_counted: "Telt niet mee: {name} meet hetzelfde.",
@@ -3670,7 +3674,9 @@ var ct = {
 				in_use: "Deze sensor hoort al bij een andere verbruiker.",
 				not_power: "Kies een sensor in W of kW.",
 				not_found: "Deze sensor bestaat niet (meer) in Home Assistant."
-			}
+			},
+			duration_entity: "Duur uit entiteit",
+			duration_entity_hint: "Optioneel. Een sensor met de duur van het gekozen programma, of het tijdstip waarop het klaar is (bijv. van Home Connect). ZEPHYR leest hem bij het inplannen; kies dus eerst het programma. Zonder waarde: wat ZEPHYR geleerd heeft."
 		},
 		elsewhere: {
 			title: "Ook in andere integraties",
@@ -3743,7 +3749,7 @@ function mt(e, t) {
 	return r && pt.has(r) ? L(t, `ws_errors.${r}`, n.translation_placeholders ?? {}) : n.message ?? String(e);
 }
 // src/build.ts
-var ht = "zephyr-build:7db0e4f96435", gt = ht.slice(13);
+var ht = "zephyr-build:1fb8bfa5b108", gt = ht.slice(13);
 function _t(e) {
 	return !!e && gt !== "dev" && e !== gt;
 }
@@ -9293,10 +9299,12 @@ var Wr = [
 	"interruptible",
 	"switch_by_zephyr",
 	"run_kwh",
-	"run_minutes"
+	"run_minutes",
+	"duration_entity"
 ], Gr = [
 	"run_kwh",
 	"run_minutes",
+	"duration_entity",
 	"sets_breaker",
 	"floor",
 	"time_from",
@@ -9316,7 +9324,8 @@ function Kr(e) {
 		"time_from",
 		"after_washer",
 		"run_kwh",
-		"run_minutes"
+		"run_minutes",
+		"duration_entity"
 	]) delete t[e];
 	if (e.plan_mode === "run" && e.time_mode !== "ready" && delete t.time_from, e.plan_mode !== "energy") for (let e of [
 		"power_w",
@@ -9378,7 +9387,9 @@ function ni(e, t, n) {
 	if (n === "climate") return e.startsWith("climate.");
 	if (n === "switch") return e.startsWith("switch.") || e.startsWith("input_boolean.");
 	if (!e.startsWith("sensor.")) return !1;
-	let i = typeof r.device_class == "string" ? r.device_class : null, a = String(r.unit_of_measurement ?? "").toLowerCase();
+	let i = typeof r.device_class == "string" ? r.device_class : null;
+	if (n === "duration") return i === "duration" || i === "timestamp";
+	let a = String(r.unit_of_measurement ?? "").toLowerCase();
 	return i === n ? n !== "energy" || r.state_class === "total" || r.state_class === "total_increasing" : !i && (ti[n] ?? []).includes(a);
 }
 function ri(e, t, n, r = !1) {
@@ -10095,7 +10106,8 @@ var fi = {
                 <option value="">${this.tr("consumers.not_after")}</option>
                 ${r.map((t) => b`<option value=${t.id} ?selected=${t.id === e.after_washer}>${t.name}</option>`)}
               </select>` : C}
-      ${$r(e) ? this.runProfileFields(e, t) : C}`;
+      ${$r(e) ? this.runProfileFields(e, t) : C}
+      ${e.plan_mode === "run" ? this.durationField(e) : C}`;
 	}
 	runProfileFields(e, t) {
 		let n = e.profile, r = (n, r, i, a) => b`<span class="line"
@@ -10123,6 +10135,12 @@ var fi = {
       <span class="hint"
         >${this.tr(e.entities.power ? "consumers.run_profile_hint_learn" : "consumers.run_profile_hint")}</span
       >`;
+	}
+	durationField(e) {
+		return b`<label>${this.tr("consumers.duration_entity")}</label>
+      ${this.entityInput(e.duration_entity, "duration", (e) => this.set({ duration_entity: e }))}
+      <span></span>
+      <span class="hint">${this.tr("consumers.duration_entity_hint")}</span>`;
 	}
 	energyFields(e, t) {
 		let n = (e.ready_at ?? []).length > 0, r = (e, n, r, i) => b`<span class="line"

@@ -89,6 +89,8 @@ export interface Consumer {
    * kind's default. */
   run_kwh?: number | null;
   run_minutes?: number | null;
+  /** #939: a sensor with the chosen programme's duration, or when it is done; read when planning. */
+  duration_entity?: string | null;
   /** #817: what the planner counts with per programme, and where it comes from. */
   profile?: {
     kwh: number;
@@ -187,12 +189,14 @@ const SEND: (keyof Consumer)[] = [
   "switch_by_zephyr",
   "run_kwh",
   "run_minutes",
+  "duration_entity",
 ];
 
 /** Fields a user can clear (*Niet vóór* off, no dryer link, no place): sent as null. */
 const CLEARABLE: (keyof Consumer)[] = [
   "run_kwh",
   "run_minutes",
+  "duration_entity",
   "sets_breaker",
   "floor",
   "time_from",
@@ -223,6 +227,7 @@ export function payload(c: Consumer): Record<string, unknown> {
       "after_washer",
       "run_kwh",
       "run_minutes",
+      "duration_entity",
     ])
       delete out[k];
   if (c.plan_mode === "run" && c.time_mode !== "ready") delete out.time_from;
@@ -305,7 +310,8 @@ export function missing(c: Consumer, choice: string): string[] {
   return c.needs?.[choice] ?? [];
 }
 
-export type MeterKind = "power" | "energy" | "voltage" | "climate" | "switch";
+export type MeterKind =
+  "power" | "energy" | "voltage" | "climate" | "switch" | "duration";
 
 export interface EntityState {
   state?: string;
@@ -332,6 +338,8 @@ export function fitsMeter(
     return id.startsWith("switch.") || id.startsWith("input_boolean.");
   if (!id.startsWith("sensor.")) return false;
   const dc = typeof a.device_class === "string" ? a.device_class : null;
+  // #939: a programme's duration, or the time it is done.
+  if (kind === "duration") return dc === "duration" || dc === "timestamp";
   const unit = String(a.unit_of_measurement ?? "").toLowerCase();
   if (dc === kind)
     return (
@@ -1398,7 +1406,8 @@ export class ZephyrConsumers extends LitElement {
               </select>`
           : nothing
       }
-      ${showsRunProfile(d) ? this.runProfileFields(d, ro) : nothing}`;
+      ${showsRunProfile(d) ? this.runProfileFields(d, ro) : nothing}
+      ${d.plan_mode === "run" ? this.durationField(d) : nothing}`;
   }
 
   /** #817: kWh and duration of one programme, the kind's default as placeholder; empty = default. */
@@ -1438,6 +1447,16 @@ export class ZephyrConsumers extends LitElement {
       <span class="hint"
         >${this.tr(d.entities.power ? "consumers.run_profile_hint_learn" : "consumers.run_profile_hint")}</span
       >`;
+  }
+
+  /** #939: *Duur uit entiteit*, a duration or done-at sensor read when a programme is planned. */
+  private durationField(d: Consumer): TemplateResult {
+    return html`<label>${this.tr("consumers.duration_entity")}</label>
+      ${this.entityInput(d.duration_entity, "duration", (v) =>
+        this.set({ duration_entity: v }),
+      )}
+      <span></span>
+      <span class="hint">${this.tr("consumers.duration_entity_hint")}</span>`;
   }
 
   private energyFields(d: Consumer, ro: boolean): TemplateResult {

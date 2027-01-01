@@ -3045,7 +3045,8 @@
       "energy": "Energy counter",
       "voltage": "Voltage",
       "climate": "Climate entity",
-      "switch": "Switch"
+      "switch": "Switch",
+      "duration": "Duration sensor"
     },
     "meter": "Meter",
     "not_counted": "Not counted: {name} measures the same.",
@@ -3076,7 +3077,9 @@
       "in_use": "This sensor already belongs to another consumer.",
       "not_power": "Choose a sensor in W or kW.",
       "not_found": "This sensor does not exist in Home Assistant (any more)."
-    }
+    },
+    "duration_entity": "Duration from entity",
+    "duration_entity_hint": "Optional. A sensor with the chosen program's duration, or the time it will be done (e.g. from Home Connect). ZEPHYR reads it when you plan, so choose the program first. Without a value: what ZEPHYR learned."
   },
   "elsewhere": {
     "title": "Also in other integrations",
