@@ -534,6 +534,11 @@ class FuseGroup:
         }
 
 
+METER_LAG_S: Final = 5.0
+"""s the P1 may lag the sets' report: the grid room counts the most the sets charged in this time
+(as long as the grid guard waits above the limit before it cuts, ``OVER_FOR``)."""
+
+
 def fuse_groups(views: Sequence[SetView], group_fuse: float | None, margin: float) -> list[FuseGroup]:
     """The circuits the sets share (OPDRACHT-groepszekering-per-fase).
 
@@ -661,6 +666,8 @@ class ZephyrEngine:
         """House load (P1 − battery) per meter sample, last ``KEEP_AWAKE_WINDOW`` s."""
         self._delivered_at: float | None = None
         self._set_caps: dict[str, float] = {}
+        self._charging_seen: deque[tuple[float, float]] = deque(maxlen=64)
+        """(time, W the sets reported charging) for the grid room: the meter lags the sets' report."""
         """Per set: W it may charge from the grid now, from the cap of its phase (§7.3)."""
         self._sets: dict[str, _SetState] = {}
         self.bypass_nudges: list[dict[str, Any]] = []
@@ -1315,7 +1322,15 @@ class ZephyrEngine:
         guard.release(float(total))
         # 28-12: never more than the room the rest of the house leaves (a charge point on the same
         # connection): starting at full power went over the limit, was cut and paused, every 2 min.
-        room = guard.charge_room(phases, self._p1_measured, charging)
+        # 1-1-2027: with what the meter still sees of the sets. A set follows a lower setpoint faster
+        # than the P1 shows it; with the new report against the old meter reading the room came out
+        # twice as small (a kettle of 2 kW for 10 s: 2910 → 1140 W, right, then → 0 W and the pause of
+        # 2 minutes). The guard's own 5 s over the limit still cuts when the house really went up.
+        seen = self._charging_seen
+        seen.append((now, charging))
+        while seen and now - seen[0][0] > METER_LAG_S:
+            seen.popleft()
+        room = guard.charge_room(phases, self._p1_measured, max(w for _, w in seen))
         if room is not None:
             cap = room if cap is None else min(cap, room)
         if cap is None or total <= cap:

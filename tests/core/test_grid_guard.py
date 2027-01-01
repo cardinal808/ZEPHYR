@@ -259,6 +259,32 @@ def test_charging_starts_at_the_room_a_charge_point_leaves() -> None:
     assert result.setpoint == 2400
 
 
+def test_a_short_peak_lowers_charging_once_not_twice() -> None:
+    """1-1-2027: one phase, charge point and battery charging, a kettle of 2 kW for 10 s. The meter
+    lags the set's report by 3 s. The first cut was right; the next step saw the set's new power
+    against the old meter reading and cut again, to 0 W with a pause of 2 minutes."""
+    from zephyr_core.planner import Action as Plan
+
+    e = ZephyrEngine(Settings(main_fuse=40, fuse_margin=90), Mode.FORECAST)
+    base = 4617.0  # house and charge point, without the battery
+    sent: dict[int, int] = {}
+    setpoint = 2400
+    lowest = setpoint
+    for t in range(0, 60):
+        kettle = 2000.0 if 10 <= t < 20 else 0.0
+        battery_on_meter = sent.get(t - 3, 2400)
+        meter = base + kettle + battery_on_meter
+        e.p1_reported(float(t), meter)
+        result = e.step(float(t), [_charging(setpoint)], plan_action=Plan.CHARGE, phases=[PhaseReading(power=meter)])
+        setpoint = result.setpoint
+        sent[t] = setpoint
+        if t >= 10:
+            lowest = min(lowest, setpoint)
+        assert result.reason.code is not ReasonCode.PLAN_CHARGE_WAIT
+    assert lowest > 1000  # lowered once, to what the room allows, not to 0
+    assert setpoint == 2400  # and back once the kettle is off
+
+
 def test_charge_room() -> None:
     g = GridGuard(fuse_a=25, margin=90, max_import_w=11000)
     unknown = [PhaseReading(), PhaseReading(), PhaseReading()]
