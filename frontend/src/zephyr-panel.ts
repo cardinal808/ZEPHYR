@@ -1839,6 +1839,7 @@ export class ZephyrPanel extends LitElement {
         class=${this.status === "ok" ? "" : "stale"}
         ?reloading=${this.status === "reloading"}
         .view=${this.settingsView}
+        .curtailNow=${this.curtailNowFor(this.now)}
         .sets=${this.setsView}
         .raiseCharge=${this.raiseCharge}
         ?shadow=${this.now ? !this.now.live : false}
@@ -2936,6 +2937,21 @@ export class ZephyrPanel extends LitElement {
       }
       ${nowShadowNote(now) ? html`<div class="foot"><span>${this.tr("now.shadow_note")}</span></div>` : nothing}
     </article>`;
+  }
+
+  /** #941: the export price now and whether ZEPHYR curtails, cached so Settings does not redraw on
+   * every message (Chrome-freeze rule: no new objects in templates). */
+  private curtailNowCache: { sell: number | null; active: boolean } | null =
+    null;
+  private curtailNowFor(
+    now: Now | undefined | null,
+  ): { sell: number | null; active: boolean } | null {
+    const sell = now?.plan?.price_now?.export ?? null;
+    const active = !!now?.curtail?.active;
+    const c = this.curtailNowCache;
+    if (c && c.sell === sell && c.active === active) return c;
+    this.curtailNowCache = { sell, active };
+    return this.curtailNowCache;
   }
 
   /** Curtailing now: the sets' own panels and each inverter that ZEPHYR holds back. */

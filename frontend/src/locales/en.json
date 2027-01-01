@@ -47,7 +47,7 @@
     "p1_computed_hint": "Computed: what the meter would show if ZEPHYR were in control. Measured now: {measured}.",
     "curtail_shadow": "Would curtail to {pct} % now (shadow mode: writes nothing).",
     "p1_measured_both": "measured: grid {grid}, battery {battery}",
-    "curtail_title": "Curtailed (negative export price)",
+    "curtail_title": "Curtailed (low export price)",
     "curtail_sets": "Zendure set",
     "curtail_no_export": "does not export",
     "curtail_off": "off",
@@ -906,8 +906,8 @@
         "more": "Install the Workday integration (your country) and choose its sensor. Public holidays then count as weekend days in the consumption profile. Without a sensor Monday to Friday are workdays."
       },
       "curtail_negative": {
-        "label": "Surplus solar at a negative price",
-        "help": "What happens to surplus solar when the export price is below zero. Off: it is exported and costs money, the planner makes room in the battery first. Another system: an inverter limiter curtails it by itself. ZEPHYR: ZEPHYR blocks export of the sets' own panels and curtails the inverters below.",
+        "label": "Surplus solar at a low or negative price",
+        "help": "What happens to surplus solar when the export price is below zero (with ZEPHYR: below the threshold you choose below). Off: it is exported and costs money, the planner makes room in the battery first. Another system: an inverter limiter curtails it by itself. ZEPHYR: ZEPHYR blocks export of the sets' own panels and curtails the inverters below.",
         "more": "Since net metering ended (2027) the export price is often negative on sunny afternoons in spring and summer. Choose ZEPHYR if your inverter can be limited via HA (e.g. SolarEdge via Modbus), Other system if something else already does it."
       },
       "solar_energy_entities": {
@@ -923,7 +923,7 @@
       "curtail_in_shadow": {
         "label": "Curtail also in shadow mode",
         "help": "Off: in shadow mode ZEPHYR only calculates curtailing and writes nothing to the inverter.",
-        "more": "Turn on when another system controls the battery and ZEPHYR only curtails the inverter. Outside a negative price ZEPHYR leaves the inverter alone: it only sets its own limit back to 100 %, and switches the switch only when the price turns."
+        "more": "Turn on when another system controls the battery and ZEPHYR only curtails the inverter. Above the threshold ZEPHYR leaves the inverter alone: it only sets its own limit back to 100 %, and switches the switch only when the price turns."
       },
       "calibration_days": {
         "label": "Calibration after days",
@@ -1262,12 +1262,12 @@
       },
       "curtail_below": {
         "label": "Curtail from export price",
-        "help": "Also curtail surplus solar when exporting earns less than this (all-in, per kWh), not only at a negative price. 0 = only at a negative price.",
-        "more": "For example € 0.01: ZEPHYR curtails as soon as exporting earns less than a cent per kWh; with a fixed compensation of a few tenths of a cent, always. The battery comes first: ZEPHYR leaves room for what the sets can still charge and only curtails what they cannot take. The sets' own solar panels do not export then either. The planner counts curtailed solar below this price as worth nothing."
+        "help": "Also curtail surplus solar when exporting earns less than this (all-in, in cents per kWh). 0 = only at a negative price.",
+        "more": "For example 1.0 ct: ZEPHYR curtails as soon as exporting earns less than a cent per kWh; with a fixed compensation of a few tenths of a cent, always. The battery comes first: ZEPHYR leaves room for what the sets can still charge and only curtails what they cannot take. The sets' own solar panels do not export then either. The planner counts curtailed solar below this price as worth nothing."
       },
       "curtail_switch_off": {
         "label": "Inverters may be switched off",
-        "help": "If there is still a surplus at a negative price while the inverters are at their lowest setting, ZEPHYR switches them off one by one (with their switch, if you chose one), the largest last. After switching on again it takes a few minutes before an inverter delivers again.",
+        "help": "If there is still a surplus at a negative price (or below the threshold) while the inverters are at their lowest setting, ZEPHYR switches them off one by one (with their switch, if you chose one), the largest last. After switching on again it takes a few minutes before an inverter delivers again.",
         "more": "Whether you have 1 or 4 inverters: this is one knob for all. At least 5 minutes between two changes per inverter."
       },
       "ha_notifications": {
@@ -1556,7 +1556,7 @@
     "solar_where_shed": "Shed",
     "inverters": {
       "title": "Solar panels and inverters",
-      "how": "At a negative export price the largest inverter with a limit regulates finely. If that is not enough and inverters may switch off, the others go off, smallest first. Once the price is positive again, ZEPHYR puts everything back.",
+      "how": "At a negative export price, or below the threshold below, the largest inverter with a limit regulates finely. If that is not enough and inverters may switch off, the others go off, smallest first. Once the price is above the threshold again, ZEPHYR puts everything back.",
       "count_set": "{n} set",
       "count_sets": "{n} sets",
       "count_one": "1 inverter",
@@ -1596,7 +1596,7 @@
         "bad_min": "Enter 0 to 2,000 W."
       },
       "switch": "On/off switch (optional)",
-      "switch_hint": "Does your inverter still deliver power at 0 %? Then also choose its switch. ZEPHYR limits first, and only switches it off when there is still a surplus at a negative price.",
+      "switch_hint": "Does your inverter still deliver power at 0 %? Then also choose its switch. ZEPHYR limits first, and only switches it off when there is still a surplus below the threshold.",
       "min": "Power at 0 %",
       "min_hint": "What the inverter still delivers at 0 %, for example 190 W. ZEPHYR only switches it on again when your house takes more than this from the grid, so it does not keep switching on and off.",
       "pending": "Inverters changed, not saved yet"
@@ -1699,6 +1699,13 @@
     "sell_view": {
       "label": "Export price in the price chart",
       "help": "As the faint lower part of each bar (the full-colour part above is the gap to the import price), as a line, or not. Applies to this browser; the prices card has its own option."
+    },
+    "cents_unit": "ct per kWh",
+    "curtail_now": {
+      "curtailed": "Now: {price} → curtailed",
+      "below": "Now: {price} → below the threshold; the battery charges first, the rest is curtailed",
+      "above": "Now: {price} → not curtailed",
+      "no_inverter": "Without an inverter in the list the threshold only applies to the sets' own panels: they do not export then."
     }
   },
   "airco": {
