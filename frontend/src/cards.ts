@@ -4,7 +4,7 @@ import {
   clock,
   dateFormat,
   day,
-  euro,
+  euroKwh,
   localeFor,
   numberFormat,
 } from "./format";
@@ -499,7 +499,8 @@ export class ZephyrPricesCardBody extends ZephyrCardBase {
   }
 
   private eur(v: number): string {
-    return euro(v, this.locale);
+    // Everything in the larger prices view is a price per kWh (1-1-2027: three decimals).
+    return euroKwh(v, this.locale);
   }
 
   /** "vandaag", "morgen" or the weekday, before a time that is not today. */

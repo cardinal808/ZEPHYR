@@ -6,7 +6,15 @@ import { property, state } from "lit/decorators.js";
 
 import "./house";
 import "./scheme";
-import { euro, kwh, percent, watts, numberFormat, dateFormat } from "./format";
+import {
+  euro,
+  euroKwh,
+  kwh,
+  percent,
+  watts,
+  numberFormat,
+  dateFormat,
+} from "./format";
 import { t, type Lang } from "./i18n";
 import type { Now } from "./types";
 
@@ -701,7 +709,7 @@ export class ZephyrStroom extends LitElement {
           d.grid_battery_price !== null
             ? html`<span
                 ><span class="k-l">${this.tr("stroom.grid_battery_price")}</span
-                ><b>${euro(d.grid_battery_price, this.locale)}/kWh</b></span
+                ><b>${euroKwh(d.grid_battery_price, this.locale)}/kWh</b></span
               >`
             : nothing
         }

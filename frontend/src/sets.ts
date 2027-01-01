@@ -11,7 +11,7 @@ import { property, state } from "lit/decorators.js";
 import {
   clock,
   day,
-  euro,
+  euroKwh,
   kwh,
   percent,
   sameDay,
@@ -1842,7 +1842,7 @@ export class ZephyrSets extends LitElement {
         : ([
             [
               this.tr("sets.days_tile_price"),
-              euro(w.grid_price, this.locale),
+              euroKwh(w.grid_price, this.locale),
               this.tr("sets.days_tile_price_sub"),
             ],
           ] as [string, string, string | null][])),

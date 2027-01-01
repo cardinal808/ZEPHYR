@@ -11,7 +11,16 @@ import {
 } from "lit";
 import { property, state } from "lit/decorators.js";
 
-import { clock, day, euro, kwh, numberFormat, percent, watts } from "./format";
+import {
+  clock,
+  day,
+  euro,
+  euroKwh,
+  kwh,
+  numberFormat,
+  percent,
+  watts,
+} from "./format";
 import { t, type Lang } from "./i18n";
 import {
   bandColor,
@@ -383,7 +392,7 @@ export class ZephyrPricesPlan extends LitElement {
                     >${this.tr("plan.now", { time: nowQ ? clock(nowQ.start, this.locale, this.timeZone) : "–" })}</span
                   >
                   <span class="value"
-                    >${nowQ?.buy != null ? euro(nowQ.buy, this.locale) : "–"}</span
+                    >${nowQ?.buy != null ? euroKwh(nowQ.buy, this.locale) : "–"}</span
                   >
                   <span class="sub">${this.tr("plan.per_kwh")}</span>
                 </div>
@@ -410,7 +419,7 @@ export class ZephyrPricesPlan extends LitElement {
     const tomorrow = stats(dayOf(view.quarters, 1, this.timeZone));
     const range = (st: PriceStats | null) =>
       st
-        ? `${euro(st.min.buy as number, this.locale)} – ${euro(st.max.buy as number, this.locale)}`
+        ? `${euroKwh(st.min.buy as number, this.locale)} – ${euroKwh(st.max.buy as number, this.locale)}`
         : null;
     const title = this.opts.title ?? this.tr("card.prices_short");
     const show = cardShows(this.opts);
@@ -443,7 +452,7 @@ export class ZephyrPricesPlan extends LitElement {
             >${title ? html`<b class="ctitle">${title}</b>` : nothing}
             <span class="cmuted">${this.tr("card.now_short")}</span>
             <b class="cnow"
-              >${nowQ?.buy != null ? euro(nowQ.buy, this.locale) : "–"}</b
+              >${nowQ?.buy != null ? euroKwh(nowQ.buy, this.locale) : "–"}</b
             ></span
           >
           ${buttons}
@@ -468,7 +477,7 @@ export class ZephyrPricesPlan extends LitElement {
     const pct = spreadPct(s.avg, high);
     // Around zero or below a percentage says nothing: then the difference in euro.
     return pct === null
-      ? this.tr("plan.spread", { value: euro(high - s.avg, this.locale) })
+      ? this.tr("plan.spread", { value: euroKwh(high - s.avg, this.locale) })
       : this.tr("plan.spread", { value: `${pct} %` });
   }
 
@@ -477,8 +486,8 @@ export class ZephyrPricesPlan extends LitElement {
       this.tr("plan.spread2_how", {
         n: sp.n,
         kwh: kwh(sp.kwh, this.locale),
-        high: euro(sp.high_avg, this.locale),
-        low: euro(sp.low_avg, this.locale),
+        high: euroKwh(sp.high_avg, this.locale),
+        low: euroKwh(sp.low_avg, this.locale),
         diff: cents(sp.diff, this.locale),
       }),
       this.tr("plan.spread2_pays", { be: cents(sp.break_even, this.locale) }),
@@ -511,12 +520,12 @@ export class ZephyrPricesPlan extends LitElement {
         ${day(qs[0].start, this.locale, this.timeZone)}</span
       >
       <span class="value"
-        >${euro(st.min.buy as number, this.locale)} –
-        ${euro(st.max.buy as number, this.locale)}</span
+        >${euroKwh(st.min.buy as number, this.locale)} –
+        ${euroKwh(st.max.buy as number, this.locale)}</span
       >
       <span class="sub"
         >${this.tr("plan.stats", {
-          avg: euro(st.avg, this.locale),
+          avg: euroKwh(st.avg, this.locale),
           low: clock(st.min.start, this.locale, this.timeZone),
           high: clock(st.max.start, this.locale, this.timeZone),
         })}</span
@@ -549,8 +558,8 @@ export class ZephyrPricesPlan extends LitElement {
       <span class="cap">${this.tr(label)} · ${dayLabel}</span>
       ${(() => {
         const sp = this.view?.spread?.[tomorrow ? "tomorrow" : "today"] ?? null;
-        const range = html`${euro(s.min.buy as number, this.locale)} –
-        ${euro(s.max.buy as number, this.locale)}`;
+        const range = html`${euroKwh(s.min.buy as number, this.locale)} –
+        ${euroKwh(s.max.buy as number, this.locale)}`;
         // OPDRACHT-ui-prijsverschil-maat: an amount with the threshold, under the prices.
         if (sp)
           return html`<span class="value">${range}</span>
@@ -572,7 +581,7 @@ export class ZephyrPricesPlan extends LitElement {
       })()}
       <span class="sub"
         >${this.tr("plan.stats", {
-          avg: euro(s.avg, this.locale),
+          avg: euroKwh(s.avg, this.locale),
           low: clock(s.min.start, this.locale, this.timeZone),
           high: clock(s.max.start, this.locale, this.timeZone),
         })}${known}</span
@@ -777,9 +786,10 @@ export class ZephyrPricesPlan extends LitElement {
             >${this.tr("plan.fc_label")}
             ${day(d.max.start, this.locale, this.timeZone)}</b
           >
-          · ${euro(d.min.buy, this.locale)} – ${euro(d.max.buy, this.locale)} ·
+          · ${euroKwh(d.min.buy, this.locale)} –
+          ${euroKwh(d.max.buy, this.locale)} ·
           ${this.tr("plan.fc_stats", {
-            avg: euro(d.avg, this.locale),
+            avg: euroKwh(d.avg, this.locale),
             lowat: clock(d.min.start, this.locale, this.timeZone),
             at: clock(d.max.start, this.locale, this.timeZone),
           })}${i === days.length - 1 ? tail : nothing}
@@ -994,7 +1004,7 @@ export class ZephyrPricesPlan extends LitElement {
             return html`<span
               class="mark"
               style="left:${left}%;bottom:calc(${b.bottom + b.height}% + 6px)"
-              >${euro(q.buy as number, this.locale)} ·
+              >${euroKwh(q.buy as number, this.locale)} ·
               ${clock(q.start, this.locale, this.timeZone)}</span
             >`;
           })}
@@ -1195,22 +1205,22 @@ export class ZephyrPricesPlan extends LitElement {
       ${
         q.buy !== null
           ? html`<span
-                >${this.tr("plan.tip_buy", { price: euro(q.buy, this.locale) })}</span
+                >${this.tr("plan.tip_buy", { price: euroKwh(q.buy, this.locale) })}</span
               >
               <span class=${q.sell !== null && q.sell < 0 ? "negtext" : ""}
-                >${this.tr(q.bonus_pct ? "plan.tip_sell_bonus" : "plan.tip_sell", { price: euro(q.sell as number, this.locale), pct: q.bonus_pct ?? 0 })}</span
+                >${this.tr(q.bonus_pct ? "plan.tip_sell_bonus" : "plan.tip_sell", { price: euroKwh(q.sell as number, this.locale), pct: q.bonus_pct ?? 0 })}</span
               >
               ${
                 q.sell !== null
                   ? html`<span class="muted"
-                      >${this.tr("plan.tip_spread", { price: euro(q.buy - q.sell, this.locale) })}</span
+                      >${this.tr("plan.tip_spread", { price: euroKwh(q.buy - q.sell, this.locale) })}</span
                     >`
                   : nothing
               }
               ${
                 (q.curtail_kwh ?? 0) > 0
                   ? html`<span
-                      >${this.tr("plan.tip_curtail", { price: euro(q.sell as number, this.locale), kwh: kwh(q.curtail_kwh ?? 0, this.locale, 1) })}</span
+                      >${this.tr("plan.tip_curtail", { price: euroKwh(q.sell as number, this.locale), kwh: kwh(q.curtail_kwh ?? 0, this.locale, 1) })}</span
                     >`
                   : (q.export_cost ?? 0) > 0
                     ? html`<span
@@ -1268,9 +1278,9 @@ export class ZephyrPricesPlan extends LitElement {
     const s = stats(quarters);
     if (!s) return this.tr("plan.title");
     return this.tr("plan.aria", {
-      low: euro(s.min.buy as number, this.locale),
+      low: euroKwh(s.min.buy as number, this.locale),
       low_time: clock(s.min.start, this.locale, this.timeZone),
-      high: euro(s.max.buy as number, this.locale),
+      high: euroKwh(s.max.buy as number, this.locale),
       high_time: clock(s.max.start, this.locale, this.timeZone),
     });
   }

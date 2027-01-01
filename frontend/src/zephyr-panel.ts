@@ -26,6 +26,7 @@ import {
   clock,
   day,
   euro,
+  euroKwh,
   kwh,
   minutesUntil,
   percent,
@@ -2166,7 +2167,7 @@ export class ZephyrPanel extends LitElement {
             ${this.tr("why.b.skip_start_cost", {
               from: this.when(n.from),
               to: clock(n.to, this.locale, this.timeZone),
-              price: euro(n.price, this.locale),
+              price: euroKwh(n.price, this.locale),
               cost: cents(n.cost),
               gain: cents(n.gain),
               block_from: this.when(n.block_from),
@@ -2192,12 +2193,12 @@ export class ZephyrPanel extends LitElement {
                 : "why.b.export_best_only",
               {
                 at: n.at,
-                sell: euro(n.sell, this.locale),
+                sell: euroKwh(n.sell, this.locale),
                 pct: n.bonus_pct,
                 compare_at: n.compare_at ?? "",
                 compare_sell:
                   n.compare_sell != null
-                    ? euro(n.compare_sell, this.locale)
+                    ? euroKwh(n.compare_sell, this.locale)
                     : "",
               },
             )}
@@ -2274,7 +2275,7 @@ export class ZephyrPanel extends LitElement {
                         ? this.sunDetail(b, sun)
                         : this.tr(`blocks.${b.action}`, {
                             kwh: kwh(b.kwh, this.locale),
-                            price: euro(b.price, this.locale),
+                            price: euroKwh(b.price, this.locale),
                           })
                     }${
                       (b.solar_kwh ?? 0) >= SOLAR_LINE_KWH
@@ -2306,7 +2307,7 @@ export class ZephyrPanel extends LitElement {
     b: PlanBlock,
     sun: NonNullable<ReturnType<typeof blockSun>>,
   ): string {
-    const sell = sun.sell !== null ? euro(sun.sell, this.locale) : null;
+    const sell = sun.sell !== null ? euroKwh(sun.sell, this.locale) : null;
     return b.action === "hold_export" && sell
       ? this.tr("blocks.sun_export", { price: sell })
       : this.tr("blocks.sun_hold");
@@ -2318,7 +2319,7 @@ export class ZephyrPanel extends LitElement {
     sun: NonNullable<ReturnType<typeof blockSun>>,
   ): string {
     return sun.sell !== null && b.action === "hold_export"
-      ? this.tr("why.b.sun_export", { price: euro(sun.sell, this.locale) })
+      ? this.tr("why.b.sun_export", { price: euroKwh(sun.sell, this.locale) })
       : this.tr("why.b.sun_hold");
   }
 
@@ -2340,7 +2341,8 @@ export class ZephyrPanel extends LitElement {
   /** The reason of a block in words, from its ``why`` (OPDRACHT-waarom-dit-plan). */
   private whyText(b: PlanBlock, notes: WhyNote[]): string {
     const w = b.why!;
-    const e = (v: number | undefined) => euro(v ?? 0, this.locale);
+    // Prices per kWh with three decimals; a gain (an amount) stays on two (1-1-2027).
+    const e = (v: number | undefined) => euroKwh(v ?? 0, this.locale);
     const pct = (v: number | undefined) =>
       percent(v ?? 0, this.locale).replace(" ", "\u00a0");
     const out: string[] = [];
@@ -2370,7 +2372,7 @@ export class ZephyrPanel extends LitElement {
               w.gain !== undefined && w.gain >= 0.05
                 ? "why.b.later_gain"
                 : "why.b.later",
-              { later: e(w.value_later), gain: e(w.gain) },
+              { later: e(w.value_later), gain: euro(w.gain ?? 0, this.locale) },
             ),
           );
         limit();
@@ -2474,7 +2476,11 @@ export class ZephyrPanel extends LitElement {
             }),
           );
         if (w.code === "export_room_solar" && (w.gain ?? 0) >= 0.05)
-          out.push(this.tr("why.b.room_gain", { gain: e(w.gain) }));
+          out.push(
+            this.tr("why.b.room_gain", {
+              gain: euro(w.gain ?? 0, this.locale),
+            }),
+          );
         break;
       case "deliver_room_negative":
       case "export_room_negative":
@@ -2492,7 +2498,11 @@ export class ZephyrPanel extends LitElement {
           ),
         );
         if (w.code === "export_room_negative" && (w.gain ?? 0) >= 0.05)
-          out.push(this.tr("why.b.room_gain", { gain: e(w.gain) }));
+          out.push(
+            this.tr("why.b.room_gain", {
+              gain: euro(w.gain ?? 0, this.locale),
+            }),
+          );
         break;
       default:
         out.push(this.tr(`why.b.${w.code}`));
@@ -2547,7 +2557,7 @@ export class ZephyrPanel extends LitElement {
       const price =
         empty || sun || b.action === "hold_export"
           ? ""
-          : ` · ${b.action === "deliver" ? this.tr("why.b.avg", { price: euro(b.price, this.locale) }) : euro(b.price, this.locale)}`;
+          : ` · ${b.action === "deliver" ? this.tr("why.b.avg", { price: euroKwh(b.price, this.locale) }) : euroKwh(b.price, this.locale)}`;
       return html`<li class="wb">
         <span
           class="wbar"
@@ -2621,9 +2631,9 @@ export class ZephyrPanel extends LitElement {
       noCharge?.charge_at && noCharge.use_at
         ? this.tr("why.b.no_grid_charge_pair", {
             t1: this.when(noCharge.charge_at),
-            p1: euro(noCharge.charge_price ?? 0, this.locale),
+            p1: euroKwh(noCharge.charge_price ?? 0, this.locale),
             t2: this.when(noCharge.use_at),
-            p2: euro(noCharge.use_price ?? 0, this.locale),
+            p2: euroKwh(noCharge.use_price ?? 0, this.locale),
           })
         : "";
     if (noCharge && !blocks.some((b) => b.action === "charge"))
@@ -2768,7 +2778,7 @@ export class ZephyrPanel extends LitElement {
       lines.push(
         this.tr("why.cheapest", {
           time: this.range(charge),
-          price: euro(charge.price, this.locale),
+          price: euroKwh(charge.price, this.locale),
         }),
       );
     else if (blocks.length) lines.push(this.tr("why.no_charge"));
@@ -2799,7 +2809,7 @@ export class ZephyrPanel extends LitElement {
       lines.push(
         this.tr("why.peak", {
           time,
-          price: euro(peak.buy as number, this.locale),
+          price: euroKwh(peak.buy as number, this.locale),
         }),
       );
     }
@@ -3230,7 +3240,7 @@ export class ZephyrPanel extends LitElement {
     const priceNow = plan.price_now
       ? html`<div class="foot">
           <span
-            >${this.tr("next.price_now", { price: euro(plan.price_now.import, this.locale) })}</span
+            >${this.tr("next.price_now", { price: euroKwh(plan.price_now.import, this.locale) })}</span
           >
         </div>`
       : nothing;
@@ -3284,7 +3294,7 @@ export class ZephyrPanel extends LitElement {
     if (!next) return "";
     const params = {
       kwh: kwh(next.kwh, this.locale),
-      price: euro(next.price, this.locale),
+      price: euroKwh(next.price, this.locale),
     };
     return this.tr(`next.${next.action}`, params);
   }

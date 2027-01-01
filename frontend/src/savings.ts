@@ -12,7 +12,7 @@ import {
   type Bill,
 } from "./bill";
 import { consumerName } from "./airco";
-import { euro, kwh, number, numberFormat, dateFormat } from "./format";
+import { euro, euroKwh, kwh, number, numberFormat, dateFormat } from "./format";
 import { t, type Lang } from "./i18n";
 import {
   choiceLabel,
@@ -1879,7 +1879,7 @@ export class ZephyrSavings extends LitElement {
           ><b>${kwh(s.discharge_kwh, this.locale)}</b>
           ${this.tr("savings.delivered")}</span
         >
-        ${avg !== null ? html`<span><b>${euro(avg, this.locale)}</b> ${this.tr("savings.per_kwh")}</span>` : nothing}
+        ${avg !== null ? html`<span><b>${euroKwh(avg, this.locale)}</b> ${this.tr("savings.per_kwh")}</span>` : nothing}
         ${sun && s.solar_kwh != null ? html`<span><b>${kwh(s.solar_kwh, this.locale)}</b> ${this.tr("savings.sun_total")}</span>` : nothing}
         ${sun && s.self_consumption != null ? html`<span><b>${Math.round(s.self_consumption * 100)} %</b> ${this.tr("savings.self_consumption")}</span>` : nothing}
       </div>
