@@ -170,6 +170,9 @@
       "discharge_power": {
         "name": "Leververmogen"
       },
+      "ac_solar_power": {
+        "name": "AC-zonnevermogen (geschat)"
+      },
       "solar_power": {
         "name": "Zonnevermogen"
       },

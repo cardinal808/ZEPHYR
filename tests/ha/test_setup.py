@@ -362,6 +362,29 @@ async def test_a_closed_pv_in_ac_port_gives_a_repair_while_sun_is_expected(hass:
     assert control.ac_pv_inverter(key) is False
 
 
+async def test_a_set_with_a_pv_in_ac_port_shows_its_ac_solar(hass: HomeAssistant, fake_sets: FakeSets) -> None:
+    """OPDRACHT-sensor-ac-zon-mix: the estimated AC solar of a Mix's PV-IN AC port as a sensor; the
+    set's solar power (DC) stays what it is. A set without the port has no such sensor."""
+    fake_sets.add("10.0.0.10", "deliver_760", pvacSwitch=1, packInputPower=0)  # 760 W out, none from the packs
+    entry = await _install(hass)
+    await _tick(hass)
+    coordinator = next(iter(entry.runtime_data.coordinators.values()))
+    report = coordinator.data.report
+    assert report.ac_pv_power == pytest.approx(760, abs=5) and report.solar_power == 0
+    state = hass.states.get("sensor.zephyr_set_1_ac_solar_power")
+    assert state is not None and state.attributes["unit_of_measurement"] == "W"
+    assert float(state.state) == pytest.approx(round(report.ac_pv_power), abs=1)
+    assert float(hass.states.get("sensor.zephyr_set_1_solar_power").state) == report.solar_power
+
+
+async def test_a_set_without_a_pv_in_ac_port_has_no_ac_solar_sensor(hass: HomeAssistant, fake_sets: FakeSets) -> None:
+    fake_sets.add("10.0.0.10", "deliver_760")
+    await _install(hass)
+    await _tick(hass)
+    assert hass.states.get("sensor.zephyr_set_1_ac_solar_power") is None
+    assert hass.states.get("sensor.zephyr_set_1_solar_power") is not None
+
+
 async def test_energy_available_and_to_full(hass: HomeAssistant, fake_sets: FakeSets) -> None:
     """Issue #572: kWh above the minimum and until the maximum, in total and per set, with the
     limits used; the AC side as attributes; a set's own minimum counts."""
