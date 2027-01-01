@@ -795,3 +795,39 @@ async def test_without_replace_at_most_five_runs_of_one_appliance_wait(
     assert len(entry.runtime_data.appliances.planned) == 5
     api = await hass.services.async_call("zephyr", "get_api", {}, blocking=True, return_response=True)
     assert api is not None and "appliance_replace" in api["features"]
+
+
+async def test_a_run_with_its_own_duration(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
+    """OPDRACHT-apparaat-duur: ``plan_appliance`` with ``minutes`` plans that run with that length
+    (the profile stretched, the same energy); else the duration entity; else the profile as it is."""
+    from custom_components.zephyr.core.appliances import profile_kwh, run_profile
+
+    _set_prices(hass)
+    entry = await _setup(hass, fake_sets, freezer, (9, 0), price_entity=PRICE)
+    await _add(hass, entry, "Vaatwasser", "dishwasher", window_from="08:00:00", window_until="23:00:00")
+    entry = hass.config_entries.async_get_entry(entry.entry_id)
+    manager = entry.runtime_data.appliances
+    appliance = manager.by_name("Vaatwasser")
+    base = manager.planning_profiles()[appliance.id]  # without a plug: a share of the profile
+    fixed = (dt_util.now() + timedelta(minutes=30)).replace(second=0, microsecond=0)
+    await hass.services.async_call(
+        "zephyr", "plan_appliance", {"appliance": "vaatwasser", "fixed_start": fixed, "minutes": 210}, blocking=True
+    )
+    run = manager.planned[-1]
+    assert run.minutes == 210
+    profile = run_profile(run, manager.planning_profiles())
+    assert len(profile) == 210 and profile_kwh(profile) == pytest.approx(profile_kwh(base), rel=0.02)
+    assert run.window_end >= fixed + timedelta(minutes=210)
+    # The duration entity: 95 minutes in hours; a "done at" timestamp; unavailable → the profile.
+    appliance.duration_entity = "sensor.dishwasher_program_duration"
+    hass.states.async_set(appliance.duration_entity, "1.5833", {"device_class": "duration", "unit_of_measurement": "h"})
+    assert manager.new_runs(appliance.id)[0].minutes == 95
+    done = dt_util.utcnow() + timedelta(minutes=80)
+    hass.states.async_set(appliance.duration_entity, done.isoformat(), {"device_class": "timestamp"})
+    assert manager.new_runs(appliance.id)[0].minutes == 80
+    hass.states.async_set(appliance.duration_entity, "unavailable")
+    assert manager.new_runs(appliance.id)[0].minutes is None
+    # Kept over a restart.
+    from custom_components.zephyr.core.appliances import PlannedRun
+
+    assert PlannedRun.from_dict(run.as_dict()).minutes == 210

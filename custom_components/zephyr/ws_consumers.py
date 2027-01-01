@@ -169,6 +169,7 @@ def consumers_view(hass: HomeAssistant, entry: ZephyrConfigEntry) -> dict[str, A
                     "learned": {"runs": a.counted_runs, "days": 0},
                     "run_kwh": a.run_kwh,
                     "run_minutes": a.run_minutes,
+                    "duration_entity": a.duration_entity,
                     "profile": _profile_view(a),
                     "learned_power_w": None,
                     "learned_kwh_day": None,
@@ -374,6 +375,8 @@ CONSUMER_SCHEMA: Final = {
     # IDEE-apparaat-zonder-vermogenssensor: a run's energy and duration (empty: the kind's profile).
     vol.Optional("run_kwh"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0.01, max=20))),
     vol.Optional("run_minutes"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=1, max=24 * 60))),
+    # OPDRACHT-apparaat-duur: an entity with the chosen program's duration (read when planning).
+    vol.Optional("duration_entity"): vol.Any(None, str),
     vol.Optional("power_w"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=20000))),
     vol.Optional("kwh_per_day"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=200))),
     vol.Optional("ready_at"): vol.All([_HHMM], vol.Length(max=2)),
@@ -453,6 +456,7 @@ def _appliance_data(item: dict[str, Any], before: dict[str, Any]) -> dict[str, A
     """A consumer from the panel as the data of an appliance subentry (absent: as before)."""
     from .const import (
         CONF_APPLIANCE_AFTER_WASH,
+        CONF_APPLIANCE_DURATION,
         CONF_APPLIANCE_ENERGY,
         CONF_APPLIANCE_FROM,
         CONF_APPLIANCE_KIND,
@@ -517,7 +521,11 @@ def _appliance_data(item: dict[str, Any], before: dict[str, Any]) -> dict[str, A
             data[CONF_APPLIANCE_AFTER_WASH] = item["after_washer"]
         else:
             data.pop(CONF_APPLIANCE_AFTER_WASH, None)
-    for key, conf in (("run_kwh", CONF_APPLIANCE_RUN_KWH), ("run_minutes", CONF_APPLIANCE_RUN_MINUTES)):
+    for key, conf in (
+        ("run_kwh", CONF_APPLIANCE_RUN_KWH),
+        ("run_minutes", CONF_APPLIANCE_RUN_MINUTES),
+        ("duration_entity", CONF_APPLIANCE_DURATION),
+    ):
         if key in item:
             if item[key]:
                 data[conf] = item[key]

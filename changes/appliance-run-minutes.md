@@ -1,0 +1,4 @@
+### Appliances: a run with its own duration, from the planning or from an entity
+
+- `zephyr.plan_appliance` takes an optional `minutes`: the duration of this run, for example of the chosen program (API feature `appliance_minutes`). ZEPHYR stretches or shortens the appliance's learned profile to it with the same energy and looks for the cheapest start with that length. ZEPHYR Control or an automation can pass the program's duration this way.
+- An appliance can have a duration entity: a sensor with the program's duration (seconds, minutes or hours), or a timestamp of when the program would be done, as some integrations of washing machines and dishwashers offer. ZEPHYR reads it when a run is planned (button, panel or action). When it is unavailable, the learned or filled-in profile counts as before. The field comes to the panel in a next step; it can already be passed through the consumers' settings.

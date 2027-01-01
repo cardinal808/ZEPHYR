@@ -266,6 +266,8 @@ PLAN_APPLIANCE_SCHEMA = vol.Schema(
         vol.Optional("start_after"): cv.datetime,
         vol.Optional("done_before"): cv.datetime,
         vol.Optional("fixed_start"): cv.datetime,
+        # OPDRACHT-apparaat-duur: this run's own duration (the chosen program), in minutes.
+        vol.Optional("minutes"): vol.All(vol.Coerce(int), vol.Range(min=1, max=24 * 60)),
         vol.Optional("preview", default=False): cv.boolean,
         vol.Optional("replace", default=False): cv.boolean,
     }
@@ -296,6 +298,7 @@ API_FEATURES = (
     "list_consumers",
     "plan_avoid",
     "appliance_replace",
+    "appliance_minutes",
     "add_appliance",
 )
 """What this ZEPHYR offers under ``API_VERSION``; new parts of the contract add a feature."""
@@ -443,6 +446,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             call.data.get("start_after"),
             call.data.get("done_before"),
             call.data.get("fixed_start"),
+            call.data.get("minutes"),
         )
         planner = manager.entry.runtime_data.planner
         replace = bool(call.data.get("replace"))
@@ -451,7 +455,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             if planner is None or not await planner.async_preview_appliance(runs, appliance.id if replace else None):
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_planner")
             return {"preview": True, "planned": [manager.run_view(r) for r in runs]}
-        added = manager.plan(args[0], args[1], start_after=args[2], done_before=args[3], fixed_start=args[4], replace=replace)
+        added = manager.plan(
+            args[0], args[1], start_after=args[2], done_before=args[3], fixed_start=args[4], replace=replace, minutes=args[5]
+        )
         if planner is not None:
             await planner.async_wait()
         return {"planned": [manager.run_view(r) for r in added]}
