@@ -80,3 +80,31 @@ async def test_the_turn_of_the_year_ends_net_metering(hass: HomeAssistant, fake_
     days = _by_day(planner.outcome.slots)
     assert min(days) == "2027-01-01"
     assert all(s.sell < s.buy - 0.05 for slots in days.values() for s in slots)
+
+
+async def test_on_the_first_of_a_month_the_last_month_can_still_be_read(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """1-1-2027: the forecast quality (and the 7-day guesses) read the real prices from the cost log
+    of the current month only, so on the 1st it had a few quarters left. The month before is read
+    too, also after a restart; a quarter to change is still only looked up in the current month."""
+    await hass.config.async_set_time_zone("Europe/Amsterdam")
+    tz = dt_util.get_default_time_zone()
+    freezer.move_to(datetime(2026, 12, 31, 23, 30, tzinfo=tz))
+    _set_prices(hass, datetime(2026, 12, 31, tzinfo=tz))
+    entry = await _install_with_p1(hass, fake_sets)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    await hass.config_entries.options.async_configure(result["flow_id"], {"p1_entity": P1, "price_entity": PRICE})
+    await hass.async_block_till_done()
+    await _tick(hass, freezer, 29 * 60 + 50, step=30)
+    _set_prices(hass, datetime(2027, 1, 1, tzinfo=tz))
+    await _tick(hass, freezer, 20 * 60, step=30)
+    costs, planner = entry.runtime_data.costs, entry.runtime_data.planner
+    assert costs.current_month == "2027-01"
+    december = datetime(2026, 12, 31, 23, 15, tzinfo=tz)
+    assert costs._record_at(december) is None  # changes only in the current month
+    assert planner._actual_market(december) is not None
+    # After a restart the month before comes from its store.
+    costs.current_month, costs.previous = None, []
+    await costs._load_month("2027-01")
+    assert planner._actual_market(december) is not None

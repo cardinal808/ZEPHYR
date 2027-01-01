@@ -40,7 +40,7 @@ class PricesMixin(CostRecorderBase):
         same quarter over 7 days."""
         before: float | None = None
         for back in range(1, 9):
-            record = self._record_at(start - timedelta(seconds=QUARTER_SECONDS * back))
+            record = self._record_looking_back(start - timedelta(seconds=QUARTER_SECONDS * back))
             if record is not None and record.get("market") is not None:
                 before = float(record["market"])
                 break
@@ -52,7 +52,7 @@ class PricesMixin(CostRecorderBase):
         values = interpolate(before, after, 1)
         if values:
             return values[0], "interpolated"
-        history = [self._record_at(start - timedelta(days=d)) for d in range(1, 8)]
+        history = [self._record_looking_back(start - timedelta(days=d)) for d in range(1, 8)]
         known = [float(r["market"]) for r in history if r is not None and r.get("market") is not None]
         if known:
             return sum(known) / len(known), "interpolated"
