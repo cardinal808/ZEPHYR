@@ -2058,7 +2058,8 @@ var et = {
 			energy: "Energy counter",
 			voltage: "Voltage",
 			climate: "Climate entity",
-			switch: "Switch"
+			switch: "Switch",
+			duration: "Duration sensor"
 		},
 		meter: "Meter",
 		not_counted: "Not counted: {name} measures the same.",
@@ -2089,7 +2090,9 @@ var et = {
 			in_use: "This sensor already belongs to another consumer.",
 			not_power: "Choose a sensor in W or kW.",
 			not_found: "This sensor does not exist in Home Assistant (any more)."
-		}
+		},
+		duration_entity: "Duration from entity",
+		duration_entity_hint: "Optional. A sensor with the chosen program's duration, or the time it will be done (e.g. from Home Connect). ZEPHYR reads it when you plan, so choose the program first. Without a value: what ZEPHYR learned."
 	},
 	elsewhere: {
 		title: "Also in other integrations",
@@ -3557,7 +3560,8 @@ var et = {
 				energy: "Energieteller",
 				voltage: "Spanning",
 				climate: "Klimaatentiteit",
-				switch: "Schakelaar"
+				switch: "Schakelaar",
+				duration: "Duursensor"
 			},
 			meter: "Meter",
 			not_counted: "Telt niet mee: {name} meet hetzelfde.",
@@ -3588,7 +3592,9 @@ var et = {
 				in_use: "Deze sensor hoort al bij een andere verbruiker.",
 				not_power: "Kies een sensor in W of kW.",
 				not_found: "Deze sensor bestaat niet (meer) in Home Assistant."
-			}
+			},
+			duration_entity: "Duur uit entiteit",
+			duration_entity_hint: "Optioneel. Een sensor met de duur van het gekozen programma, of het tijdstip waarop het klaar is (bijv. van Home Connect). ZEPHYR leest hem bij het inplannen; kies dus eerst het programma. Zonder waarde: wat ZEPHYR geleerd heeft."
 		},
 		elsewhere: {
 			title: "Ook in andere integraties",
