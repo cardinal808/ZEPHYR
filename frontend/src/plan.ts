@@ -1038,6 +1038,33 @@ export function blockDays(
   return { from: s === 0 ? null : s, to: e === s ? null : e };
 }
 
+/** #936: blocks grouped by the day they start on (offset from today), in order. */
+export function blockGroups<T extends { start: string }>(
+  blocks: T[],
+  nowMs: number,
+  timeZone: string,
+): { offset: number; start: string; blocks: T[] }[] {
+  const out: { offset: number; start: string; blocks: T[] }[] = [];
+  for (const b of blocks) {
+    const offset = dayOffset(b.start, nowMs, timeZone);
+    const last = out[out.length - 1];
+    if (last && last.offset === offset) last.blocks.push(b);
+    else out.push({ offset, start: b.start, blocks: [b] });
+  }
+  return out;
+}
+
+/** #936: how many days after its start day a block ends (0: the same day), for the small "+1". */
+export function daysLater(
+  start: string,
+  end: string,
+  timeZone: string,
+): number {
+  const s = dayOffset(start, Date.parse(start), timeZone);
+  const e = dayOffset(new Date(end).getTime() - 1, Date.parse(start), timeZone);
+  return Math.max(0, e - s);
+}
+
 /** The price difference of a day (backend ``spread``, €/kWh all-in). */
 export interface DaySpread {
   /** Quarters: what the usable battery takes to charge. */

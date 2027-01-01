@@ -277,7 +277,11 @@
     "title_all": "Blokken, alle dagen",
     "what_sun": "Zon dekt het huis",
     "sun_export": "overschot naar het net · teruglevering gem. {price}",
-    "sun_hold": "de accu hoeft niets te leveren"
+    "sun_hold": "de accu hoeft niets te leveren",
+    "day_today": "Vandaag",
+    "day_tomorrow": "Morgen",
+    "day_yesterday": "Gisteren",
+    "until": "tot {when}"
   },
   "why": {
     "title": "Waarom dit plan",
