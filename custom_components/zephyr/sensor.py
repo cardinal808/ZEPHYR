@@ -27,6 +27,7 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_track_utc_time_change
 from homeassistant.util import dt as dt_util
 
 from . import ZephyrConfigEntry, ZephyrRuntime
@@ -1112,6 +1113,29 @@ def _round(value: float, digits: int = 2) -> float:
     return round(value, digits)
 
 
+def _slot_now(outcome: PlanOutcome) -> Any:
+    """The plan's quarter running now (None before the plan reaches it, or an indicative one)."""
+    now = dt_util.utcnow()
+    slot = next((s for s in outcome.slots if s.start <= now < s.start + timedelta(minutes=15)), None)
+    return None if slot is None or slot.indicative else slot
+
+
+def _price_now(outcome: PlanOutcome, field: str) -> float | None:
+    """1-1-2027: the all-in price of the running quarter (or hour, for a supplier that bills per
+    hour) as the planner uses it, with VAT, energy tax and the supplier's markup, for the Energy
+    dashboard ("use an entity with the current price")."""
+    slot = _slot_now(outcome)
+    return None if slot is None else round(float(getattr(slot, field)), 5)
+
+
+def _price_attrs(outcome: PlanOutcome) -> dict[str, Any] | None:
+    slot = _slot_now(outcome)
+    return None if slot is None else {"market": round(slot.market, 5), "quarter": slot.start.isoformat()}
+
+
+PRICE_KEYS: Final = ("price_import_now", "price_export_now")
+
+
 PLAN_SENSORS: tuple[ZephyrPlanSensorDescription, ...] = (
     ZephyrPlanSensorDescription(
         key="plan_action",
@@ -1157,6 +1181,20 @@ PLAN_SENSORS: tuple[ZephyrPlanSensorDescription, ...] = (
         value_fn=lambda r, o: o.empty_at,
     ),
     ZephyrPlanSensorDescription(
+        key="price_import_now",
+        native_unit_of_measurement="EUR/kWh",
+        suggested_display_precision=3,
+        value_fn=lambda r, o: _price_now(o, "buy"),
+        attrs_fn=lambda r, o: _price_attrs(o),
+    ),
+    ZephyrPlanSensorDescription(
+        key="price_export_now",
+        native_unit_of_measurement="EUR/kWh",
+        suggested_display_precision=3,
+        value_fn=lambda r, o: _price_now(o, "sell"),
+        attrs_fn=lambda r, o: _price_attrs(o),
+    ),
+    ZephyrPlanSensorDescription(
         key="plan_calculated_at",
         device_class=SensorDeviceClass.TIMESTAMP,
         entity_category=EntityCategory.DIAGNOSTIC,
@@ -1184,6 +1222,9 @@ class ZephyrPlanSensor(InstallationIds, SensorEntity):
 
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(self._runner.async_add_listener(self.async_write_ha_state))
+        if self.entity_description.key in PRICE_KEYS:
+            # The price changes at every quarter, before the planner's run at :10 s.
+            self.async_on_remove(async_track_utc_time_change(self.hass, self._on_quarter, minute=(0, 15, 30, 45), second=1))
         control = self._runner.runtime.control
         if self.entity_description.key == "plan_action" and control is not None:
             # Issue #588: also after a switch live/shadow or another mode, not only on a new plan.
@@ -1198,6 +1239,10 @@ class ZephyrPlanSensor(InstallationIds, SensorEntity):
                     self.async_write_ha_state()
 
             self.async_on_remove(control.async_add_listener(on_control))
+
+    @callback
+    def _on_quarter(self, _now: datetime) -> None:
+        self.async_write_ha_state()
 
     @property
     def available(self) -> bool:

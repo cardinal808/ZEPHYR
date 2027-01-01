@@ -356,6 +356,12 @@
       "battery_empty_at": {
         "name": "Accu leeg om"
       },
+      "price_import_now": {
+        "name": "Stroomprijs nu"
+      },
+      "price_export_now": {
+        "name": "Terugleverprijs nu"
+      },
       "plan_calculated_at": {
         "name": "Plan berekend om"
       },

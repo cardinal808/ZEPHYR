@@ -76,6 +76,22 @@ async def _setup(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTi
 LOOSE_AIRCO = ("excluded_energy_entity", "excluded_climate_entity", "excluded_hvac_modes")
 
 
+async def test_the_price_now_follows_the_quarter(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
+    """1-1-2027: the price sensors change at the quarter's start, before the planner's run at :10 s."""
+    _set_prices(hass)
+    entry = await _setup(hass, fake_sets, freezer, (1, 0), price_entity=PRICE)
+    await _tick(hass, freezer, 10)
+    outcome = entry.runtime_data.planner.outcome
+    nxt = next(s for s in outcome.slots if s.start > dt_util.utcnow())
+    freezer.move_to(nxt.start + timedelta(seconds=2))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    state = hass.states.get("sensor.zephyr_price_import_now")
+    assert state.attributes["quarter"] == nxt.start.isoformat()
+    assert float(state.state) == pytest.approx(nxt.buy, abs=1e-5)
+    assert float(hass.states.get("sensor.zephyr_price_export_now").state) == pytest.approx(nxt.sell, abs=1e-5)
+
+
 async def test_plan_in_shadow_mode(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
     await hass.config.async_set_time_zone("Europe/Amsterdam")
     freezer.move_to(datetime(2026, 11, 26, 1, 0, 0, tzinfo=dt_util.get_default_time_zone()))
@@ -100,6 +116,12 @@ async def test_plan_in_shadow_mode(hass: HomeAssistant, fake_sets: FakeSets, fre
     assert float(hass.states.get("sensor.zephyr_planned_grid_charge").state) >= 0
     assert hass.states.get("sensor.zephyr_planned_export").state == "0.0"
     assert hass.states.get("sensor.zephyr_plan_calculated_at").state not in ("unknown", "unavailable")
+    # 1-1-2027: the all-in prices of the running quarter, as the planner uses them (Energy dashboard).
+    outcome = entry.runtime_data.planner.outcome
+    running = next(s for s in outcome.slots if s.start <= dt_util.utcnow() < s.start + timedelta(minutes=15))
+    buy, sell = hass.states.get("sensor.zephyr_price_import_now"), hass.states.get("sensor.zephyr_price_export_now")
+    assert buy.attributes["unit_of_measurement"] == "EUR/kWh"
+    assert float(buy.state) == pytest.approx(running.buy, abs=1e-5) and float(sell.state) == pytest.approx(running.sell, abs=1e-5)
     # Shadow: the plan writes nothing to the set.
     assert len(fake_sets.writes) == writes
 
