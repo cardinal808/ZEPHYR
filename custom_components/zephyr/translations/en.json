@@ -170,6 +170,9 @@
       "discharge_power": {
         "name": "Delivery power"
       },
+      "ac_solar_power": {
+        "name": "AC solar power (estimated)"
+      },
       "solar_power": {
         "name": "Solar power"
       },
