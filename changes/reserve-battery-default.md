@@ -1,2 +1,0 @@
-### Charge point reservation: the battery choice is remembered
-A new reservation now starts with the battery choice of the last reservation made by hand for that charge point (*Free*, *No grid charging*, *Hold* or *Limit*, with the limit in W and *per set*), also after it was removed or Home Assistant restarted. Reservations from another planner (EVCC, ZEPHYR Control) do not change it. Without an earlier reservation the default stays as before.

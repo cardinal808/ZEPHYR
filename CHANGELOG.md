@@ -2,6 +2,56 @@
 
 ## Unreleased
 
+### 2027.1.1b1
+#### Price chart: the export price choice moved to Settings
+- The choice how the export price shows in the price chart (in the bar, as a line, or off) is now in Settings → Planner, next to the 72 hours view, instead of under the chart in Plan. It still applies to this browser; the prices card keeps its own option.
+
+#### Charge point reservation: the battery choice is remembered
+A new reservation now starts with the battery choice of the last reservation made by hand for that charge point (*Free*, *No grid charging*, *Hold* or *Limit*, with the limit in W and *per set*), also after it was removed or Home Assistant restarted. Reservations from another planner (EVCC, ZEPHYR Control) do not change it. Without an earlier reservation the default stays as before.
+
+#### Price chart: calmer export price and no dark seams
+- In the bar: the export part is faint, towards the background, and the part above it (the difference to the import price) keeps the full colour, instead of a dark lower part that took over in the light theme.
+- As a line: thinner and grey (between the text and card colour), so it no longer takes over in the dark theme.
+- The thin gaps between the bars are see-through instead of the panel's card colour, so on a dashboard card with another background they no longer show as dark lines.
+
+#### Tariff core 0.24: the 50 % also at a negative market price
+- **Minimum 50 % of the bare supply price (law, 2027–2029, every Dutch contract):** over a calendar month, the weighted mean export compensation is at least 50 % × the weighted mean of (market price + supply margin), excl. energy tax and VAT. This includes quarters with a negative market price, so a single quarter can still be negative. ZEPHYR adds what the month lacks on Besparing and the bill; the planner does not plan on it.
+- **Where the supplier states it applies the 50 % per quarter (Zonneplan) or per hour (NextEnergy),** it holds per quarter or hour, also for battery export, and the planner uses it. At a negative market price the floor can itself be negative. Zonneplan says a quarter with a negative market price gives a negative compensation; ZEPHYR follows that.
+- **Monthly floor (law, from 2027):** the weighted mean export compensation of a calendar month, before export costs, is never below 0.
+- **Export costs come on top:** the minimums apply to the compensation itself. Export costs are deducted afterwards, so the net export price can still be negative, also over a whole month.
+- In practice this matters for dynamic contracts. For fixed and variable contracts the feed-in rate is at least 50 % of the supply rate.
+- Corrects the 2026.12.3 notes, which said the 50 % holds per quarter and only when the market price is 0 or more.
+
+#### Appliances: a steady plan and no second start during a run
+- **No second start:** while a run ZEPHYR told to start (or the appliance's plug) is still going, ZEPHYR does not say "start now" again for that appliance, and a newly planned run waits for the end.
+- **A dishwasher's run ends after an hour below its threshold**, not after 5 minutes: drying 40 minutes and more cut a run in two and made it look finished too early. Short pulses of something else on the same plug (a boiling-water tap) during that pause do not keep the run going. Runs split before are joined again, so the learned profile covers the whole run.
+- **A chosen start moves only for a real saving:** at least € 0.02 or 5 % of the run's cost, and within 30 minutes of the chosen start at least € 0.05 or 10 %. No jump to "now" when the earliest start is about as cheap.
+- **Why it moved:** a move is logged with the start it had and both costs; the diagnostics keep the last 50 choices (was 10).
+
+#### Charging from solar: a lasting surplus is no longer missed
+- The 30-second window that waits for a lasting solar surplus started over whenever one sample asked nothing (a load for a moment) or ZEPHYR's controller was reset. With a surplus of 300–1,300 W the battery could wait minutes before charging. Now every idle sample counts in the window, a moment without surplus only lowers the average, and a reset keeps the window. It is the average over the window, as the setting says.
+- The diagnostics show when and why the window was emptied (`solar_window_restarts`), and the reason *not yet lasting* says how many seconds of the window have passed.
+
+#### Charging from solar: the window can fill with a meter every 2 seconds
+With a meter that reports every 2 seconds, the 30-second window for a lasting surplus covered at most 28 seconds after pruning, a little below the 29 seconds it asked. Whether it ever started depended on hundredths of a second in the timestamps: a surplus of 2.4 kW could wait 20 minutes. The window now keeps the sample at its start, so it fills once there is data for 30 seconds.
+
+#### Appliances: planning a run is about three times faster
+Planning a dishwasher took over a minute on a Home Assistant Green with three sets: each start ZEPHYR judges is a whole plan, and it judged about 23 of them over the full horizon (up to 317 quarters with the extended plans). ZEPHYR now judges fewer starts (the quick estimate's cheapest four, one every four hours and the quarters next to the best), and each only up to 12 hours after the run's window. The chosen start stays as good.
+
+#### Write counts no longer grow without the diagnostics, and a failed stop after a restart is tried again
+- The counts of writes per set (the last 24 hours) are now trimmed on every write. Before, they were only trimmed when the diagnostics were opened, so an installation whose diagnostics nobody opened used a little more memory every day.
+- After a restart in shadow mode, ZEPHYR stops a command the set still runs from before (0 W). If the set did not take that 0 W, ZEPHYR still said it had stopped. Now it tries again at the next check, and the notice only comes once the set has taken it.
+- That log line names the set by its number, not its serial number.
+
+#### One write to a set at a time, and an unexpected write error no longer stops the commands
+- A direct write (a measurement, the test command, off-grid, leaving live mode) and the regular commands now wait for each other. Before, both could be sent to the set at the same moment, and an older command could arrive last and stay on the set.
+- An unexpected error while writing (not an answer from the set itself) is counted as a failed write. Before, it ended the sending of commands until the next new one.
+
+#### Forecast prices: the larger margin for an old run only when no new forecast came in for a day
+ZEPHYR takes a margin off forecast prices, the measured error of that day ahead, and made it 1.5 times larger for a run older than 24 hours. That age was counted up to the first forecast quarter instead of up to now. Once tomorrow's prices are known the forecast starts the day after tomorrow at midnight, so a run of a few minutes old already counted as old, and the second forecast day nearly always got the larger margin. The measured error already holds the distance in time, so the plan was too careful and charged less for an expensive day.
+
+The age now counts up to now: the larger margin only applies when no new forecast came in for more than a day (after 36 hours the forecast is not used at all). The diagnostics show the age the margin used (`forecast_run_age_now_h`); the chart's run age still means the age at the first forecast quarter.
+
 ### 2026.12.5
 Release of 2026.12.5b1.
 

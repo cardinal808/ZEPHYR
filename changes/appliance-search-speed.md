@@ -1,2 +1,0 @@
-### Appliances: planning a run is about three times faster
-Planning a dishwasher took over a minute on a Home Assistant Green with three sets: each start ZEPHYR judges is a whole plan, and it judged about 23 of them over the full horizon (up to 317 quarters with the extended plans). ZEPHYR now judges fewer starts (the quick estimate's cheapest four, one every four hours and the quarters next to the best), and each only up to 12 hours after the run's window. The chosen start stays as good.

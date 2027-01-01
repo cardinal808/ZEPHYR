@@ -1,7 +1,0 @@
-### Tariff core 0.24: the 50 % also at a negative market price
-- **Minimum 50 % of the bare supply price (law, 2027–2029, every Dutch contract):** over a calendar month, the weighted mean export compensation is at least 50 % × the weighted mean of (market price + supply margin), excl. energy tax and VAT. This includes quarters with a negative market price, so a single quarter can still be negative. ZEPHYR adds what the month lacks on Besparing and the bill; the planner does not plan on it.
-- **Where the supplier states it applies the 50 % per quarter (Zonneplan) or per hour (NextEnergy),** it holds per quarter or hour, also for battery export, and the planner uses it. At a negative market price the floor can itself be negative. Zonneplan says a quarter with a negative market price gives a negative compensation; ZEPHYR follows that.
-- **Monthly floor (law, from 2027):** the weighted mean export compensation of a calendar month, before export costs, is never below 0.
-- **Export costs come on top:** the minimums apply to the compensation itself. Export costs are deducted afterwards, so the net export price can still be negative, also over a whole month.
-- In practice this matters for dynamic contracts. For fixed and variable contracts the feed-in rate is at least 50 % of the supply rate.
-- Corrects the 2026.12.3 notes, which said the 50 % holds per quarter and only when the market price is 0 or more.
