@@ -42,7 +42,11 @@ async def test_same_keys_and_ranges_as_the_options_flow(hass: HomeAssistant, fak
     result = await hass.config_entries.options.async_init(entry.entry_id)
     schema = result["data_schema"].schema
     flow: dict[str, Any] = {str(key): value for key, value in schema.items()}
-    assert set(flow) == set(BY_KEY)
+    # The panel hides the margin within net metering too once it ended (1-1-2027); it stays a field.
+    from custom_components.zephyr.ws_settings import _saldering_until
+
+    ended = {"tariff_markup_export_in_saldo"} if _saldering_until(entry.runtime_data.costs) is None else set()
+    assert set(flow) == set(BY_KEY) - ended
     for key, sel in flow.items():
         field = BY_KEY[key]
         if isinstance(sel, selector.NumberSelector):

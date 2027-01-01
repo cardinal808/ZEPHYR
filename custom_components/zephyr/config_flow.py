@@ -782,6 +782,13 @@ def _unchanged_defaults(before: Mapping[str, Any], user_input: Mapping[str, Any]
 class ZephyrOptionsFlow(OptionsFlow):
     """Sources and battery limits."""
 
+    def _saldering_over(self) -> bool:
+        """Net metering has ended (NL, 1-1-2027; Belgium never had it): the margin within it is hidden."""
+        from .ws_settings import _saldering_until
+
+        runtime = getattr(self.config_entry, "runtime_data", None)
+        return _saldering_until(getattr(runtime, "costs", None)) is None
+
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         # The ranges (min 5-50 %, max 70-100 %) keep the minimum below the maximum.
         errors: dict[str, str] = {}
@@ -840,7 +847,7 @@ class ZephyrOptionsFlow(OptionsFlow):
                     CONF_COMPARE_FIXED_MONTH,
                     CONF_TARIFF_MARKUP_IMPORT,
                     CONF_TARIFF_MARKUP_EXPORT,
-                    CONF_TARIFF_MARKUP_EXPORT_IN_SALDO,
+                    *(() if self._saldering_over() else (CONF_TARIFF_MARKUP_EXPORT_IN_SALDO,)),
                     CONF_TARIFF_SOLAR_BONUS,
                 ):
                     if user_input.get(key) is None:
@@ -997,7 +1004,12 @@ class ZephyrOptionsFlow(OptionsFlow):
             ): selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor", device_class="power")),
             **{
                 vol.Optional(key, description={"suggested_value": options.get(key)}): _box(-1, 1, "any", "€/kWh")
-                for key in (CONF_TARIFF_MARKUP_IMPORT, CONF_TARIFF_MARKUP_EXPORT, CONF_TARIFF_MARKUP_EXPORT_IN_SALDO)
+                for key in (
+                    CONF_TARIFF_MARKUP_IMPORT,
+                    CONF_TARIFF_MARKUP_EXPORT,
+                    # Saldering ended (1-1-2027): the field is hidden, its value kept for 2026's quarters.
+                    *(() if self._saldering_over() else (CONF_TARIFF_MARKUP_EXPORT_IN_SALDO,)),
+                )
             },
             vol.Optional(CONF_TARIFF_SOLAR_BONUS, description={"suggested_value": options.get(CONF_TARIFF_SOLAR_BONUS)}): _box(
                 0, 100, 0.1, "%"

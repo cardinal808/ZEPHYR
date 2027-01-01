@@ -799,7 +799,7 @@
       "tariff_markup_export": {
         "label": "Opslag teruglevering",
         "help": "Bij de marktprijs opgeteld (negatief = kosten), zonder btw. Leeg = de tabel.",
-        "more": "Wat je per teruggeleverde kWh buiten de saldering bovenop de marktprijs krijgt, zonder btw. Houdt je leverancier iets in (verkoopvergoeding), vul het negatief in, bijv. −0,02. Leeg: de waarde uit de tabel."
+        "more": "Wat je per teruggeleverde kWh bovenop de marktprijs krijgt, zonder btw. Houdt je leverancier iets in (verkoopvergoeding), vul het negatief in, bijv. −0,02. Leeg: de waarde uit de tabel."
       },
       "tariff_markup_export_in_saldo": {
         "label": "Opslag teruglevering binnen saldering",
@@ -869,7 +869,7 @@
       "plan_allow_export": {
         "label": "Overschot slim terugleveren",
         "help": "ZEPHYR mag stroom uit de accu aan het net leveren als dat meer oplevert dan het later kost.",
-        "more": "Twee momenten. Komen er negatieve prijzen aan, dan levert ZEPHYR de accu vooraf leeg op de duurste momenten en laadt hij hem tijdens de negatieve prijzen vol. Zit er meer in de accu dan nodig is tot de zon het overneemt (bijvoorbeeld 50 % terwijl 20 % genoeg is), dan levert hij het verschil terug, alleen als de verwachting zeker genoeg is. Hij rekent met ± 15 % verlies en slijtage. Met saldering (tot 2027) levert het zelden iets op. Standaard uit."
+        "more": "Twee momenten. Komen er negatieve prijzen aan, dan levert ZEPHYR de accu vooraf leeg op de duurste momenten en laadt hij hem tijdens de negatieve prijzen vol. Zit er meer in de accu dan nodig is tot de zon het overneemt (bijvoorbeeld 50 % terwijl 20 % genoeg is), dan levert hij het verschil terug, alleen als de verwachting zeker genoeg is. Hij rekent met ± 15 % verlies en slijtage. Sinds de saldering is gestopt (2027) kan het lonen op dagen met negatieve prijzen. Standaard uit."
       },
       "plan_load_margin": {
         "label": "Laadmarge",
@@ -904,7 +904,7 @@
       "curtail_negative": {
         "label": "Zonne-overschot bij negatieve prijs",
         "help": "Wat er met zonne-overschot gebeurt als de terugleverprijs onder nul is. Uit: het gaat het net op en kost geld, de planner maakt eerst ruimte in de accu. Ander systeem: een omvormerbegrenzer knijpt zelf af. ZEPHYR: ZEPHYR blokkeert teruglevering van de eigen panelen van de sets en knijpt de omvormers hieronder af.",
-        "more": "Met saldering (tot 2027) is de terugleverprijs zelden negatief. Zonder saldering gebeurt het op zonnige middagen in voorjaar en zomer. Kies ZEPHYR als je omvormer via HA te begrenzen is (bijv. SolarEdge via Modbus), Ander systeem als iets anders dat al doet."
+        "more": "Sinds de saldering is gestopt (2027) is de terugleverprijs op zonnige middagen in voorjaar en zomer vaak negatief. Kies ZEPHYR als je omvormer via HA te begrenzen is (bijv. SolarEdge via Modbus), Ander systeem als iets anders dat al doet."
       },
       "solar_energy_entities": {
         "label": "Tellers zonnepanelen",
@@ -1133,8 +1133,8 @@
       },
       "tariff_fixed_feed_in": {
         "label": "Terugleververgoeding",
-        "help": "Wat je per teruggeleverde kWh ontvangt (buiten de saldering). Leeg = nog onbekend.",
-        "more": "Zonder vergoeding rekent ZEPHYR teruglevering buiten de saldering op € 0 en vraagt hij erom. Er komt geen btw bij."
+        "help": "Wat je per teruggeleverde kWh ontvangt. Leeg = nog onbekend.",
+        "more": "Zonder vergoeding rekent ZEPHYR teruglevering op € 0 en vraagt hij erom. Er komt geen btw bij."
       },
       "tariff_fixed_feed_in_cost": {
         "label": "Terugleverkosten (incl. btw)",
@@ -1154,7 +1154,7 @@
       "compare_fixed_supply": {
         "label": "Vergelijk met vast: leveringstarief (incl. btw, zonder energiebelasting)",
         "help": "Per kWh, zoals op de tariefkaart: met btw, zonder energiebelasting. Leeg = geen vergelijking.",
-        "more": "Op veel tariefkaarten staat het leveringstarief los van de energiebelasting; neem het bedrag zonder energiebelasting, want die rekent ZEPHYR zelf mee (net als btw en saldering). Staat er alleen een totaal met energiebelasting, trek die er dan af. Alleen met Nederlandse tarieven en een dynamisch contract."
+        "more": "Op veel tariefkaarten staat het leveringstarief los van de energiebelasting; neem het bedrag zonder energiebelasting, want die rekent ZEPHYR zelf mee (net als btw). Staat er alleen een totaal met energiebelasting, trek die er dan af. Alleen met Nederlandse tarieven en een dynamisch contract."
       },
       "compare_fixed_supply_offpeak": {
         "label": "Vergelijk met vast: daltarief (incl. btw)",
@@ -1164,7 +1164,7 @@
       "compare_fixed_feed_in": {
         "label": "Vergelijk met vast: terugleververgoeding",
         "help": "Optioneel: per teruggeleverde kWh, zoals je die krijgt. Leeg = 0.",
-        "more": "Tijdens saldering telt teruglevering tegen je verbruik weg; deze vergoeding geldt voor wat je meer teruglevert dan je verbruikt, en vanaf 2027 voor alles."
+        "more": "Deze vergoeding geldt voor alles wat je teruglevert. Tot 2027 gold hij door de saldering alleen voor wat je meer terugleverde dan je verbruikte."
       },
       "compare_fixed_feed_in_cost": {
         "label": "Vergelijk met vast: terugleverkosten (incl. btw)",
@@ -1484,7 +1484,7 @@
     "auto_fuse_1": "Automatisch: {a} A, de gangbare zekering bij 1 fase.",
     "auto_fuse_3": "Automatisch: {a} A per fase, de gangbare zekering bij 3 fasen.",
     "grid_import_tip": "Aanbevolen met een laadpaal of warmtepomp.",
-    "fixed_note": "Vast of variabel contract: vul de bedragen per kWh van je tariefkaart in, inclusief btw. Energiebelasting, btw en saldering komen uit de tarieventabel; de marktprijs telt niet mee.",
+    "fixed_note": "Vast of variabel contract: vul de bedragen per kWh van je tariefkaart in, inclusief btw. Energiebelasting en btw komen uit de tarieventabel; de marktprijs telt niet mee.",
     "appl_base_load": "Dit apparaat draait altijd; het zit al in het basisverbruik.",
     "switched_own": "Overgezet naar Eigen tarieven: de bedragen van {supplier} staan erin, met jouw aanpassing. Pas aan wat je wilt; Annuleren zet het terug.",
     "supplier_note_kept": "Met een leverancier gelden de bedragen uit de tarieventabel ({source}). Vul je zelf een bedrag in, dan ga je over naar Eigen tarieven; je eigen bedragen worden daar onthouden.",
@@ -2577,7 +2577,7 @@
     "row_kwh": "Afgenomen / teruggeleverd tot nu",
     "row_kwh_sub": "van het net",
     "year_incl": "tot nu, incl. vaste kosten",
-    "no_year_expect": "Geen jaarverwachting: per seizoen verschilt het verbruik te veel om uit een paar maanden een jaar te schatten. Saldering zit al in de prijzen per kwartier.",
+    "no_year_expect": "Geen jaarverwachting: per seizoen verschilt het verbruik te veel om uit een paar maanden een jaar te schatten.",
     "row_energy": "Stroom",
     "total": "Totaal"
   },

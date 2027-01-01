@@ -799,7 +799,7 @@
       "tariff_markup_export": {
         "label": "Export margin",
         "help": "Added to the market price (negative = a fee), excl. VAT. Empty = the table.",
-        "more": "What you get per exported kWh outside net metering on top of the market price, excl. VAT. If your supplier keeps a fee, enter it negative, e.g. −0.02. Empty: the table's value."
+        "more": "What you get per exported kWh on top of the market price, excl. VAT. If your supplier keeps a fee, enter it negative, e.g. −0.02. Empty: the table's value."
       },
       "tariff_markup_export_in_saldo": {
         "label": "Export margin within net metering",
@@ -869,7 +869,7 @@
       "plan_allow_export": {
         "label": "Export surplus smartly",
         "help": "ZEPHYR may export power from the battery to the grid when that earns more than it costs later.",
-        "more": "Two moments. When negative prices are coming, ZEPHYR exports the battery beforehand at the most expensive moments and charges it full during the negative prices. When the battery holds more than needed until the sun takes over (say 50 % while 20 % is enough), it exports the difference, only when the forecast is certain enough. It counts ± 15 % loss and wear. With net metering (until 2027) it rarely pays. Off by default."
+        "more": "Two moments. When negative prices are coming, ZEPHYR exports the battery beforehand at the most expensive moments and charges it full during the negative prices. When the battery holds more than needed until the sun takes over (say 50 % while 20 % is enough), it exports the difference, only when the forecast is certain enough. It counts ± 15 % loss and wear. Since net metering ended (2027) it can pay on days with negative prices. Off by default."
       },
       "plan_load_margin": {
         "label": "Consumption margin",
@@ -904,7 +904,7 @@
       "curtail_negative": {
         "label": "Surplus solar at a negative price",
         "help": "What happens to surplus solar when the export price is below zero. Off: it is exported and costs money, the planner makes room in the battery first. Another system: an inverter limiter curtails it by itself. ZEPHYR: ZEPHYR blocks export of the sets' own panels and curtails the inverters below.",
-        "more": "With net metering (until 2027) the export price is rarely negative. Without it, it happens on sunny afternoons in spring and summer. Choose ZEPHYR if your inverter can be limited via HA (e.g. SolarEdge via Modbus), Other system if something else already does it."
+        "more": "Since net metering ended (2027) the export price is often negative on sunny afternoons in spring and summer. Choose ZEPHYR if your inverter can be limited via HA (e.g. SolarEdge via Modbus), Other system if something else already does it."
       },
       "solar_energy_entities": {
         "label": "Solar counters",
@@ -1133,8 +1133,8 @@
       },
       "tariff_fixed_feed_in": {
         "label": "Feed-in compensation",
-        "help": "What you receive per exported kWh (outside net metering). Empty = not known yet.",
-        "more": "Without it ZEPHYR counts export outside net metering at € 0 and asks for it. No VAT is added."
+        "help": "What you receive per exported kWh. Empty = not known yet.",
+        "more": "Without it ZEPHYR counts export at € 0 and asks for it. No VAT is added."
       },
       "tariff_fixed_feed_in_cost": {
         "label": "Export costs (incl. VAT)",
@@ -1154,7 +1154,7 @@
       "compare_fixed_supply": {
         "label": "Compare with fixed: supply rate (incl. VAT, without energy tax)",
         "help": "Per kWh, as on the tariff sheet: with VAT, without energy tax. Empty = no comparison.",
-        "more": "Many tariff sheets list the supply rate apart from the energy tax; take the amount without energy tax, as ZEPHYR adds it itself (like VAT and net metering). If there is only a total with energy tax, subtract it. Dutch tariffs and a dynamic contract only."
+        "more": "Many tariff sheets list the supply rate apart from the energy tax; take the amount without energy tax, as ZEPHYR adds it itself (like VAT). If there is only a total with energy tax, subtract it. Dutch tariffs and a dynamic contract only."
       },
       "compare_fixed_supply_offpeak": {
         "label": "Compare with fixed: off-peak rate (incl. VAT)",
@@ -1164,7 +1164,7 @@
       "compare_fixed_feed_in": {
         "label": "Compare with fixed: export compensation",
         "help": "Optional: per exported kWh, as you receive it. Empty = 0.",
-        "more": "With net metering, export is netted against your use; this compensation is for what you export above your use, and from 2027 for all of it."
+        "more": "This compensation is for everything you export. Until 2027, with net metering, it was only for what you exported above your use."
       },
       "compare_fixed_feed_in_cost": {
         "label": "Compare with fixed: export costs (incl. VAT)",
@@ -1484,7 +1484,7 @@
     "auto_fuse_1": "Automatic: {a} A, the usual fuse with 1 phase.",
     "auto_fuse_3": "Automatic: {a} A per phase, the usual fuse with 3 phases.",
     "grid_import_tip": "Recommended with a charge point or heat pump.",
-    "fixed_note": "Fixed or variable contract: fill in the amounts per kWh from your tariff sheet, incl. VAT. Energy tax, VAT and net metering come from the tariff table; the market price does not count.",
+    "fixed_note": "Fixed or variable contract: fill in the amounts per kWh from your tariff sheet, incl. VAT. Energy tax and VAT come from the tariff table; the market price does not count.",
     "appl_base_load": "This appliance is always on; it is already part of the base use.",
     "switched_own": "Switched to own tariffs: the amounts of {supplier} are filled in, with your change. Adjust what you like; Cancel undoes it.",
     "supplier_note_kept": "With a supplier the amounts from the tariff table apply ({source}). Fill in an amount yourself and you switch to own tariffs; your own amounts are kept there.",
@@ -2577,7 +2577,7 @@
     "row_kwh": "Imported / exported so far",
     "row_kwh_sub": "from the grid",
     "year_incl": "so far, incl. fixed costs",
-    "no_year_expect": "No expectation for the year: use differs too much per season to estimate a year from a few months. Net metering is already in the quarter prices.",
+    "no_year_expect": "No expectation for the year: use differs too much per season to estimate a year from a few months.",
     "row_energy": "Electricity",
     "total": "Total"
   },
