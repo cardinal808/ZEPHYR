@@ -812,6 +812,32 @@ async def test_price_forecast_indicative(hass: HomeAssistant, fake_sets: FakeSet
     assert ir.async_get(hass).async_get_issue(DOMAIN, "price_forecast_format") is not None
 
 
+async def test_a_run_not_renewed_for_a_day_gets_the_larger_margin(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """OPDRACHT-marge-runleeftijd-tot-nu: no new forecast for 30 h (an outage, under the 36 h at which
+    it is dropped): the margin × 1.5."""
+    _set_prices(hass)
+    entry = await _setup(hass, fake_sets, freezer, (15, 0), price_entity=PRICE)
+    known_end = local_midnight(2, dt_util.utcnow(), dt_util.get_default_time_zone()).astimezone(dt_util.UTC)
+    _jeroen(hass, known_end, 2 * 96, dt_util.utcnow() - timedelta(hours=30))
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    options = {
+        "p1_entity": P1,
+        "price_entity": PRICE,
+        "price_forecast_entity": JEROEN,
+        "price_forecast_source": "sensor",
+        "price_forecast_mode": "use",
+    }
+    await hass.config_entries.options.async_configure(result["flow_id"], options)
+    await hass.async_block_till_done()
+    await _tick(hass, freezer, 70)
+    diag = await async_get_config_entry_diagnostics(hass, entry)
+    margins = diag["planner"]["settings"]["forecast_margins"]
+    assert margins and all(m == pytest.approx(0.05 * 1.5 * 1.21, abs=0.001) for m in margins.values())
+    assert diag["planner"]["settings"]["forecast_run_age_now_h"] > 24
+
+
 async def test_price_forecast_taken_into_account(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
     # 28-11: plan with the forecast's trend (mostly the day after tomorrow).
     _set_prices(hass)
@@ -836,9 +862,11 @@ async def test_price_forecast_taken_into_account(hass: HomeAssistant, fake_sets:
     late = [q for q in diag["planner"]["timeline"] if q["start"] >= known_end.isoformat()]
     assert late and all(q["buy"] is None for q in late)  # forecast prices stay private
     # OPDRACHT-plan-wacht-op-verwachte-prijs: a margin per forecast day (no quality yet: 5 ct bare,
-    # × 1.5 as the run is over 24 h old at its first used quarter, + VAT).
+    # + VAT). OPDRACHT-marge-runleeftijd-tot-nu: the run is 10 h old now, so no × 1.5, although it is
+    # over 24 h old at its first used quarter (the day after tomorrow 00:00).
     margins = diag["planner"]["settings"]["forecast_margins"]
-    assert margins and all(m == pytest.approx(0.05 * 1.5 * 1.21, abs=0.001) for m in margins.values())
+    assert margins and all(m == pytest.approx(0.05 * 1.21, abs=0.001) for m in margins.values())
+    assert diag["planner"]["settings"]["forecast_run_age_now_h"] == pytest.approx(10.0, abs=0.1)
     forecast_slots = [s for s in outcome.slots if s.indicative]
     assert forecast_slots and all(s.uncertainty > 0 for s in forecast_slots)
     assert all(s.uncertainty == 0 for s in outcome.slots if not s.indicative)
