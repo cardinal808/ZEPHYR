@@ -398,7 +398,7 @@ def _replay(outcome: PlanOutcome, settings: PlannerSettings, first: int, actions
     energy = outcome.energy[first]
     out: list[Step] = []
     for slot, action in zip(outcome.slots[first:], actions, strict=False):
-        st = step(slot.planner_slot(), battery, energy, action, curtail=settings.curtail)
+        st = step(slot.planner_slot(), battery, energy, action, curtail=settings.curtail, curtail_below=settings.curtail_below)
         out.append(st)
         energy = st.energy_after
     return out

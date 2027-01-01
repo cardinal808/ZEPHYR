@@ -892,7 +892,6 @@
           "peak_month_entity": "Month peak of the meter",
           "preferred_set": "Preferred set",
           "price_all_in": "This source is already all-in",
-          "curtail_switch_off": "Inverters may be switched off",
           "ha_notifications": "Notifications in Home Assistant",
           "ui_language": "Language",
           "house_temperature": "House on the outdoor temperature",
@@ -906,7 +905,9 @@
           "battery_purchase_eur": "Battery purchase price",
           "battery_start_date": "Battery in use since",
           "solar_correction": "Correct the solar forecast",
-          "solar_caution": "Careful solar forecast"
+          "solar_caution": "Careful solar forecast",
+          "curtail_below": "Curtail from export price",
+          "curtail_switch_off": "Inverters may be switched off"
         },
         "data_description": {
           "p1_entity": "A meter that reports every second controls best. With corrections (EV, air conditioning) you can choose the corrected sensor of your current setup.",
@@ -1025,7 +1026,8 @@
           "battery_purchase_eur": "Including VAT.",
           "battery_start_date": "Empty: the first day in the cost log.",
           "solar_correction": "Plan with ZEPHYR's correction of the forecast: learned from your own production (the most your panels gave per hour and week) and the forecast's past error per month and hour. Off: the forecast as the source gives it.",
-          "solar_caution": "Plan with less solar than forecast, part of the way down to the forecast's lower bound (10 %), so the battery is not left too empty at night for solar that does not come. Light 30 %, careful 60 %. Only with a source that gives a lower bound (Solcast); without one nothing changes."
+          "solar_caution": "Plan with less solar than forecast, part of the way down to the forecast's lower bound (10 %), so the battery is not left too empty at night for solar that does not come. Light 30 %, careful 60 %. Only with a source that gives a lower bound (Solcast); without one nothing changes.",
+          "curtail_below": "Also curtail surplus solar when exporting earns less than this (all-in, per kWh), not only at a negative price. 0 = only at a negative price."
         }
       }
     },

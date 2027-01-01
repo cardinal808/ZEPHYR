@@ -440,3 +440,15 @@ def test_no_x_where_the_solar_bonus_forbids_battery_export() -> None:
     assert Action.EXPORT not in result.actions
     free = [Slot(0.25, 0.30, 0.60, 0.1, 0.0)] * 4
     assert Action.EXPORT in plan(cheap + free, bat, 4.0, cfg).actions
+
+
+def test_below_the_curtail_threshold_surplus_earns_nothing() -> None:
+    """1-1-2027: curtailing from € 0.01 with a compensation of 0.25 ct: the surplus is curtailed and
+    earns nothing; above the threshold it is exported as before."""
+    full = Battery(1.0, 2.4, 2.4)
+    low = Slot(1.0, 0.30, 0.0025, 0.5, 1.5)
+    assert step(low, full, 1.0, Action.HOLD, curtail=True).grid_export == pytest.approx(1.0)
+    curtailed = step(low, full, 1.0, Action.HOLD, curtail=True, curtail_below=0.01)
+    assert curtailed.grid_export == 0.0 and curtailed.cost == 0.0 and curtailed.spill == pytest.approx(1.0)
+    high = Slot(1.0, 0.30, 0.05, 0.5, 1.5)
+    assert step(high, full, 1.0, Action.HOLD, curtail=True, curtail_below=0.01).grid_export == pytest.approx(1.0)

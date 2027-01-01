@@ -88,7 +88,7 @@ from .core.planner import Action, PlannerSettings
 from .core.price_forecast import DEFAULT_MARGIN, MODE_USE
 from .core.price_window import PriceSlot
 from .core.recharge_plan import recharge_hint
-from .curtail import planner_curtails
+from .curtail import curtail_below, planner_curtails
 from .planner_const import HOUSE_NOTE_KWH, MIN_FILL_HOURS
 from .planner_diag import DiagnosticsMixin
 from .planner_inputs import InputsMixin
@@ -130,6 +130,7 @@ def planner_settings(options: Mapping[str, Any]) -> PlannerSettings:
         allow_export=bool(options.get(CONF_PLAN_ALLOW_EXPORT, False)),
         load_margin=float(options.get(CONF_PLAN_LOAD_MARGIN, 0.0)) / 100,
         curtail=planner_curtails(options),
+        curtail_below=curtail_below(options),
         buffer_release_hours=float(options.get(CONF_PLAN_BUFFER_RELEASE, DEFAULT_PLAN_BUFFER_RELEASE)),
     )
 
@@ -641,6 +642,7 @@ class PlanRunner(InputsMixin, LearningMixin, DiagnosticsMixin, PlanRunnerBase):
             history=history,
             curtail_mode=self.curtail_mode,
             curtail=self.settings.curtail,
+            curtail_below=self.settings.curtail_below,
         )
         chart = self.price_forecast.chart()
         if chart is not None:

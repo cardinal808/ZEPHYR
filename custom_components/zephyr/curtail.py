@@ -28,6 +28,7 @@ from homeassistant.helpers.sun import is_up
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    CONF_CURTAIL_BELOW,
     CONF_CURTAIL_IN_SHADOW,
     CONF_CURTAIL_INVERTERS,
     CONF_CURTAIL_MODE,
@@ -61,6 +62,19 @@ EVENT_SWITCH_LIMIT: Final = f"{DOMAIN}_inverter_switch_limit"
 """Fired once when an inverter reaches its switch changes an hour (OPDRACHT-omvormer-begrenzing-plus-aan-uit §5.3)."""
 
 
+def curtail_below(options: Mapping[str, Any]) -> float:
+    """€/kWh (all-in) below which ZEPHYR curtails: the setting with mode ZEPHYR and an inverter it can
+    limit, else 0 (a negative price, as another system or the supplier curtails)."""
+    if options.get(CONF_CURTAIL_MODE, CURTAIL_OFF) != CURTAIL_ZEPHYR:
+        return 0.0
+    if not any(i.kind != LIMIT or i.rated_w for i in inverters_from_options(options, CONF_CURTAIL_INVERTERS)):
+        return 0.0
+    try:
+        return max(float(options.get(CONF_CURTAIL_BELOW) or 0.0), 0.0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
 def planner_curtails(options: Mapping[str, Any]) -> bool:
     """Does the planner count surplus at a negative price as curtailed?"""
     mode = options.get(CONF_CURTAIL_MODE, CURTAIL_OFF)
@@ -89,6 +103,8 @@ class CurtailManager:
         self.hass = hass
         self.runtime = runtime
         self.mode: str = options.get(CONF_CURTAIL_MODE, CURTAIL_OFF)
+        self.below: float = curtail_below(options)
+        """€/kWh below which export is blocked (0: at a negative price)."""
         self.price_entity: str | None = options.get(CONF_PRICE_ENTITY)
         self.negative = False
         self.sell: float | None = None
@@ -210,7 +226,9 @@ class CurtailManager:
 
     async def async_check(self) -> None:
         self.sell = self.sell_now()
-        negative = self.sell is not None and self.sell < 0
+        # 1-1-2027: below the threshold (mode ZEPHYR), not only below 0: export that earns almost
+        # nothing is curtailed too. The name ``negative`` stays: "export is blocked".
+        negative = self.sell is not None and self.sell < self.below
         if negative != self.negative:
             LOGGER.info("Export price %s: export of surplus solar %s", self.sell, "blocked" if negative else "allowed")
         self.negative = negative

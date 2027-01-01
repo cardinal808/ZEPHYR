@@ -47,6 +47,7 @@ from .const import (
     CONF_COMPARE_FIXED_SUPPLY_OFFPEAK,
     CONF_COST_EXPORT_COUNTERS,
     CONF_COST_IMPORT_COUNTERS,
+    CONF_CURTAIL_BELOW,
     CONF_CURTAIL_IN_SHADOW,
     CONF_CURTAIL_MODE,
     CONF_CURTAIL_SWITCH_OFF,
@@ -1130,6 +1131,7 @@ class ZephyrOptionsFlow(OptionsFlow):
             vol.Required(CONF_CURTAIL_MODE, default=options.get(CONF_CURTAIL_MODE, CURTAIL_OFF)): selector.SelectSelector(
                 selector.SelectSelectorConfig(options=list(CURTAIL_MODES), translation_key="curtail_mode")
             ),
+            vol.Required(CONF_CURTAIL_BELOW, default=options.get(CONF_CURTAIL_BELOW, 0.0)): _box(0, 0.5, "any", "€/kWh"),
             vol.Required(CONF_CURTAIL_SWITCH_OFF, default=options.get(CONF_CURTAIL_SWITCH_OFF, False)): bool,
             vol.Required(CONF_CURTAIL_IN_SHADOW, default=options.get(CONF_CURTAIL_IN_SHADOW, False)): bool,
             vol.Required(CONF_HOUSE_TEMPERATURE, default=options.get(CONF_HOUSE_TEMPERATURE, "off")): selector.SelectSelector(
