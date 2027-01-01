@@ -914,7 +914,7 @@
       "solar_power_entities": {
         "label": "Vermogen zonnepanelen",
         "help": "Vermogenssensoren (W) van je omvormers; meerdere worden opgeteld.",
-        "more": "Vermogen in W van omvormers die niet aan een Zendure-set hangen, bijv. AC power van SolarEdge; meerdere worden opgeteld. Niet de PV van de Zendure-set zelf: die leest ZEPHYR al. Leeg: ZEPHYR schat het uit de tellers van de zonnepanelen (grover, loopt achter)."
+        "more": "Vermogen in W van omvormers die niet aan een Zendure-set hangen, bijv. AC power van SolarEdge; meerdere worden opgeteld. Niet de PV van de Zendure-set zelf: die leest ZEPHYR al. Een omvormer op de PV-IN AC-poort van een SolarFlow Mix hoort hier wel bij: de set voert dat vermogen alleen door. Leeg: ZEPHYR schat het uit de tellers van de zonnepanelen (grover, loopt achter)."
       },
       "curtail_in_shadow": {
         "label": "Ook afknijpen in schaduwmodus",

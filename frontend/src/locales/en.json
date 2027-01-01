@@ -914,7 +914,7 @@
       "solar_power_entities": {
         "label": "Solar panel power",
         "help": "Power sensors (W) of inverters, added up.",
-        "more": "Power in W of inverters not connected to a Zendure set, e.g. AC power of SolarEdge; several are added up. Not the PV of the Zendure set itself: ZEPHYR already reads that. Empty: ZEPHYR estimates it from the solar counter (coarser, lags behind)."
+        "more": "Power in W of inverters not connected to a Zendure set, e.g. AC power of SolarEdge; several are added up. Not the PV of the Zendure set itself: ZEPHYR already reads that. An inverter on the PV-IN AC port of a SolarFlow Mix does belong here: the set only passes its power through. Empty: ZEPHYR estimates it from the solar counter (coarser, lags behind)."
       },
       "curtail_in_shadow": {
         "label": "Curtail also in shadow mode",
