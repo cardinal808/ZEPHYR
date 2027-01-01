@@ -175,6 +175,14 @@ export function smallPowerMeasured(
   return f?.auto_source === "model";
 }
 
+/** The headline of the next step by its day: today, tomorrow, or the weekday. */
+export function nextHeadlineKey(
+  offset: number,
+): "next.at" | "next.tomorrow" | "next.on_day" {
+  if (offset <= 0) return "next.at";
+  return offset === 1 ? "next.tomorrow" : "next.on_day";
+}
+
 @element("zephyr-panel")
 export class ZephyrPanel extends LitElement {
   @property({ attribute: false }) hass?: HomeAssistant;
@@ -3248,9 +3256,20 @@ export class ZephyrPanel extends LitElement {
           });
     const time = clock(next.start, this.locale, this.timeZone);
     const action = this.tr(`action.${next.action}`);
-    const headline = sameDay(next.start, this.clockMs, this.timeZone)
-      ? this.tr("next.at", { time, action })
-      : this.tr("next.tomorrow", { time, action });
+    // Today, tomorrow, or the weekday: a step the day after tomorrow said "morgen" (1-1-2027).
+    const offset = dayOffset(next.start, this.clockMs, this.timeZone);
+    const key = nextHeadlineKey(offset);
+    const headline =
+      key !== "next.on_day"
+        ? this.tr(key, { time, action })
+        : this.tr("next.on_day", {
+            day: dateFormat(this.locale, {
+              weekday: "short",
+              timeZone: this.timeZone,
+            }).format(new Date(next.start)),
+            time,
+            action,
+          });
     return html`<article class="card">
       ${label(` · ${until}`)}
       <div class="big">${headline}</div>
