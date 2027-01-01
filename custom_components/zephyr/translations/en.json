@@ -356,6 +356,12 @@
       "battery_empty_at": {
         "name": "Battery empty at"
       },
+      "price_import_now": {
+        "name": "Electricity price now"
+      },
+      "price_export_now": {
+        "name": "Feed-in price now"
+      },
       "plan_calculated_at": {
         "name": "Plan calculated at"
       },
