@@ -3749,7 +3749,7 @@ function mt(e, t) {
 	return r && pt.has(r) ? L(t, `ws_errors.${r}`, n.translation_placeholders ?? {}) : n.message ?? String(e);
 }
 // src/build.ts
-var ht = "zephyr-build:bdbfe3539c94", gt = ht.slice(13);
+var ht = "zephyr-build:3ee5b4886178", gt = ht.slice(13);
 function _t(e) {
 	return !!e && gt !== "dev" && e !== gt;
 }
@@ -3829,22 +3829,30 @@ function Dt(e, t, n = []) {
 }
 function Ot(e, t, n, r) {
 	if (!t.length) return [];
-	let i = new Date(e[0].start).getTime(), a = e.length, o = 9e5, s = [], c = [], l = t.flatMap((e) => (e.blocks?.length ? e.blocks : [e]).map((t) => ({
-		b: e,
-		start: t.start,
-		end: t.end
-	})));
-	for (let { b: e, start: t, end: u } of l.sort((e, t) => e.start.localeCompare(t.start))) {
-		let l = (new Date(t).getTime() - i) / o, d = (new Date(u).getTime() - i) / o;
-		if (d <= 0 || l >= a) continue;
-		let f = Math.max(0, l), p = Math.min(a, d), m = c.findIndex((e) => e <= f);
-		m < 0 && (m = c.length), c[m] = p, s.push({
+	let i = new Date(e[0].start).getTime(), a = e.length, o = 9e5, s = [], c = [], l = t.flatMap((e) => {
+		let t = (e.blocks?.length ? e.blocks : [e]).map((t) => ({
+			b: e,
+			start: t.start,
+			end: t.end
+		})).sort((e, t) => Date.parse(e.start) - Date.parse(t.start)), n = [];
+		for (let e of t) {
+			let t = n[n.length - 1];
+			t && Date.parse(e.start) <= Date.parse(t.end) ? Date.parse(e.end) > Date.parse(t.end) && (t.end = e.end) : n.push({ ...e });
+		}
+		return n;
+	}), u = /* @__PURE__ */ new Set();
+	for (let { b: e, start: t, end: d } of l.sort((e, t) => Date.parse(e.start) - Date.parse(t.start))) {
+		let l = (new Date(t).getTime() - i) / o, f = (new Date(d).getTime() - i) / o;
+		if (f <= 0 || l >= a) continue;
+		let p = Math.max(0, l), m = Math.min(a, f), h = c.findIndex((e) => e <= p);
+		h < 0 && (h = c.length), c[h] = m, s.push({
 			block: e,
 			own: n,
-			left: f,
-			width: p - f,
-			row: r + m
-		});
+			left: p,
+			width: m - p,
+			row: r + h,
+			label: !u.has(e)
+		}), u.add(e);
 	}
 	return s;
 }
@@ -5009,9 +5017,9 @@ var V = class extends w {
             style="left:${(e.left / n * 100).toFixed(3)}%;width:${(e.width / n * 100).toFixed(3)}%;top:${e.row * 20}px"
             title=${e.own ? this.ownTitle(e.block) : this.flexTitle(e.block)}
           >
-            ${e.block.name} ·
-            ${O(this.locale, { maximumFractionDigits: 1 }).format(e.block.kw)}
-            kW
+            ${e.label ? b`${e.block.name} ·
+                  ${O(this.locale, { maximumFractionDigits: 1 }).format(e.block.kw)}
+                  kW` : C}
           </div>`)}
     </div>`;
 	}

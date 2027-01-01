@@ -124,6 +124,8 @@ export interface FlexBar {
   left: number;
   width: number;
   row: number;
+  /** Only the first bar of a load carries its name; later parts show it in the tooltip. */
+  label: boolean;
 }
 
 /** Fixed blocks as bars on the time axis, like the appliance runs; overlapping blocks get their own row. */
@@ -152,15 +154,24 @@ function laneBars(
   const q = 15 * 60_000;
   const out: FlexBar[] = [];
   const rowsEnd: number[] = [];
-  const parts = loads.flatMap((b) =>
-    (b.blocks?.length ? b.blocks : [b]).map((p) => ({
-      b,
-      start: p.start,
-      end: p.end,
-    })),
-  );
-  for (const { b, start, end } of parts.sort((a, c) =>
-    a.start.localeCompare(c.start),
+  // Parts of one load that touch (a run of half-hour blocks at varying power) make one bar, so
+  // the lane does not show a stack of labels on top of each other.
+  const parts = loads.flatMap((b) => {
+    const own = (b.blocks?.length ? b.blocks : [b])
+      .map((p) => ({ b, start: p.start, end: p.end }))
+      .sort((a, c) => Date.parse(a.start) - Date.parse(c.start));
+    const merged: typeof own = [];
+    for (const p of own) {
+      const last = merged[merged.length - 1];
+      if (last && Date.parse(p.start) <= Date.parse(last.end)) {
+        if (Date.parse(p.end) > Date.parse(last.end)) last.end = p.end;
+      } else merged.push({ ...p });
+    }
+    return merged;
+  });
+  const labelled = new Set<FlexBlock>();
+  for (const { b, start, end } of parts.sort(
+    (a, c) => Date.parse(a.start) - Date.parse(c.start),
   )) {
     const left = (new Date(start).getTime() - t0) / q;
     const right = (new Date(end).getTime() - t0) / q;
@@ -176,7 +187,9 @@ function laneBars(
       left: from,
       width: to - from,
       row: firstRow + row,
+      label: !labelled.has(b),
     });
+    labelled.add(b);
   }
   return out;
 }
