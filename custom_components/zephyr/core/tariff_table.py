@@ -211,6 +211,7 @@ class TariffTable:
             battery_tax_relief_settlement=getattr(rates, "battery_tax_relief_settlement", None),
             estimated=tuple(rates.estimated),
             estimated_open=tuple(getattr(rates, "estimated_open", ()) or ()),
+            per_customer=tuple(getattr(rates, "per_customer", ()) or ()),
             export_vat_known=rates.export_vat_known,
         )
 
@@ -262,6 +263,7 @@ class TariffTable:
             export_min=rates.export_min,
             estimated=tuple(rates.estimated),
             estimated_open=tuple(getattr(rates, "estimated_open", ()) or ()),
+            per_customer=tuple(getattr(rates, "per_customer", ()) or ()),
         )
 
     def be_missing(self, supplier: str, day: date, user: Mapping[str, float] | None, grid_area: str | None) -> str | None:
@@ -372,6 +374,8 @@ class TariffTable:
                     # what each site says (source, value in the field's unit and VAT base, date).
                     "indicative_agree": tv.get("indicative_agree") if tv.get("indicative") else None,
                     "indicative_values": [dict(v) for v in tv.get("indicative_values") or []],
+                    # Core 0.25: the amount differs per customer; the value is for new customers.
+                    "per_customer": bool(tv.get("per_customer")),
                 }
             )
         return out

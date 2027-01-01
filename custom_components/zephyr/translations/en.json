@@ -771,6 +771,14 @@
     "set_not_applying": {
       "title": "Set {number} does not carry out the command",
       "description": "Set {number} accepted ZEPHYR's command but changed nothing, also after ZEPHYR sent it again. This is not a second controller: ZEPHYR keeps controlling. With more sets ZEPHYR leaves this set out for a while and the others take over.\n\nIf this happens more often, check that the set can be reached and is not in a mode of its own (the Zendure app, an update). This message goes away as soon as the set carries out a command again."
+    },
+    "tariff_per_customer_markup_import": {
+      "title": "{supplier}: enter your own import margin",
+      "description": "{supplier} charges each customer its own import margin, depending on when you became a customer. ZEPHYR now uses the amount for new customers (€ {amount} per kWh without VAT). Enter your own amount under Settings → Tariffs → Import margin; you find it in the {supplier} app or on your bill. ZEPHYR calculates on with the amount for new customers until then, and this notice goes away once you have filled it in."
+    },
+    "tariff_per_customer_markup_export": {
+      "title": "{supplier}: enter your own export margin",
+      "description": "{supplier} can give each customer its own export margin (for an older contract, say). ZEPHYR now uses the amount for new customers (€ {amount} per kWh without VAT). Enter your own amount under Settings → Tariffs → Export margin; you find it in the {supplier} app or on your bill. ZEPHYR calculates on with the amount for new customers until then, and this notice goes away once you have filled it in."
     }
   },
   "options": {

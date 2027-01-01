@@ -165,6 +165,14 @@ ISSUE_CONTRACT_START: Final = "tariff_contract_start_missing"
 """Core 0.14: the solar bonus has a cap per delivery year, and the contract start is not filled in."""
 BONUS_USED_TTL_S: Final = 900.0
 ISSUE_BONUS_HOUSEHOLD: Final = "tariff_bonus_battery_household"
+PER_CUSTOMER_FIELDS: Final = ("markup_import", "markup_export")
+"""Core 0.25: the fields a table may mark ``per_customer``; one notice each."""
+
+
+def issue_per_customer(field: str) -> str:
+    return f"tariff_per_customer_{field}"
+
+
 ISSUE_OPTION_GONE: Final = "tariff_option_unavailable"
 """Core 0.16: an option the user turned on that the supplier no longer offers: prices without it."""
 """Core 0.15: the supplier gives no solar bonus to a household with a home battery."""
@@ -784,10 +792,13 @@ class TariffProvider:
             return dict(self.user)
         info = self.table.field_info(self.supplier, day)
         # Core 0.19: an indication from comparison sites is replaced by an own amount, like a missing one.
+        # Core 0.25: so is an amount that differs per customer (the table has the one for new customers).
         kept = {
             name: value
             for name, value in self.user.items()
-            if (info.get(name) or {}).get("value") is None or (info.get(name) or {}).get("indicative")
+            if (info.get(name) or {}).get("value") is None
+            or (info.get(name) or {}).get("indicative")
+            or (info.get(name) or {}).get("per_customer")
         }
         ignored = sorted(set(self.user) - set(kept))
         self.ignored_own = ignored
@@ -928,6 +939,30 @@ class TariffProvider:
             )
         else:
             ir.async_delete_issue(self.hass, DOMAIN, ISSUE_BONUS_HOUSEHOLD)
+        self._update_per_customer_issues(name, today)
+
+    def _update_per_customer_issues(self, name: str, today: Tariffs | None) -> None:
+        """VERZOEK-zephyr-kern-0.25 §2: the supplier charges each customer its own amount and ZEPHYR
+        uses the one for new customers. A soft notice per field until the user fills it in (then the
+        core leaves it out of ``per_customer``); ZEPHYR calculates on with the table's amount."""
+        marked = set(today.per_customer) if today is not None else set()
+        comma = str(self.hass.config.language or "en").startswith("nl")
+        for field in PER_CUSTOMER_FIELDS:
+            issue = issue_per_customer(field)
+            value = getattr(today, field, None) if today is not None else None
+            if field not in marked or value is None:
+                ir.async_delete_issue(self.hass, DOMAIN, issue)
+                continue
+            amount = f"{float(value):.5f}"
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                issue,
+                is_fixable=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key=issue,
+                translation_placeholders={"supplier": name, "amount": amount.replace(".", ",") if comma else amount},
+            )
 
     def newer_release(self) -> str | None:
         """VERZOEK-zephyr-twee-kanalen 3: a newer ZEPHYR that the update entity (HACS) offers, or

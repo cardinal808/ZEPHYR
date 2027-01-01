@@ -117,6 +117,38 @@ async def test_missing_export_margin_raises_a_repair(hass: HomeAssistant, fake_s
     assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_MISSING) is None
 
 
+async def test_an_amount_per_customer_asks_for_the_own_amount(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """Core 0.25: NextEnergy charges each customer its own fees; ZEPHYR calculates with the amount for
+    new customers and asks for the own amount per field, until it is filled in."""
+    entry = await _setup(hass, fake_sets, freezer, tariff_supplier="nextenergy")
+    provider = entry.runtime_data.tariffs
+    assert provider is not None
+    freezer.move_to("2027-03-01T12:00:00+00:00")
+    provider.apply_options({"tariff_supplier": "nextenergy"})
+    got = provider.tariffs_for(date(2027, 3, 1))
+    assert got.per_customer == ("markup_import", "markup_export")
+    assert got.markup_import == pytest.approx(0.021 / 1.21, abs=1e-6)
+    assert provider.field_info(date(2027, 3, 1))["markup_import"]["per_customer"] is True
+    registry = ir.async_get(hass)
+    issue = registry.async_get_issue(DOMAIN, "tariff_per_customer_markup_import")
+    assert issue is not None and issue.translation_placeholders == {"supplier": "NextEnergy", "amount": "0.01736"}
+    assert registry.async_get_issue(DOMAIN, "tariff_per_customer_markup_export") is not None
+    # The own purchase fee filled in: that notice goes, the one for the feed-in stays.
+    provider.apply_options({"tariff_supplier": "nextenergy", "tariff_markup_import": 0.018099})
+    assert provider.tariffs_for(date(2027, 3, 1)).per_customer == ("markup_export",)
+    assert provider.tariffs_for(date(2027, 3, 1)).markup_import == pytest.approx(0.018099)  # the own amount counts
+    assert provider.ignored_own == []
+    assert registry.async_get_issue(DOMAIN, "tariff_per_customer_markup_import") is None
+    assert registry.async_get_issue(DOMAIN, "tariff_per_customer_markup_export") is not None
+    provider.apply_options({"tariff_supplier": "nextenergy", "tariff_markup_import": 0.018099, "tariff_markup_export": -0.00827})
+    assert registry.async_get_issue(DOMAIN, "tariff_per_customer_markup_export") is None
+    # Another supplier: no notice.
+    provider.apply_options({"tariff_supplier": "tibber"})
+    assert registry.async_get_issue(DOMAIN, "tariff_per_customer_markup_import") is None
+
+
 async def test_an_indicative_value_counts_and_is_marked(hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory) -> None:
     """Core 0.19: an export margin from comparison sites counts, is not missing, and is marked."""
     entry = await _setup(hass, fake_sets, freezer, tariff_supplier="oxxio")
