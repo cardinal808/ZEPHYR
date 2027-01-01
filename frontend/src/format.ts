@@ -72,6 +72,18 @@ export function euro(value: number, locale: string): string {
   return value < 0 ? MINUS + text : text;
 }
 
+/** A price per kWh: always three decimals, € 0,245 (1-1-2027: as suppliers show it). Amounts
+ * (costs, savings, totals) stay on two with euro(). */
+export function euroKwh(value: number, locale: string): string {
+  const text = numberFormat(locale, {
+    style: "currency",
+    currency: "EUR",
+    minimumFractionDigits: 3,
+    maximumFractionDigits: 3,
+  }).format(Math.abs(value));
+  return value < 0 ? MINUS + text : text;
+}
+
 /** Power without sign (the action tells the direction): always whole watts, 1.850 W (28-11). */
 export function watts(value: number, locale: string): string {
   return `${number(Math.round(Math.abs(value)), locale, 0)} W`;

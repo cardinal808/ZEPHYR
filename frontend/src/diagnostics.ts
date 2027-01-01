@@ -66,7 +66,7 @@ import { iconKey } from "./appliances";
 import {
   clock,
   day,
-  euro,
+  euroKwh,
   kwh,
   number,
   percent,
@@ -340,7 +340,7 @@ export class ZephyrDiagnostics extends LitElement {
       ${
         f.anchor && Math.abs(f.anchor.d) >= 0.005
           ? this.tr("plan.fc_anchor", {
-              d: `${f.anchor.d > 0 ? "+" : "−"}${euro(Math.abs(f.anchor.d), this.locale)}`,
+              d: `${f.anchor.d > 0 ? "+" : "−"}${euroKwh(Math.abs(f.anchor.d), this.locale)}`,
             })
           : nothing
       }
@@ -558,7 +558,7 @@ export class ZephyrDiagnostics extends LitElement {
       if (key === "cheap_hit" || key === "dear_hit")
         return percent(value * 100, this.locale);
       if (key === "level_bias")
-        return `${value > 0 ? "+" : ""}${euro(value, this.locale)}`;
+        return `${value > 0 ? "+" : ""}${euroKwh(value, this.locale)}`;
       return `€ ${number(value, this.locale, 3)}`;
     };
     const band = (name: string): string => {
@@ -666,7 +666,7 @@ export class ZephyrDiagnostics extends LitElement {
         return html`<p class="warnline" role="note">
           ${this.tr("fq.offset", {
             name: v.sources[n].name,
-            amount: euro(Math.abs(o.amount), this.locale),
+            amount: euroKwh(Math.abs(o.amount), this.locale),
             dir: this.tr(o.amount > 0 ? "fq.too_high" : "fq.too_low"),
             part: this.tr(`fq.part.${o.part.replace(/^minus_/, "")}`),
           })}
