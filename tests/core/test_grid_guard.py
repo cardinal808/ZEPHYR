@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import pytest
 
 from conftest import load_fixture
@@ -259,30 +261,48 @@ def test_charging_starts_at_the_room_a_charge_point_leaves() -> None:
     assert result.setpoint == 2400
 
 
-def test_a_short_peak_lowers_charging_once_not_twice() -> None:
-    """1-1-2027: one phase, charge point and battery charging, a kettle of 2 kW for 10 s. The meter
-    lags the set's report by 3 s. The first cut was right; the next step saw the set's new power
-    against the old meter reading and cut again, to 0 W with a pause of 2 minutes."""
+def _replay(lag: int, extra: Callable[[int], float]) -> tuple[list[int], int, int]:
+    """One phase, 40 A × 90 %, house and charge point 4617 W, the battery charging from the grid; the
+    meter shows the battery ``lag`` s late. (setpoints, s above the limit, s in the pause of 2 min)."""
     from zephyr_core.planner import Action as Plan
 
     e = ZephyrEngine(Settings(main_fuse=40, fuse_margin=90), Mode.FORECAST)
-    base = 4617.0  # house and charge point, without the battery
+    limit = 40 * 0.9 * 230
     sent: dict[int, int] = {}
-    setpoint = 2400
-    lowest = setpoint
-    for t in range(0, 60):
-        kettle = 2000.0 if 10 <= t < 20 else 0.0
-        battery_on_meter = sent.get(t - 3, 2400)
-        meter = base + kettle + battery_on_meter
+    setpoint, over, waits, trace = 2400, 0, 0, []
+    for t in range(0, 160):
+        meter = 4617 + extra(t) + sent.get(t - lag, 2400)
         e.p1_reported(float(t), meter)
         result = e.step(float(t), [_charging(setpoint)], plan_action=Plan.CHARGE, phases=[PhaseReading(power=meter)])
-        setpoint = result.setpoint
-        sent[t] = setpoint
-        if t >= 10:
-            lowest = min(lowest, setpoint)
-        assert result.reason.code is not ReasonCode.PLAN_CHARGE_WAIT
-    assert lowest > 1000  # lowered once, to what the room allows, not to 0
-    assert setpoint == 2400  # and back once the kettle is off
+        setpoint = sent[t] = result.setpoint
+        over += 4617 + extra(t) + setpoint > limit
+        waits += result.reason.code is ReasonCode.PLAN_CHARGE_WAIT
+        trace.append(setpoint)
+    return trace, over, waits
+
+
+@pytest.mark.parametrize("lag", [2, 3, 5, 7])
+def test_a_short_peak_lowers_charging_once_not_twice(lag: int) -> None:
+    """1-1-2027: a kettle of 2 kW for 10 s. The first cut was right; the next step saw the set's new
+    power against the old meter reading and cut again, to 0 W with a pause of 2 minutes."""
+    trace, over, waits = _replay(lag, lambda t: 2000.0 if 10 <= t < 20 else 0.0)
+    assert waits == 0 and over == 0
+    assert min(trace[10:]) > 1000  # lowered once, to what the room allows
+    assert trace[-1] == 2400  # and back once the kettle is off
+
+
+@pytest.mark.parametrize("lag", [2, 3, 5, 7])
+def test_a_lasting_load_gives_one_steady_lowering(lag: int) -> None:
+    """With only the highest charging of the window, a lasting 2 kW made charging swing once the meter
+    caught up (half the time above the limit). The dead band lowers once and holds."""
+    trace, over, waits = _replay(lag, lambda t: 2000.0 if t >= 10 else 0.0)
+    assert waits == 0 and over == 0
+    assert len(set(trace[30:])) == 1 and 1000 < trace[-1] < 2400
+
+
+def test_a_load_too_big_for_the_room_still_lowers_all_the_way() -> None:
+    trace, over, _ = _replay(5, lambda t: 3200.0 if t >= 10 else 0.0)
+    assert over == 0 and trace[-1] < 400
 
 
 def test_charge_room() -> None:
