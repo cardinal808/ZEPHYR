@@ -1085,9 +1085,13 @@ export class ZephyrPricesPlan extends LitElement {
             style="left:${((b.left / n) * 100).toFixed(3)}%;width:${((b.width / n) * 100).toFixed(3)}%;top:${b.row * 20}px"
             title=${b.own ? this.ownTitle(b.block) : this.flexTitle(b.block)}
           >
-            ${b.block.name} ·
-            ${numberFormat(this.locale, { maximumFractionDigits: 1 }).format(b.block.kw)}
-            kW
+            ${
+              b.label
+                ? html`${b.block.name} ·
+                  ${numberFormat(this.locale, { maximumFractionDigits: 1 }).format(b.block.kw)}
+                  kW`
+                : nothing
+            }
           </div>`,
       )}
     </div>`;
