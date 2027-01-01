@@ -338,7 +338,39 @@ export const PHASE_KEYS = [
 ] as const;
 
 /** In the curtail box below the inverter list (OPDRACHT-afknijpen-meerdere-omvormers). */
-export const CURTAIL_KEYS = ["curtail_switch_off"] as const;
+export const CURTAIL_KEYS = ["curtail_below", "curtail_switch_off"] as const;
+
+/** Settings stored in €/kWh and typed in cents (OPDRACHT-ui-afknijpen-vanaf-terugleverprijs). */
+export const CENT_KEYS: readonly string[] = ["curtail_below"];
+
+/** €/kWh → cents, for the input (0.01 → 1). */
+export function toCents(euro: number): number {
+  return Math.round(euro * 100 * 1000) / 1000;
+}
+
+/** Cents → €/kWh, for saving (1 → 0.01). */
+export function fromCents(cents: number): number {
+  return Math.round(cents * 1000) / 100000;
+}
+
+/** What the export price now means for curtailing (#941): below the threshold (or below 0 with a
+ * threshold of 0) surplus solar is curtailed once the battery cannot take it. */
+export function curtailNowState(
+  sell: number | null | undefined,
+  threshold: number,
+  active: boolean,
+): "curtailed" | "below" | "above" | null {
+  if (sell === null || sell === undefined || !Number.isFinite(sell))
+    return null;
+  if (sell >= Math.max(threshold, 0)) return "above";
+  return active ? "curtailed" : "below";
+}
+
+/** The curtail part of ``Now`` the settings need: the export price and whether ZEPHYR curtails. */
+export interface CurtailNow {
+  sell: number | null;
+  active: boolean;
+}
 
 /** Grid targets: one box in Nul op de meter (OPDRACHT-ui-doel-net). */
 export const TARGET_KEYS = [
@@ -854,6 +886,8 @@ export class ZephyrSettings extends LitElement {
     entityId: string,
   ) => string | undefined = () => undefined;
   @property({ attribute: false }) states?: States;
+  /** #941: the export price now and whether ZEPHYR curtails, for the line under the threshold. */
+  @property({ attribute: false }) curtailNow?: CurtailNow | null;
   /** Entity → integration (HA's entity registry), for the forecast suggestions. */
   @property({ attribute: false }) platforms?: Record<string, string>;
   @property({ attribute: false }) save?: SaveSettings;
@@ -2898,8 +2932,9 @@ export class ZephyrSettings extends LitElement {
               : nothing
           }
           ${this.meta(f)} ${this.tariffSource(f)} ${this.autoLine(f)}
-          ${this.preferredOverruled(f)} ${this.gridImportTip(f)}
-          ${this.breakerList(f)} ${this.p1Notice(f)} ${this.houseTempHint(f)}
+          ${this.curtailLine(f)} ${this.preferredOverruled(f)}
+          ${this.gridImportTip(f)} ${this.breakerList(f)} ${this.p1Notice(f)}
+          ${this.houseTempHint(f)}
           ${
             f.key === "solar_energy_entities" &&
             this.view?.solar_from_sets &&
@@ -3731,6 +3766,8 @@ export class ZephyrSettings extends LitElement {
       return this.tr("settings.none");
     if (f.kind === "bool")
       return this.tr(value ? "settings.yes" : "settings.no");
+    if (f.kind === "number" && CENT_KEYS.includes(f.key))
+      return `${this.cents(Number(value))} ct`;
     if (f.kind === "number")
       return `${formatNumber(Number(value), f.step, this.locale)}${f.unit ? ` ${f.unit}` : ""}`;
     if (f.kind === "date")
@@ -3877,6 +3914,19 @@ export class ZephyrSettings extends LitElement {
           <span></span>
         </button>`;
       case "number":
+        if (CENT_KEYS.includes(f.key))
+          return html`<span class="num">
+            <input
+              id=${id}
+              type="text"
+              inputmode="decimal"
+              .value=${value === null || value === undefined ? "" : this.cents(Number(value))}
+              ?disabled=${disabled}
+              aria-invalid=${this.errors[f.key] ? "true" : "false"}
+              @change=${(e: Event) => this.centsChanged(f, e.target as HTMLInputElement)}
+              @keydown=${(e: KeyboardEvent) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+            /><span class="unit">${this.tr("settings.cents_unit")}</span>
+          </span>`;
         return html`<span class="num">
           <input
             id=${id}
@@ -3944,6 +3994,47 @@ export class ZephyrSettings extends LitElement {
       default:
         return this.entity(f, id, (value as string | null) ?? null, disabled);
     }
+  }
+
+  /** "1,0": cents with one decimal (a tenth of a cent matters for a fixed compensation). */
+  private cents(euro: number): string {
+    return numberFormat(this.locale, {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 2,
+    }).format(toCents(euro));
+  }
+
+  private centsChanged(f: SettingField, input: HTMLInputElement): void {
+    const n = parseNumber(input.value, this.locale);
+    if (n === null) {
+      this.localError(f, input.value.trim() ? "not_a_number" : "required");
+      return;
+    }
+    this.change(f, fromCents(n));
+  }
+
+  /** #941: "Nu: 0,3 ct → afgeknepen" under the threshold, and a note without an inverter. */
+  private curtailLine(f: SettingField): TemplateResult | typeof nothing {
+    if (f.key !== "curtail_below") return nothing;
+    const threshold = Number(this.shown(f) ?? 0) || 0;
+    const c = this.curtailNow;
+    const state = curtailNowState(c?.sell, threshold, !!c?.active);
+    const noInverter = !this.invList().length;
+    return html`${
+      state && c?.sell != null
+        ? html`<span class=${`src cnow ${state}`} role="status"
+            >${this.tr(`settings.curtail_now.${state}`, {
+              price: `${this.cents(c.sell)} ct`,
+            })}</span
+          >`
+        : nothing
+    }${
+      noInverter
+        ? html`<span class="src cnow"
+            >${this.tr("settings.curtail_now.no_inverter")}</span
+          >`
+        : nothing
+    }`;
   }
 
   private numberChanged(f: SettingField, input: HTMLInputElement): void {
@@ -5364,6 +5455,14 @@ export class ZephyrSettings extends LitElement {
     }
     .src.warn {
       color: var(--z-warn-text);
+    }
+    .cnow {
+      display: block;
+      margin-top: 2px;
+    }
+    .cnow.curtailed {
+      color: var(--z-text);
+      font-weight: 600;
     }
     li.srcwide {
       display: block;
