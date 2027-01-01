@@ -276,6 +276,9 @@ CONF_CURTAIL_INVERTERS: Final = "curtail_inverters"
 CONF_CURTAIL_SWITCH_OFF: Final = "curtail_switch_off"
 """ZEPHYR may switch inverters off when the regulator alone cannot stop the export (one knob)."""
 CONF_CURTAIL_IN_SHADOW: Final = "curtail_in_shadow"
+CONF_CURTAIL_BELOW: Final = "curtail_below"
+"""1-1-2027: with mode ZEPHYR, curtail surplus solar when the export price (all-in, €/kWh) is below
+this, not only below 0. 0 = at a negative price, as before."""
 """Curtail the inverter also while ZEPHYR is in shadow mode (default off: shadow writes nothing)."""
 
 # Planned appliances (B36, SPEC-geplande-verbruikers).

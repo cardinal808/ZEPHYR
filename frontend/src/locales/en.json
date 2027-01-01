@@ -1260,6 +1260,11 @@
         "help": "The inverters whose panels lie on the shed; the rest lie on the roof.",
         "more": "Choose this per inverter in the list Solar power: Roof or Shed. The house picture then shows the power in the right place. Panels on the Zendure set itself are always shown at the shed."
       },
+      "curtail_below": {
+        "label": "Curtail from export price",
+        "help": "Also curtail surplus solar when exporting earns less than this (all-in, per kWh), not only at a negative price. 0 = only at a negative price.",
+        "more": "For example € 0.01: ZEPHYR curtails as soon as exporting earns less than a cent per kWh; with a fixed compensation of a few tenths of a cent, always. The battery comes first: ZEPHYR leaves room for what the sets can still charge and only curtails what they cannot take. The sets' own solar panels do not export then either. The planner counts curtailed solar below this price as worth nothing."
+      },
       "curtail_switch_off": {
         "label": "Inverters may be switched off",
         "help": "If there is still a surplus at a negative price while the inverters are at their lowest setting, ZEPHYR switches them off one by one (with their switch, if you chose one), the largest last. After switching on again it takes a few minutes before an inverter delivers again.",

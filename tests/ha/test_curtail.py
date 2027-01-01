@@ -507,3 +507,39 @@ async def test_an_inverter_gone_from_ha_does_not_block_saving_the_list(
     await client.send_json_auto_id({"type": "zephyr/curtail/inverters/update", "inverters": items})
     reply = (await client.receive_json())["result"]
     assert reply == {"ok": False, "errors": {"2.entity": "not_found"}}
+
+
+def test_the_threshold_counts_only_when_zephyr_can_curtail() -> None:
+    """1-1-2027: *Curtail from export price* only with mode ZEPHYR and an inverter it can limit."""
+    from custom_components.zephyr.curtail import curtail_below
+
+    zephyr = {"curtail_negative": "curtail_zephyr", "curtail_inverters": LIMIT_5K, "curtail_below": 0.01}
+    assert curtail_below(zephyr) == 0.01
+    assert curtail_below({**zephyr, "curtail_negative": "curtail_external"}) == 0.0
+    assert curtail_below({**zephyr, "curtail_inverters": []}) == 0.0
+    assert curtail_below({**zephyr, "curtail_below": None}) == 0.0
+
+
+async def test_below_the_threshold_export_is_blocked_at_a_positive_price(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """A user with a fixed compensation of 0.25 ct: curtail from € 0.01, also at a positive price; the
+    planner counts the curtailed surplus as worth nothing there."""
+    await hass.config.async_set_time_zone("Europe/Amsterdam")
+    freezer.move_to(datetime(2027, 3, 25, 11, 59, 50, tzinfo=dt_util.get_default_time_zone()))
+    entry = await _install_with_p1(hass, fake_sets)
+    _prices(hass, 0.10)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    await hass.config_entries.options.async_configure(
+        result["flow_id"], {"p1_entity": P1, "price_entity": PRICE, "curtail_negative": "curtail_zephyr"}
+    )
+    await hass.async_block_till_done()
+    await _inverters(hass, entry, EXPORT_SWITCH)
+    await _run(hass, freezer, 30)
+    curtail = entry.runtime_data.curtail
+    assert curtail.sell is not None and 0 < curtail.sell < 0.5 and not curtail.negative
+    await _inverters(hass, entry, EXPORT_SWITCH, curtail_below=0.5)
+    await _run(hass, freezer, 30)
+    curtail = entry.runtime_data.curtail
+    assert curtail.below == 0.5 and curtail.negative and curtail.export_blocked is True
+    assert entry.runtime_data.planner.settings.curtail_below == 0.5

@@ -235,6 +235,9 @@ class PlannerSettings:
     """Surplus solar is curtailed when the export price is negative (the inverter is limited, by
     ZEPHYR or another system). Without that the surplus is exported and pays the negative price,
     so the planner makes room in the battery before such hours."""
+    curtail_below: float = 0.0
+    """1-1-2027: with ``curtail``, surplus solar is curtailed below this export price (€/kWh), not
+    only below 0 (the user's threshold, mode ZEPHYR): it earns nothing there either."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -260,7 +263,15 @@ class Step:
     from the grid), so the plan values it like any kWh at the bottom (OPDRACHT-planner-buffer-bijvullen-laat)."""
 
 
-def step(slot: Slot, battery: Battery, energy: float, action: Action, load_margin: float = 0.0, curtail: bool = False) -> Step:
+def step(
+    slot: Slot,
+    battery: Battery,
+    energy: float,
+    action: Action,
+    load_margin: float = 0.0,
+    curtail: bool = False,
+    curtail_below: float = 0.0,
+) -> Step:
     """Energy flows and cost of ``action`` in ``slot`` from ``energy`` (§3.2)."""
     load = slot.load_kwh * (1 + load_margin)
     direct = min(load, slot.solar_kwh)
@@ -315,7 +326,7 @@ def step(slot: Slot, battery: Battery, energy: float, action: Action, load_margi
     # a solar bonus the supplier does not give on battery export (``sell_battery``).
     battery_export = exp - spill if action is Action.EXPORT else 0.0
     battery_sell = slot.sell if slot.sell_battery is None else slot.sell_battery
-    if slot.sell >= 0 or not curtail:
+    if slot.sell >= max(curtail_below, 0.0) or not curtail:
         cost = imp * slot.buy - (exp - battery_export) * slot.sell - battery_export * battery_sell
     else:
         cost = imp * slot.buy - battery_export * battery_sell
@@ -491,7 +502,7 @@ def plan(
                 row = []
                 t = len(slots) - 1 - t_back
                 for a in options:
-                    r = step(slot, battery, e, a, cfg.load_margin, cfg.curtail)
+                    r = step(slot, battery, e, a, cfg.load_margin, cfg.curtail, cfg.curtail_below)
                     later = later_value(future, t, done, r.energy_after, _group(a))
                     row.append(
                         (a, r.cost + _choice(cfg, r, slot, battery) + r.drain_short * _short_price(slot, battery, bottom_price) + later)
@@ -509,7 +520,7 @@ def plan(
         options = allowed(t, slot)
         best: tuple[float, Action, Step] | None = None
         for a in options:
-            r = step(slot, battery, energy, a, cfg.load_margin, cfg.curtail)
+            r = step(slot, battery, energy, a, cfg.load_margin, cfg.curtail, cfg.curtail_below)
             later = later_value(tables[t + 1], t, done, r.energy_after, _group(a))
             total = (
                 r.cost
@@ -523,7 +534,7 @@ def plan(
         assert best is not None
         _, a, r = best
         # The real costs use the real load (the margin only steers the choice).
-        real = step(slot, battery, energy, a, curtail=cfg.curtail) if cfg.load_margin else r
+        real = step(slot, battery, energy, a, curtail=cfg.curtail, curtail_below=cfg.curtail_below) if cfg.load_margin else r
         result.actions.append(a)
         result.steps.append(real)
         result.cost += real.cost

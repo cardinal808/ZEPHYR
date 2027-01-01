@@ -89,6 +89,7 @@ def plan_quarters(
     daylight: DaylightFn,
     history: Mapping[datetime, Mapping[str, Any]] | None = None,
     curtail: bool = False,
+    curtail_below: float = 0.0,
 ) -> list[dict[str, Any]]:
     """Quarters from midnight today to the end of tomorrow (local), in UTC steps (DST: 92 or 100 per
     day); further while the plan has quarters beyond that."""
@@ -118,7 +119,7 @@ def plan_quarters(
                 **({"bonus_pct": slot.bonus_pct} if slot.bonus_pct else {}),
                 # OPDRACHT-ui-gedeelde-automaat: the sets charge at most this (a consumer on their breaker).
                 **({"breaker_charge_cap_w": round(slot.breaker_charge_cap_kw * 1000)} if slot.breaker_charge_cap_kw is not None else {}),
-                **_surplus(slot.sell, step.spill, curtail),
+                **_surplus(slot.sell, step.spill, curtail, curtail_below),
                 **({"empty": True} if _empty(action, step, slot, bat.capacity_kwh if bat is not None else 0.0) else {}),
             }
 
@@ -185,6 +186,7 @@ def plan_view(
     history: Mapping[datetime, Mapping[str, Any]] | None = None,
     curtail_mode: str | None = None,
     curtail: bool = False,
+    curtail_below: float = 0.0,
 ) -> dict[str, Any]:
     """Everything the chart *Prijzen en plan* and the cards *Blokken* and *Waarom* need."""
     bat = outcome.battery if outcome is not None else None
@@ -196,15 +198,18 @@ def plan_view(
         "soc_now": None if bat is None else round(bat.soc, 1),
         "tomorrow_known_at": None if tomorrow_known_at is None else tomorrow_known_at.astimezone(UTC).isoformat(),
         "curtail_mode": curtail_mode,
-        "quarters": plan_quarters(outcome, prices, now, tz, buy=buy, sell=sell, daylight=daylight, history=history, curtail=curtail),
+        "quarters": plan_quarters(
+            outcome, prices, now, tz, buy=buy, sell=sell, daylight=daylight, history=history, curtail=curtail, curtail_below=curtail_below
+        ),
         "blocks": [] if outcome is None else [b.as_dict() for b in outcome.blocks],
         "why_notes": [] if outcome is None else outcome.why_notes,
     }
 
 
-def _surplus(sell: float, spill: float, curtail: bool) -> dict[str, float]:
-    """Solar surplus at a negative export price (B45): curtailed, or exported at a cost."""
-    if sell >= 0 or spill <= 0:
+def _surplus(sell: float, spill: float, curtail: bool, curtail_below: float = 0.0) -> dict[str, float]:
+    """Solar surplus at a negative export price (B45): curtailed, or exported at a cost. With a
+    threshold (1-1-2027) also curtailed below it while the price is still positive."""
+    if spill <= 0 or sell >= max(curtail_below if curtail else 0.0, 0.0):
         return {"curtail_kwh": 0.0, "export_cost": 0.0}
     if curtail:
         return {"curtail_kwh": round(spill, 3), "export_cost": 0.0}

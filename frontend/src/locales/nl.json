@@ -1260,6 +1260,11 @@
         "help": "De omvormers waarvan de panelen op de schuur liggen; de rest ligt op het dak.",
         "more": "Kies dit per omvormer in de lijst Vermogen zonnepanelen: Dak of Schuur. Het huisplaatje toont het vermogen dan op de goede plek. Waar de panelen van de sets zelf staan, kies je bij Algemeen → Panelen van de sets."
       },
+      "curtail_below": {
+        "label": "Afknijpen vanaf terugleverprijs",
+        "help": "Knijp zonne-overschot ook af als teruglevering minder oplevert dan dit (all-in, per kWh), niet alleen bij een negatieve prijs. 0 = alleen bij een negatieve prijs.",
+        "more": "Bijvoorbeeld € 0,01: ZEPHYR knijpt af zodra terugleveren minder dan een cent per kWh oplevert; met een vaste vergoeding van een paar tienden van een cent dus altijd. De accu gaat eerst: ZEPHYR laat ruimte voor wat de sets nog kunnen laden en knijpt alleen af wat ze niet kunnen opnemen. Ook de eigen zonnepanelen van de sets leveren dan niet terug. De planner rekent afgeknepen zon onder deze prijs als niets waard."
+      },
       "curtail_switch_off": {
         "label": "Omvormers mogen uit",
         "help": "Is er bij een negatieve prijs nog overschot terwijl de omvormers op hun laagste stand staan, dan zet ZEPHYR ze één voor één uit (met hun schakelaar, als je die gekozen hebt), de grootste als laatste. Na het weer aanzetten duurt het een paar minuten voordat een omvormer weer levert.",
