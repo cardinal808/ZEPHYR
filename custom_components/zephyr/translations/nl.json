@@ -1372,6 +1372,10 @@
           "name": "Vaste start",
           "description": "Optioneel: je start hem zelf op dit moment; ZEPHYR telt hem alleen mee."
         },
+        "minutes": {
+          "name": "Duur",
+          "description": "Optioneel: de duur van dit programma in minuten (het gekozen programma). Zonder: de duur-entiteit van het apparaat, of wat ZEPHYR geleerd heeft."
+        },
         "preview": {
           "name": "Voorbeeld",
           "description": "Alleen de start en de kosten berekenen; er wordt niets gepland."

@@ -306,6 +306,8 @@ CONF_APPLIANCE_TIME: Final = "time"
 CONF_APPLIANCE_TIME_FROM: Final = "time_from"
 CONF_APPLIANCE_RUN_KWH: Final = "run_kwh"
 CONF_APPLIANCE_RUN_MINUTES: Final = "run_minutes"
+CONF_APPLIANCE_DURATION: Final = "duration_entity"
+"""OPDRACHT-apparaat-duur: an entity with the chosen program's duration, read when a run is planned."""
 """IDEE-apparaat-zonder-vermogenssensor: a run's energy and duration filled in by the user (or by
 another integration); the profile of the kind, scaled. Used while nothing is learned from a plug."""
 """OPDRACHT-apparaat-niet-voor-backend: *Niet vóór* with *Klaar om* (HH:MM:SS); absent: from now."""

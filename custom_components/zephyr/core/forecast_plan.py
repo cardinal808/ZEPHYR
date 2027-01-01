@@ -26,7 +26,7 @@ from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta, tzinfo
 from typing import Any, Final
 
-from .appliances import OTHER, PlannedRun, default_profile, place_runs, quarter_energy
+from .appliances import PlannedRun, place_runs, quarter_energy, run_profile
 from .battery_model import NO_THRESHOLDS, Thresholds
 from .energy_counters import ETA_IN, ETA_OUT
 from .planner import Action, Battery, GridLimit, Plan, PlannerSettings, Slot, Step, plan, step
@@ -1046,7 +1046,7 @@ class ApplianceCache:
             for run, (start, details) in zip(runs, self.starts, strict=True):
                 run.best_start, run.details = start, dict(details)
                 assert start is not None
-                profile = profiles.get(run.appliance) or default_profile(OTHER)
+                profile = run_profile(run, profiles)
                 for quarter, kwh in quarter_energy(profile, start).items():
                     extra[quarter] = extra.get(quarter, 0.0) + kwh
         else:
@@ -1127,7 +1127,7 @@ def solar_shares(slots: Sequence[HorizonSlot], runs: Sequence[PlannedRun], profi
     placed = sorted((r for r in runs if r.start is not None), key=lambda r: r.start or r.window_start)
     for run in placed:
         assert run.start is not None
-        energy = quarter_energy(profiles.get(run.appliance) or default_profile(OTHER), run.start)
+        energy = quarter_energy(run_profile(run, profiles), run.start)
         total = sum(energy.values())
         covered = 0.0
         for quarter, kwh in energy.items():

@@ -476,6 +476,9 @@ class PlannedRun:
     """The appliance's *Wanneer* setting the run was planned with; another one rebuilds it."""
     judged: tuple[tuple[datetime, float], ...] = ()
     """The starts the last placement judged, with the run's own cost (€), for the diagnostics."""
+    minutes: int | None = None
+    """This run's own duration (the chosen program's, from ``plan_appliance`` or the appliance's
+    duration entity); None: the appliance's profile as it is."""
 
     @property
     def start(self) -> datetime | None:
@@ -492,6 +495,7 @@ class PlannedRun:
             "parts": list(self.parts),
             "signalled_at": None if self.signalled_at is None else self.signalled_at.isoformat(),
             "setting": self.setting,
+            "minutes": self.minutes,
         }
 
     @classmethod
@@ -507,7 +511,23 @@ class PlannedRun:
             parts=tuple(data.get("parts") or ()),
             signalled_at=None if signalled is None else datetime.fromisoformat(signalled),
             setting=data.get("setting"),
+            minutes=int(data["minutes"]) if data.get("minutes") else None,
         )
+
+
+def stretched(profile: Sequence[float], minutes: int) -> list[float]:
+    """``profile`` (a value per minute) made ``minutes`` long with the same energy: a longer program
+    draws the same energy over more time (an approximation: the shape is kept)."""
+    length = len(profile)
+    if length == 0 or minutes <= 0 or minutes == length:
+        return list(profile)
+    return [profile[min(i * length // minutes, length - 1)] * length / minutes for i in range(minutes)]
+
+
+def run_profile(run: PlannedRun, profiles: Mapping[str, Sequence[float]]) -> list[float]:
+    """The profile of this run: the appliance's, stretched to the run's own duration when it has one."""
+    profile = list(profiles.get(run.appliance) or default_profile(OTHER))
+    return stretched(profile, run.minutes) if run.minutes else profile
 
 
 def candidates(run: PlannedRun, minutes: int, now: datetime, not_before: datetime | None = None) -> list[datetime]:
@@ -633,7 +653,7 @@ def place_runs(
     ordered = sorted(runs, key=lambda r: (r.after is not None, r.window_start))  # stable: announce order
     placed: float | None = None  # the cost with the runs placed so far (judged already)
     for run in ordered:
-        profile = profiles.get(run.appliance) or default_profile(OTHER)
+        profile = run_profile(run, profiles)
         minutes = len(profile)
         # Not before the end of this appliance's previous run, nor of the one it waits for.
         waits = [t for t in (ends.get(run.appliance), ends.get(run.after) if run.after else None) if t is not None]

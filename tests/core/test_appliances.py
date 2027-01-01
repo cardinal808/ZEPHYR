@@ -386,3 +386,16 @@ def test_a_chosen_start_moves_only_for_a_real_saving() -> None:
     assert _keep_previous(later, best, options, costs.__getitem__, 0.0, T0) is not None  # saves 2.5 ct < 5 %
     assert _keep_previous(later, (0.90, best[1]), options, costs.__getitem__, 0.0, T0) is None
     assert _keep_previous(soon, (0.93, best[1]), options, costs.__getitem__, 0.0, T0) is not None  # 7 ct < 10 %
+
+
+def test_a_profile_stretched_to_a_longer_program_keeps_its_energy() -> None:
+    """OPDRACHT-apparaat-duur: an eco program of 3.5 h instead of the learned 2 h: the same shape and
+    energy over more time; shorter works the same way."""
+    from zephyr_core.appliances import profile_kwh, stretched
+
+    profile = [2.0] * 20 + [0.1] * 80 + [2.0] * 20
+    for minutes in (210, 60, 120):
+        out = stretched(profile, minutes)
+        assert len(out) == minutes
+        assert profile_kwh(out) == pytest.approx(profile_kwh(profile), rel=0.02)
+    assert stretched(profile, 210)[0] > stretched(profile, 210)[100]  # the heating stays at the start

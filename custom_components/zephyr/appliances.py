@@ -24,6 +24,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_APPLIANCE_AFTER_WASH,
+    CONF_APPLIANCE_DURATION,
     CONF_APPLIANCE_ENERGY,
     CONF_APPLIANCE_FROM,
     CONF_APPLIANCE_KIND,
@@ -74,6 +75,7 @@ from .core.appliances import (
     parts_from_window,
     quarter_energy,
     ready_window,
+    run_profile,
     run_threshold,
     standard_window,
     starting,
@@ -110,6 +112,9 @@ class Appliance:
         self.run_kwh: float | None = float(kwh) if isinstance(kwh, (int, float)) and kwh > 0 else None
         self.run_minutes: int | None = int(minutes) if isinstance(minutes, (int, float)) and minutes > 0 else None
         """IDEE-apparaat-zonder-vermogenssensor: filled in; the planner uses it while nothing is learned."""
+        self.duration_entity: str | None = data.get(CONF_APPLIANCE_DURATION) or None
+        """OPDRACHT-apparaat-duur: an entity with the chosen program's duration (a duration sensor, or
+        a *finished at* timestamp), read when a run is planned; empty: the profile's own length."""
         self.sets_breaker: str | tuple[str, ...] | None = normal_breaker(data.get(CONF_APPLIANCE_SETS_BREAKER))
         """Z8d: on the sets' breaker (only with a power sensor): counted off the sets' charging room."""
         self.voltage_entity: str | None = None
@@ -709,7 +714,7 @@ class ApplianceManager:
             signalled = True
             run.signalled_at = now
             run.fixed_start = run.start
-            minutes = int(run.details.get("minutes") or len(appliance.profile()))
+            minutes = int(run.details.get("minutes") or run.minutes or len(appliance.profile()))
             self.hass.bus.async_fire(
                 EVENT_APPLIANCE_START,
                 {
@@ -732,7 +737,7 @@ class ApplianceManager:
             return None
         minutes = len(appliance.profile())
         ends = [
-            p.start + timedelta(minutes=minutes)
+            p.start + timedelta(minutes=p.minutes or minutes)
             for p in self.planned
             if p is not skip and p.appliance == appliance_id and p.signalled_at is not None and p.start is not None
         ]
@@ -761,6 +766,7 @@ class ApplianceManager:
         done_before: datetime | None = None,
         fixed_start: datetime | None = None,
         replace: bool = False,
+        minutes: int | None = None,
     ) -> list[PlannedRun]:
         """Announce runs; the window is the appliance's standard one unless given.
 
@@ -771,7 +777,7 @@ class ApplianceManager:
         now = dt_util.now()
         if replace:
             self.planned = [p for p in self.planned if not self.replaceable(p, appliance_id, now)]
-        added = self.new_runs(appliance_id, runs, start_after, done_before, fixed_start)
+        added = self.new_runs(appliance_id, runs, start_after, done_before, fixed_start, minutes)
         self.planned.extend(added)
         if appliance.kind == WASHER:
             added += self._dryers_along(appliance_id, now)
@@ -821,9 +827,14 @@ class ApplianceManager:
         start_after: datetime | None = None,
         done_before: datetime | None = None,
         fixed_start: datetime | None = None,
+        minutes: int | None = None,
     ) -> list[PlannedRun]:
-        """The runs ``plan`` would announce, not stored (also for a preview)."""
+        """The runs ``plan`` would announce, not stored (also for a preview). ``minutes``: the run's
+        own duration (the chosen program); without it the appliance's duration entity, if any."""
         appliance = self.appliances[appliance_id]
+        if minutes is None and appliance.duration_entity:
+            minutes = duration_minutes(self.hass.states.get(appliance.duration_entity), dt_util.utcnow())
+        length = minutes or len(appliance.profile())
         start, end, at = appliance.start_window(dt_util.now())
         if at is not None and fixed_start is None:
             # *Starten om*: exactly then, also when a caller sends its own window (§2).
@@ -838,16 +849,19 @@ class ApplianceManager:
         busy = self.busy_until(appliance_id, dt_util.utcnow())
         if busy is not None and fixed_start is None and start < busy:
             start = busy
-            end = max(end, busy + timedelta(minutes=len(appliance.profile())))
+            end = max(end, busy + timedelta(minutes=length))
         if fixed_start is not None:
-            end = max(end, fixed_start + timedelta(minutes=len(appliance.profile())))
+            end = max(end, fixed_start + timedelta(minutes=length))
         after = None
         if appliance.kind in DRYERS:
             washers = [a.id for a in self.appliances.values() if a.kind == WASHER]
             after = next((w for w in washers if any(p.appliance == w for p in self.planned)), None)
         parts = tuple(appliance.parts) if start_after is None and done_before is None else ()
         setting = appliance.setting_key()
-        return [PlannedRun(appliance_id, start, end, fixed_start, after, parts=parts, setting=setting) for _ in range(max(runs, 1))]
+        return [
+            PlannedRun(appliance_id, start, end, fixed_start, after, parts=parts, setting=setting, minutes=minutes)
+            for _ in range(max(runs, 1))
+        ]
 
     def run_view(self, run: PlannedRun) -> dict[str, Any]:
         """A planned run for the contract (OPDRACHT-zephyr-api-appliance-plan §1): its chosen
@@ -973,7 +987,7 @@ class ApplianceManager:
             appliance = self.appliances.get(run.appliance)
             if appliance is None or run.start is None or not self.excluded_double(appliance):
                 continue
-            for quarter, kwh in quarter_energy(profiles.get(run.appliance) or [], run.start).items():
+            for quarter, kwh in quarter_energy(run_profile(run, profiles) if profiles.get(run.appliance) else [], run.start).items():
                 out[quarter] = out.get(quarter, 0.0) + kwh
         return out
 
@@ -1183,3 +1197,28 @@ def appliance_entities(hass: HomeAssistant, entry: Any, items: list[dict[str, An
             }
         )
     return out
+
+
+DURATION_UNITS: Final = {"s": 1 / 60, "min": 1.0, "h": 60.0, "d": 1440.0}
+
+
+def duration_minutes(state: Any, now: datetime) -> int | None:
+    """OPDRACHT-apparaat-duur: minutes from an appliance's duration entity: a duration sensor (s,
+    min, h or d), or a timestamp of when the program would be done (counted from now). None when
+    unavailable, unknown, 0 or more than a day: then the profile's own length."""
+    if state is None or state.state in ("unavailable", "unknown", ""):
+        return None
+    attrs = state.attributes
+    if attrs.get("device_class") == "timestamp":
+        done = dt_util.parse_datetime(state.state)
+        value = None if done is None else (dt_util.as_utc(done) - now).total_seconds() / 60
+    else:
+        try:
+            raw = float(state.state)
+        except ValueError:
+            return None
+        factor = DURATION_UNITS.get(str(attrs.get("unit_of_measurement") or ""))
+        value = None if factor is None else raw * factor
+    if value is None or not 1 <= value <= 24 * 60:
+        return None
+    return round(value)

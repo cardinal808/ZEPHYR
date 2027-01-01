@@ -83,6 +83,13 @@ plan_appliance:
     fixed_start:
       selector:
         datetime:
+    minutes:
+      selector:
+        number:
+          min: 1
+          max: 1440
+          unit_of_measurement: min
+          mode: box
     preview:
       default: false
       selector:
