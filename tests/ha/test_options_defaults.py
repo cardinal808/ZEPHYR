@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
 
 from .conftest import FakeSets
@@ -42,3 +43,23 @@ async def test_the_options_window_has_no_loose_air_conditioner_fields(hass: Home
     await hass.config_entries.options.async_configure(result["flow_id"], {"p1_entity": P1})
     await hass.async_block_till_done()
     assert "excluded_energy_entity" not in hass.config_entries.async_get_entry(entry.entry_id).options
+
+
+async def test_the_margin_within_net_metering_is_hidden_once_it_ended_and_kept(
+    hass: HomeAssistant, fake_sets: FakeSets, freezer: FrozenDateTimeFactory
+) -> None:
+    """Net metering ended on 1-1-2027: the options window no longer shows its margin, and saving the
+    window keeps the stored amount (the quarters of 2026 are still priced with it)."""
+    freezer.move_to("2026-12-15T12:00:00+00:00")
+    entry = await _install_with_p1(hass, fake_sets)
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "tariff_markup_export_in_saldo": 0.02})
+    await hass.async_block_till_done()
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert "tariff_markup_export_in_saldo" in {str(key) for key in result["data_schema"].schema}
+    hass.config_entries.options.async_abort(result["flow_id"])
+    freezer.move_to("2027-01-02T12:00:00+00:00")
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert "tariff_markup_export_in_saldo" not in {str(key) for key in result["data_schema"].schema}
+    await hass.config_entries.options.async_configure(result["flow_id"], {"p1_entity": P1})
+    await hass.async_block_till_done()
+    assert hass.config_entries.async_get_entry(entry.entry_id).options["tariff_markup_export_in_saldo"] == 0.02
