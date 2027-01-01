@@ -729,7 +729,8 @@ var et = {
 		none: "No more changes in the plan.",
 		no_price_source: "Choose a price source in the options to get a plan.",
 		no_prices: "No prices since {time}; ZEPHYR keeps the grid at zero.",
-		price_now: "Power costs {price} now"
+		price_now: "Power costs {price} now",
+		on_day: "{day} {time} · {action}"
 	},
 	status: {
 		loading: "Loading ZEPHYR…",
@@ -2223,7 +2224,8 @@ var et = {
 			none: "Geen wissel meer in het plan.",
 			no_price_source: "Kies een prijsbron bij Instellingen → Bronnen om een plan te maken.",
 			no_prices: "Geen prijzen sinds {time}; ZEPHYR houdt het net op nul.",
-			price_now: "Stroom kost nu {price}"
+			price_now: "Stroom kost nu {price}",
+			on_day: "{day} {time} · {action}"
 		},
 		status: {
 			loading: "ZEPHYR wordt geladen…",

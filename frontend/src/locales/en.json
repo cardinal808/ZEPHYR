@@ -102,7 +102,8 @@
     "none": "No more changes in the plan.",
     "no_price_source": "Choose a price source in the options to get a plan.",
     "no_prices": "No prices since {time}; ZEPHYR keeps the grid at zero.",
-    "price_now": "Power costs {price} now"
+    "price_now": "Power costs {price} now",
+    "on_day": "{day} {time} · {action}"
   },
   "status": {
     "loading": "Loading ZEPHYR…",

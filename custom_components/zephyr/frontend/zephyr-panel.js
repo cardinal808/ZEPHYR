@@ -811,7 +811,8 @@ var ct = {
 		none: "No more changes in the plan.",
 		no_price_source: "Choose a price source in the options to get a plan.",
 		no_prices: "No prices since {time}; ZEPHYR keeps the grid at zero.",
-		price_now: "Power costs {price} now"
+		price_now: "Power costs {price} now",
+		on_day: "{day} {time} · {action}"
 	},
 	status: {
 		loading: "Loading ZEPHYR…",
@@ -2305,7 +2306,8 @@ var ct = {
 			none: "Geen wissel meer in het plan.",
 			no_price_source: "Kies een prijsbron bij Instellingen → Bronnen om een plan te maken.",
 			no_prices: "Geen prijzen sinds {time}; ZEPHYR houdt het net op nul.",
-			price_now: "Stroom kost nu {price}"
+			price_now: "Stroom kost nu {price}",
+			on_day: "{day} {time} · {action}"
 		},
 		status: {
 			loading: "ZEPHYR wordt geladen…",
@@ -3724,7 +3726,7 @@ function mt(e, t) {
 	return r && pt.has(r) ? I(t, `ws_errors.${r}`, n.translation_placeholders ?? {}) : n.message ?? String(e);
 }
 // src/build.ts
-var ht = "zephyr-build:6c9160581e90", gt = ht.slice(13);
+var ht = "zephyr-build:22c7650aa0c7", gt = ht.slice(13);
 function _t(e) {
 	return !!e && gt !== "dev" && e !== gt;
 }
@@ -24846,6 +24848,9 @@ var fl = ["testing"];
 function pl(e) {
 	return e?.groups.flatMap((e) => e.fields).find((e) => e.key === "min_power_deliver")?.auto_source === "model";
 }
+function ml(e) {
+	return e <= 0 ? "next.at" : e === 1 ? "next.tomorrow" : "next.on_day";
+}
 var $ = class extends w {
 	constructor(...n) {
 		super(...n), this.narrow = !1, this.steady = new _n(), this.status = "loading", this.view = "plan", this.clockMs = Date.now(), this.batteryDaysAt = 0, this.period = zn(), this.consumersView = null, this.consumersReloading = !1, this.openGroup = null, this.appliancesFor = null, this.confirmLive = !1, this.elsewhereAsk = null, this.confirmUpdate = !1, this.controlBusy = !1, this.controlError = null, this.pendingMode = null, this.planFor = "", this.planBusy = !1, this.subscribing = !1, this.reloadSince = null, this.applyTheme = () => {
@@ -25491,7 +25496,7 @@ var $ = class extends w {
     `;
 	}
 	renderMenuButton() {
-		let e = ml(this.narrow, !!customElements.get("ha-menu-button"));
+		let e = hl(this.narrow, !!customElements.get("ha-menu-button"));
 		return e ? e === "ha" ? b`<ha-menu-button
         .hass=${this.hass}
         .narrow=${this.narrow}
@@ -26610,16 +26615,20 @@ var $ = class extends w {
 		let a = ot(r.start, this.clockMs), o = a <= 0 ? this.tr("next.now") : this.tr("next.in", { time: a >= 60 ? this.tr("next.hours", {
 			h: Math.floor(a / 60),
 			m: a % 60
-		}) : this.tr("next.minutes", { m: a }) }), s = P(r.start, this.locale, this.timeZone), c = this.tr(`action.${r.action}`), l = st(r.start, this.clockMs, this.timeZone) ? this.tr("next.at", {
+		}) : this.tr("next.minutes", { m: a }) }), s = P(r.start, this.locale, this.timeZone), c = this.tr(`action.${r.action}`), l = ml(un(r.start, this.clockMs, this.timeZone)), u = l === "next.on_day" ? this.tr("next.on_day", {
+			day: D(this.locale, {
+				weekday: "short",
+				timeZone: this.timeZone
+			}).format(new Date(r.start)),
 			time: s,
 			action: c
-		}) : this.tr("next.tomorrow", {
+		}) : this.tr(l, {
 			time: s,
 			action: c
 		});
 		return b`<article class="card">
       ${n(` · ${o}`)}
-      <div class="big">${l}</div>
+      <div class="big">${u}</div>
       <p class="text">${this.detail(t)}</p>
       ${r.indicative ? b`<p class="text muted">${this.tr("next.indicative")}</p>` : C}
       ${i}
@@ -27503,7 +27512,7 @@ var $ = class extends w {
 	}
 };
 z([T({ attribute: !1 })], $.prototype, "hass", void 0), z([T({ type: Boolean })], $.prototype, "narrow", void 0), z([T({ attribute: !1 })], $.prototype, "panel", void 0), z([E()], $.prototype, "now", void 0), z([E()], $.prototype, "status", void 0), z([E()], $.prototype, "view", void 0), z([E()], $.prototype, "clockMs", void 0), z([E()], $.prototype, "planView", void 0), z([E()], $.prototype, "setsView", void 0), z([E()], $.prototype, "selfUse", void 0), z([E()], $.prototype, "smallPower", void 0), z([E()], $.prototype, "solarForecast", void 0), z([E()], $.prototype, "forecastQuality", void 0), z([E()], $.prototype, "batteryDays", void 0), z([E()], $.prototype, "settingsView", void 0), z([E()], $.prototype, "period", void 0), z([E()], $.prototype, "eventsView", void 0), z([E()], $.prototype, "savingsView", void 0), z([E()], $.prototype, "stroomView", void 0), z([E()], $.prototype, "appliancesView", void 0), z([E()], $.prototype, "consumersView", void 0), z([E()], $.prototype, "consumersReloading", void 0), z([E()], $.prototype, "openGroup", void 0), z([E()], $.prototype, "planCheck", void 0), z([E()], $.prototype, "confirmLive", void 0), z([E()], $.prototype, "elsewhereView", void 0), z([E()], $.prototype, "elsewhereAsk", void 0), z([E()], $.prototype, "confirmUpdate", void 0), z([E()], $.prototype, "controlBusy", void 0), z([E()], $.prototype, "controlError", void 0), z([E()], $.prototype, "pendingMode", void 0), z([E()], $.prototype, "flexLoads", void 0), z([E()], $.prototype, "batteryChoice", void 0), z([E()], $.prototype, "reserveFor", void 0), $ = z([c("zephyr-panel")], $);
-function ml(e, t) {
+function hl(e, t) {
 	return e ? t ? "ha" : "own" : null;
 }
-export { $ as ZephyrPanel, ml as menuButton, pl as smallPowerMeasured };
+export { $ as ZephyrPanel, hl as menuButton, ml as nextHeadlineKey, pl as smallPowerMeasured };
