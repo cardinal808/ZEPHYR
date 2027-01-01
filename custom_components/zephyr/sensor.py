@@ -267,6 +267,24 @@ TOTAL_SENSORS: tuple[ZephyrTotalSensorDescription, ...] = (
 )
 
 
+AC_SOLAR_SENSOR: Final = ZephyrSetSensorDescription(
+    key="ac_solar_power",
+    device_class=SensorDeviceClass.POWER,
+    native_unit_of_measurement=UnitOfPower.WATT,
+    state_class=SensorStateClass.MEASUREMENT,
+    suggested_display_precision=0,
+    value_fn=_r(lambda d: d.report.ac_pv_power if d.report else None),
+)
+"""OPDRACHT-sensor-ac-zon-mix: the estimated W of an inverter on a Mix's PV-IN AC port, from the set's
+balance (``ac_pv_power``). Not measured, and not in ``solar_power`` (the set's own DC solar): it
+passes through the set. Only for a set that has the port."""
+
+
+def _has_ac_pv_port(coordinator: SetCoordinator) -> bool:
+    report = coordinator.data.report if coordinator.data is not None else None
+    return report is not None and report.ac_pv_switch is not None
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ZephyrConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback) -> None:
     runtime = entry.runtime_data
     async_add_entities(ZephyrTotalSensor(runtime, entry, d) for d in TOTAL_SENSORS)
@@ -325,6 +343,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrConfigEntry, async
             async_add_entities(
                 [
                     *(ZephyrSetSensor(coordinator, entry, d, single) for d in SET_SENSORS),
+                    *([ZephyrSetSensor(coordinator, entry, AC_SOLAR_SENSOR, single)] if _has_ac_pv_port(coordinator) else []),
                     ZephyrSetSetpointSensor(coordinator, entry, runtime.control, single),
                     ZephyrSetRoomSensor(coordinator, entry, runtime.control, "energy_available"),
                     ZephyrSetRoomSensor(coordinator, entry, runtime.control, "energy_to_full"),
@@ -424,6 +443,7 @@ class ZephyrPlanFeedbackSensor(ZephyrFlexibleEntity, SensorEntity):
 POWER_KEYS = frozenset(
     {
         "power",
+        "ac_solar_power",
         "pack_power",
         "charge_power",
         "discharge_power",
