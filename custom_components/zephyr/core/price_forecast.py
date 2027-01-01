@@ -434,13 +434,30 @@ DEFAULT_MARGIN: Final = 0.05
 measured error for that day ahead yet."""
 OLD_RUN_H: Final = 24.0
 OLD_RUN_FACTOR: Final = 1.5
-"""A run older than ``OLD_RUN_H`` hours at its first used quarter: this × the margin."""
+"""A run made more than ``OLD_RUN_H`` hours before *now* (no new forecast came in for a day): this
+× the margin. A safety net for an outage only: after ``STALE_AFTER`` (36 h) the forecast is not
+used at all, so the factor counts between 24 and 36 h.
+
+OPDRACHT-marge-runleeftijd-tot-nu (1-1-2027): until then the age ran to the first used quarter.
+Once tomorrow's prices are known that is the day after tomorrow 00:00, so almost every run counted
+as old and the second forecast day nearly always got the factor, on top of a measured error that
+already holds the distance in time (the error per day ahead is measured on the run after 06:00,
+and ``ahead`` counts from the run's own day)."""
+
+
+def run_age_now_h(made: datetime | None, now: datetime) -> float | None:
+    """Hours since the run was made (for EpexPredictor: since it was fetched, its API gives no run
+    time), for the margin. Not the ``run_age_h`` of the chart, which is the age at the first used
+    quarter (OPDRACHT-prijsverwachting §2.6)."""
+    if made is None:
+        return None
+    return round(max((now - made).total_seconds(), 0.0) / 3600, 1)
 
 
 def forecast_margin(quality: Mapping[str, Any], ahead: int, run_age_h: float | None) -> float:
     """€/kWh (bare market) a forecast price ``ahead`` days after its run may be off: the measured mean
-    error of that day ahead (else of the nearest one measured, else ``DEFAULT_MARGIN``), larger for
-    an old run."""
+    error of that day ahead (else of the nearest one measured, else ``DEFAULT_MARGIN``), larger when
+    the run is old now (``run_age_h``: hours since the run, ``run_age_now_h``)."""
     measured = {int(k): float(v["mean_error"]) for k, v in quality.items() if isinstance(v, Mapping) and v.get("mean_error") is not None}
     if ahead in measured:
         margin = measured[ahead]

@@ -38,6 +38,8 @@ class DiagnosticsMixin(PlanRunnerBase):
                 "buffer_by": None if self.used_settings is None else self.used_settings.buffer_by,
                 # OPDRACHT-plan-wacht-op-verwachte-prijs: per day the margin on forecast prices (all-in €/kWh).
                 "forecast_margins": self.forecast_margins,
+                # OPDRACHT-marge-runleeftijd-tot-nu: hours since the run as the margin used it (× 1.5 above 24).
+                "forecast_run_age_now_h": self.price_forecast.margin_run_age_h if self.forecast_margins else None,
             },
             "inputs": self.inputs,
             # OPDRACHT-ui-prijsverschil-maat: as the panel showed it last.

@@ -82,6 +82,7 @@ from .core.price_forecast import (
     parse_dyntarnl,
     parse_epex,
     parse_forecast,
+    run_age_now_h,
     scaled,
     source_from_entity,
 )
@@ -212,6 +213,8 @@ class PriceForecastSource:
         """The forecast as the horizon was extended with (aligned, band scaled): its quarters after
         the used ones are the chart's ``tail``."""
         self._margin_quality: tuple[tuple[datetime, str | None], dict[str, Any]] | None = None
+        self.margin_run_age_h: float | None = None
+        """Hours since the run, as the last margins used it (OPDRACHT-marge-runleeftijd-tot-nu)."""
         self.compare: dict[str, Any] | None = None
         self.dyntarnl: Forecast | None = None
         """The last DynTarNL forecast (None: not installed or not asked yet)."""
@@ -1125,7 +1128,10 @@ class PriceForecastSource:
         quality = self._margin_quality[1]
         made = forecast.made or ext.used[0].start
         run_day = dt_util.as_local(made).date()
-        age = round((ext.used[0].start - made).total_seconds() / 3600, 1) if forecast.made is not None else None
+        # OPDRACHT-marge-runleeftijd-tot-nu: the run's age now (not at its first used quarter, as the
+        # chart's run_age_h): the factor for an old run only when no new forecast came in for a day.
+        age = run_age_now_h(forecast.made, dt_util.utcnow())
+        self.margin_run_age_h = age
         out: dict[str, float] = {}
         for slot in ext.used:
             day = dt_util.as_local(slot.start).date()
@@ -1142,7 +1148,8 @@ class PriceForecastSource:
         return {
             "source": {DYNTARNL: DYNTARNL_SOURCE, EPEX: EPEX_SOURCE}.get(self.uses or "", SOURCE),
             "value": self.value,
-            # §2.6: how old the run is at its first used quarter, and the alignment when applied.
+            # §2.6: how old the run is at its first used quarter, and the alignment when applied. Not the
+            # age the margin uses (hours since the run: planner.settings.forecast_run_age_now_h).
             "made": None if made is None else made.isoformat(),
             "run_age_h": None if made is None else round((ext.used[0].start - made).total_seconds() / 3600, 1),
             "anchor": None
