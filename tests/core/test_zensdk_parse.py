@@ -166,3 +166,21 @@ def test_packstate_at_rest_is_no_direction() -> None:
     assert derive_status(starting, min_soc=10, max_soc=95) is SetStatus.DISCHARGING
     charging_rest = dataclasses.replace(middle, pack_state=PackState.CHARGING)
     assert derive_status(charging_rest, min_soc=10, max_soc=95) is SetStatus.STANDBY
+
+
+def test_a_report_of_zero_without_packs_is_incomplete() -> None:
+    """2-1-2027: a set restarting reported 0 % without its packs for one read; ZEPHYR took it as
+    empty. Such a report is a failed read; so is one with ``dataReady`` 0."""
+    data = load_fixture("charge_2400")
+    data["properties"]["electricLevel"] = 0
+    data["packData"] = []
+    with pytest.raises(ZenSdkError, match="incomplete"):
+        parse_report(data)
+    ready = load_fixture("charge_2400")
+    ready["properties"]["dataReady"] = 0
+    with pytest.raises(ZenSdkError, match="incomplete"):
+        parse_report(ready)
+    # A set that really is at 0 % with its packs is still read.
+    real = load_fixture("charge_2400")
+    real["properties"]["electricLevel"] = 0
+    assert parse_report(real).soc == 0
