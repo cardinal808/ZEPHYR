@@ -1,5 +1,0 @@
-### Charging from the grid: a short peak lowers charging once, not down to 0 W
-
-While charging from the grid, ZEPHYR keeps the charging within the room the rest of the house leaves below the main fuse. A set follows a lower setpoint faster than the P1 meter shows it. After a short peak (a boiling-water tap or kettle of 2 kW for 10 seconds, with a car charging as well) the next step saw the set's new, lower power against the meter's old reading, lowered the charging a second time to 0 W, and then waited 2 minutes before charging from the grid again.
-
-The room now works with a margin for a meter that lags up to 8 seconds: charging only goes down when even the most the sets charged in those seconds leaves too little room, it only goes up to what the least leaves, and otherwise it holds. A short peak lowers charging once, and it goes back up when the peak is over; a lasting load gives one steady lowering instead of charging that swings up and down. After a lowering, the grid guard's own cut (5 seconds above the limit) waits until the meter can show it.

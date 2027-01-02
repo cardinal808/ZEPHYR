@@ -2,6 +2,68 @@
 
 ## Unreleased
 
+### 2027.1.1b2
+#### Charging from the grid: a short peak lowers charging once, not down to 0 W
+While charging from the grid, ZEPHYR keeps the charging within the room the rest of the house leaves below the main fuse. A set follows a lower setpoint faster than the P1 meter shows it. After a short peak (a boiling-water tap or kettle of 2 kW for 10 seconds, with a car charging as well) the next step saw the set's new, lower power against the meter's old reading, lowered the charging a second time to 0 W, and then waited 2 minutes before charging from the grid again.
+
+The room now works with a margin for a meter that lags up to 8 seconds: charging only goes down when even the most the sets charged in those seconds leaves too little room, it only goes up to what the least leaves, and otherwise it holds. A short peak lowers charging once, and it goes back up when the peak is over; a lasting load gives one steady lowering instead of charging that swings up and down. After a lowering, the grid guard's own cut (5 seconds above the limit) waits until the meter can show it.
+
+#### Sensors with the electricity price and the feed-in price now
+Two new sensors, *Electricity price now* and *Feed-in price now* (€/kWh), give the all-in price of the running quarter as ZEPHYR computes it: the market price with the supplier's markup, energy tax and VAT, per hour for a supplier that bills per hour, and for feed-in with a solar bonus when it applies. They change at the start of every quarter and can be used in the Energy dashboard ("Use an entity with current price"). The attributes show the market price and the quarter.
+
+#### Next step: the right day after tomorrow
+- The card Next step named a step the day after tomorrow "tomorrow". It now shows the weekday, such as "Sun 08:15 · Deliver"; today and tomorrow stay as they were.
+
+#### Tariff core 0.25: amounts that differ per customer, and your own amount for them
+- Tariff core 0.25.0 (table format 2). A supplier can mark an amount as *per customer*: it depends on the customer, for example on when you became a customer, and the table gives the amount for new customers. NextEnergy is the first: its import margin, and from 2027 its export margin.
+- For such a field your own amount now counts, also with a supplier from the table. Before, an own amount only counted when the table had no value, so NextEnergy customers with an older contract could not enter their own fee (it was kept but not used).
+- As long as you have not filled in such a field, a notice says that ZEPHYR uses the amount for new customers and where to enter your own. ZEPHYR calculates on with the amount for new customers until then, and the notice goes away once you have filled it in.
+
+#### Prices per kWh with three decimals
+- Every price per kWh in the panel and the cards now shows three decimals (€ 0,245): the price now, the day's lowest and highest, the chart tooltip, the reasons in Why this plan and Next step, grid charging in Stroom, the weekly price on the Battery tab and the forecast figures in Diagnostics.
+- Amounts stay on two decimals: costs, savings, per run, per block, the energy bill and gains. The chart's axis labels also stay on two.
+
+#### Settings: entering your own amount for a fee per customer keeps the supplier
+Entering your own amount in a tariff field that the table fills in for your supplier switched the supplier to *Own tariffs*. For a fee that differs per customer (NextEnergy's import margin and export margin, tariff core 0.25) and for an indication from comparison sites, your own amount now counts with the supplier from the table, so the supplier stays (and keeps, for example, its hourly prices).
+
+#### A sensor with the AC solar of a SolarFlow Mix
+For a set with a PV-IN AC port (SolarFlow Mix), a new sensor *AC solar power (estimated)* shows the power of the inverter on that port. The set does not measure it: ZEPHYR works it out from the set's balance (what goes out and into the packs minus what comes from the grid and the packs), as it already did for the control, the panel and the diagnostics. *Solar power* stays the set's own DC solar, so with only an inverter on the AC port it stays at 0 W. Sets without the port get no such sensor.
+
+#### Settings: an inverter on the AC port of a SolarFlow Mix belongs under solar panel power
+The explanation of *Solar panel power* said to enter only inverters that are not connected to a Zendure set. An inverter on the PV-IN AC port of a SolarFlow Mix does belong there: the set only passes its power through and does not count it as its own solar. The text now says so, in the panel and in the options.
+
+#### After net metering: the options window and the texts
+- Net metering ended on 1 January 2027. The HA options window no longer shows *Export margin within net metering*, as the panel already did. The stored amount stays: the quarters of 2026 are still priced with it.
+- Texts that still spoke of net metering as if it applies now are updated (export margin, feed-in of a fixed contract, exporting ahead of negative prices, curtailing, the comparison with a fixed contract, the bill).
+
+#### On the first days of a month, the cost log of the month before is read too
+Some lookups read back in the cost log: the forecast quality (how far past price forecasts were off, for the margin on forecast prices), the guess of a quarter from the same time on the last 7 days, and a price that is missing. They only looked in the current month, so on the 1st they had a few quarters left and the margin on forecast prices could jump until the month had a few days. They now read the month before as well, also after a restart. Quarters that get changed are still only those of the current month.
+
+#### Time blocks grouped by day
+- The block list shows a small day heading (Today, Tomorrow, or the date) when it covers more than one day.
+- A block that runs past midnight shows a small +1 after its end time, with the full end ("until tomorrow 06:15") on hover and for screen readers.
+- All rows share one time column, so the blocks line up.
+
+#### Appliances: a run with its own duration, from the planning or from an entity
+- `zephyr.plan_appliance` takes an optional `minutes`: the duration of this run, for example of the chosen program (API feature `appliance_minutes`). ZEPHYR stretches or shortens the appliance's learned profile to it with the same energy and looks for the cheapest start with that length. ZEPHYR Control or an automation can pass the program's duration this way.
+- An appliance can have a duration entity: a sensor with the program's duration (seconds, minutes or hours), or a timestamp of when the program would be done, as some integrations of washing machines and dishwashers offer. ZEPHYR reads it when a run is planned (button, panel or action). When it is unavailable, the learned or filled-in profile counts as before. The field comes to the panel in a next step; it can already be passed through the consumers' settings.
+
+#### Duration from entity for an appliance
+- An appliance that plans per program gets the field Duration from entity: a sensor with the chosen program's duration, or the time it will be done (for example from Home Connect).
+- The picker offers sensors with device class duration or timestamp; clearing the field removes it.
+
+#### Curtailing from an export price of your choice, not only below zero
+With *Surplus solar at a negative price* set to *ZEPHYR*, a new setting *Curtail from export price* (€/kWh, all-in) lets ZEPHYR curtail surplus solar as soon as exporting earns less than that amount, not only when the price is negative. For example € 0.01 with a fixed feed-in compensation of a few tenths of a cent: ZEPHYR then always keeps export at zero. The battery still comes first: the inverter limit leaves room for what the sets can still charge, and only what they cannot take is curtailed; the sets' own solar panels do not export either. The planner counts curtailed solar below that price as worth nothing. 0 (the default) keeps the old behaviour: only at a negative price.
+
+#### Curtail threshold in cents, with the price now
+- Curtail from export price is typed in cents per kWh and sits under the inverter list, before Inverters may be switched off.
+- A line under it shows the export price now and whether ZEPHYR curtails; without an inverter in the list a note says the threshold only applies to the sets' own panels.
+- Texts that said only "negative price" for curtailing now mention the threshold too.
+
+#### Planned loads no longer show stacked labels
+- Touching parts of a load ZEPHYR plans (for example an airco in half-hour blocks at varying power) show as one bar with one label in the price chart.
+- A load with gaps names only its first part; the other parts show the name in the tooltip.
+
 ### 2027.1.1b1
 #### Price chart: the export price choice moved to Settings
 - The choice how the export price shows in the price chart (in the bar, as a line, or off) is now in Settings → Planner, next to the 72 hours view, instead of under the chart in Plan. It still applies to this browser; the prices card keeps its own option.

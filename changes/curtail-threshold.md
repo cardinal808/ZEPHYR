@@ -1,3 +1,0 @@
-### Curtailing from an export price of your choice, not only below zero
-
-With *Surplus solar at a negative price* set to *ZEPHYR*, a new setting *Curtail from export price* (€/kWh, all-in) lets ZEPHYR curtail surplus solar as soon as exporting earns less than that amount, not only when the price is negative. For example € 0.01 with a fixed feed-in compensation of a few tenths of a cent: ZEPHYR then always keeps export at zero. The battery still comes first: the inverter limit leaves room for what the sets can still charge, and only what they cannot take is curtailed; the sets' own solar panels do not export either. The planner counts curtailed solar below that price as worth nothing. 0 (the default) keeps the old behaviour: only at a negative price.
