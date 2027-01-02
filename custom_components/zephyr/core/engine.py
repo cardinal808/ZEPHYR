@@ -2074,8 +2074,10 @@ class ZephyrEngine:
                 state.recharge_stopped_at = now
                 # What was bought to protect the minimum is held for the own use at rest until the
                 # next gain: delivered to the house, it is gone in minutes and the next round starts.
-                state.recharge_hold, state.recharge_hold_at = r.soc, now
-                state.empty = True
+                # 2-1-2027: at most the target: a jump far above it (a wrong report of 0 % and then 100 %)
+                # held a full set "empty" for a day, as the hold only ends 2 % above it.
+                state.recharge_hold, state.recharge_hold_at = min(r.soc, floor + target), now
+                state.empty = r.soc < floor + target + EMPTY_RELEASE
         elif r.soc < floor:
             deep = r.soc < floor - RECHARGE_DEEP
             paused = state.recharge_stopped_at is not None and now - state.recharge_stopped_at < RECHARGE_PAUSE_S and not deep

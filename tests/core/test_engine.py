@@ -1135,3 +1135,25 @@ def test_the_empty_reason_gives_the_socs_of_all_sets() -> None:
     assert e._empty_soc(one) == "10–15"
     e._group = [one, other]
     assert e._empty_soc(one) == "10"
+
+
+def test_a_recharge_that_ends_at_a_full_set_does_not_hold_it_empty() -> None:
+    """2-1-2027: one report of 0 % (the set restarting), then 100 % again. The recharge stopped at
+    100 % and held the set "empty" for a day: the panel said *Leeg* and it delivered nothing. The hold
+    is at most the target, so a full set is not empty."""
+    e = ZephyrEngine(Settings(min_soc=10, max_soc=100))
+    view = _at_soc(50)
+    assert _soc_step(e, view, 0, 0.0) is ReasonCode.RECHARGE_MIN
+    _soc_step(e, view, 4, 100.0)
+    assert e._sets["a"].empty is False
+    _soc_step(e, view, 8, 99.0)
+    assert e._sets["a"].empty is False
+
+
+def test_a_recharge_that_ends_at_its_target_still_holds() -> None:
+    """The hold for the own use at rest stays for a normal recharge (13 % with a minimum of 10 %)."""
+    e = ZephyrEngine(Settings(min_soc=10, max_soc=95))
+    view = _at_soc(9)
+    assert _soc_step(e, view, 0, 9.9) is ReasonCode.RECHARGE_MIN
+    _soc_step(e, view, 600, 13.0)
+    assert e._sets["a"].empty is True

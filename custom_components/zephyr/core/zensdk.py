@@ -174,6 +174,11 @@ def parse_report(data: Mapping[str, Any]) -> SetReport:
     if not isinstance(packs_raw, list):
         raise ZenSdkError("packData is not a list")
     packs = tuple(parse_pack(p) for p in packs_raw if isinstance(p, Mapping))
+    # 2-1-2027: a set reported 0 % without its packs for one read (a restart or update of the set),
+    # then 100 % again. ZEPHYR took the 0 % as empty and recharged, then held the set "empty" at 100 %
+    # for a day. Such a report is incomplete: a failed read, not a state of charge.
+    if props.get("dataReady") == 0 or (soc == 0 and not packs and (_int(props, "packNum") or 0) > 0):
+        raise ZenSdkError("incomplete report: no state of charge yet")
 
     grid_in = _power(props, "gridInputPower")
     home_out = _power(props, "outputHomePower")
